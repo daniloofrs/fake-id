@@ -77,6 +77,8 @@ class Player:
         self.animador: AnimadorSprite = criar_animador_entidade(self.sprite, tipo="player")
         self.andando: bool = False
         self.anim_timer: int = 0
+        self.escala_x: float = 1.0
+        self.escala_y: float = 1.0
         self._sombra = pygame.Surface((12, 4), pygame.SRCALPHA)
         pygame.draw.ellipse(self._sombra, (0, 0, 0, 110), self._sombra.get_rect())
 
@@ -105,13 +107,16 @@ class Player:
                         self.rect.top = parede.bottom
                     self.y = float(self.rect.centery)
 
-    def processar_input(self, teclas, paredes: list[pygame.Rect]) -> None:
+    def processar_input(
+        self,
+        teclas,
+        paredes: list[pygame.Rect],
+        input_gamepad: tuple[float, float, bool, bool] | None = None,
+    ) -> None:
         """
-        Lê as teclas pressionadas:
-        - W / S / A / D (ou setas) para movimentação, diagonal normalizada (×0.7071).
-        - Soma o knockback ativo ao deslocamento.
-        - Resolve colisões contra 'paredes' separadamente nos eixos X e Y.
-        - ESPAÇO inicia o ataque se cooldown_ataque == 0 e não estiver atacando.
+        Lê teclas pressionadas e input opcional de gamepad:
+        - W / S / A / D ou analógico/D-pad para movimentação.
+        - ESPAÇO ou Botão A do gamepad para atacar.
         """
         def _tecla(k: int) -> bool:
             try:
@@ -130,9 +135,21 @@ class Player:
         if _tecla(pygame.K_d) or _tecla(pygame.K_RIGHT):
             dx += 1.0
 
+        gp_ataque = False
+        if input_gamepad is not None:
+            gp_dx, gp_dy, gp_atk, _ = input_gamepad
+            dx += gp_dx
+            dy += gp_dy
+            gp_ataque = gp_atk
+
+        dx = max(-1.0, min(1.0, dx))
+        dy = max(-1.0, min(1.0, dy))
+
         self.andando = dx != 0.0 or dy != 0.0
         if self.andando:
-            self.olhando_direcao = (int(dx), int(dy))
+            self.olhando_direcao = (1 if dx > 0.1 else (-1 if dx < -0.1 else 0), 1 if dy > 0.1 else (-1 if dy < -0.1 else 0))
+            if self.olhando_direcao == (0, 0):
+                self.olhando_direcao = (1 if dx >= 0 else -1, 0)
             if dx != 0.0:
                 self.olhando_direita = dx > 0
 
@@ -157,25 +174,26 @@ class Player:
             self.kb_vy = 0.0
 
         # Disparo de golpe/ataque
-        if _tecla(pygame.K_SPACE) and self.cooldown_ataque == 0 and not self.atacando:
+        if (_tecla(pygame.K_SPACE) or gp_ataque) and self.cooldown_ataque == 0 and not self.atacando:
             self.iniciar_ataque()
 
         # Teia do Homem-Aranha (acionada com E se possuir o item)
         if _tecla(pygame.K_e) and "Teia do Homem-Aranha" in self.itens:
-            # Pode ser acionada externamente passando pontos_teia
             pass
 
     # ------------------------------------------------------------------ combate
     def iniciar_ataque(self) -> None:
         """
-        Ativa o estado de ataque:
+        Ativa o estado de ataque com squash & stretch procedural:
         - Se possuir 'Faca do Michael Myers': ataque mais rápido (cooldown 10 frames).
         - Senão: cooldown padrão 22 frames.
         """
         self.atacando = True
         self.tempo_ataque = 10
+        self.escala_x = 1.25  # Stretch horizontal no impacto
+        self.escala_y = 0.82
         if "Faca do Michael Myers" in self.itens:
-            self.cooldown_ataque = 10  # Ataque rápido
+            self.cooldown_ataque = 10
         else:
             self.cooldown_ataque = 22
 
@@ -285,6 +303,15 @@ class Player:
         self.animador.atualizar()
         self.anim_timer += 1
 
+        # Recuperação elástica de squash & stretch procedural
+        self.escala_x += (1.0 - self.escala_x) * 0.22
+        self.escala_y += (1.0 - self.escala_y) * 0.22
+
+    def aplicar_squash_stretch(self, sx: float, sy: float) -> None:
+        """Aplica deformação elástica (ex: mola ou salto)."""
+        self.escala_x = sx
+        self.escala_y = sy
+
     def tomar_dano(self, dano_base: int, knockback_vetor: tuple[float, float] | None = None) -> int:
         """
         Aplica dano ao jogador se invulneravel_timer == 0:
@@ -292,6 +319,7 @@ class Player:
             dano_final = max(1, round(dano_base * (1 - min(self.resistencia, 0.60))))
         - self.vida = max(0, self.vida - dano_final)
         - self.invulneravel_timer = 40
+        - Squash vertical de impacto
         - Se knockback_vetor for informado, empurra o jogador nessa direção.
         - Retorna dano_final (ou 0 se estava invulnerável).
         """
@@ -301,6 +329,8 @@ class Player:
         dano_final = max(1, round(dano_base * (1.0 - min(self.resistencia, 0.60))))
         self.vida = max(0, self.vida - dano_final)
         self.invulneravel_timer = 40
+        self.escala_x = 0.80  # Squash no impacto
+        self.escala_y = 1.25
 
         if knockback_vetor is not None:
             kx, ky = knockback_vetor
@@ -373,6 +403,10 @@ class Player:
         if visivel:
             if self.sprite is not None:
                 img = self.animador.obter_quadro_atual()
+                if abs(self.escala_x - 1.0) > 0.02 or abs(self.escala_y - 1.0) > 0.02:
+                    nw = max(2, round(img.get_width() * self.escala_x))
+                    nh = max(2, round(img.get_height() * self.escala_y))
+                    img = pygame.transform.scale(img, (nw, nh))
                 surface.blit(img, img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1)))
             else:
                 self._desenhar_placeholder(surface)

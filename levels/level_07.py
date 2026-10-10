@@ -81,4 +81,12 @@ LEVEL_DATA = {
     "hazards": [
         {"tipo": "armadilha", "x": 155, "y": 100, "largura": 14, "altura": 14, "dano": 12, "efeito": "dano_imediato", "cor": (110, 110, 120)}
     ],
+    "iluminacao": {
+        "escura": True,
+        "raio_player": 42,
+        "cor_escuridao": (14, 8, 12, 225),
+        "luzes": [
+            {"pos": (150, 65), "raio": 24},
+        ],
+    },
 }

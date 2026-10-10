@@ -220,6 +220,7 @@ class Jogo:
         self.fases_concluidas: set[int] = set()
         self.recompensa_fase_aplicada = False
         self.screenshake_habilitado: bool = True
+        self.vibracao_habilitada: bool = True
 
         # Navegação no Menu Inicial, Seleção de Fases e Configurações
         self.dados_save: dict | None = save.carregar_progresso()
@@ -240,6 +241,19 @@ class Jogo:
             cfg = self.dados_save.get("configuracoes", {})
             if "screenshake" in cfg:
                 self.screenshake_habilitado = bool(cfg["screenshake"])
+            if "vibracao" in cfg:
+                self.vibracao_habilitada = bool(cfg["vibracao"])
+
+        # Suporte Plug-and-Play a Gamepad USB / Bluetooth
+        self.joysticks: list[pygame.joystick.Joystick] = []
+        try:
+            pygame.joystick.init()
+            for idx in range(pygame.joystick.get_count()):
+                j = pygame.joystick.Joystick(idx)
+                j.init()
+                self.joysticks.append(j)
+        except Exception:
+            pass
 
         # Projéteis de inimigos, apresentação e transições
         self.projeteis_inimigos: list[ProjetilInimigo] = []
@@ -304,6 +318,8 @@ class Jogo:
         self.hazards = self.level_data.get("hazards", [])
         self.cooldown_hazard_jogador = 0
         self.audio.tocar_bgm(f"fase_{numero_fase:02d}", loop=True)
+        self.iluminacao_data = self.level_data.get("iluminacao")
+        self.efeitos.afterimages.limpar()
 
         # Configura paredes
         self.paredes = [pygame.Rect(*p) for p in self.level_data.get("paredes", [])]
@@ -353,6 +369,17 @@ class Jogo:
         self.player.reset_fase(spawn)
         self.estado = ESTADO_FASE
 
+    def disparar_rumble(self, fraca: float = 0.5, forte: float = 0.5, duracao_ms: int = 150) -> None:
+        """Dispara vibração hática nos gamepads conectados com fallback gracioso."""
+        if not getattr(self, "vibracao_habilitada", True):
+            return
+        for joy in self.joysticks:
+            try:
+                if hasattr(joy, "rumble"):
+                    joy.rumble(fraca, forte, duracao_ms)
+            except Exception:
+                pass
+
     def sincronizar_mascotes(self) -> None:
         """Garante que instâncias dos mascotes no inventário do jogador estejam ativas (máx 4)."""
         nomes_mascotes = self.player.mascotes[:4]
@@ -374,6 +401,7 @@ class Jogo:
         return {
             "screenshake": getattr(self, "screenshake_habilitado", True),
             "tela_cheia": getattr(self, "tela_cheia", False),
+            "vibracao": getattr(self, "vibracao_habilitada", True),
         }
 
     def continuar_campanha(self) -> bool:
@@ -403,6 +431,8 @@ class Jogo:
         cfg = dados.get("configuracoes", {})
         if "screenshake" in cfg:
             self.screenshake_habilitado = bool(cfg["screenshake"])
+        if "vibracao" in cfg:
+            self.vibracao_habilitada = bool(cfg["vibracao"])
         if "tela_cheia" in cfg and bool(cfg["tela_cheia"]) != self.tela_cheia:
             if os.environ.get("SDL_VIDEODRIVER") != "dummy":
                 self.alternar_tela_cheia()
@@ -499,9 +529,9 @@ class Jogo:
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
                     elif evento.key in (pygame.K_UP, pygame.K_w):
-                        self.config_opcao = (self.config_opcao - 1) % 3
+                        self.config_opcao = (self.config_opcao - 1) % 4
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
-                        self.config_opcao = (self.config_opcao + 1) % 3
+                        self.config_opcao = (self.config_opcao + 1) % 4
                     elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
                         if self.config_opcao == 0:
                             self.screenshake_habilitado = not self.screenshake_habilitado
@@ -513,8 +543,19 @@ class Jogo:
                                     self.obter_configuracoes(),
                                 )
                         elif self.config_opcao == 1:
-                            self.alternar_tela_cheia()
+                            self.vibracao_habilitada = not self.vibracao_habilitada
+                            if self.vibracao_habilitada:
+                                self.disparar_rumble(0.6, 0.6, 150)
+                            if self.tem_save:
+                                save.salvar_progresso(
+                                    self.maior_fase_desbloqueada,
+                                    self.fases_concluidas,
+                                    self.player,
+                                    self.obter_configuracoes(),
+                                )
                         elif self.config_opcao == 2:
+                            self.alternar_tela_cheia()
+                        elif self.config_opcao == 3:
                             self.atualizar_status_save()
                             self.audio.tocar_bgm("menu", loop=True)
                             self.estado = ESTADO_MENU
@@ -558,6 +599,129 @@ class Jogo:
                             self.audio.tocar_bgm("menu", loop=True)
                             self.estado = ESTADO_MENU
 
+            # Eventos de Gamepad Plug-and-Play
+            elif evento.type == pygame.JOYDEVICEADDED:
+                try:
+                    joy = pygame.joystick.Joystick(evento.device_index)
+                    joy.init()
+                    self.joysticks.append(joy)
+                except Exception:
+                    pass
+
+            elif evento.type == pygame.JOYDEVICEREMOVED:
+                self.joysticks = [j for j in self.joysticks if j.get_instance_id() != evento.instance_id]
+
+            elif evento.type == pygame.JOYBUTTONDOWN:
+                btn = evento.button
+                # Botão Sul (0: A / X) - Ação principal / Confirmar
+                if btn == 0:
+                    if self.estado == ESTADO_MENU:
+                        if self.menu_opcao == 0:
+                            self.iniciar_nova_campanha()
+                        elif self.menu_opcao == 1 and self.tem_save:
+                            self.continuar_campanha()
+                        elif self.menu_opcao == 2 and self.tem_save:
+                            self.fase_selecionada = self.maior_fase_desbloqueada
+                            self.estado = ESTADO_SELECAO_FASES
+                        elif self.menu_opcao == 3:
+                            self.config_opcao = 0
+                            self.estado = ESTADO_CONFIGURACOES
+                        elif self.menu_opcao == 4:
+                            self.rodando = False
+                    elif self.estado == ESTADO_SELECAO_FASES:
+                        if self.fase_selecionada <= self.maior_fase_desbloqueada:
+                            self.iniciar_fase_selecionada(self.fase_selecionada)
+                    elif self.estado == ESTADO_CONFIGURACOES:
+                        if self.config_opcao == 0:
+                            self.screenshake_habilitado = not self.screenshake_habilitado
+                        elif self.config_opcao == 1:
+                            self.vibracao_habilitada = not self.vibracao_habilitada
+                            if self.vibracao_habilitada:
+                                self.disparar_rumble(0.6, 0.6, 150)
+                        elif self.config_opcao == 2:
+                            self.alternar_tela_cheia()
+                        elif self.config_opcao == 3:
+                            self.atualizar_status_save()
+                            self.audio.tocar_bgm("menu", loop=True)
+                            self.estado = ESTADO_MENU
+                        if self.tem_save and self.config_opcao in (0, 1):
+                            save.salvar_progresso(
+                                self.maior_fase_desbloqueada,
+                                self.fases_concluidas,
+                                self.player,
+                                self.obter_configuracoes(),
+                            )
+                    elif self.estado == ESTADO_VITORIA:
+                        proxima = self.fase_atual + 1
+                        if proxima <= 11:
+                            self.iniciar_fase(proxima)
+                        else:
+                            self.estado = ESTADO_CENA_FINAL
+                            self.indice_fala_final = 0
+                    elif self.estado == ESTADO_GAMEOVER:
+                        self.reiniciar_fase_apos_morte()
+                    elif self.estado == ESTADO_CENA_FINAL:
+                        self.indice_fala_final += 1
+                        if self.indice_fala_final >= len(FALAS_CENA_FINAL):
+                            self.atualizar_status_save()
+                            self.audio.tocar_bgm("menu", loop=True)
+                            self.estado = ESTADO_MENU
+                    elif self.estado == ESTADO_FASE:
+                        if self.player.cooldown_ataque == 0 and not self.player.atacando:
+                            self.player.iniciar_ataque()
+
+                # Botão Leste (1: B / Círculo) - Cancelar / Voltar / Teia
+                elif btn == 1:
+                    if self.estado in (ESTADO_SELECAO_FASES, ESTADO_CONFIGURACOES):
+                        self.atualizar_status_save()
+                        self.audio.tocar_bgm("menu", loop=True)
+                        self.estado = ESTADO_MENU
+                    elif self.estado == ESTADO_PAUSA:
+                        self.estado = ESTADO_FASE
+                    elif self.estado == ESTADO_GAMEOVER:
+                        self.atualizar_status_save()
+                        self.audio.tocar_bgm("menu", loop=True)
+                        self.estado = ESTADO_MENU
+                    elif self.estado == ESTADO_FASE and "Teia do Homem-Aranha" in self.player.itens:
+                        self.player.usar_teia(self.pontos_teia, self.paredes)
+
+                # Botão Start / Menu (6, 7 ou 8) - Pausar
+                elif btn in (6, 7, 8):
+                    if self.estado == ESTADO_FASE:
+                        self.estado = ESTADO_PAUSA
+                    elif self.estado == ESTADO_PAUSA:
+                        self.estado = ESTADO_FASE
+
+            # D-Pad (Hat) do Gamepad para navegação de menus
+            elif evento.type == pygame.JOYHATMOTION:
+                hx, hy = evento.value
+                if self.estado == ESTADO_MENU:
+                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True]
+                    if hy == 1:
+                        for _ in range(5):
+                            self.menu_opcao = (self.menu_opcao - 1) % 5
+                            if opcoes_habilitadas[self.menu_opcao]:
+                                break
+                    elif hy == -1:
+                        for _ in range(5):
+                            self.menu_opcao = (self.menu_opcao + 1) % 5
+                            if opcoes_habilitadas[self.menu_opcao]:
+                                break
+                elif self.estado == ESTADO_SELECAO_FASES:
+                    if hy == 1 and self.fase_selecionada > 1:
+                        self.fase_selecionada -= 1
+                    elif hy == -1 and self.fase_selecionada < 11:
+                        self.fase_selecionada += 1
+                    elif hx == -1 and self.fase_selecionada > 6:
+                        self.fase_selecionada -= 6
+                    elif hx == 1 and self.fase_selecionada <= 5:
+                        self.fase_selecionada += 6
+                elif self.estado == ESTADO_CONFIGURACOES:
+                    if hy == 1:
+                        self.config_opcao = (self.config_opcao - 1) % 4
+                    elif hy == -1:
+                        self.config_opcao = (self.config_opcao + 1) % 4
+
     def _verificar_morte_inimigo(self, inimigo: Enemy) -> None:
         """Verifica se o inimigo morreu e aciona efeito de dissipação exatamente uma vez."""
         if (inimigo.vida <= 0 or not inimigo.ativo) and not getattr(inimigo, "dissipado", False):
@@ -580,8 +744,47 @@ class Jogo:
             self.efeitos.atualizar_hitstop()
         else:
             teclas = pygame.key.get_pressed()
-            self.player.processar_input(teclas, self.paredes)
+            # Polling contínuo de analógico e botões do gamepad
+            gp_dx = 0.0
+            gp_dy = 0.0
+            gp_atk = False
+            gp_teia = False
+            for joy in self.joysticks:
+                try:
+                    ax = joy.get_axis(0)
+                    ay = joy.get_axis(1)
+                    if abs(ax) > 0.25:
+                        gp_dx += ax
+                    if abs(ay) > 0.25:
+                        gp_dy += ay
+                    if joy.get_numhats() > 0:
+                        hx, hy = joy.get_hat(0)
+                        gp_dx += float(hx)
+                        gp_dy -= float(hy)
+                    if joy.get_button(0):
+                        gp_atk = True
+                    if joy.get_numbuttons() > 1 and joy.get_button(1):
+                        gp_teia = True
+                except Exception:
+                    pass
+
+            if gp_teia and "Teia do Homem-Aranha" in self.player.itens and self.player.rastro_teia is None:
+                self.player.usar_teia(self.pontos_teia, self.paredes)
+
+            self.player.processar_input(teclas, self.paredes, input_gamepad=(gp_dx, gp_dy, gp_atk, gp_teia))
             self.player.atualizar()
+
+            # Afterimages do jogador em alta velocidade (Sonic, teia ou corrida rápida)
+            if ((self.player.andando and self.player.vel >= 1.8) or self.player.rastro_teia is not None or abs(self.player.kb_vx) > 2.2) and self.player.sprite is not None:
+                if self.tick_contador % 4 == 0:
+                    q_player = self.player.animador.obter_quadro_atual()
+                    self.efeitos.afterimages.adicionar(
+                        q_player,
+                        (self.player.rect.centerx, self.player.rect.bottom + 1),
+                        alpha=140,
+                        decaimento=10,
+                        cor_tint=(0, 220, 255),
+                    )
 
             # Separação entre inimigos ativos (evita empilhamento)
             for i, ini in enumerate(self.inimigos):
@@ -592,6 +795,18 @@ class Jogo:
             for inimigo in self.inimigos:
                 if not inimigo.ativo:
                     continue
+
+                # Afterimages de investida do Shadow McLovin ou rushers
+                if inimigo.tipo == "shadow_mclovin" and inimigo.estado_ia == "dash" and inimigo.sprite is not None:
+                    if self.tick_contador % 3 == 0:
+                        q_ini = inimigo.animador.obter_quadro_atual()
+                        self.efeitos.afterimages.adicionar(
+                            q_ini,
+                            (inimigo.rect.centerx, inimigo.rect.bottom + 1),
+                            alpha=160,
+                            decaimento=12,
+                            cor_tint=(220, 40, 80),
+                        )
 
                 # 1. Jogador atinge o inimigo com ataque corpo a corpo (cobre alcance e queima-roupa)
                 acertou = self.player.atacando and (
@@ -607,8 +822,10 @@ class Jogo:
                             kx, ky = self.player.olhando_direcao
                         inimigo.tomar_dano(self.player.ataque, (kx, ky), self.paredes)
 
-                        # Feedback audiovisual de acerto
+                        # Feedback audiovisual e tátil de acerto
                         self.audio.tocar("impacto")
+                        if inimigo.tipo == "shadow_mclovin":
+                            self.disparar_rumble(0.7, 0.9, 180)
                         cor_faísca = (255, 120, 30) if "Lâmina do Caos" in self.player.itens else (255, 220, 80)
                         self.efeitos.criar_faíscas_impacto(inimigo.rect.centerx, inimigo.rect.centery, qtd=5, cor_base=cor_faísca)
                         self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, self.player.ataque, cor=(255, 235, 100))
@@ -627,6 +844,7 @@ class Jogo:
                     if dano_sofrido > 0:
                         self.audio.tocar("dano_jogador")
                         self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
+                        self.disparar_rumble(0.6, 0.8, 180)
                         self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 70, 70))
                         self.efeitos.aplicar_hitstop(3)
 
@@ -720,6 +938,8 @@ class Jogo:
                     elif efeito == "impulso":
                         self.player.kb_vx = haz.get("impulso_x", 4.0)
                         self.player.kb_vy = haz.get("impulso_y", -2.0)
+                        self.player.aplicar_squash_stretch(0.72, 1.38)
+                        self.disparar_rumble(0.4, 0.4, 120)
                         self.audio.tocar("teia")
 
             if self.player.andando:
@@ -863,6 +1083,16 @@ class Jogo:
         # Partículas e números de dano flutuantes
         self.efeitos.desenhar(self.tela_virtual, self.ui.fonte_hud)
 
+        # Iluminação 8-bit com máscara de escuridão se a fase for temática/escura (FNAF e Slasher)
+        if getattr(self, "iluminacao_data", None) and self.iluminacao_data.get("escura"):
+            self.efeitos.camada_iluminacao.desenhar(
+                self.tela_virtual,
+                self.player.rect.center,
+                raio_player=self.iluminacao_data.get("raio_player", 44),
+                luzes_adicionais=self.iluminacao_data.get("luzes", []),
+                cor_escuridao=self.iluminacao_data.get("cor_escuridao", (10, 12, 22, 230)),
+            )
+
         # Efeito de Fenda Dimensional (transição cósmica)
         self.fenda.desenhar(self.tela_virtual)
 
@@ -910,6 +1140,7 @@ class Jogo:
             self.ui.desenhar_configuracoes(
                 self.tela_virtual,
                 self.screenshake_habilitado,
+                vibracao_ativa=self.vibracao_habilitada,
                 opcao_config=self.config_opcao,
                 tick=self.tick_contador,
             )

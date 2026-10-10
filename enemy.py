@@ -53,6 +53,8 @@ class Enemy:
         from animacao import criar_animador_entidade, AnimadorSprite
         self.animador: AnimadorSprite = criar_animador_entidade(self.sprite, tipo="boss" if tipo == "shadow_mclovin" else "comum")
         self._anim_timer: int = 0
+        self.escala_x: float = 1.0
+        self.escala_y: float = 1.0
         self._sombra = pygame.Surface((12, 4), pygame.SRCALPHA)
         pygame.draw.ellipse(self._sombra, (0, 0, 0, 110), self._sombra.get_rect())
 
@@ -96,6 +98,10 @@ class Enemy:
         """
         if not self.ativo:
             return
+
+        # Recuperação elástica de squash & stretch
+        self.escala_x += (1.0 - self.escala_x) * 0.22
+        self.escala_y += (1.0 - self.escala_y) * 0.22
 
         if self.tempo_hit > 0:
             self.tempo_hit -= 1
@@ -216,6 +222,8 @@ class Enemy:
         """
         self.vida = max(0, self.vida - qtd)
         self.tempo_hit = 6
+        self.escala_x = 0.80  # Squash de impacto
+        self.escala_y = 1.25
 
         kx, ky = knockback_vetor
         dist = math.hypot(kx, ky)
@@ -233,8 +241,8 @@ class Enemy:
 
     def desenhar(self, surface: pygame.Surface) -> None:
         """
-        Renderiza sombra, sprite (ou placeholder), silhueta branca durante tempo_hit
-        e uma mini barra de vida quando ferido.
+        Renderiza sombra, sprite (ou placeholder), silhueta branca durante tempo_hit,
+        squash & stretch procedural e uma mini barra de vida quando ferido.
         """
         if not self.ativo:
             return
@@ -243,6 +251,10 @@ class Enemy:
 
         if self.sprite is not None:
             img = self.animador.obter_quadro_atual()
+            if abs(self.escala_x - 1.0) > 0.02 or abs(self.escala_y - 1.0) > 0.02:
+                nw = max(2, round(img.get_width() * self.escala_x))
+                nh = max(2, round(img.get_height() * self.escala_y))
+                img = pygame.transform.scale(img, (nw, nh))
             if self.tempo_hit > 0:
                 img = silhueta(img, (255, 255, 255))
             elif self.estado_ia == "telegrafando" and (self.timer_ia // 3) % 2 == 0:

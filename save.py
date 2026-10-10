@@ -139,6 +139,7 @@ def carregar_progresso() -> dict | None:
         configuracoes = {
             "screenshake": bool(cfg_raw.get("screenshake", True)),
             "tela_cheia": bool(cfg_raw.get("tela_cheia", False)),
+            "vibracao": bool(cfg_raw.get("vibracao", True)),
         }
 
         return {
@@ -166,7 +167,7 @@ def salvar_progresso(
     - fase_atual: próximo número de fase desbloqueado para continuar (1 a 11).
     - fases_concluidas: conjunto ou lista de fases já concluídas.
     - player: instância de Player ou dicionário com atributos persistentes.
-    - configuracoes: dicionário opcional com opções do usuário (screenshake, tela_cheia).
+    - configuracoes: dicionário opcional com opções do usuário (screenshake, tela_cheia, vibracao).
 
     Retorna True se gravado com sucesso, ou False em caso de falha.
     """
@@ -190,11 +191,12 @@ def salvar_progresso(
     fases_list = sorted(list({int(f) for f in fases_concluidas}))
 
     if configuracoes is None:
-        cfg_final = {"screenshake": True, "tela_cheia": False}
+        cfg_final = {"screenshake": True, "tela_cheia": False, "vibracao": True}
     else:
         cfg_final = {
             "screenshake": bool(configuracoes.get("screenshake", True)),
             "tela_cheia": bool(configuracoes.get("tela_cheia", False)),
+            "vibracao": bool(configuracoes.get("vibracao", True)),
         }
 
     dados = {

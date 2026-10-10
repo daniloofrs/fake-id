@@ -456,34 +456,36 @@ class UI:
         self,
         surface: pygame.Surface,
         screenshake_ativo: bool,
+        vibracao_ativa: bool = True,
         opcao_config: int = 0,
         tick: int = 0,
     ) -> None:
-        """Tela simples e elegante de configurações de acessibilidade."""
+        """Tela de configurações com suporte a acessibilidade e controles."""
         surface.fill((12, 14, 22))
         pygame.draw.rect(surface, (60, 80, 120), (6, 6, LARGURA - 12, ALTURA - 12), 1)
 
-        self._texto(surface, "CONFIGURAÇÕES", self.fonte_grande, AMARELO, center=(LARGURA // 2, 26))
+        self._texto(surface, "CONFIGURAÇÕES", self.fonte_grande, AMARELO, center=(LARGURA // 2, 22))
 
         itens = [
             ("SCREENSHAKE (TREMOR)", "LIGADO" if screenshake_ativo else "DESLIGADO"),
+            ("VIBRAÇÃO GAMEPAD", "LIGADO" if vibracao_ativa else "DESLIGADO"),
             ("TELA CHEIA", "F11 no Teclado"),
             ("VOLTAR", ""),
         ]
 
         for idx, (titulo, val) in enumerate(itens):
-            y = 65 + idx * 24
+            y = 52 + idx * 22
             sel = (idx == opcao_config)
             cor = BRANCO if sel else (170, 180, 195)
             if sel:
-                self._texto(surface, ">", self.fonte_pequena, CIANO, midright=(LARGURA // 2 - 60, y))
-            self._texto(surface, titulo, self.fonte_pequena, cor, midleft=(LARGURA // 2 - 50, y))
+                self._texto(surface, ">", self.fonte_pequena, CIANO, midright=(LARGURA // 2 - 70, y))
+            self._texto(surface, titulo, self.fonte_pequena, cor, midleft=(LARGURA // 2 - 60, y))
             if val:
                 cor_val = VERDE if val == "LIGADO" else (220, 100, 100) if val == "DESLIGADO" else CIANO
-                self._texto(surface, val, self.fonte_pequena, cor_val, midright=(LARGURA // 2 + 75, y))
+                self._texto(surface, val, self.fonte_pequena, cor_val, midright=(LARGURA // 2 + 80, y))
 
-        self._texto(surface, "W/S para mover   ESPAÇO/ENTER para alternar   ESC voltar",
-                    self.fonte_hud, (120, 130, 150), center=(LARGURA // 2, 162))
+        self._texto(surface, "W/S ou D-Pad: Mover   ESPAÇO/Botão A: Alternar   ESC/Botão B: Voltar",
+                    self.fonte_hud_bold, (120, 130, 150), center=(LARGURA // 2, 164))
 
     def desenhar_vitoria(
         self,

@@ -124,12 +124,135 @@ class GerenciadorScreenshake:
             self.intensidade = 0.0
 
 
+class Afterimage:
+    """Rastro translúcido de entidade em alta velocidade (ghosting 8-bit)."""
+    def __init__(
+        self,
+        surface: pygame.Surface,
+        pos_midbottom: tuple[int, int],
+        alpha_inicial: int = 150,
+        decaimento: int = 12,
+        cor_tint: tuple[int, int, int] | None = None,
+    ) -> None:
+        self.surface = surface.copy()
+        if cor_tint is not None:
+            tint_overlay = pygame.Surface(self.surface.get_size(), pygame.SRCALPHA)
+            tint_overlay.fill((*cor_tint, 255))
+            self.surface.blit(tint_overlay, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+        self.pos_midbottom = pos_midbottom
+        self.alpha_atual = float(alpha_inicial)
+        self.taxa_decaimento = alpha_inicial / max(1, decaimento)
+        self.ativa = True
+
+    def atualizar(self) -> None:
+        if not self.ativa:
+            return
+        self.alpha_atual -= self.taxa_decaimento
+        if self.alpha_atual <= 0:
+            self.ativa = False
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativa or self.alpha_atual <= 0:
+            return
+        img = self.surface.copy()
+        img.set_alpha(max(0, min(255, int(self.alpha_atual))))
+        rect = img.get_rect(midbottom=self.pos_midbottom)
+        surface.blit(img, rect)
+
+
+class GerenciadorAfterimages:
+    """Gerencia a fila e ciclo de vida de rastros de ghosting."""
+    def __init__(self) -> None:
+        self.afterimages: list[Afterimage] = []
+
+    def adicionar(
+        self,
+        surface: pygame.Surface,
+        pos_midbottom: tuple[int, int],
+        alpha: int = 140,
+        decaimento: int = 10,
+        cor_tint: tuple[int, int, int] | None = None,
+    ) -> None:
+        self.afterimages.append(
+            Afterimage(surface, pos_midbottom, alpha_inicial=alpha, decaimento=decaimento, cor_tint=cor_tint)
+        )
+
+    def atualizar(self) -> None:
+        for a in self.afterimages:
+            a.atualizar()
+        self.afterimages = [a for a in self.afterimages if a.ativa]
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        for a in self.afterimages:
+            a.desenhar(surface)
+
+    def limpar(self) -> None:
+        self.afterimages.clear()
+
+
+class CamadaIluminacao:
+    """
+    Camada de iluminação 8-bit com máscara de escuridão e furos circulares de luz
+    com gradientes radiais suaves para dimensões sombrias (FNAF e Slasher).
+    """
+    def __init__(self, largura: int = 320, altura: int = 180) -> None:
+        self.largura = largura
+        self.altura = altura
+        self.mascara = pygame.Surface((largura, altura), pygame.SRCALPHA)
+        self._cache_focos: dict[int, pygame.Surface] = {}
+
+    def _obter_foco_luz(self, raio: int) -> pygame.Surface:
+        """Gera ou obtém do cache um gradiente radial suave para furos de luz."""
+        raio = max(6, raio)
+        if raio in self._cache_focos:
+            return self._cache_focos[raio]
+
+        tam = raio * 2
+        foco = pygame.Surface((tam, tam), pygame.SRCALPHA)
+        passos = min(14, raio // 2)
+        for i in range(passos, 0, -1):
+            r = int(raio * (i / passos))
+            alfa = int(255 * (1.0 - (i - 1) / passos))
+            pygame.draw.circle(foco, (0, 0, 0, alfa), (raio, raio), r)
+
+        self._cache_focos[raio] = foco
+        return foco
+
+    def desenhar(
+        self,
+        surface: pygame.Surface,
+        pos_player: tuple[int, int] | None,
+        raio_player: int = 44,
+        luzes_adicionais: list[dict] | None = None,
+        cor_escuridao: tuple[int, int, int, int] = (10, 12, 22, 230),
+    ) -> None:
+        """Aplica a escuridão ambiente e projeta os focos de luz."""
+        self.mascara.fill(cor_escuridao)
+
+        if pos_player is not None and raio_player > 0:
+            foco = self._obter_foco_luz(raio_player)
+            rect = foco.get_rect(center=pos_player)
+            self.mascara.blit(foco, rect, special_flags=pygame.BLEND_RGBA_SUB)
+
+        if luzes_adicionais:
+            for l in luzes_adicionais:
+                pos = l.get("pos", (160, 90))
+                raio = l.get("raio", 24)
+                foco = self._obter_foco_luz(raio)
+                rect = foco.get_rect(center=pos)
+                self.mascara.blit(foco, rect, special_flags=pygame.BLEND_RGBA_SUB)
+
+        surface.blit(self.mascara, (0, 0))
+
+
 class GerenciadorEfeitos:
     def __init__(self) -> None:
         self.particulas: list[Particula] = []
         self.numeros_dano: list[NumeroDano] = []
         self.screenshake = GerenciadorScreenshake()
         self.hitstop_frames: int = 0
+        self.afterimages = GerenciadorAfterimages()
+        self.camada_iluminacao = CamadaIluminacao()
 
     def aplicar_hitstop(self, frames: int = 3) -> None:
         """Aplica micro-freeze de impacto (hitstop) em frames lógicos."""
@@ -292,6 +415,7 @@ class GerenciadorEfeitos:
 
     def atualizar(self) -> None:
         self.screenshake.atualizar()
+        self.afterimages.atualizar()
         for p in self.particulas:
             p.atualizar()
         self.particulas = [p for p in self.particulas if p.ativa]
@@ -301,6 +425,7 @@ class GerenciadorEfeitos:
         self.numeros_dano = [nd for nd in self.numeros_dano if nd.ativa]
 
     def desenhar(self, surface: pygame.Surface, fonte: pygame.font.Font) -> None:
+        self.afterimages.desenhar(surface)
         for p in self.particulas:
             p.desenhar(surface)
         for nd in self.numeros_dano:

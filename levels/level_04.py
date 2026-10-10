@@ -79,4 +79,13 @@ LEVEL_DATA = {
     "hazards": [
         {"tipo": "eletricidade", "x": 160, "y": 60, "largura": 16, "altura": 16, "dano": 10, "efeito": "dano_continuo", "cor": (60, 100, 200)}
     ],
+    "iluminacao": {
+        "escura": True,
+        "raio_player": 46,
+        "cor_escuridao": (8, 6, 16, 220),
+        "luzes": [
+            {"pos": (160, 60), "raio": 26},
+            {"pos": (160, 90), "raio": 20},
+        ],
+    },
 }
