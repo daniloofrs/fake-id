@@ -226,6 +226,21 @@ class AudioManager:
         if som_dash:
             self.sons["dash"] = som_dash
 
+        # 10. Fenda Dimensional / Spawn (pulso suave e místico: 180Hz -> 320Hz com leve seno)
+        dur_fenda = 0.11
+        n_fenda = int(SAMPLE_RATE * dur_fenda)
+        amostras_fenda = []
+        for i in range(n_fenda):
+            t = i / SAMPLE_RATE
+            prog = i / n_fenda
+            freq = 160.0 + 120.0 * math.sin(prog * math.pi)
+            onda = math.sin(2.0 * math.pi * freq * t) * 0.8 + math.sin(4.0 * math.pi * freq * t) * 0.2
+            envelope = math.sin(prog * math.pi) * 0.85
+            amostras_fenda.append(onda * envelope * 0.18)
+        som_fenda = self._criar_som_buffer(amostras_fenda, volume=0.22)
+        if som_fenda:
+            self.sons["fenda"] = som_fenda
+
     def _gerar_bgm(self) -> None:
         """Gera composições relaxantes, calmas e serenas em loop."""
         # Tema do Menu: Arpejo cósmico tranquilo estilo Lofi / Caixinha de Música (Dó Maior sereno)

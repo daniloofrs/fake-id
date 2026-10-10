@@ -480,8 +480,10 @@ class Jogo:
                     tipo=e.get("tipo", "infectado"),
                     sprite_path=e.get("sprite"),
                 )
+                self._ajustar_posicao_fora_de_paredes(inimigo)
                 self.inimigos.append(inimigo)
                 self.efeitos.criar_portal_spawn(inimigo.rect.centerx, inimigo.rect.centery)
+                self.audio.tocar("fenda")
 
         # Fundo temático
         caminho_bg = self.level_data.get("background_image")
@@ -1210,6 +1212,21 @@ class Jogo:
                             self.config_aba = (self.config_aba + 1) % 3
                             self.config_opcao = 0
 
+    def _ajustar_posicao_fora_de_paredes(self, ini: Enemy) -> None:
+        """Garante que o inimigo recém-invocado não fique preso dentro de uma parede."""
+        for p in self.paredes:
+            if ini.rect.colliderect(p):
+                if ini.rect.centerx < 160:
+                    ini.rect.left = p.right + 2
+                else:
+                    ini.rect.right = p.left - 2
+                if ini.rect.centery < 90:
+                    ini.rect.top = p.bottom + 2
+                else:
+                    ini.rect.bottom = p.top - 2
+                ini.pos_x = float(ini.rect.centerx)
+                ini.pos_y = float(ini.rect.centery)
+
     def _verificar_morte_inimigo(self, inimigo: Enemy) -> None:
         """Verifica se o inimigo morreu e aciona efeito de dissipação exatamente uma vez."""
         if (inimigo.vida <= 0 or not inimigo.ativo) and not getattr(inimigo, "dissipado", False):
@@ -1319,8 +1336,10 @@ class Jogo:
                         tipo=e_data.get("tipo", "infectado"),
                         sprite_path=e_data.get("sprite"),
                     )
+                    self._ajustar_posicao_fora_de_paredes(novo_inimigo)
                     self.inimigos.append(novo_inimigo)
                     self.efeitos.criar_portal_spawn(novo_inimigo.rect.centerx, novo_inimigo.rect.centery)
+                    self.audio.tocar("fenda")
                     self.spawn_timer = random.randint(80, 130)
 
             # Separação entre inimigos ativos (evita empilhamento)
