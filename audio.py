@@ -342,7 +342,7 @@ class AudioManager:
             self.sons["boss_colapso"] = s_col
 
     def _gerar_bgm(self) -> None:
-        """Gera composições relaxantes, calmas e serenas em loop."""
+        """Gera composições temáticas autênticas em chiptune retrô para as 11 dimensões."""
         # Tema do Menu: Arpejo cósmico tranquilo estilo Lofi / Caixinha de Música (Dó Maior sereno)
         trilha_menu = self._gerar_melodia([
             (261.63, 0.42), (329.63, 0.42), (392.00, 0.45), (493.88, 0.40),
@@ -352,99 +352,125 @@ class AudioManager:
         if trilha_menu:
             self.bgm_trilhas["menu"] = trilha_menu
 
-        # Fase 01 (TLoU): Melodia contemplativa serena
+        # Fase 01 (The Last of Us): Dedilhado melancólico de violão em Mi menor (Gustavo Santaolalla)
         t1 = self._gerar_melodia([
-            (164.81, 0.50), (146.83, 0.50), (130.81, 0.60), (164.81, 0.45),
-            (196.00, 0.50), (164.81, 0.60), (0, 0.25)
+            (164.81, 0.40), (196.00, 0.40), (220.00, 0.45), (246.94, 0.60),
+            (220.00, 0.35), (196.00, 0.35), (164.81, 0.55), (146.83, 0.45),
+            (123.47, 0.40), (130.81, 0.40), (146.83, 0.45), (164.81, 0.75),
+            (0, 0.30),
         ], tipo="senoidal")
         if t1:
             self.bgm_trilhas["fase_01"] = t1
 
-        # Fase 02 (GoW): Pulso rítmico aveludado e acolchoado
+        # Fase 02 (God of War): Marcha nórdica épica e sombria em Ré menor (Bear McCreary)
         t2 = self._gerar_melodia([
-            (130.81, 0.35), (146.83, 0.35), (164.81, 0.40), (130.81, 0.35),
-            (196.00, 0.45), (164.81, 0.40), (146.83, 0.45), (130.81, 0.60),
-            (0, 0.20)
+            (146.83, 0.35), (138.59, 0.35), (146.83, 0.45), (174.61, 0.55),
+            (164.81, 0.35), (146.83, 0.50), (110.00, 0.35), (146.83, 0.65),
+            (174.61, 0.35), (196.00, 0.35), (220.00, 0.60), (196.00, 0.35),
+            (174.61, 0.45), (146.83, 0.75),
+            (0, 0.25),
         ], tipo="triangular")
         if t2:
             self.bgm_trilhas["fase_02"] = t2
 
-        # Fase 03 (Minecraft): Arpejos pacíficos e meditativos
+        # Fase 03 (Minecraft): Arpejos pacíficos e meditativos de piano de bloco (C418 "Sweden")
         t3 = self._gerar_melodia([
-            (329.63, 0.45), (392.00, 0.45), (440.00, 0.50), (329.63, 0.45),
-            (261.63, 0.55), (293.66, 0.45), (329.63, 0.65), (0, 0.25)
+            (369.99, 0.45), (440.00, 0.45), (493.88, 0.50), (587.33, 0.65),
+            (554.37, 0.45), (440.00, 0.45), (369.99, 0.55), (293.66, 0.50),
+            (329.63, 0.45), (369.99, 0.75),
+            (0, 0.35),
         ], tipo="senoidal")
         if t3:
             self.bgm_trilhas["fase_03"] = t3
 
-        # Fase 04 (FNAF): Caixinha de música de corda misteriosa e sutil da pizzaria
+        # Fase 04 (FNAF): Caixinha de música de corda do Freddy Fazbear ("Toreador Song" de Bizet)
         t4 = self._gerar_melodia([
-            (440.00, 0.38), (523.25, 0.38), (493.88, 0.42), (392.00, 0.38),
-            (329.63, 0.48), (349.23, 0.38), (440.00, 0.55), (0, 0.22)
+            (349.23, 0.28), (349.23, 0.28), (392.00, 0.28), (349.23, 0.28),
+            (329.63, 0.28), (293.66, 0.28), (261.63, 0.45), (349.23, 0.35),
+            (440.00, 0.35), (523.25, 0.55), (466.16, 0.30), (440.00, 0.30),
+            (392.00, 0.60),
+            (0, 0.25),
         ], tipo="senoidal")
         if t4:
             self.bgm_trilhas["fase_04"] = t4
 
-        # Fase 05 (Sonic): Andamento alegre porém suave e aconchegante
+        # Fase 05 (Sonic the Hedgehog): Chiptune alegre e veloz de colinas verdes (Green Hill Zone)
         t5 = self._gerar_melodia([
-            (329.63, 0.25), (392.00, 0.25), (440.00, 0.30), (493.88, 0.30),
-            (440.00, 0.25), (392.00, 0.25), (329.63, 0.35), (293.66, 0.30),
-            (0, 0.15)
+            (392.00, 0.20), (329.63, 0.20), (349.23, 0.20), (392.00, 0.25),
+            (523.25, 0.40), (493.88, 0.25), (392.00, 0.30), (329.63, 0.25),
+            (349.23, 0.25), (392.00, 0.35), (261.63, 0.50), (293.66, 0.22),
+            (329.63, 0.22), (349.23, 0.40),
+            (0, 0.18),
         ], tipo="senoidal")
         if t5:
             self.bgm_trilhas["fase_05"] = t5
 
-        # Fase 06 (Vingadores): Fanfarra heróica épica em sintetizador cósmico
+        # Fase 06 (Vingadores): Fanfarra heróica épica e triunfal dos Vingadores (Alan Silvestri)
         t6 = self._gerar_melodia([
-            (261.63, 0.26), (261.63, 0.26), (392.00, 0.38), (349.23, 0.28),
-            (329.63, 0.32), (392.00, 0.42), (523.25, 0.58), (0, 0.18)
+            (220.00, 0.30), (261.63, 0.30), (293.66, 0.35), (329.63, 0.60),
+            (293.66, 0.30), (261.63, 0.30), (196.00, 0.40), (220.00, 0.65),
+            (261.63, 0.35), (293.66, 0.35), (329.63, 0.45), (392.00, 0.65),
+            (329.63, 0.80),
+            (0, 0.25),
         ], tipo="triangular")
         if t6:
             self.bgm_trilhas["fase_06"] = t6
 
-        # Fase 07 (Slasher): Arpejo cromático de suspense e horror retrô (Carpenter)
+        # Fase 07 (Slasher / Halloween): Arpejo cromático hipnótico e arrepiante em 5/4 (John Carpenter)
         t7 = self._gerar_melodia([
-            (440.00, 0.18), (329.63, 0.18), (329.63, 0.18), (440.00, 0.18),
-            (329.63, 0.18), (329.63, 0.18), (466.16, 0.24), (329.63, 0.24),
-            (0, 0.14)
+            (369.99, 0.15), (277.18, 0.15), (277.18, 0.15), (369.99, 0.15),
+            (277.18, 0.15), (277.18, 0.15), (369.99, 0.15), (277.18, 0.15),
+            (293.66, 0.18), (277.18, 0.18),
+            (369.99, 0.15), (277.18, 0.15), (277.18, 0.15), (369.99, 0.15),
+            (277.18, 0.15), (277.18, 0.15), (369.99, 0.15), (277.18, 0.15),
+            (311.13, 0.18), (277.18, 0.18),
+            (0, 0.15),
         ], tipo="senoidal")
         if t7:
             self.bgm_trilhas["fase_07"] = t7
 
-        # Fase 08 (Clube da Luta): Baixo pesado e rítmico estilo underground grunge
+        # Fase 08 (Clube da Luta): Baixo alternativo e riff underground ("Where Is My Mind?" Pixies)
         t8 = self._gerar_melodia([
-            (110.00, 0.24), (110.00, 0.24), (130.81, 0.28), (146.83, 0.32),
-            (130.81, 0.26), (123.47, 0.30), (110.00, 0.50), (0, 0.16)
+            (164.81, 0.35), (207.65, 0.35), (277.18, 0.45), (220.00, 0.50),
+            (246.94, 0.35), (207.65, 0.35), (164.81, 0.45), (138.59, 0.55),
+            (164.81, 0.35), (220.00, 0.35), (246.94, 0.45), (164.81, 0.65),
+            (0, 0.20),
         ], tipo="triangular")
         if t8:
             self.bgm_trilhas["fase_08"] = t8
 
-        # Fase 09 (Toy Story): Marcha divertida e inocente de caixinha de brinquedos
+        # Fase 09 (Toy Story): Ragtime nostálgico e amigável ("You've Got a Friend in Me" Randy Newman)
         t9 = self._gerar_melodia([
-            (392.00, 0.22), (440.00, 0.22), (493.88, 0.28), (523.25, 0.32),
-            (440.00, 0.24), (392.00, 0.32), (329.63, 0.48), (0, 0.15)
+            (261.63, 0.25), (329.63, 0.25), (392.00, 0.28), (440.00, 0.30),
+            (466.16, 0.22), (493.88, 0.25), (523.25, 0.50), (440.00, 0.30),
+            (392.00, 0.35), (329.63, 0.30), (293.66, 0.30), (261.63, 0.55),
+            (0, 0.20),
         ], tipo="senoidal")
         if t9:
             self.bgm_trilhas["fase_09"] = t9
 
-        # Fase 10 (Jurassic Park): Tema majestoso com ritmo de selva ancestral
+        # Fase 10 (Jurassic Park): Tema orquestral imponente dos Dinossauros (John Williams)
         t10 = self._gerar_melodia([
-            (196.00, 0.38), (220.00, 0.38), (246.94, 0.42), (293.66, 0.48),
-            (246.94, 0.38), (220.00, 0.38), (196.00, 0.60), (0, 0.20)
+            (246.94, 0.30), (220.00, 0.30), (246.94, 0.40), (261.63, 0.55),
+            (246.94, 0.35), (220.00, 0.35), (196.00, 0.50), (164.81, 0.40),
+            (220.00, 0.45), (196.00, 0.70),
+            (0, 0.25),
         ], tipo="senoidal")
         if t10:
             self.bgm_trilhas["fase_10"] = t10
 
-        # Fase 11 (Street Fighter Boss): Arcade envolvente com timbre suave e equilibrado
+        # Fase 11 (Street Fighter Boss): Synthwave marcial de arcade e arena de combate
         t11 = self._gerar_melodia([
-            (164.81, 0.28), (196.00, 0.28), (220.00, 0.32), (196.00, 0.28),
-            (261.63, 0.35), (220.00, 0.30), (196.00, 0.32), (164.81, 0.45),
-            (0, 0.15)
+            (164.81, 0.22), (196.00, 0.22), (220.00, 0.26), (246.94, 0.32),
+            (293.66, 0.28), (246.94, 0.25), (220.00, 0.28), (196.00, 0.32),
+            (164.81, 0.24), (220.00, 0.28), (246.94, 0.32), (329.63, 0.55),
+            (293.66, 0.25), (246.94, 0.30), (196.00, 0.35), (164.81, 0.60),
+            (0, 0.18),
         ], tipo="triangular")
         if t11:
             self.bgm_trilhas["fase_11"] = t11
 
-        # Vitória Fanfarra: Acordes reconfortantes e tranquilos
+        # Vitória Fanfarra: Acordes reconfortantes e triunfantes
         t_vit = self._gerar_melodia([
             (261.63, 0.22), (329.63, 0.22), (392.00, 0.25), (523.25, 0.50),
             (392.00, 0.25), (523.25, 0.65)

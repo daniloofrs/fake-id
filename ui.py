@@ -112,12 +112,12 @@ class UI:
         - fonte_grande: títulos de telas e vitória
         - fonte_titulo: logo retrô de abertura
         """
-        self.fonte_hud = _fonte("arial,verdana,consolas", 9, True)
-        self.fonte_hud_bold = _fonte("arial,verdana,consolas", 9, True)
-        self.fonte_pequena = _fonte("arial,verdana,segoeui", 10, True)
-        self.fonte_media = _fonte("arial,verdana,segoeui", 11, True)
-        self.fonte_grande = _fonte("arial,verdana,segoeui", 13, True)
-        self.fonte_titulo = _fonte("arial,verdana,segoeui", 18, True)
+        self.fonte_hud = _fonte("segoeui,trebuchetms,consolas,arial", 10, True)
+        self.fonte_hud_bold = _fonte("segoeui,trebuchetms,consolas,arial", 10, True)
+        self.fonte_pequena = _fonte("segoeui,trebuchetms,verdana,arial", 10, True)
+        self.fonte_media = _fonte("segoeui,trebuchetms,verdana,arial", 11, True)
+        self.fonte_grande = _fonte("segoeui,trebuchetms,verdana,arial", 13, True)
+        self.fonte_titulo = _fonte("segoeui,trebuchetms,verdana,arial", 18, True)
 
         # Paleta de acessibilidade para daltônicos
         self.modo_daltonico: str = "padrao"
@@ -143,15 +143,15 @@ class UI:
         fonte: pygame.font.Font,
         cor: tuple[int, int, int],
         sombra: bool = True,
-        antialias: bool = False,
+        antialias: bool = True,
         cor_sombra: tuple[int, int, int] = (6, 8, 14),
         **posicao: Any,
     ) -> pygame.Rect:
-        """Renderiza texto com alta nitidez pixel-art sem antialias na resolução lógica."""
-        img = fonte.render(texto, False, cor)
+        """Renderiza texto com alta legibilidade e antialias suave na resolução lógica."""
+        img = fonte.render(texto, antialias, cor)
         rect = img.get_rect(**posicao)
         if sombra:
-            img_sombra = fonte.render(texto, False, cor_sombra)
+            img_sombra = fonte.render(texto, antialias, cor_sombra)
             surface.blit(img_sombra, rect.move(1, 1))
         surface.blit(img, rect)
         return rect
@@ -359,25 +359,34 @@ class UI:
             r_vel = self._texto(surface, "[+VEL]", self.fonte_hud_bold, (0, 240, 255), midleft=(cursor_x, 7))
             cursor_x = r_vel.right + 3
 
-        # 2. Lado direito: fragmentos e contagem de inimigos
-        rect_frag = self._texto(surface, f"Frag {getattr(player, 'fragmentos', 0)}/10",
-                                self.fonte_hud_bold, self.cor_ciano, midright=(LARGURA - 4, 7))
-        limite_direito = rect_frag.left
-        if inimigos_total > 0:
-            rect_ini = self._texto(surface, f"Inim {inimigos_derrotados}/{inimigos_total}",
-                                   self.fonte_hud_bold, (255, 120, 110), midright=(rect_frag.left - 8, 7))
-            limite_direito = rect_ini.left
-
-        # 3. Fase no centro
-        espaco_esq, espaco_dir = cursor_x + 6, limite_direito - 6
+        # 2. Lado direito e centro (Campanha vs Maratona)
         if id_fase == 99:
-            texto_fase = f"MARATONA: ONDA {inimigos_derrotados + 1}/11"
+            total_ondas = inimigos_total if inimigos_total > 0 else 20
+            texto_onda = f"ONDA {inimigos_derrotados + 1}/{total_ondas}"
+            rect_onda = self._texto(surface, texto_onda, self.fonte_hud_bold, (255, 215, 0), midright=(LARGURA - 6, 7))
+            limite_direito = rect_onda.left
+
+            espaco_esq, espaco_dir = cursor_x + 6, limite_direito - 6
+            texto_fase = "MARATONA MULTIVERSAL"
+            if self.fonte_hud_bold.size(texto_fase)[0] > espaco_dir - espaco_esq:
+                texto_fase = "MARATONA"
+            self._texto(surface, texto_fase, self.fonte_hud_bold, (0, 230, 255),
+                        center=((espaco_esq + espaco_dir) // 2, 7))
         else:
+            rect_frag = self._texto(surface, f"Frag {getattr(player, 'fragmentos', 0)}/10",
+                                    self.fonte_hud_bold, self.cor_ciano, midright=(LARGURA - 4, 7))
+            limite_direito = rect_frag.left
+            if inimigos_total > 0:
+                rect_ini = self._texto(surface, f"Inim {inimigos_derrotados}/{inimigos_total}",
+                                       self.fonte_hud_bold, (255, 120, 110), midright=(rect_frag.left - 8, 7))
+                limite_direito = rect_ini.left
+
+            espaco_esq, espaco_dir = cursor_x + 6, limite_direito - 6
             texto_fase = f"Fase {id_fase}: {nome_fase}"
             if self.fonte_hud_bold.size(texto_fase)[0] > espaco_dir - espaco_esq:
                 texto_fase = f"Fase {id_fase}"
-        self._texto(surface, texto_fase, self.fonte_hud_bold, (235, 240, 245),
-                    center=((espaco_esq + espaco_dir) // 2, 7))
+            self._texto(surface, texto_fase, self.fonte_hud_bold, (235, 240, 245),
+                        center=((espaco_esq + espaco_dir) // 2, 7))
 
         # 4. Cronômetro de Speedrun no canto inferior esquerdo do HUD
         if tempo_speedrun:

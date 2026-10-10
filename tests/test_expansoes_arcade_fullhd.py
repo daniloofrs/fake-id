@@ -129,30 +129,52 @@ class TestExpansoesArcadeFullHD(unittest.TestCase):
         self.assertEqual(len(MAPA_SPRITES_BESTIARIO), 11)
         self.assertIn("Mascote do Freddy", MASCOTES_CORES)
 
-    # 6. Teste da Maratona Multiversal
+    # 6. Teste da Maratona Multiversal (20 Ondas com Inimigos Variados)
     def test_maratona_multiversal_fluxo(self) -> None:
-        self.assertEqual(len(CAMPEOES_MARATONA), 11, "A Maratona deve possuir exatamente 11 campeões!")
+        self.assertEqual(len(CAMPEOES_MARATONA), 20, "A Maratona deve possuir exatamente 20 hordas!")
 
         # Inicia a Maratona
         self.jogo.iniciar_maratona()
         self.assertTrue(self.jogo.modo_maratona)
         self.assertEqual(self.jogo.onda_maratona, 1)
-        self.assertEqual(len(self.jogo.inimigos), 1)
+        # Onda 1 possui 2 infectados
+        self.assertEqual(len(self.jogo.inimigos), 2)
         self.assertEqual(self.jogo.inimigos[0].tipo, "infectado")
+        self.assertEqual(self.jogo.inimigos[1].tipo, "infectado")
 
-        # Simula derrota da Onda 1
-        self.jogo.inimigos[0].ativo = False
+        # Simula derrota de todos os inimigos da Onda 1
+        for ini in self.jogo.inimigos:
+            ini.ativo = False
         self.jogo.atualizar()
         self.assertGreater(self.jogo.pontos_maratona, 0)
 
-        # Simula espera do timer para Onda 2
+        # Simula espera do timer para Onda 2 (3 inimigos: 2 infectados + 1 draugr)
         self.jogo.timer_proxima_onda = 1
         self.jogo.atualizar()
         self.assertEqual(self.jogo.onda_maratona, 2)
-        self.assertEqual(self.jogo.inimigos[0].tipo, "guerreiro_nordico")
+        self.assertEqual(len(self.jogo.inimigos), 3)
+        tipos_onda_2 = {i.tipo for i in self.jogo.inimigos}
+        self.assertIn("infectado", tipos_onda_2)
+        self.assertIn("guerreiro_nordico", tipos_onda_2)
+
+        # Testa a Onda Final 20 (Chefe Shadow McLovin Supremo + generais)
+        self.jogo._spawna_horda_maratona(20)
+        self.assertEqual(len(self.jogo.inimigos), 13)
+        self.assertIsNotNone(self.jogo.chefe)
+        self.assertEqual(self.jogo.chefe.tipo, "shadow_mclovin")
 
         # Simula HUD da Maratona
         self.jogo.desenhar_cenario_e_entidades()
+
+    # 7. Teste das 11 Trilhas Temáticas Dimensionais
+    def test_bgm_11_fases_tematicas(self) -> None:
+        trilhas = self.audio.obter_lista_trilhas()
+        self.assertIn("menu", trilhas)
+        self.assertIn("vitoria", trilhas)
+        for i in range(1, 12):
+            chave = f"fase_{i:02d}"
+            self.assertIn(chave, trilhas, f"Trilha BGM '{chave}' deve existir no AudioManager!")
+            self.assertIsNotNone(self.audio.bgm_trilhas[chave])
 
 
 if __name__ == "__main__":

@@ -260,9 +260,17 @@ class Enemy:
             elif self.estado_ia == "telegrafando" and (self.timer_ia // 3) % 2 == 0:
                 img = silhueta(img, (255, 50, 50))  # Flash vermelho de telegrafia
             destino = img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1))
+
+            # Borda / contorno vermelho tático para destacar o inimigo no terreno
+            borda_vermelha = silhueta(img, (235, 35, 35))
+            for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                surface.blit(borda_vermelha, (destino.x + ox, destino.y + oy))
+
             surface.blit(img, destino)
             topo = destino.top
         else:
+            # Borda vermelha ao redor do placeholder
+            pygame.draw.rect(surface, (235, 35, 35), self.rect.inflate(2, 2), 1)
             self._desenhar_placeholder(surface)
             topo = self.rect.top
 

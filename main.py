@@ -85,19 +85,294 @@ FAIXAS_SOUND_TEST = [
     ("sfx_boss_colapso", "sfx"),
 ]
 
-CAMPEOES_MARATONA: list[dict] = [
-    {"onda": 1, "tipo": "infectado", "nome": "Infectado Alfa", "vida": 30, "vel": 0.8, "dano": 10, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"onda": 2, "tipo": "guerreiro_nordico", "nome": "Draugr Guerreiro", "vida": 40, "vel": 0.85, "dano": 12, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
-    {"onda": 3, "tipo": "creeper", "nome": "Creeper Instável", "vida": 35, "vel": 0.9, "dano": 15, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
-    {"onda": 4, "tipo": "freddy_animatronico", "nome": "Freddy Líder", "vida": 50, "vel": 0.75, "dano": 14, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
-    {"onda": 5, "tipo": "robo_pilhas", "nome": "Badnik Turbo", "vida": 45, "vel": 1.1, "dano": 12, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
-    {"onda": 6, "tipo": "soldado_thanos", "nome": "Chitauri de Elite", "vida": 55, "vel": 0.8, "dano": 16, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
-    {"onda": 7, "tipo": "slasher_assassino", "nome": "Slasher Imortal", "vida": 65, "vel": 0.75, "dano": 18, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
-    {"onda": 8, "tipo": "lutador_clube", "nome": "Campeão Tyler", "vida": 60, "vel": 0.95, "dano": 16, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
-    {"onda": 9, "tipo": "soldado_plastico", "nome": "Comandante Plástico", "vida": 50, "vel": 0.9, "dano": 15, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
-    {"onda": 10, "tipo": "velociraptor", "nome": "Raptor Líder", "vida": 70, "vel": 1.15, "dano": 20, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
-    {"onda": 11, "tipo": "shadow_mclovin", "nome": "Shadow McLovin (Chefe)", "vida": 120, "vel": 1.0, "dano": 22, "sprite": "assets/Personagens/Shadow McLovin - Fase 11.png"},
+# --- 20 HORDAS DA MARATONA MULTIVERSAL (com múltiplos inimigos variados e escalonamento) ---
+HORDAS_MARATONA: list[dict] = [
+    {
+        "onda": 1,
+        "nome": "Onda 1: Os Primeiros Infectados",
+        "tipo": "infectado",
+        "inimigos": [
+            {"tipo": "infectado", "nome": "Infectado Alfa", "vida": 24, "vel": 0.75, "dano": 10, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+            {"tipo": "infectado", "nome": "Infectado Beta", "vida": 24, "vel": 0.75, "dano": 10, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+        ],
+    },
+    {
+        "onda": 2,
+        "nome": "Onda 2: Rastejantes e Nórdicos",
+        "tipo": "guerreiro_nordico",
+        "inimigos": [
+            {"tipo": "infectado", "nome": "Infectado Raivoso", "vida": 26, "vel": 0.8, "dano": 10, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+            {"tipo": "infectado", "nome": "Infectado Corredor", "vida": 26, "vel": 0.8, "dano": 10, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Guerreiro", "vida": 34, "vel": 0.8, "dano": 12, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+        ],
+    },
+    {
+        "onda": 3,
+        "nome": "Onda 3: Fúria de Midgard e Pólvora",
+        "tipo": "creeper",
+        "inimigos": [
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Vanguarda", "vida": 34, "vel": 0.8, "dano": 12, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Escudeiro", "vida": 34, "vel": 0.8, "dano": 12, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+            {"tipo": "creeper", "nome": "Creeper Instável", "vida": 28, "vel": 0.85, "dano": 14, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+        ],
+    },
+    {
+        "onda": 4,
+        "nome": "Onda 4: Terror Noturno da Pizzaria",
+        "tipo": "freddy_animatronico",
+        "inimigos": [
+            {"tipo": "creeper", "nome": "Creeper Furtivo", "vida": 30, "vel": 0.85, "dano": 14, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+            {"tipo": "creeper", "nome": "Creeper Acelerado", "vida": 30, "vel": 0.9, "dano": 14, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+            {"tipo": "freddy_animatronico", "nome": "Freddy Líder", "vida": 36, "vel": 0.75, "dano": 12, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+            {"tipo": "freddy_animatronico", "nome": "Freddy Sombra", "vida": 36, "vel": 0.75, "dano": 12, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+        ],
+    },
+    {
+        "onda": 5,
+        "nome": "Onda 5: Turbinas e Engrenagens",
+        "tipo": "robo_pilhas",
+        "inimigos": [
+            {"tipo": "freddy_animatronico", "nome": "Freddy Vigoroso", "vida": 38, "vel": 0.75, "dano": 12, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+            {"tipo": "freddy_animatronico", "nome": "Freddy Mecânico", "vida": 38, "vel": 0.75, "dano": 12, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Turbo", "vida": 34, "vel": 1.05, "dano": 12, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Raio", "vida": 34, "vel": 1.05, "dano": 12, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+        ],
+    },
+    {
+        "onda": 6,
+        "nome": "Onda 6: Incursão Extraterrestre",
+        "tipo": "soldado_thanos",
+        "inimigos": [
+            {"tipo": "robo_pilhas", "nome": "Badnik Turbo", "vida": 35, "vel": 1.05, "dano": 12, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Supersônico", "vida": 35, "vel": 1.1, "dano": 12, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri de Elite", "vida": 42, "vel": 0.8, "dano": 15, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri Soldado", "vida": 42, "vel": 0.8, "dano": 15, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Blindado", "vida": 38, "vel": 0.8, "dano": 12, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+        ],
+    },
+    {
+        "onda": 7,
+        "nome": "Onda 7: Sexta-Feira Dimensional",
+        "tipo": "slasher_assassino",
+        "inimigos": [
+            {"tipo": "soldado_thanos", "nome": "Chitauri de Elite", "vida": 44, "vel": 0.8, "dano": 15, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri Guarda", "vida": 44, "vel": 0.8, "dano": 15, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Imortal", "vida": 46, "vel": 0.75, "dano": 16, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Sinistro", "vida": 46, "vel": 0.75, "dano": 16, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "creeper", "nome": "Creeper Detonador", "vida": 32, "vel": 0.9, "dano": 15, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+        ],
+    },
+    {
+        "onda": 8,
+        "nome": "Onda 8: Clube da Brutalidade",
+        "tipo": "lutador_clube",
+        "inimigos": [
+            {"tipo": "slasher_assassino", "nome": "Slasher Imortal", "vida": 48, "vel": 0.75, "dano": 16, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Caçador", "vida": 48, "vel": 0.75, "dano": 16, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "lutador_clube", "nome": "Campeão Tyler", "vida": 44, "vel": 0.9, "dano": 14, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "lutador_clube", "nome": "Lutador Subterrâneo", "vida": 44, "vel": 0.9, "dano": 14, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "lutador_clube", "nome": "Lutador Veterano", "vida": 44, "vel": 0.9, "dano": 14, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Turbo", "vida": 36, "vel": 1.1, "dano": 12, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+        ],
+    },
+    {
+        "onda": 9,
+        "nome": "Onda 9: Pelotão de Brinquedo e Garras",
+        "tipo": "soldado_plastico",
+        "inimigos": [
+            {"tipo": "soldado_plastico", "nome": "Comandante Plástico", "vida": 38, "vel": 0.85, "dano": 14, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+            {"tipo": "soldado_plastico", "nome": "Soldadinho Sargento", "vida": 38, "vel": 0.85, "dano": 14, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+            {"tipo": "soldado_plastico", "nome": "Soldadinho Atirador", "vida": 38, "vel": 0.85, "dano": 14, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+            {"tipo": "lutador_clube", "nome": "Campeão Tyler", "vida": 46, "vel": 0.9, "dano": 14, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "lutador_clube", "nome": "Lutador Brutal", "vida": 46, "vel": 0.9, "dano": 14, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Voraz", "vida": 50, "vel": 1.1, "dano": 18, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+        ],
+    },
+    {
+        "onda": 10,
+        "nome": "Onda 10: Caçada Jurássica Noturna",
+        "tipo": "velociraptor",
+        "inimigos": [
+            {"tipo": "velociraptor", "nome": "Raptor Líder", "vida": 52, "vel": 1.15, "dano": 18, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "velociraptor", "nome": "Raptor Veloz", "vida": 50, "vel": 1.15, "dano": 18, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "velociraptor", "nome": "Raptor Perseguidor", "vida": 50, "vel": 1.15, "dano": 18, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "soldado_plastico", "nome": "Comandante Plástico", "vida": 40, "vel": 0.85, "dano": 14, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+            {"tipo": "soldado_plastico", "nome": "Soldadinho Guarda", "vida": 40, "vel": 0.85, "dano": 14, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Imortal", "vida": 50, "vel": 0.75, "dano": 16, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Noturno", "vida": 50, "vel": 0.75, "dano": 16, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+        ],
+    },
+    {
+        "onda": 11,
+        "nome": "Onda 11: Renascimento das Pragas Dimensionais",
+        "tipo": "infectado",
+        "inimigos": [
+            {"tipo": "infectado", "nome": "Infectado Alfa", "vida": 38, "vel": 0.85, "dano": 12, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+            {"tipo": "infectado", "nome": "Infectado Beta", "vida": 38, "vel": 0.85, "dano": 12, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+            {"tipo": "infectado", "nome": "Infectado Feroz", "vida": 38, "vel": 0.85, "dano": 12, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Veterano", "vida": 46, "vel": 0.85, "dano": 14, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Guerreiro", "vida": 46, "vel": 0.85, "dano": 14, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+            {"tipo": "creeper", "nome": "Creeper Instável", "vida": 36, "vel": 0.95, "dano": 16, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+            {"tipo": "creeper", "nome": "Creeper Atômico", "vida": 36, "vel": 0.95, "dano": 16, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+        ],
+    },
+    {
+        "onda": 12,
+        "nome": "Onda 12: Velocidade Máxima e Fogo",
+        "tipo": "robo_pilhas",
+        "inimigos": [
+            {"tipo": "robo_pilhas", "nome": "Badnik Turbo Overclock", "vida": 42, "vel": 1.15, "dano": 14, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Turbo Pro", "vida": 42, "vel": 1.15, "dano": 14, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Supersônico", "vida": 42, "vel": 1.15, "dano": 14, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Alfa", "vida": 52, "vel": 1.15, "dano": 18, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Caçador", "vida": 52, "vel": 1.15, "dano": 18, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Veloz", "vida": 52, "vel": 1.15, "dano": 18, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri de Elite", "vida": 46, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri Guardião", "vida": 46, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+        ],
+    },
+    {
+        "onda": 13,
+        "nome": "Onda 13: Batalha de Resistência Cósmica",
+        "tipo": "soldado_thanos",
+        "inimigos": [
+            {"tipo": "soldado_thanos", "nome": "Chitauri de Elite", "vida": 50, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri Soldado", "vida": 50, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri General", "vida": 50, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "lutador_clube", "nome": "Campeão Tyler", "vida": 50, "vel": 0.95, "dano": 16, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "lutador_clube", "nome": "Lutador Brutal", "vida": 50, "vel": 0.95, "dano": 16, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "lutador_clube", "nome": "Lutador Incansável", "vida": 50, "vel": 0.95, "dano": 16, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Blindado", "vida": 48, "vel": 0.85, "dano": 15, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Berserker", "vida": 48, "vel": 0.85, "dano": 15, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+        ],
+    },
+    {
+        "onda": 14,
+        "nome": "Onda 14: Esquadrão Sombrio das Sombras",
+        "tipo": "freddy_animatronico",
+        "inimigos": [
+            {"tipo": "freddy_animatronico", "nome": "Freddy Líder", "vida": 50, "vel": 0.8, "dano": 15, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+            {"tipo": "freddy_animatronico", "nome": "Freddy Pesadelo", "vida": 50, "vel": 0.8, "dano": 15, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+            {"tipo": "freddy_animatronico", "nome": "Freddy Fantasma", "vida": 50, "vel": 0.8, "dano": 15, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Imortal", "vida": 54, "vel": 0.8, "dano": 18, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Perseguidor", "vida": 54, "vel": 0.8, "dano": 18, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Noturno", "vida": 54, "vel": 0.8, "dano": 18, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "creeper", "nome": "Creeper Instável", "vida": 38, "vel": 0.95, "dano": 18, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+            {"tipo": "creeper", "nome": "Creeper Radioativo", "vida": 38, "vel": 0.95, "dano": 18, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+            {"tipo": "creeper", "nome": "Creeper Supremo", "vida": 38, "vel": 0.95, "dano": 18, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+        ],
+    },
+    {
+        "onda": 15,
+        "nome": "Onda 15: O Clone de Shadow McLovin",
+        "tipo": "shadow_mclovin",
+        "inimigos": [
+            {"tipo": "shadow_mclovin", "nome": "Shadow McLovin (Clone)", "vida": 75, "vel": 0.95, "dano": 18, "sprite": "assets/Personagens/Shadow McLovin - Fase 11.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Guarda", "vida": 54, "vel": 1.15, "dano": 18, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Veloze", "vida": 54, "vel": 1.15, "dano": 18, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Turbo", "vida": 44, "vel": 1.1, "dano": 14, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Foguete", "vida": 44, "vel": 1.1, "dano": 14, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "soldado_plastico", "nome": "Comandante Plástico", "vida": 45, "vel": 0.9, "dano": 15, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+            {"tipo": "soldado_plastico", "nome": "Soldadinho de Elite", "vida": 45, "vel": 0.9, "dano": 15, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri de Elite", "vida": 52, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri Batedor", "vida": 52, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+        ],
+    },
+    {
+        "onda": 16,
+        "nome": "Onda 16: Caos Frenético e Velocidade",
+        "tipo": "velociraptor",
+        "inimigos": [
+            {"tipo": "velociraptor", "nome": "Raptor Feroz", "vida": 56, "vel": 1.15, "dano": 18, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "velociraptor", "nome": "Raptor Voraz", "vida": 56, "vel": 1.15, "dano": 18, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "velociraptor", "nome": "Raptor Supremo", "vida": 56, "vel": 1.15, "dano": 18, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Turbo", "vida": 45, "vel": 1.15, "dano": 14, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Choque", "vida": 45, "vel": 1.15, "dano": 14, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Pulso", "vida": 45, "vel": 1.15, "dano": 14, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Imortal", "vida": 56, "vel": 0.8, "dano": 18, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Letal", "vida": 56, "vel": 0.8, "dano": 18, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "creeper", "nome": "Creeper Instável", "vida": 40, "vel": 1.0, "dano": 18, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+            {"tipo": "creeper", "nome": "Creeper Atômico", "vida": 40, "vel": 1.0, "dano": 18, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+        ],
+    },
+    {
+        "onda": 17,
+        "nome": "Onda 17: Colosso dos Lutadores e Titãs",
+        "tipo": "lutador_clube",
+        "inimigos": [
+            {"tipo": "lutador_clube", "nome": "Campeão Tyler", "vida": 56, "vel": 0.95, "dano": 16, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "lutador_clube", "nome": "Lutador Brutal", "vida": 56, "vel": 0.95, "dano": 16, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "lutador_clube", "nome": "Lutador Vingador", "vida": 56, "vel": 0.95, "dano": 16, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "lutador_clube", "nome": "Lutador Titã", "vida": 56, "vel": 0.95, "dano": 16, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Veterano", "vida": 52, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Berserker", "vida": 52, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Ancestral", "vida": 52, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri de Elite", "vida": 54, "vel": 0.85, "dano": 18, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri Comandante", "vida": 54, "vel": 0.85, "dano": 18, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri Atirador", "vida": 54, "vel": 0.85, "dano": 18, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+        ],
+    },
+    {
+        "onda": 18,
+        "nome": "Onda 18: Apocalipse Sombrio e Garras",
+        "tipo": "slasher_assassino",
+        "inimigos": [
+            {"tipo": "slasher_assassino", "nome": "Slasher Imortal", "vida": 60, "vel": 0.85, "dano": 20, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Voraz", "vida": 60, "vel": 0.85, "dano": 20, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Noturno", "vida": 60, "vel": 0.85, "dano": 20, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "freddy_animatronico", "nome": "Freddy Líder", "vida": 55, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+            {"tipo": "freddy_animatronico", "nome": "Freddy Pesadelo", "vida": 55, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+            {"tipo": "freddy_animatronico", "nome": "Freddy Colosso", "vida": 55, "vel": 0.85, "dano": 16, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Alfa", "vida": 58, "vel": 1.2, "dano": 20, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Feroz", "vida": 58, "vel": 1.2, "dano": 20, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Supremo", "vida": 58, "vel": 1.2, "dano": 20, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "creeper", "nome": "Creeper Instável", "vida": 42, "vel": 1.0, "dano": 20, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+            {"tipo": "creeper", "nome": "Creeper Mega-Bomba", "vida": 42, "vel": 1.0, "dano": 20, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+        ],
+    },
+    {
+        "onda": 19,
+        "nome": "Onda 19: Guarda Imperial do Vazio",
+        "tipo": "soldado_thanos",
+        "inimigos": [
+            {"tipo": "soldado_thanos", "nome": "Chitauri de Elite", "vida": 60, "vel": 0.9, "dano": 18, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri General", "vida": 60, "vel": 0.9, "dano": 18, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri Defensor", "vida": 60, "vel": 0.9, "dano": 18, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "lutador_clube", "nome": "Campeão Tyler", "vida": 60, "vel": 1.0, "dano": 18, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "lutador_clube", "nome": "Lutador Fera", "vida": 60, "vel": 1.0, "dano": 18, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "lutador_clube", "nome": "Lutador Vingador", "vida": 60, "vel": 1.0, "dano": 18, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Imortal", "vida": 62, "vel": 0.85, "dano": 20, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Carniceiro", "vida": 62, "vel": 0.85, "dano": 20, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Alfa", "vida": 60, "vel": 1.2, "dano": 20, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Predador", "vida": 60, "vel": 1.2, "dano": 20, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Titã", "vida": 55, "vel": 0.9, "dano": 16, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+            {"tipo": "guerreiro_nordico", "nome": "Draugr Berserker", "vida": 55, "vel": 0.9, "dano": 16, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+        ],
+    },
+    {
+        "onda": 20,
+        "nome": "Onda 20: Confronto Supremo - Shadow McLovin e os Generais",
+        "tipo": "shadow_mclovin",
+        "inimigos": [
+            {"tipo": "shadow_mclovin", "nome": "Shadow McLovin Supremo (Chefe)", "vida": 140, "vel": 1.05, "dano": 22, "chefe": True, "sprite": "assets/Personagens/Shadow McLovin - Fase 11.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Alfa", "vida": 60, "vel": 1.2, "dano": 20, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "velociraptor", "nome": "Velociraptor Predador", "vida": 60, "vel": 1.2, "dano": 20, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri de Elite", "vida": 60, "vel": 0.9, "dano": 18, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "soldado_thanos", "nome": "Chitauri Comandante", "vida": 60, "vel": 0.9, "dano": 18, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Imortal", "vida": 65, "vel": 0.85, "dano": 20, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "slasher_assassino", "nome": "Slasher Letal", "vida": 65, "vel": 0.85, "dano": 20, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+            {"tipo": "lutador_clube", "nome": "Campeão Tyler", "vida": 60, "vel": 1.0, "dano": 18, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "lutador_clube", "nome": "Lutador Vingador", "vida": 60, "vel": 1.0, "dano": 18, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Turbo", "vida": 50, "vel": 1.15, "dano": 16, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "robo_pilhas", "nome": "Badnik Choque", "vida": 50, "vel": 1.15, "dano": 16, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+            {"tipo": "freddy_animatronico", "nome": "Freddy Líder", "vida": 60, "vel": 0.85, "dano": 18, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+            {"tipo": "creeper", "nome": "Creeper Atômico", "vida": 45, "vel": 1.0, "dano": 20, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+        ],
+    },
 ]
+
+# Alias para retrocompatibilidade
+CAMPEOES_MARATONA = HORDAS_MARATONA
 
 # --- Diálogos da Cena Final (conforme README.md e roteiro acadêmico) ---
 FALAS_CENA_FINAL = [
@@ -600,7 +875,7 @@ class Jogo:
             self.iniciar_fase(self.fase_atual)
 
     def iniciar_maratona(self) -> None:
-        """Inicia o modo arcade Maratona Multiversal (11 ondas contínuas de campeões)."""
+        """Inicia o modo arcade Maratona Multiversal (20 ondas contínuas de hordas variadas)."""
         self.modo_maratona = True
         self.onda_maratona = 1
         self.pontos_maratona = 0
@@ -616,37 +891,57 @@ class Jogo:
         self.fragmento_rect = pygame.Rect(-100, -100, 0, 0)
         self.fragmento_coletado = True
 
-        # Spawna o primeiro campeão dimensional
-        self._spawna_campeao_maratona(1)
+        # Spawna a primeira horda dimensional
+        self._spawna_horda_maratona(1)
         self.card_fase = None
         self.timer_fala_fase = 0
         self.audio.tocar_bgm("fase_11", loop=True)
         self.estado = ESTADO_FASE
 
-    def _spawna_campeao_maratona(self, onda: int) -> None:
-        """Spawna o campeão correspondente à onda informada da Maratona."""
-        if not (1 <= onda <= len(CAMPEOES_MARATONA)):
+    def _spawna_horda_maratona(self, onda: int) -> None:
+        """Spawna a horda com múltiplos inimigos variados correspondente à onda informada (1 a 20)."""
+        if not (1 <= onda <= len(HORDAS_MARATONA)):
             return
-        dados = CAMPEOES_MARATONA[onda - 1]
-        cx = 240.0 if self.player.x < 160 else 80.0
-        cy = 90.0
-        inimigo = Enemy(
-            cx,
-            cy,
-            vida=dados["vida"],
-            vel=dados["vel"],
-            dano=dados["dano"],
-            tipo=dados["tipo"],
-            sprite_path=dados["sprite"],
-        )
-        if dados["tipo"] == "shadow_mclovin":
-            self.chefe = inimigo
-        else:
-            self.chefe = None
-        self._ajustar_posicao_fora_de_paredes(inimigo)
-        self.inimigos = [inimigo]
-        self.efeitos.criar_portal_spawn(inimigo.rect.centerx, inimigo.rect.centery)
+        dados_horda = HORDAS_MARATONA[onda - 1]
+        modelos = dados_horda.get("inimigos", [])
+
+        # Distribuição de pontos de spawn pela arena do Torneio
+        posicoes_spawn = [
+            (240, 95), (220, 60), (220, 130), (180, 50), (180, 120),
+            (140, 60), (140, 125), (100, 55), (100, 135), (265, 65),
+            (265, 125), (200, 95), (130, 95), (85, 95), (160, 70)
+        ]
+
+        # Se o jogador estiver muito à direita, espelha para dar espaço de reação
+        if self.player.x > 160:
+            posicoes_spawn = [(320 - px, py) for (px, py) in posicoes_spawn]
+
+        novos_inimigos = []
+        self.chefe = None
+
+        for idx, dados in enumerate(modelos):
+            pt = posicoes_spawn[idx % len(posicoes_spawn)]
+            inimigo = Enemy(
+                float(pt[0]),
+                float(pt[1]),
+                vida=dados["vida"],
+                vel=dados["vel"],
+                dano=dados["dano"],
+                tipo=dados["tipo"],
+                sprite_path=dados["sprite"],
+            )
+            if dados.get("chefe", False) or dados["tipo"] == "shadow_mclovin":
+                self.chefe = inimigo
+            self._ajustar_posicao_fora_de_paredes(inimigo)
+            novos_inimigos.append(inimigo)
+            self.efeitos.criar_portal_spawn(inimigo.rect.centerx, inimigo.rect.centery)
+
+        self.inimigos = novos_inimigos
         self.audio.tocar("fenda")
+
+    def _spawna_campeao_maratona(self, onda: int) -> None:
+        """Alias para manter retrocompatibilidade com chamadas existentes."""
+        self._spawna_horda_maratona(onda)
 
     def _executar_acao_pausa(self) -> None:
         """Executa a opção selecionada no menu de pausa."""
@@ -1920,9 +2215,16 @@ class Jogo:
                 if self.timer_proxima_onda == 0:
                     self.audio.tocar("bonus")
                     self.pontos_maratona += 1000 * self.onda_maratona
-                    if self.onda_maratona < 11:
-                        self.player.vida = min(self.player.vida_max, self.player.vida + 15)
+                    if self.onda_maratona < 20:
+                        self.player.vida = min(self.player.vida_max, self.player.vida + 20)
                         self.timer_proxima_onda = 45
+                        self.efeitos.adicionar_numero_dano(
+                            self.player.rect.centerx,
+                            self.player.rect.top,
+                            0,
+                            cor=(0, 240, 255),
+                            texto=f"ONDA {self.onda_maratona} VENCIDA!",
+                        )
                     else:
                         # Vitória na Maratona!
                         self.audio.tocar_bgm("vitoria", loop=False)
@@ -1949,7 +2251,7 @@ class Jogo:
                     self.timer_proxima_onda -= 1
                     if self.timer_proxima_onda == 0:
                         self.onda_maratona += 1
-                        self._spawna_campeao_maratona(self.onda_maratona)
+                        self._spawna_horda_maratona(self.onda_maratona)
         elif self.chefe is not None:
             if not self.chefe.ativo and not self.morte_chefe_iniciada and self.estado == ESTADO_FASE:
                 self._concluir_vitoria_fase11()
@@ -2268,7 +2570,7 @@ class Jogo:
                 99,
                 f"Maratona ({self.pontos_maratona} pts)",
                 inimigos_derrotados=self.onda_maratona - 1,
-                inimigos_total=11,
+                inimigos_total=20,
                 tempo_speedrun=t_str,
             )
         else:
