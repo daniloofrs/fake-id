@@ -34,6 +34,7 @@ from conquistas import GerenciadorConquistas
 import codice
 import save
 import rankings
+import idiomas
 
 
 # --- Configurações de Resolução e Escala ---
@@ -303,9 +304,31 @@ class Jogo:
         self.tempo_fase_decorrido: float = 0.0
         self.dados_rank_atual: dict | None = None
         self.historico_ranks_run: dict[int, dict] = {}
+
+        # Configurações de Acessibilidade e Áudio Mixer
+        self.config_aba: int = 0
+        self.idioma: str = "pt"
+        self.modo_daltonico: str = "padrao"
+        self.assist_mode: str = "desligado"
+        self.volume_geral: float = 1.0
+        self.volume_bgm: float = 0.16
+        self.volume_sfx: float = 0.20
+
         if self.dados_save:
             cfg = self.dados_save.get("configuracoes", {})
             self.speedrun_ativo = bool(cfg.get("speedrun", False))
+            self.idioma = str(cfg.get("idioma", "pt"))
+            self.modo_daltonico = str(cfg.get("daltonismo", "padrao"))
+            self.assist_mode = str(cfg.get("assist", "desligado"))
+            self.volume_geral = float(cfg.get("volume_geral", 1.0))
+            self.volume_bgm = float(cfg.get("volume_bgm", 0.16))
+            self.volume_sfx = float(cfg.get("volume_sfx", 0.20))
+
+        idiomas.definir_idioma(self.idioma)
+        self.ui.definir_modo_daltonico(self.modo_daltonico)
+        self.audio.definir_volume_geral(self.volume_geral)
+        self.audio.definir_volume_bgm(self.volume_bgm)
+        self.audio.definir_volume_sfx(self.volume_sfx)
 
         self.estado = ESTADO_MENU
         self.rodando = True
@@ -433,6 +456,12 @@ class Jogo:
             "tela_cheia": getattr(self, "tela_cheia", False),
             "vibracao": getattr(self, "vibracao_habilitada", True),
             "speedrun": getattr(self, "speedrun_ativo", False),
+            "idioma": getattr(self, "idioma", "pt"),
+            "daltonismo": getattr(self, "modo_daltonico", "padrao"),
+            "assist": getattr(self, "assist_mode", "desligado"),
+            "volume_geral": getattr(self, "volume_geral", 1.0),
+            "volume_bgm": getattr(self, "volume_bgm", 0.16),
+            "volume_sfx": getattr(self, "volume_sfx", 0.20),
         }
 
     def continuar_campanha(self) -> bool:
@@ -466,6 +495,23 @@ class Jogo:
             self.vibracao_habilitada = bool(cfg["vibracao"])
         if "speedrun" in cfg:
             self.speedrun_ativo = bool(cfg["speedrun"])
+        if "idioma" in cfg:
+            self.idioma = str(cfg["idioma"])
+            idiomas.definir_idioma(self.idioma)
+        if "daltonismo" in cfg:
+            self.modo_daltonico = str(cfg["daltonismo"])
+            self.ui.definir_modo_daltonico(self.modo_daltonico)
+        if "assist" in cfg:
+            self.assist_mode = str(cfg["assist"])
+        if "volume_geral" in cfg:
+            self.volume_geral = float(cfg["volume_geral"])
+            self.audio.definir_volume_geral(self.volume_geral)
+        if "volume_bgm" in cfg:
+            self.volume_bgm = float(cfg["volume_bgm"])
+            self.audio.definir_volume_bgm(self.volume_bgm)
+        if "volume_sfx" in cfg:
+            self.volume_sfx = float(cfg["volume_sfx"])
+            self.audio.definir_volume_sfx(self.volume_sfx)
         if "tela_cheia" in cfg and bool(cfg["tela_cheia"]) != self.tela_cheia:
             if os.environ.get("SDL_VIDEODRIVER") != "dummy":
                 self.alternar_tela_cheia()
@@ -480,6 +526,105 @@ class Jogo:
         self.player = Player(40, 90)
         save.aplicar_atributos_no_player(self.player, stats)
         self.iniciar_fase(numero_fase)
+
+    def _calcular_dano_jogador(self, dano_base: int) -> int:
+        """Aplica redutores de Assist Mode sobre o dano sofrido pelo McLovin."""
+        if self.assist_mode == "leve":
+            return max(1, int(round(dano_base * 0.75)))
+        elif self.assist_mode == "forte":
+            return max(1, int(round(dano_base * 0.50)))
+        return dano_base
+
+    def _executar_acao_configuracoes(self, direcao: int = 1) -> None:
+        """Processa a alteração de opções na tela de configurações dividida por abas."""
+        if self.config_aba == 0:
+            # Aba 0: Jogo
+            if self.config_opcao == 0:
+                self.screenshake_habilitado = not self.screenshake_habilitado
+            elif self.config_opcao == 1:
+                self.vibracao_habilitada = not self.vibracao_habilitada
+                if self.vibracao_habilitada:
+                    self.disparar_rumble(0.6, 0.6, 150)
+            elif self.config_opcao == 2:
+                self.speedrun_ativo = not self.speedrun_ativo
+            elif self.config_opcao == 3:
+                self.alternar_tela_cheia()
+            elif self.config_opcao == 4:
+                self.atualizar_status_save()
+                self.audio.tocar_bgm("menu", loop=True)
+                self.estado = ESTADO_MENU
+                return
+
+        elif self.config_aba == 1:
+            # Aba 1: Áudio
+            if self.config_opcao == 0:
+                novo_vol = round(self.volume_geral + direcao * 0.1, 1)
+                if novo_vol > 1.0:
+                    novo_vol = 0.0 if direcao > 0 else 1.0
+                elif novo_vol < 0.0:
+                    novo_vol = 1.0 if direcao < 0 else 0.0
+                self.volume_geral = max(0.0, min(1.0, novo_vol))
+                self.audio.definir_volume_geral(self.volume_geral)
+                self.audio.tocar("impacto")
+            elif self.config_opcao == 1:
+                novo_vol = round(self.volume_bgm + direcao * 0.1, 1)
+                if novo_vol > 1.0:
+                    novo_vol = 0.0 if direcao > 0 else 1.0
+                elif novo_vol < 0.0:
+                    novo_vol = 1.0 if direcao < 0 else 0.0
+                self.volume_bgm = max(0.0, min(1.0, novo_vol))
+                self.audio.definir_volume_bgm(self.volume_bgm)
+            elif self.config_opcao == 2:
+                novo_vol = round(self.volume_sfx + direcao * 0.1, 1)
+                if novo_vol > 1.0:
+                    novo_vol = 0.0 if direcao > 0 else 1.0
+                elif novo_vol < 0.0:
+                    novo_vol = 1.0 if direcao < 0 else 0.0
+                self.volume_sfx = max(0.0, min(1.0, novo_vol))
+                self.audio.definir_volume_sfx(self.volume_sfx)
+                self.audio.tocar("coletar_item")
+            elif self.config_opcao == 3:
+                self.atualizar_status_save()
+                self.audio.tocar_bgm("menu", loop=True)
+                self.estado = ESTADO_MENU
+                return
+
+        elif self.config_aba == 2:
+            # Aba 2: Acessibilidade
+            if self.config_opcao == 0:
+                self.idioma = "en" if self.idioma == "pt" else "pt"
+                idiomas.definir_idioma(self.idioma)
+            elif self.config_opcao == 1:
+                modos_daltonismo = ["padrao", "protanopia", "deuteranopia", "tritanopia"]
+                try:
+                    idx = modos_daltonismo.index(self.modo_daltonico)
+                except ValueError:
+                    idx = 0
+                idx = (idx + direcao) % len(modos_daltonismo)
+                self.modo_daltonico = modos_daltonismo[idx]
+                self.ui.definir_modo_daltonico(self.modo_daltonico)
+            elif self.config_opcao == 2:
+                modos_assist = ["desligado", "leve", "forte"]
+                try:
+                    idx = modos_assist.index(self.assist_mode)
+                except ValueError:
+                    idx = 0
+                idx = (idx + direcao) % len(modos_assist)
+                self.assist_mode = modos_assist[idx]
+            elif self.config_opcao == 3:
+                self.atualizar_status_save()
+                self.audio.tocar_bgm("menu", loop=True)
+                self.estado = ESTADO_MENU
+                return
+
+        if self.tem_save:
+            save.salvar_progresso(
+                self.maior_fase_desbloqueada,
+                self.fases_concluidas,
+                self.player,
+                self.obter_configuracoes(),
+                conquistas=self.conquistas.obter_desbloqueadas(),
+            )
 
     def alternar_tela_cheia(self) -> None:
         """Alterna entre modo janela e tela cheia (F11)."""
@@ -597,53 +742,35 @@ class Jogo:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
 
                 elif self.estado == ESTADO_CONFIGURACOES:
+                    limite_opcoes = 5 if self.config_aba == 0 else 4
                     if evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
+                    elif evento.key == pygame.K_q:
+                        self.config_aba = (self.config_aba - 1) % 3
+                        self.config_opcao = 0
+                    elif evento.key == pygame.K_e:
+                        self.config_aba = (self.config_aba + 1) % 3
+                        self.config_opcao = 0
+                    elif evento.key in (pygame.K_LEFT, pygame.K_a):
+                        if self.config_aba == 1 and self.config_opcao in (0, 1, 2):
+                            self._executar_acao_configuracoes(direcao=-1)
+                        else:
+                            self.config_aba = (self.config_aba - 1) % 3
+                            self.config_opcao = 0
+                    elif evento.key in (pygame.K_RIGHT, pygame.K_d):
+                        if self.config_aba == 1 and self.config_opcao in (0, 1, 2):
+                            self._executar_acao_configuracoes(direcao=1)
+                        else:
+                            self.config_aba = (self.config_aba + 1) % 3
+                            self.config_opcao = 0
                     elif evento.key in (pygame.K_UP, pygame.K_w):
-                        self.config_opcao = (self.config_opcao - 1) % 5
+                        self.config_opcao = (self.config_opcao - 1) % limite_opcoes
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
-                        self.config_opcao = (self.config_opcao + 1) % 5
+                        self.config_opcao = (self.config_opcao + 1) % limite_opcoes
                     elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
-                        if self.config_opcao == 0:
-                            self.screenshake_habilitado = not self.screenshake_habilitado
-                            if self.tem_save:
-                                save.salvar_progresso(
-                                    self.maior_fase_desbloqueada,
-                                    self.fases_concluidas,
-                                    self.player,
-                                    self.obter_configuracoes(),
-                                    conquistas=self.conquistas.obter_desbloqueadas(),
-                                )
-                        elif self.config_opcao == 1:
-                            self.vibracao_habilitada = not self.vibracao_habilitada
-                            if self.vibracao_habilitada:
-                                self.disparar_rumble(0.6, 0.6, 150)
-                            if self.tem_save:
-                                save.salvar_progresso(
-                                    self.maior_fase_desbloqueada,
-                                    self.fases_concluidas,
-                                    self.player,
-                                    self.obter_configuracoes(),
-                                    conquistas=self.conquistas.obter_desbloqueadas(),
-                                )
-                        elif self.config_opcao == 2:
-                            self.speedrun_ativo = not self.speedrun_ativo
-                            if self.tem_save:
-                                save.salvar_progresso(
-                                    self.maior_fase_desbloqueada,
-                                    self.fases_concluidas,
-                                    self.player,
-                                    self.obter_configuracoes(),
-                                    conquistas=self.conquistas.obter_desbloqueadas(),
-                                )
-                        elif self.config_opcao == 3:
-                            self.alternar_tela_cheia()
-                        elif self.config_opcao == 4:
-                            self.atualizar_status_save()
-                            self.audio.tocar_bgm("menu", loop=True)
-                            self.estado = ESTADO_MENU
+                        self._executar_acao_configuracoes(direcao=1)
 
                 elif self.estado == ESTADO_FASE:
                     if evento.key == pygame.K_ESCAPE:
@@ -725,28 +852,7 @@ class Jogo:
                         if self.fase_selecionada <= self.maior_fase_desbloqueada:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
                     elif self.estado == ESTADO_CONFIGURACOES:
-                        if self.config_opcao == 0:
-                            self.screenshake_habilitado = not self.screenshake_habilitado
-                        elif self.config_opcao == 1:
-                            self.vibracao_habilitada = not self.vibracao_habilitada
-                            if self.vibracao_habilitada:
-                                self.disparar_rumble(0.6, 0.6, 150)
-                        elif self.config_opcao == 2:
-                            self.speedrun_ativo = not self.speedrun_ativo
-                        elif self.config_opcao == 3:
-                            self.alternar_tela_cheia()
-                        elif self.config_opcao == 4:
-                            self.atualizar_status_save()
-                            self.audio.tocar_bgm("menu", loop=True)
-                            self.estado = ESTADO_MENU
-                        if self.tem_save and self.config_opcao in (0, 1, 2):
-                            save.salvar_progresso(
-                                self.maior_fase_desbloqueada,
-                                self.fases_concluidas,
-                                self.player,
-                                self.obter_configuracoes(),
-                                conquistas=self.conquistas.obter_desbloqueadas(),
-                            )
+                        self._executar_acao_configuracoes(direcao=1)
                     elif self.estado == ESTADO_VITORIA:
                         proxima = self.fase_atual + 1
                         if proxima <= 11:
@@ -781,13 +887,20 @@ class Jogo:
                     elif self.estado == ESTADO_FASE and "Teia do Homem-Aranha" in self.player.itens:
                         self.player.usar_teia(self.pontos_teia, self.paredes)
 
-                # Bumpers (4: LB / 5: RB) - Trocar abas no Códice
-                elif btn in (4, 5) and self.estado == ESTADO_CODICE:
-                    if btn == 4:
-                        self.codice_aba = (self.codice_aba - 1) % 3
-                    else:
-                        self.codice_aba = (self.codice_aba + 1) % 3
-                    self.codice_item = 0
+                # Bumpers (4: LB / 5: RB) - Trocar abas no Códice e Configurações
+                elif btn in (4, 5):
+                    if self.estado == ESTADO_CODICE:
+                        if btn == 4:
+                            self.codice_aba = (self.codice_aba - 1) % 3
+                        else:
+                            self.codice_aba = (self.codice_aba + 1) % 3
+                        self.codice_item = 0
+                    elif self.estado == ESTADO_CONFIGURACOES:
+                        if btn == 4:
+                            self.config_aba = (self.config_aba - 1) % 3
+                        else:
+                            self.config_aba = (self.config_aba + 1) % 3
+                        self.config_opcao = 0
 
                 # Botão Start / Menu (6, 7 ou 8) - Pausar
                 elif btn in (6, 7, 8):
@@ -842,10 +955,23 @@ class Jogo:
                     elif hx == 1 and self.fase_selecionada <= 5:
                         self.fase_selecionada += 6
                 elif self.estado == ESTADO_CONFIGURACOES:
+                    limite_opcoes = 5 if self.config_aba == 0 else 4
                     if hy == 1:
-                        self.config_opcao = (self.config_opcao - 1) % 5
+                        self.config_opcao = (self.config_opcao - 1) % limite_opcoes
                     elif hy == -1:
-                        self.config_opcao = (self.config_opcao + 1) % 5
+                        self.config_opcao = (self.config_opcao + 1) % limite_opcoes
+                    elif hx == -1:
+                        if self.config_aba == 1 and self.config_opcao in (0, 1, 2):
+                            self._executar_acao_configuracoes(direcao=-1)
+                        else:
+                            self.config_aba = (self.config_aba - 1) % 3
+                            self.config_opcao = 0
+                    elif hx == 1:
+                        if self.config_aba == 1 and self.config_opcao in (0, 1, 2):
+                            self._executar_acao_configuracoes(direcao=1)
+                        else:
+                            self.config_aba = (self.config_aba + 1) % 3
+                            self.config_opcao = 0
 
     def _verificar_morte_inimigo(self, inimigo: Enemy) -> None:
         """Verifica se o inimigo morreu e aciona efeito de dissipação exatamente uma vez."""
@@ -966,7 +1092,8 @@ class Jogo:
                     kx = float(self.player.rect.centerx - inimigo.rect.centerx)
                     ky = float(self.player.rect.centery - inimigo.rect.centery)
                     vida_antes = self.player.vida
-                    self.player.tomar_dano(inimigo.dano, (kx, ky))
+                    dano_calc = self._calcular_dano_jogador(inimigo.dano)
+                    self.player.tomar_dano(dano_calc, (kx, ky))
                     dano_sofrido = vida_antes - self.player.vida
                     if dano_sofrido > 0:
                         self.dano_sofrido_fase_atual += dano_sofrido
@@ -1037,7 +1164,8 @@ class Jogo:
                     kx = float(self.player.rect.centerx - proj.x)
                     ky = float(self.player.rect.centery - proj.y)
                     vida_antes = self.player.vida
-                    self.player.tomar_dano(proj.dano, (kx, ky))
+                    dano_calc = self._calcular_dano_jogador(proj.dano)
+                    self.player.tomar_dano(dano_calc, (kx, ky))
                     dano_sofrido = vida_antes - self.player.vida
                     if dano_sofrido > 0:
                         self.dano_sofrido_fase_atual += dano_sofrido
@@ -1061,7 +1189,8 @@ class Jogo:
                     efeito = haz.get("efeito", "dano_imediato")
                     dano = haz.get("dano", 5)
                     if efeito in ("dano_imediato", "dano_continuo") and dano > 0 and self.cooldown_hazard_jogador <= 0:
-                        dano_sofrido = self.player.tomar_dano(dano)
+                        dano_calc = self._calcular_dano_jogador(dano)
+                        dano_sofrido = self.player.tomar_dano(dano_calc)
                         if dano_sofrido > 0:
                             self.dano_sofrido_fase_atual += dano_sofrido
                             self.audio.tocar("hazard")
@@ -1321,6 +1450,13 @@ class Jogo:
                 vibracao_ativa=self.vibracao_habilitada,
                 speedrun_ativo=self.speedrun_ativo,
                 opcao_config=self.config_opcao,
+                aba_config=self.config_aba,
+                volume_geral=self.volume_geral,
+                volume_bgm=self.volume_bgm,
+                volume_sfx=self.volume_sfx,
+                idioma=self.idioma,
+                modo_daltonico=self.modo_daltonico,
+                assist_mode=self.assist_mode,
                 tick=self.tick_contador,
             )
 

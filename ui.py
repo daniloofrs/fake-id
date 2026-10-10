@@ -22,6 +22,33 @@ VERDE = (46, 204, 113)
 VERMELHO = (231, 76, 60)
 CINZA = (150, 158, 170)
 
+PALETAS_DALTONISMO: dict[str, dict[str, tuple[int, int, int]]] = {
+    "padrao": {
+        "verde": (46, 204, 113),
+        "amarelo": (241, 196, 15),
+        "vermelho": (231, 76, 60),
+        "ciano": (0, 230, 255),
+    },
+    "protanopia": {
+        "verde": (64, 176, 166),
+        "amarelo": (245, 230, 110),
+        "vermelho": (213, 94, 0),
+        "ciano": (0, 210, 255),
+    },
+    "deuteranopia": {
+        "verde": (0, 158, 115),
+        "amarelo": (240, 228, 66),
+        "vermelho": (204, 121, 167),
+        "ciano": (86, 180, 233),
+    },
+    "tritanopia": {
+        "verde": (0, 150, 136),
+        "amarelo": (255, 179, 0),
+        "vermelho": (216, 27, 96),
+        "ciano": (30, 136, 229),
+    },
+}
+
 
 def _fonte(nomes: str, tamanho: int, negrito: bool = False) -> pygame.font.Font:
     """Carrega fonte nítida com fallback robusto entre sistemas operacionais."""
@@ -52,6 +79,22 @@ class UI:
         self.fonte_media = _fonte("tahoma,verdana,trebuchetms,arial", 11, True)
         self.fonte_grande = _fonte("tahoma,verdana,segoeui,arial", 14, True)
         self.fonte_titulo = _fonte("tahoma,verdana,segoeui,arial", 22, True)
+
+        # Paleta de acessibilidade para daltônicos
+        self.modo_daltonico: str = "padrao"
+        self.cor_verde: tuple[int, int, int] = VERDE
+        self.cor_amarelo: tuple[int, int, int] = AMARELO
+        self.cor_vermelho: tuple[int, int, int] = VERMELHO
+        self.cor_ciano: tuple[int, int, int] = CIANO
+
+    def definir_modo_daltonico(self, modo: str) -> None:
+        """Ajusta as cores primárias do jogo para o modo de daltonismo informado."""
+        self.modo_daltonico = modo.lower() if modo.lower() in PALETAS_DALTONISMO else "padrao"
+        pal = PALETAS_DALTONISMO[self.modo_daltonico]
+        self.cor_verde = pal["verde"]
+        self.cor_amarelo = pal["amarelo"]
+        self.cor_vermelho = pal["vermelho"]
+        self.cor_ciano = pal["ciano"]
 
     # ------------------------------------------------------------------ utilitários
     def _texto(
@@ -169,7 +212,7 @@ class UI:
         vida = max(0, int(getattr(player, "vida", 0)))
         vida_max = max(1, int(getattr(player, "vida_max", 1)))
         proporcao = max(0.0, min(1.0, vida / vida_max))
-        cor_vida = VERDE if proporcao > 0.5 else AMARELO if proporcao > 0.25 else VERMELHO
+        cor_vida = self.cor_verde if proporcao > 0.5 else self.cor_amarelo if proporcao > 0.25 else self.cor_vermelho
 
         barra = pygame.Rect(4, 4, 38, 6)
         pygame.draw.rect(surface, (30, 32, 38), barra)
@@ -183,7 +226,7 @@ class UI:
 
         # 2. Lado direito: fragmentos e contagem de inimigos
         rect_frag = self._texto(surface, f"Frag {getattr(player, 'fragmentos', 0)}/10",
-                                self.fonte_hud_bold, CIANO, midright=(LARGURA - 4, 7))
+                                self.fonte_hud_bold, self.cor_ciano, midright=(LARGURA - 4, 7))
         limite_direito = rect_frag.left
         if inimigos_total > 0:
             rect_ini = self._texto(surface, f"Inim {inimigos_derrotados}/{inimigos_total}",
@@ -470,35 +513,92 @@ class UI:
         vibracao_ativa: bool = True,
         speedrun_ativo: bool = False,
         opcao_config: int = 0,
+        aba_config: int = 0,
+        volume_geral: float = 1.0,
+        volume_bgm: float = 0.16,
+        volume_sfx: float = 0.20,
+        idioma: str = "pt",
+        modo_daltonico: str = "padrao",
+        assist_mode: str = "desligado",
         tick: int = 0,
     ) -> None:
-        """Tela de configurações com suporte a acessibilidade e controles."""
+        """Tela de configurações com suporte a abas, áudio e acessibilidade."""
         surface.fill((12, 14, 22))
-        pygame.draw.rect(surface, (60, 80, 120), (6, 6, LARGURA - 12, ALTURA - 12), 1)
+        pygame.draw.rect(surface, (45, 65, 100), (4, 4, LARGURA - 8, ALTURA - 8), 1)
 
-        self._texto(surface, "CONFIGURAÇÕES", self.fonte_grande, AMARELO, center=(LARGURA // 2, 20))
+        # Cabeçalho Superior
+        self._texto(surface, "CONFIGURAÇÕES" if idioma == "pt" else "SETTINGS",
+                    self.fonte_grande, AMARELO, center=(LARGURA // 2, 13))
 
-        itens = [
-            ("SCREENSHAKE (TREMOR)", "LIGADO" if screenshake_ativo else "DESLIGADO"),
-            ("VIBRAÇÃO GAMEPAD", "LIGADO" if vibracao_ativa else "DESLIGADO"),
-            ("CRONÔMETRO SPEEDRUN", "LIGADO" if speedrun_ativo else "DESLIGADO"),
-            ("TELA CHEIA", "F11 no Teclado"),
-            ("VOLTAR", ""),
-        ]
+        # Abas
+        abas = ["JOGO", "ÁUDIO", "ACESSIBILIDADE"] if idioma == "pt" else ["GAMEPLAY", "AUDIO", "ACCESSIBILITY"]
+        pos_x_abas = [20, 102, 184]
+        larguras_abas = [72, 72, 114]
+        y_aba = 22
+
+        for i, nome_aba in enumerate(abas):
+            sel_aba = (i == aba_config)
+            r_aba = pygame.Rect(pos_x_abas[i], y_aba, larguras_abas[i], 12)
+            if sel_aba:
+                pygame.draw.rect(surface, (25, 65, 110), r_aba)
+                pygame.draw.rect(surface, AMARELO, r_aba, 1)
+                cor_txt_aba = BRANCO
+            else:
+                pygame.draw.rect(surface, (15, 20, 32), r_aba)
+                pygame.draw.rect(surface, (40, 50, 70), r_aba, 1)
+                cor_txt_aba = (130, 140, 160)
+            self._texto(surface, nome_aba, self.fonte_hud_bold, cor_txt_aba, center=r_aba.center)
+
+        # Montagem dos itens conforme a aba ativa
+        if aba_config == 0:
+            # Aba JOGO
+            itens = [
+                ("SCREENSHAKE" if idioma == "en" else "SCREENSHAKE (TREMOR)",
+                 ("ON" if screenshake_ativo else "OFF") if idioma == "en" else ("LIGADO" if screenshake_ativo else "DESLIGADO")),
+                ("GAMEPAD RUMBLE" if idioma == "en" else "VIBRAÇÃO GAMEPAD",
+                 ("ON" if vibracao_ativa else "OFF") if idioma == "en" else ("LIGADO" if vibracao_ativa else "DESLIGADO")),
+                ("SPEEDRUN TIMER" if idioma == "en" else "CRONÔMETRO SPEEDRUN",
+                 ("ON" if speedrun_ativo else "OFF") if idioma == "en" else ("LIGADO" if speedrun_ativo else "DESLIGADO")),
+                ("FULLSCREEN" if idioma == "en" else "TELA CHEIA", "F11"),
+                ("BACK" if idioma == "en" else "VOLTAR", ""),
+            ]
+        elif aba_config == 1:
+            # Aba ÁUDIO
+            itens = [
+                ("MASTER VOLUME" if idioma == "en" else "VOLUME GERAL", f"{round(volume_geral * 100)}%"),
+                ("MUSIC VOLUME" if idioma == "en" else "VOLUME MÚSICA", f"{round(volume_bgm * 100)}%"),
+                ("SFX VOLUME" if idioma == "en" else "VOLUME EFEITOS", f"{round(volume_sfx * 100)}%"),
+                ("BACK" if idioma == "en" else "VOLTAR", ""),
+            ]
+        else:
+            # Aba ACESSIBILIDADE
+            txt_idioma = "PORTUGUÊS" if idioma == "pt" else "ENGLISH"
+            txt_assist = ("OFF" if assist_mode == "desligado" else "-25% DMG" if assist_mode == "leve" else "-50% DMG") if idioma == "en" else \
+                         ("DESLIGADO" if assist_mode == "desligado" else "-25% DANO" if assist_mode == "leve" else "-50% DANO")
+            itens = [
+                ("LANGUAGE / IDIOMA", txt_idioma),
+                ("COLORBLIND / DALTONISMO", modo_daltonico.upper()),
+                ("ASSIST MODE", txt_assist),
+                ("BACK" if idioma == "en" else "VOLTAR", ""),
+            ]
+
+        y_base = 45
+        espaco_itens = 19
 
         for idx, (titulo, val) in enumerate(itens):
-            y = 44 + idx * 20
+            y = y_base + idx * espaco_itens
             sel = (idx == opcao_config)
             cor = BRANCO if sel else (180, 190, 210)
             if sel:
-                self._texto(surface, ">", self.fonte_pequena, CIANO, midright=(LARGURA // 2 - 76, y))
-            self._texto(surface, titulo, self.fonte_pequena, cor, midleft=(LARGURA // 2 - 68, y))
+                self._texto(surface, ">", self.fonte_pequena, CIANO, midright=(LARGURA // 2 - 80, y))
+            self._texto(surface, titulo, self.fonte_pequena, cor, midleft=(LARGURA // 2 - 72, y))
             if val:
-                cor_val = VERDE if val == "LIGADO" else (220, 100, 100) if val == "DESLIGADO" else CIANO
-                self._texto(surface, val, self.fonte_pequena, cor_val, midright=(LARGURA // 2 + 84, y))
+                cor_val = VERDE if val in ("LIGADO", "ON", "100%", "75%") else (220, 100, 100) if val in ("DESLIGADO", "OFF", "0%") else CIANO
+                self._texto(surface, val, self.fonte_pequena, cor_val, midright=(LARGURA // 2 + 88, y))
 
-        self._texto(surface, "W/S: Mover   ESPAÇO: Alternar   ESC: Voltar",
-                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
+        # Rodapé
+        rodape_str = "Q/E: Abas   W/S: Mover   ESPAÇO: Alternar   ESC: Voltar" if idioma == "pt" else "Q/E: Tabs   W/S: Move   SPACE: Toggle   ESC: Back"
+        self._texto(surface, rodape_str, self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
 
     def desenhar_codice(
         self,

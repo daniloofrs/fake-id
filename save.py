@@ -141,6 +141,12 @@ def carregar_progresso() -> dict | None:
             "tela_cheia": bool(cfg_raw.get("tela_cheia", False)),
             "vibracao": bool(cfg_raw.get("vibracao", True)),
             "speedrun": bool(cfg_raw.get("speedrun", False)),
+            "idioma": str(cfg_raw.get("idioma", "pt")),
+            "daltonismo": str(cfg_raw.get("daltonismo", "padrao")),
+            "assist": str(cfg_raw.get("assist", "desligado")),
+            "volume_geral": round(float(cfg_raw.get("volume_geral", 1.0)), 2),
+            "volume_bgm": round(float(cfg_raw.get("volume_bgm", 0.16)), 2),
+            "volume_sfx": round(float(cfg_raw.get("volume_sfx", 0.20)), 2),
         }
 
         conquistas_raw = dados.get("conquistas", [])
@@ -181,7 +187,7 @@ def salvar_progresso(
     - fase_atual: próximo número de fase desbloqueado para continuar (1 a 11).
     - fases_concluidas: conjunto ou lista de fases já concluídas.
     - player: instância de Player ou dicionário com atributos persistentes.
-    - configuracoes: dicionário opcional com opções do usuário (screenshake, tela_cheia, vibracao, speedrun).
+    - configuracoes: dicionário opcional com opções do usuário (screenshake, tela_cheia, vibracao, speedrun, acessibilidade).
     - conquistas: lista ou conjunto opcional de IDs de conquistas desbloqueadas.
     - ranks: dicionário opcional com métricas de desempenho e ranks por fase.
 
@@ -207,13 +213,30 @@ def salvar_progresso(
     fases_list = sorted(list({int(f) for f in fases_concluidas}))
 
     if configuracoes is None:
-        cfg_final = {"screenshake": True, "tela_cheia": False, "vibracao": True, "speedrun": False}
+        cfg_final = {
+            "screenshake": True,
+            "tela_cheia": False,
+            "vibracao": True,
+            "speedrun": False,
+            "idioma": "pt",
+            "daltonismo": "padrao",
+            "assist": "desligado",
+            "volume_geral": 1.0,
+            "volume_bgm": 0.16,
+            "volume_sfx": 0.20,
+        }
     else:
         cfg_final = {
             "screenshake": bool(configuracoes.get("screenshake", True)),
             "tela_cheia": bool(configuracoes.get("tela_cheia", False)),
             "vibracao": bool(configuracoes.get("vibracao", True)),
             "speedrun": bool(configuracoes.get("speedrun", False)),
+            "idioma": str(configuracoes.get("idioma", "pt")),
+            "daltonismo": str(configuracoes.get("daltonismo", "padrao")),
+            "assist": str(configuracoes.get("assist", "desligado")),
+            "volume_geral": round(float(configuracoes.get("volume_geral", 1.0)), 2),
+            "volume_bgm": round(float(configuracoes.get("volume_bgm", 0.16)), 2),
+            "volume_sfx": round(float(configuracoes.get("volume_sfx", 0.20)), 2),
         }
 
     save_anterior = None

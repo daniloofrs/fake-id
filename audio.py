@@ -23,8 +23,9 @@ class AudioManager:
         self.bgm_trilhas: dict[str, pygame.mixer.Sound] = {}
         self.canal_bgm: pygame.mixer.Channel | None = None
         self.bgm_atual: str | None = None
-        self.volume_bgm: float = 0.16  # Volume sereno, suave e calmo
-        self.volume_sfx: float = 0.20  # Efeitos sonoros sutis e discretos
+        self.volume_geral: float = 1.0  # Multiplicador Master
+        self.volume_bgm: float = 0.16   # Volume sereno, suave e calmo
+        self.volume_sfx: float = 0.20   # Efeitos sonoros sutis e discretos
 
         try:
             if not pygame.mixer.get_init():
@@ -279,7 +280,7 @@ class AudioManager:
         som = self.sons.get(nome)
         if som:
             try:
-                som.set_volume(self.volume_sfx)
+                som.set_volume(self.volume_sfx * self.volume_geral)
                 som.play()
             except Exception:
                 pass
@@ -299,7 +300,7 @@ class AudioManager:
         if trilha:
             try:
                 self.canal_bgm.stop()
-                trilha.set_volume(self.volume_bgm)
+                trilha.set_volume(self.volume_bgm * self.volume_geral)
                 self.canal_bgm.play(trilha, loops=-1 if loop else 0)
                 self.bgm_atual = nome
             except Exception:
@@ -314,10 +315,16 @@ class AudioManager:
                 pass
         self.bgm_atual = None
 
+    def definir_volume_geral(self, vol: float) -> None:
+        """Define o volume geral (master) entre 0.0 e 1.0."""
+        self.volume_geral = max(0.0, min(1.0, vol))
+        if self.canal_bgm:
+            self.canal_bgm.set_volume(self.volume_bgm * self.volume_geral)
+
     def definir_volume_bgm(self, vol: float) -> None:
         self.volume_bgm = max(0.0, min(1.0, vol))
         if self.canal_bgm:
-            self.canal_bgm.set_volume(self.volume_bgm)
+            self.canal_bgm.set_volume(self.volume_bgm * self.volume_geral)
 
     def definir_volume_sfx(self, vol: float) -> None:
         self.volume_sfx = max(0.0, min(1.0, vol))
