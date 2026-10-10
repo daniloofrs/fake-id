@@ -33,6 +33,7 @@ from efeitos import GerenciadorEfeitos, ProjetilInimigo, CardFase, FendaDimensio
 from conquistas import GerenciadorConquistas
 import codice
 import save
+import rankings
 
 
 # --- Configurações de Resolução e Escala ---
@@ -296,6 +297,16 @@ class Jogo:
         self.blocos_destruidos_total: int = 0
         self.dano_sofrido_fase_atual: int = 0
 
+        # Sistema de Speedrun e Avaliação de Ranks
+        self.speedrun_ativo: bool = False
+        self.tempo_fase_inicio: int = 0
+        self.tempo_fase_decorrido: float = 0.0
+        self.dados_rank_atual: dict | None = None
+        self.historico_ranks_run: dict[int, dict] = {}
+        if self.dados_save:
+            cfg = self.dados_save.get("configuracoes", {})
+            self.speedrun_ativo = bool(cfg.get("speedrun", False))
+
         self.estado = ESTADO_MENU
         self.rodando = True
         self.tick_contador = 0
@@ -333,6 +344,9 @@ class Jogo:
         self.hazards = self.level_data.get("hazards", [])
         self.cooldown_hazard_jogador = 0
         self.dano_sofrido_fase_atual = 0
+        self.tempo_fase_inicio = pygame.time.get_ticks()
+        self.tempo_fase_decorrido = 0.0
+        self.dados_rank_atual = None
         self.audio.tocar_bgm(f"fase_{numero_fase:02d}", loop=True)
         self.iluminacao_data = self.level_data.get("iluminacao")
         self.efeitos.afterimages.limpar()
@@ -418,6 +432,7 @@ class Jogo:
             "screenshake": getattr(self, "screenshake_habilitado", True),
             "tela_cheia": getattr(self, "tela_cheia", False),
             "vibracao": getattr(self, "vibracao_habilitada", True),
+            "speedrun": getattr(self, "speedrun_ativo", False),
         }
 
     def continuar_campanha(self) -> bool:
@@ -449,6 +464,8 @@ class Jogo:
             self.screenshake_habilitado = bool(cfg["screenshake"])
         if "vibracao" in cfg:
             self.vibracao_habilitada = bool(cfg["vibracao"])
+        if "speedrun" in cfg:
+            self.speedrun_ativo = bool(cfg["speedrun"])
         if "tela_cheia" in cfg and bool(cfg["tela_cheia"]) != self.tela_cheia:
             if os.environ.get("SDL_VIDEODRIVER") != "dummy":
                 self.alternar_tela_cheia()
@@ -585,9 +602,9 @@ class Jogo:
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
                     elif evento.key in (pygame.K_UP, pygame.K_w):
-                        self.config_opcao = (self.config_opcao - 1) % 4
+                        self.config_opcao = (self.config_opcao - 1) % 5
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
-                        self.config_opcao = (self.config_opcao + 1) % 4
+                        self.config_opcao = (self.config_opcao + 1) % 5
                     elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
                         if self.config_opcao == 0:
                             self.screenshake_habilitado = not self.screenshake_habilitado
@@ -612,8 +629,18 @@ class Jogo:
                                     conquistas=self.conquistas.obter_desbloqueadas(),
                                 )
                         elif self.config_opcao == 2:
-                            self.alternar_tela_cheia()
+                            self.speedrun_ativo = not self.speedrun_ativo
+                            if self.tem_save:
+                                save.salvar_progresso(
+                                    self.maior_fase_desbloqueada,
+                                    self.fases_concluidas,
+                                    self.player,
+                                    self.obter_configuracoes(),
+                                    conquistas=self.conquistas.obter_desbloqueadas(),
+                                )
                         elif self.config_opcao == 3:
+                            self.alternar_tela_cheia()
+                        elif self.config_opcao == 4:
                             self.atualizar_status_save()
                             self.audio.tocar_bgm("menu", loop=True)
                             self.estado = ESTADO_MENU
@@ -705,12 +732,14 @@ class Jogo:
                             if self.vibracao_habilitada:
                                 self.disparar_rumble(0.6, 0.6, 150)
                         elif self.config_opcao == 2:
-                            self.alternar_tela_cheia()
+                            self.speedrun_ativo = not self.speedrun_ativo
                         elif self.config_opcao == 3:
+                            self.alternar_tela_cheia()
+                        elif self.config_opcao == 4:
                             self.atualizar_status_save()
                             self.audio.tocar_bgm("menu", loop=True)
                             self.estado = ESTADO_MENU
-                        if self.tem_save and self.config_opcao in (0, 1):
+                        if self.tem_save and self.config_opcao in (0, 1, 2):
                             save.salvar_progresso(
                                 self.maior_fase_desbloqueada,
                                 self.fases_concluidas,
@@ -814,9 +843,9 @@ class Jogo:
                         self.fase_selecionada += 6
                 elif self.estado == ESTADO_CONFIGURACOES:
                     if hy == 1:
-                        self.config_opcao = (self.config_opcao - 1) % 4
+                        self.config_opcao = (self.config_opcao - 1) % 5
                     elif hy == -1:
-                        self.config_opcao = (self.config_opcao + 1) % 4
+                        self.config_opcao = (self.config_opcao + 1) % 5
 
     def _verificar_morte_inimigo(self, inimigo: Enemy) -> None:
         """Verifica se o inimigo morreu e aciona efeito de dissipação exatamente uma vez."""
@@ -834,6 +863,8 @@ class Jogo:
         self.tick_contador += 1
         if self.estado != ESTADO_FASE:
             return
+
+        self.tempo_fase_decorrido = (pygame.time.get_ticks() - self.tempo_fase_inicio) / 1000.0
 
         hitstop = self.efeitos.hitstop_ativo()
         if hitstop:
@@ -1063,6 +1094,15 @@ class Jogo:
                 self.conquistas.desbloquear("quero_arma_de_fogo")
                 if self.dano_sofrido_fase_atual == 0:
                     self.conquistas.desbloquear("esquiva_havaiana")
+                ini_derrotados = sum(1 for i in self.inimigos if not i.ativo)
+                self.dados_rank_atual = rankings.calcular_rank(
+                    11,
+                    self.tempo_fase_decorrido,
+                    self.dano_sofrido_fase_atual,
+                    ini_derrotados,
+                    len(self.inimigos),
+                )
+                self.historico_ranks_run[11] = self.dados_rank_atual
                 if self.fase_atual not in self.fases_concluidas:
                     self.fases_concluidas.add(self.fase_atual)
                     self.audio.tocar("fragmento")
@@ -1072,7 +1112,10 @@ class Jogo:
                         self.player,
                         self.obter_configuracoes(),
                         conquistas=self.conquistas.obter_desbloqueadas(),
+                        ranks=self.historico_ranks_run,
                     )
+                else:
+                    save.registrar_rank_fase(11, self.dados_rank_atual)
                 self.estado = ESTADO_CENA_FINAL
                 self.indice_fala_final = 0
         else:
@@ -1089,6 +1132,15 @@ class Jogo:
                     self.conquistas.desbloquear("esquiva_havaiana")
                 if getattr(self, "iluminacao_data", None) and self.iluminacao_data.get("escura"):
                     self.conquistas.desbloquear("luz_no_escuro")
+                ini_derrotados = sum(1 for i in self.inimigos if not i.ativo)
+                self.dados_rank_atual = rankings.calcular_rank(
+                    self.fase_atual,
+                    self.tempo_fase_decorrido,
+                    self.dano_sofrido_fase_atual,
+                    ini_derrotados,
+                    len(self.inimigos),
+                )
+                self.historico_ranks_run[self.fase_atual] = self.dados_rank_atual
                 # Aplica recompensa permanente da fase apenas se concluída pela primeira vez
                 if self.fase_atual not in self.fases_concluidas:
                     self.player.aplicar_recompensa(self.level_data.get("recompensa", {}))
@@ -1105,9 +1157,11 @@ class Jogo:
                         self.player,
                         self.obter_configuracoes(),
                         conquistas=self.conquistas.obter_desbloqueadas(),
+                        ranks=self.historico_ranks_run,
                     )
                 else:
                     self.recompensa_fase_aplicada = False
+                    save.registrar_rank_fase(self.fase_atual, self.dados_rank_atual)
                 self.estado = ESTADO_VITORIA
 
         # 8. Condição de derrota (Game Over)
@@ -1233,6 +1287,7 @@ class Jogo:
             self.level_data.get("nome", ""),
             inimigos_derrotados=derrotados,
             inimigos_total=total_ini,
+            tempo_speedrun=rankings.formatar_tempo(self.tempo_fase_decorrido) if self.speedrun_ativo else None,
         )
 
         # HUD do chefe (Fase 11) se ativo
@@ -1264,6 +1319,7 @@ class Jogo:
                 self.tela_virtual,
                 self.screenshake_habilitado,
                 vibracao_ativa=self.vibracao_habilitada,
+                speedrun_ativo=self.speedrun_ativo,
                 opcao_config=self.config_opcao,
                 tick=self.tick_contador,
             )
@@ -1283,6 +1339,7 @@ class Jogo:
                 self.level_data.get("nome", ""),
                 self.level_data.get("recompensa", {}),
                 recompensa_aplicada=self.recompensa_fase_aplicada,
+                dados_rank=self.dados_rank_atual,
             )
 
         elif self.estado == ESTADO_GAMEOVER:

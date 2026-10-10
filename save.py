@@ -140,6 +140,7 @@ def carregar_progresso() -> dict | None:
             "screenshake": bool(cfg_raw.get("screenshake", True)),
             "tela_cheia": bool(cfg_raw.get("tela_cheia", False)),
             "vibracao": bool(cfg_raw.get("vibracao", True)),
+            "speedrun": bool(cfg_raw.get("speedrun", False)),
         }
 
         conquistas_raw = dados.get("conquistas", [])
@@ -148,6 +149,9 @@ def carregar_progresso() -> dict | None:
         else:
             conquistas = []
 
+        ranks_raw = dados.get("ranks", {})
+        ranks = ranks_raw if isinstance(ranks_raw, dict) else {}
+
         return {
             "versao": versao,
             "fase_atual": fase_atual,
@@ -155,6 +159,7 @@ def carregar_progresso() -> dict | None:
             "player": player_data,
             "configuracoes": configuracoes,
             "conquistas": conquistas,
+            "ranks": ranks,
         }
     except Exception:
         return None
@@ -166,6 +171,7 @@ def salvar_progresso(
     player: Any,
     configuracoes: dict | None = None,
     conquistas: list[str] | set[str] | None = None,
+    ranks: dict | None = None,
 ) -> bool:
     """
     Serializa o progresso do jogo usando gravação atômica (.tmp + os.replace).
@@ -175,8 +181,9 @@ def salvar_progresso(
     - fase_atual: próximo número de fase desbloqueado para continuar (1 a 11).
     - fases_concluidas: conjunto ou lista de fases já concluídas.
     - player: instância de Player ou dicionário com atributos persistentes.
-    - configuracoes: dicionário opcional com opções do usuário (screenshake, tela_cheia, vibracao).
+    - configuracoes: dicionário opcional com opções do usuário (screenshake, tela_cheia, vibracao, speedrun).
     - conquistas: lista ou conjunto opcional de IDs de conquistas desbloqueadas.
+    - ranks: dicionário opcional com métricas de desempenho e ranks por fase.
 
     Retorna True se gravado com sucesso, ou False em caso de falha.
     """
@@ -200,20 +207,30 @@ def salvar_progresso(
     fases_list = sorted(list({int(f) for f in fases_concluidas}))
 
     if configuracoes is None:
-        cfg_final = {"screenshake": True, "tela_cheia": False, "vibracao": True}
+        cfg_final = {"screenshake": True, "tela_cheia": False, "vibracao": True, "speedrun": False}
     else:
         cfg_final = {
             "screenshake": bool(configuracoes.get("screenshake", True)),
             "tela_cheia": bool(configuracoes.get("tela_cheia", False)),
             "vibracao": bool(configuracoes.get("vibracao", True)),
+            "speedrun": bool(configuracoes.get("speedrun", False)),
         }
+
+    save_anterior = None
+    if conquistas is None or ranks is None:
+        save_anterior = carregar_progresso()
 
     # Preserva conquistas existentes se não foram fornecidas explicitamente
     if conquistas is None:
-        save_anterior = carregar_progresso()
         conquistas_final = save_anterior.get("conquistas", []) if save_anterior else []
     else:
         conquistas_final = sorted(list({str(c) for c in conquistas if isinstance(c, (str, int))}))
+
+    # Preserva ranks existentes se não foram fornecidos explicitamente
+    if ranks is None:
+        ranks_final = save_anterior.get("ranks", {}) if save_anterior else {}
+    else:
+        ranks_final = dict(ranks)
 
     dados = {
         "versao": 1,
@@ -230,6 +247,7 @@ def salvar_progresso(
         },
         "configuracoes": cfg_final,
         "conquistas": conquistas_final,
+        "ranks": ranks_final,
     }
 
     caminho = caminho_save()
@@ -355,3 +373,21 @@ def aplicar_atributos_no_player(player: Any, atributos: dict) -> None:
         player.itens = list(atributos["itens"])
     if "mascotes" in atributos:
         player.mascotes = list(atributos["mascotes"])
+
+
+def registrar_rank_fase(fase_id: int, rank_info: dict) -> bool:
+    """Registra ou atualiza o melhor rank de uma dimensão no save."""
+    progresso = carregar_progresso()
+    if not progresso:
+        return False
+    ranks = dict(progresso.get("ranks", {}))
+    ranks[str(fase_id)] = rank_info
+    return salvar_progresso(
+        fase_atual=progresso["fase_atual"],
+        fases_concluidas=progresso["fases_concluidas"],
+        player=progresso["player"],
+        configuracoes=progresso["configuracoes"],
+        conquistas=progresso["conquistas"],
+        ranks=ranks,
+    )
+

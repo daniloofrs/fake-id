@@ -151,12 +151,14 @@ class UI:
         nome_fase: str,
         inimigos_derrotados: int = 0,
         inimigos_total: int = 0,
+        tempo_speedrun: str | None = None,
     ) -> None:
         """
         Desenha o HUD superior (faixa compacta de 14px):
         - Barra de vida sutil (38x6 px) + 'HP v/max'
         - 'Fase N: Nome' no centro
         - 'Inim D/T' e 'Frag X/10' à direita com fonte reduzida
+        - Cronômetro de speedrun (se ativado)
         """
         faixa = pygame.Surface((LARGURA, 14), pygame.SRCALPHA)
         faixa.fill((10, 12, 16, 210))
@@ -195,6 +197,13 @@ class UI:
             texto_fase = f"Fase {id_fase}"
         self._texto(surface, texto_fase, self.fonte_hud_bold, (235, 240, 245),
                     center=((espaco_esq + espaco_dir) // 2, 7))
+
+        # 4. Cronômetro de Speedrun no canto inferior esquerdo do HUD
+        if tempo_speedrun:
+            r_timer = pygame.Rect(4, 16, 54, 10)
+            pygame.draw.rect(surface, (10, 14, 24, 210), r_timer)
+            pygame.draw.rect(surface, (45, 65, 95), r_timer, 1)
+            self._texto(surface, tempo_speedrun, self.fonte_hud_bold, AMARELO, center=r_timer.center, sombra=False)
 
     # ------------------------------------------------------------------ telas
     def desenhar_menu(
@@ -459,6 +468,7 @@ class UI:
         surface: pygame.Surface,
         screenshake_ativo: bool,
         vibracao_ativa: bool = True,
+        speedrun_ativo: bool = False,
         opcao_config: int = 0,
         tick: int = 0,
     ) -> None:
@@ -466,25 +476,26 @@ class UI:
         surface.fill((12, 14, 22))
         pygame.draw.rect(surface, (60, 80, 120), (6, 6, LARGURA - 12, ALTURA - 12), 1)
 
-        self._texto(surface, "CONFIGURAÇÕES", self.fonte_grande, AMARELO, center=(LARGURA // 2, 22))
+        self._texto(surface, "CONFIGURAÇÕES", self.fonte_grande, AMARELO, center=(LARGURA // 2, 20))
 
         itens = [
             ("SCREENSHAKE (TREMOR)", "LIGADO" if screenshake_ativo else "DESLIGADO"),
             ("VIBRAÇÃO GAMEPAD", "LIGADO" if vibracao_ativa else "DESLIGADO"),
+            ("CRONÔMETRO SPEEDRUN", "LIGADO" if speedrun_ativo else "DESLIGADO"),
             ("TELA CHEIA", "F11 no Teclado"),
             ("VOLTAR", ""),
         ]
 
         for idx, (titulo, val) in enumerate(itens):
-            y = 52 + idx * 22
+            y = 44 + idx * 20
             sel = (idx == opcao_config)
-            cor = BRANCO if sel else (170, 180, 195)
+            cor = BRANCO if sel else (180, 190, 210)
             if sel:
-                self._texto(surface, ">", self.fonte_pequena, CIANO, midright=(LARGURA // 2 - 70, y))
-            self._texto(surface, titulo, self.fonte_pequena, cor, midleft=(LARGURA // 2 - 60, y))
+                self._texto(surface, ">", self.fonte_pequena, CIANO, midright=(LARGURA // 2 - 76, y))
+            self._texto(surface, titulo, self.fonte_pequena, cor, midleft=(LARGURA // 2 - 68, y))
             if val:
                 cor_val = VERDE if val == "LIGADO" else (220, 100, 100) if val == "DESLIGADO" else CIANO
-                self._texto(surface, val, self.fonte_pequena, cor_val, midright=(LARGURA // 2 + 80, y))
+                self._texto(surface, val, self.fonte_pequena, cor_val, midright=(LARGURA // 2 + 84, y))
 
         self._texto(surface, "W/S: Mover   ESPAÇO: Alternar   ESC: Voltar",
                     self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
@@ -719,46 +730,107 @@ class UI:
         nome_fase: str,
         recompensa: dict,
         recompensa_aplicada: bool = True,
+        dados_rank: dict | None = None,
     ) -> None:
         """
-        Tela de vitória: título, fragmento recuperado e recompensas recebidas
-        (ou aviso de que a recompensa já tinha sido obtida).
+        Tela de vitória: título, fragmento recuperado, avaliação de rank
+        e recompensas recebidas.
         """
-        self._overlay(surface, (6, 18, 12, 170))
-        painel = pygame.Rect(24, 22, LARGURA - 48, ALTURA - 44)
+        self._overlay(surface, (6, 18, 12, 175))
+        painel = pygame.Rect(20, 16, LARGURA - 40, ALTURA - 32)
         self._moldura(surface, painel, VERDE)
 
-        self._texto(surface, "FASE CONCLUÍDA!", self.fonte_grande, VERDE, center=(LARGURA // 2, 40))
-        self._texto(surface, f"Fase {id_fase}: {nome_fase}", self.fonte_pequena, (180, 220, 195),
-                    center=(LARGURA // 2, 58))
-        self._texto(surface, "Fragmento Dimensional Recuperado!", self.fonte_media, CIANO,
-                    center=(LARGURA // 2, 76))
+        self._texto(surface, "FASE CONCLUÍDA!", self.fonte_grande, VERDE, center=(LARGURA // 2, 30))
+        self._texto(surface, f"Fase {id_fase}: {nome_fase}", self.fonte_hud_bold, (190, 225, 205),
+                    center=(LARGURA // 2, 45))
+
+        # Selo e métricas de Rank
+        if dados_rank:
+            rank_str = str(dados_rank.get("rank", "A"))
+            cor_rank = (255, 215, 0) if rank_str == "S" else VERDE if rank_str == "A" else AMARELO if rank_str == "B" else VERMELHO
+            selo = pygame.Rect(painel.right - 36, painel.y + 6, 28, 18)
+            pygame.draw.rect(surface, (14, 20, 32), selo)
+            pygame.draw.rect(surface, cor_rank, selo, 1)
+            self._texto(surface, f"[{rank_str}]", self.fonte_hud_bold, cor_rank, center=selo.center, sombra=False)
+
+            t_str = dados_rank.get("tempo_formatado", "00:00.00")
+            pts = dados_rank.get("pontos", 0)
+            dano = dados_rank.get("dano_sofrido", 0)
+            bonus_tag = "  *NO-DAMAGE*" if dados_rank.get("no_damage") else ""
+            self._texto(surface, f"Tempo: {t_str} | Pts: {pts} | Dano: {dano}{bonus_tag}",
+                        self.fonte_hud_bold, CIANO, center=(LARGURA // 2, 60))
+
+        self._texto(surface, "Fragmento Dimensional Recuperado!", self.fonte_pequena, (200, 230, 255),
+                    center=(LARGURA // 2, 75))
 
         if recompensa_aplicada:
             partes = []
             for chave, valor in recompensa.get("atributos", {}).items():
                 if chave == "vida_max":
-                    partes.append(f"+{valor} Vida Máxima")
+                    partes.append(f"+{valor} Vida")
                 elif chave == "resistencia":
-                    partes.append(f"+{round(valor * 100)}% Resistência")
+                    partes.append(f"+{round(valor * 100)}% Res")
                 elif chave == "ataque":
-                    partes.append(f"+{valor} Ataque")
+                    partes.append(f"+{valor} Atq")
                 elif chave == "vel":
-                    partes.append(f"+{valor} Velocidade")
+                    partes.append(f"+{valor} Vel")
                 else:
                     partes.append(f"+{valor} {chave.capitalize()}")
             partes += [str(i) for i in recompensa.get("itens", [])]
             partes += [str(m) for m in recompensa.get("mascotes", [])]
 
-            self._texto(surface, "Recompensas:", self.fonte_pequena, AMARELO, center=(LARGURA // 2, 98))
-            self._texto(surface, ", ".join(partes) if partes else "Nenhuma", self.fonte_media, BRANCO,
-                        center=(LARGURA // 2, 112))
+            self._texto(surface, "Recompensa:", self.fonte_pequena, AMARELO, center=(LARGURA // 2, 92))
+            self._texto(surface, ", ".join(partes) if partes else "Nenhuma", self.fonte_hud_bold, BRANCO,
+                        center=(LARGURA // 2, 107))
         else:
             self._texto(surface, "Recompensa já obtida anteriormente.", self.fonte_pequena, CINZA,
-                        center=(LARGURA // 2, 104))
+                        center=(LARGURA // 2, 100))
 
-        self._texto(surface, "ENTER ou ESPAÇO para continuar", self.fonte_pequena, (200, 200, 200),
-                    center=(LARGURA // 2, 140))
+        self._texto(surface, "ENTER ou ESPAÇO para continuar", self.fonte_hud_bold, (210, 225, 240),
+                    center=(LARGURA // 2, 134))
+
+    def desenhar_scorecard(
+        self,
+        surface: pygame.Surface,
+        historico_fases: dict,
+        rank_geral: dict,
+        tick: int = 0,
+    ) -> None:
+        """Scorecard geral com o tempo e rank de cada dimensão e avaliação final."""
+        surface.fill((10, 14, 24))
+        pygame.draw.rect(surface, (45, 65, 100), (4, 4, LARGURA - 8, ALTURA - 8), 1)
+
+        self._texto(surface, "SCORECARD MULTIVERSAL", self.fonte_grande, AMARELO, center=(LARGURA // 2, 16))
+
+        # Colunas com as 11 fases
+        y_ini = 34
+        for f in range(1, 12):
+            col_x = 18 if f <= 6 else 168
+            row = (f - 1) if f <= 6 else (f - 7)
+            y_item = y_ini + row * 13
+
+            d_fase = historico_fases.get(f, {})
+            r_str = d_fase.get("rank", "-")
+            t_str = d_fase.get("tempo_formatado", "--:--.--")
+            cor_r = (255, 215, 0) if r_str == "S" else VERDE if r_str == "A" else AMARELO if r_str == "B" else (160, 175, 195)
+
+            self._texto(surface, f"Fase {f:02d}:", self.fonte_hud_bold, (180, 195, 215), topleft=(col_x, y_item))
+            self._texto(surface, f"[{r_str}] {t_str}", self.fonte_hud_bold, cor_r, topleft=(col_x + 52, y_item))
+
+        # Painel inferior com o Rank Final
+        painel_rank = pygame.Rect(18, 128, LARGURA - 36, 22)
+        pygame.draw.rect(surface, (16, 22, 38), painel_rank)
+        pygame.draw.rect(surface, (0, 210, 240), painel_rank, 1)
+
+        rf = rank_geral.get("rank_final", "A")
+        cor_rf = (255, 215, 0) if rf == "S" else VERDE if rf == "A" else AMARELO
+        tt = rank_geral.get("tempo_total_formatado", "00:00.00")
+        pt = rank_geral.get("pontos_total", 0)
+
+        self._texto(surface, f"RANK FINAL: {rf}", self.fonte_grande, cor_rf, midleft=(painel_rank.x + 8, painel_rank.centery))
+        self._texto(surface, f"TEMPO: {tt}  PTS: {pt}", self.fonte_hud_bold, BRANCO, midright=(painel_rank.right - 8, painel_rank.centery))
+
+        self._texto(surface, "[ENTER / ESPAÇO] Continuar", self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
 
     def desenhar_game_over(self, surface: pygame.Surface) -> None:
         """Tela de Game Over com instrução para reiniciar a fase."""
