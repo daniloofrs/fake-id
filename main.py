@@ -350,6 +350,7 @@ class Jogo:
         self.arcade_iniciais: list[str] = ["A", "A", "A"]
         self.arcade_cursor_pos: int = 0
         self.arcade_dados_pendentes: dict | None = None
+        self.pausa_opcao_selecionada: int = 0
 
         self.estado = ESTADO_MENU
         self.rodando = True
@@ -524,6 +525,22 @@ class Jogo:
     def reiniciar_fase_apos_morte(self) -> None:
         """Reinicia a fase atual mantendo atributos/itens/mascotes de fases concluídas."""
         self.iniciar_fase(self.fase_atual)
+
+    def _executar_acao_pausa(self) -> None:
+        """Executa a opção selecionada no menu de pausa."""
+        if self.pausa_opcao_selecionada == 0:
+            # Continuar
+            self.audio.tocar("menu_selecionar")
+            self.estado = ESTADO_FASE
+        elif self.pausa_opcao_selecionada == 1:
+            # Reiniciar fase
+            self.audio.tocar("menu_selecionar")
+            self.reiniciar_fase_apos_morte()
+        elif self.pausa_opcao_selecionada == 2:
+            # Sair para o menu principal
+            self.atualizar_status_save()
+            self.audio.tocar_bgm("menu", loop=True)
+            self.estado = ESTADO_MENU
 
     def obter_configuracoes(self) -> dict:
         """Retorna as configurações ativas para serialização no save."""
@@ -854,19 +871,26 @@ class Jogo:
                         self._executar_acao_configuracoes(direcao=1)
 
                 elif self.estado == ESTADO_FASE:
-                    if evento.key == pygame.K_ESCAPE:
+                    if evento.key in (pygame.K_ESCAPE, pygame.K_p):
+                        self.pausa_opcao_selecionada = 0
+                        self.audio.tocar("menu_selecionar")
                         self.estado = ESTADO_PAUSA
                     elif evento.key == pygame.K_e and "Teia do Homem-Aranha" in self.player.itens:
                         self.player.usar_teia(self.pontos_teia, self.paredes)
                         self.conquistas.desbloquear("heroi_do_bairro")
 
                 elif self.estado == ESTADO_PAUSA:
-                    if evento.key == pygame.K_ESCAPE:
+                    if evento.key in (pygame.K_UP, pygame.K_w):
+                        self.pausa_opcao_selecionada = (self.pausa_opcao_selecionada - 1) % 3
+                        self.audio.tocar("menu_navegar")
+                    elif evento.key in (pygame.K_DOWN, pygame.K_s):
+                        self.pausa_opcao_selecionada = (self.pausa_opcao_selecionada + 1) % 3
+                        self.audio.tocar("menu_navegar")
+                    elif evento.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        self._executar_acao_pausa()
+                    elif evento.key in (pygame.K_ESCAPE, pygame.K_p):
+                        self.audio.tocar("menu_selecionar")
                         self.estado = ESTADO_FASE
-                    elif evento.key == pygame.K_q:
-                        self.atualizar_status_save()
-                        self.audio.tocar_bgm("menu", loop=True)
-                        self.estado = ESTADO_MENU
 
                 elif self.estado == ESTADO_GAMEOVER:
                     if evento.key == pygame.K_r:
@@ -1082,6 +1106,8 @@ class Jogo:
                             self.atualizar_status_save()
                             self.audio.tocar_bgm("menu", loop=True)
                             self.estado = ESTADO_MENU
+                    elif self.estado == ESTADO_PAUSA:
+                        self._executar_acao_pausa()
                     elif self.estado == ESTADO_FASE:
                         if self.player.cooldown_ataque == 0 and not self.player.atacando:
                             self.player.iniciar_ataque()
@@ -1099,6 +1125,7 @@ class Jogo:
                     elif self.estado == ESTADO_INICIAIS_ARCADE:
                         self.arcade_cursor_pos = max(0, self.arcade_cursor_pos - 1)
                     elif self.estado == ESTADO_PAUSA:
+                        self.audio.tocar("menu_selecionar")
                         self.estado = ESTADO_FASE
                     elif self.estado == ESTADO_GAMEOVER:
                         self.atualizar_status_save()
@@ -1132,8 +1159,11 @@ class Jogo:
                 # Botão Start / Menu (6, 7 ou 8) - Pausar
                 elif btn in (6, 7, 8):
                     if self.estado == ESTADO_FASE:
+                        self.pausa_opcao_selecionada = 0
+                        self.audio.tocar("menu_selecionar")
                         self.estado = ESTADO_PAUSA
                     elif self.estado == ESTADO_PAUSA:
+                        self.audio.tocar("menu_selecionar")
                         self.estado = ESTADO_FASE
 
             # D-Pad (Hat) do Gamepad para navegação de menus
@@ -1211,6 +1241,13 @@ class Jogo:
                         else:
                             self.config_aba = (self.config_aba + 1) % 3
                             self.config_opcao = 0
+                elif self.estado == ESTADO_PAUSA:
+                    if hy == 1:
+                        self.pausa_opcao_selecionada = (self.pausa_opcao_selecionada - 1) % 3
+                        self.audio.tocar("menu_navegar")
+                    elif hy == -1:
+                        self.pausa_opcao_selecionada = (self.pausa_opcao_selecionada + 1) % 3
+                        self.audio.tocar("menu_navegar")
 
     def _ajustar_posicao_fora_de_paredes(self, ini: Enemy) -> None:
         """Garante que o inimigo recém-invocado não fique preso dentro de uma parede."""
@@ -1819,7 +1856,16 @@ class Jogo:
 
         elif self.estado == ESTADO_PAUSA:
             self.desenhar_cenario_e_entidades()
-            self.ui.desenhar_pausa(self.tela_virtual)
+            self.ui.desenhar_pausa(
+                self.tela_virtual,
+                opcao_sel=self.pausa_opcao_selecionada,
+                fase_id=self.level_data.get("id", self.fase_atual),
+                fase_nome=self.level_data.get("nome", ""),
+                inimigos_derrotados=self.inimigos_derrotados_fase,
+                total_inimigos=self.total_inimigos_fase,
+                fragmento_bloqueado=self.fragmento_bloqueado,
+                tick=self.tick_contador,
+            )
 
         elif self.estado == ESTADO_VITORIA:
             self.desenhar_cenario_e_entidades()

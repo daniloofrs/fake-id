@@ -945,14 +945,82 @@ class UI:
         self._texto(surface, "Seus atributos conquistados foram mantidos.", self.fonte_pequena,
                     (190, 150, 150), center=(LARGURA // 2, 114))
 
-    def desenhar_pausa(self, surface: pygame.Surface) -> None:
-        """Tela de pausa."""
-        self._overlay(surface, (0, 0, 0, 150))
-        painel = pygame.Rect(80, 55, LARGURA - 160, ALTURA - 110)
-        self._moldura(surface, painel, AMARELO)
-        self._texto(surface, "PAUSADO", self.fonte_grande, AMARELO, center=(LARGURA // 2, 76))
-        self._texto(surface, "ESC  continuar", self.fonte_pequena, BRANCO, center=(LARGURA // 2, 98))
-        self._texto(surface, "Q  voltar ao menu", self.fonte_pequena, BRANCO, center=(LARGURA // 2, 110))
+    def desenhar_pausa(
+        self,
+        surface: pygame.Surface,
+        opcao_sel: int = 0,
+        fase_id: int = 1,
+        fase_nome: str = "",
+        inimigos_derrotados: int = 0,
+        total_inimigos: int = 15,
+        fragmento_bloqueado: bool = False,
+        tick: int = 0,
+    ) -> None:
+        """Menu de pausa retrô 8-bit interativo com status da dimensão e botões selecionáveis."""
+        self._overlay(surface, (6, 10, 18, 175))
+
+        w, h = 210, 138
+        x = (LARGURA - w) // 2
+        y = (ALTURA - h) // 2
+        painel = pygame.Rect(x, y, w, h)
+
+        # Fundo sólido do painel com borda dupla
+        pygame.draw.rect(surface, (12, 16, 26), painel)
+        pygame.draw.rect(surface, (25, 45, 75), painel, 2)
+        pygame.draw.rect(surface, CIANO, painel, 1)
+
+        # Detalhes decorativos nos 4 cantos
+        for cx, cy in [(x, y), (x + w - 3, y), (x, y + h - 3), (x + w - 3, y + h - 3)]:
+            pygame.draw.rect(surface, AMARELO, (cx, cy, 3, 3))
+
+        # Faixa superior de cabeçalho
+        faixa_cabecalho = pygame.Rect(x + 2, y + 2, w - 4, 18)
+        pygame.draw.rect(surface, (18, 28, 48), faixa_cabecalho)
+        pygame.draw.line(surface, (35, 60, 95), (x + 2, y + 20), (x + w - 2, y + 20), 1)
+        self._texto(surface, "|| JOGO PAUSADO ||", self.fonte_media, AMARELO, center=(LARGURA // 2, y + 11))
+
+        # Identificação da fase atual
+        txt_fase = f"DIMENSÃO {fase_id:02d}: {fase_nome.upper()}" if fase_nome else f"DIMENSÃO {fase_id:02d}"
+        self._texto(surface, txt_fase, self.fonte_media, BRANCO, center=(LARGURA // 2, y + 29))
+
+        # Status rápido da fase (Inimigos restantes e estado da barreira)
+        pygame.draw.line(surface, (30, 45, 70), (x + 12, y + 38), (x + w - 12, y + 38), 1)
+        txt_inim = f"Inimigos: {inimigos_derrotados}/{total_inimigos}"
+        self._texto(surface, txt_inim, self.fonte_pequena, (200, 215, 235), topleft=(x + 14, y + 43))
+
+        if fragmento_bloqueado:
+            self._texto(surface, "Barreira: SELADA", self.fonte_pequena, (255, 90, 90), topright=(x + w - 14, y + 43))
+        else:
+            self._texto(surface, "Barreira: ROMPIDA!", self.fonte_pequena, (60, 240, 140), topright=(x + w - 14, y + 43))
+
+        pygame.draw.line(surface, (30, 45, 70), (x + 12, y + 54), (x + w - 12, y + 54), 1)
+
+        # Botões de opção selecionáveis
+        opcoes = ["CONTINUAR", "REINICIAR FASE", "MENU PRINCIPAL"]
+        y_base = y + 60
+        for i, texto in enumerate(opcoes):
+            by = y_base + i * 20
+            bx = x + 16
+            bw = w - 32
+            bh = 17
+            btn_rect = pygame.Rect(bx, by, bw, bh)
+
+            if i == opcao_sel:
+                # Botão ativo com brilho pulsante e seta amarela
+                pulso = 200 + int(55 * math.sin(tick * 0.12))
+                cor_borda = (pulso, pulso, min(255, pulso + 20))
+                pygame.draw.rect(surface, (25, 60, 110), btn_rect)
+                pygame.draw.rect(surface, cor_borda, btn_rect, 1)
+                self._texto(surface, ">", self.fonte_media, AMARELO, topleft=(bx + 6, by + 2))
+                self._texto(surface, texto, self.fonte_media, (255, 240, 110), center=(bx + bw // 2 + 4, by + bh // 2))
+            else:
+                # Botão inativo
+                pygame.draw.rect(surface, (16, 22, 34), btn_rect)
+                pygame.draw.rect(surface, (30, 42, 60), btn_rect, 1)
+                self._texto(surface, texto, self.fonte_pequena, (160, 175, 195), center=(bx + bw // 2, by + bh // 2))
+
+        # Dica de atalhos no rodapé
+        self._texto(surface, "[W/S / Setas] Mover  [ENTER] Escolher  [ESC] Voltar", self.fonte_pequena, (120, 135, 160), center=(LARGURA // 2, y + h - 8))
 
     def desenhar_boss_hud(self, surface: pygame.Surface, boss: Any) -> None:
         """Barra de vida do Chefe Final (Shadow McLovin) no rodapé."""

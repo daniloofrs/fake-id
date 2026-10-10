@@ -276,12 +276,29 @@ class Enemy:
             pygame.draw.rect(surface, (255, 50, 50), self.rect, 1)
 
         if self.vida < self.vida_max:
-            largura = 12
-            barra = pygame.Rect(0, 0, largura, 2)
-            barra.midbottom = (self.rect.centerx, topo - 1)
-            pygame.draw.rect(surface, (40, 10, 10), barra)
-            preenchido = max(1, round(largura * self.vida / self.vida_max))
-            pygame.draw.rect(surface, (230, 60, 50), (barra.x, barra.y, preenchido, 2))
+            largura = 20 if self.tipo == "shadow_mclovin" else 14
+            altura = 2
+            topo_barra = topo - 4
+            bx = self.rect.centerx - largura // 2
+            by = topo_barra
+
+            # Moldura escura de 1px para contraste absoluto em qualquer terreno
+            pygame.draw.rect(surface, (8, 10, 15), (bx - 1, by - 1, largura + 2, altura + 2))
+            pygame.draw.rect(surface, (35, 12, 15), (bx, by, largura, altura))
+
+            # Gradiente de saúde 8-bit reativo
+            pct = max(0.0, min(1.0, self.vida / self.vida_max))
+            preenchido = max(1, round(largura * pct))
+            if self.tipo == "shadow_mclovin":
+                cor_barra = (190, 50, 230)  # Púrpura cósmico do chefe
+            elif pct > 0.50:
+                cor_barra = (60, 225, 90)   # Verde vibrante
+            elif pct > 0.25:
+                cor_barra = (255, 195, 45)  # Amarelo/âmbar de alerta
+            else:
+                cor_barra = (235, 50, 50)   # Vermelho crítico
+
+            pygame.draw.rect(surface, cor_barra, (bx, by, preenchido, altura))
 
     def _desenhar_placeholder(self, surface: pygame.Surface) -> None:
         if self.tempo_hit > 0:
