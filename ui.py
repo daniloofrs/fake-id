@@ -64,6 +64,27 @@ FALAS_MCLOVIN_FASES: dict[int, str] = {
     11: "Atravessei onze dimensões por essa carteira... Ninguém toca no meu Fake ID!",
 }
 
+MAPA_SPRITES_BESTIARIO: dict[int, str] = {
+    1: "assets/Personagens/Infectado - Fase 1.png",
+    2: "assets/Personagens/Draugr - Fase 2.png",
+    3: "assets/Personagens/Creeper - Fase 3.png",
+    4: "assets/Personagens/Freddy - Fase 4.png",
+    5: "assets/Personagens/Badnik - Fase 5.png",
+    6: "assets/Personagens/Chitauri - Fase 6.png",
+    7: "assets/Personagens/Slasher - Fase 7.png",
+    8: "assets/Personagens/Lutador - Fase 8.png",
+    9: "assets/Personagens/Soldadinho - Fase 9.png",
+    10: "assets/Personagens/Velociraptor - Fase 10.png",
+    11: "assets/Personagens/Shadow McLovin - Fase 11.png",
+}
+
+MASCOTES_CORES: dict[str, tuple[tuple[int, int, int], tuple[int, int, int]]] = {
+    "Mascote do Freddy": ((139, 69, 19), (0, 0, 0)),
+    "Mascote do Tails": ((255, 165, 0), (255, 255, 255)),
+    "Mascote do Woody": ((218, 165, 32), (178, 34, 34)),
+    "Mascote de Dinossauro": ((34, 139, 34), (0, 100, 0)),
+}
+
 
 
 def _fonte(nomes: str, tamanho: int, negrito: bool = False) -> pygame.font.Font:
@@ -203,6 +224,89 @@ class UI:
                       (rect.right - 1, rect.bottom - 1)):
             surface.set_at(canto, SOMBRA)
 
+    def _desenhar_retrato_mclovin(
+        self,
+        surface: pygame.Surface,
+        player: Any,
+        x: int,
+        y: int,
+    ) -> None:
+        """
+        Retrato 12x12 px do McLovin no HUD com reações dinâmicas (Doomguy 8-bit):
+        - timer_rosto_anim > 0: Smirk / piscadela triunfante com óculos ajeitados.
+        - HP >= 70%: Confiante, óculos alinhados e postura relaxada.
+        - 30% <= HP < 70%: Tenso com gota de suor na têmpora.
+        - HP < 30%: Pânico com óculos tortos/desalinhados e boca aberta.
+        """
+        rosto = pygame.Surface((12, 12), pygame.SRCALPHA)
+        pygame.draw.rect(rosto, (25, 28, 38), (0, 0, 12, 12))
+
+        vida = max(0, int(getattr(player, "vida", 100)))
+        vida_max = max(1, int(getattr(player, "vida_max", 100)))
+        proporcao = vida / vida_max
+        em_acerto = getattr(player, "timer_rosto_anim", 0) > 0
+
+        # Base da pele (tom de McLovin)
+        tom_pele = (245, 212, 178)
+        if proporcao < 0.30:
+            tom_pele = (225, 195, 175)
+        pygame.draw.rect(rosto, tom_pele, (1, 1, 10, 10))
+
+        # Cabelo castanho cacheado
+        cor_cabelo = (65, 42, 26)
+        pygame.draw.rect(rosto, cor_cabelo, (1, 1, 10, 2))
+        rosto.set_at((2, 3), cor_cabelo)
+        rosto.set_at((9, 3), cor_cabelo)
+        rosto.set_at((5, 3), cor_cabelo)
+
+        cor_armacao = (20, 20, 25)
+        cor_lente = (220, 240, 255)
+
+        if em_acerto:
+            # Estado Smirk / Piscadela triunfante ao golpear
+            pygame.draw.rect(rosto, cor_armacao, (2, 4, 3, 3), 1)
+            rosto.set_at((3, 5), cor_armacao)
+            pygame.draw.rect(rosto, cor_armacao, (6, 4, 4, 3))
+            pygame.draw.rect(rosto, cor_lente, (7, 5, 2, 1))
+            rosto.set_at((5, 5), cor_armacao)
+            rosto.set_at((4, 9), (160, 60, 60))
+            rosto.set_at((5, 9), (160, 60, 60))
+            rosto.set_at((6, 8), (160, 60, 60))
+        elif proporcao >= 0.70:
+            # Estado Confiante
+            pygame.draw.rect(rosto, cor_armacao, (2, 4, 3, 3))
+            rosto.set_at((3, 5), cor_lente)
+            pygame.draw.rect(rosto, cor_armacao, (6, 4, 3, 3))
+            rosto.set_at((7, 5), cor_lente)
+            rosto.set_at((5, 5), cor_armacao)
+            rosto.set_at((4, 9), (170, 70, 70))
+            rosto.set_at((5, 9), (170, 70, 70))
+            rosto.set_at((6, 9), (170, 70, 70))
+        elif proporcao >= 0.30:
+            # Estado Tenso com gota de suor
+            pygame.draw.rect(rosto, cor_armacao, (2, 4, 3, 3))
+            rosto.set_at((3, 5), cor_lente)
+            pygame.draw.rect(rosto, cor_armacao, (6, 4, 3, 3))
+            rosto.set_at((7, 5), cor_lente)
+            rosto.set_at((5, 5), cor_armacao)
+            pygame.draw.line(rosto, (150, 60, 60), (4, 9), (7, 9))
+            rosto.set_at((10, 4), (0, 200, 255))
+            rosto.set_at((10, 5), (0, 150, 255))
+        else:
+            # Estado Pânico Crítico com óculos tortos e boca aberta
+            pygame.draw.rect(rosto, cor_armacao, (2, 5, 3, 3))
+            rosto.set_at((3, 6), (255, 255, 255))
+            pygame.draw.rect(rosto, cor_armacao, (6, 4, 3, 3))
+            rosto.set_at((7, 5), (255, 255, 255))
+            rosto.set_at((5, 4), cor_armacao)
+            pygame.draw.rect(rosto, (140, 30, 30), (4, 8, 4, 2))
+            rosto.set_at((5, 8), (240, 240, 240))
+            rosto.set_at((1, 4), (0, 220, 255))
+            rosto.set_at((10, 3), (0, 220, 255))
+
+        surface.blit(rosto, (x, y))
+        pygame.draw.rect(surface, (70, 80, 105), (x, y, 12, 12), 1)
+
     # ------------------------------------------------------------------ HUD
     def desenhar_hud(
         self,
@@ -216,7 +320,8 @@ class UI:
     ) -> None:
         """
         Desenha o HUD superior (faixa compacta de 14px):
-        - Barra de vida sutil (38x6 px) + 'HP v/max'
+        - Retrato dinâmico do McLovin estilo Doomguy (12x12 px)
+        - Barra de vida sutil (34x6 px) + 'HP v/max'
         - 'Fase N: Nome' no centro
         - 'Inim D/T' e 'Frag X/10' à direita com fonte reduzida
         - Cronômetro de speedrun (se ativado)
@@ -226,13 +331,16 @@ class UI:
         surface.blit(faixa, (0, 0))
         pygame.draw.line(surface, (45, 48, 58), (0, 14), (LARGURA - 1, 14))
 
-        # 1. Barra de vida compacta
+        # 1. Retrato expressivo do McLovin no HUD
+        self._desenhar_retrato_mclovin(surface, player, x=2, y=1)
+
+        # 2. Barra de vida compacta
         vida = max(0, int(getattr(player, "vida", 0)))
         vida_max = max(1, int(getattr(player, "vida_max", 1)))
         proporcao = max(0.0, min(1.0, vida / vida_max))
         cor_vida = self.cor_verde if proporcao > 0.5 else self.cor_amarelo if proporcao > 0.25 else self.cor_vermelho
 
-        barra = pygame.Rect(4, 4, 38, 6)
+        barra = pygame.Rect(17, 4, 34, 6)
         pygame.draw.rect(surface, (30, 32, 38), barra)
         preenchido = round((barra.width - 2) * proporcao)
         if preenchido > 0:
@@ -240,7 +348,7 @@ class UI:
         pygame.draw.rect(surface, (180, 185, 200), barra, 1)
 
         rect_hp = self._texto(surface, f"HP {vida}/{vida_max}", self.fonte_hud_bold, BRANCO,
-                              midleft=(barra.right + 4, 7))
+                              midleft=(barra.right + 3, 7))
 
         # Indicadores de status ativos (Escudo e Boost de Velocidade)
         cursor_x = rect_hp.right + 4
@@ -262,9 +370,12 @@ class UI:
 
         # 3. Fase no centro
         espaco_esq, espaco_dir = cursor_x + 6, limite_direito - 6
-        texto_fase = f"Fase {id_fase}: {nome_fase}"
-        if self.fonte_hud_bold.size(texto_fase)[0] > espaco_dir - espaco_esq:
-            texto_fase = f"Fase {id_fase}"
+        if id_fase == 99:
+            texto_fase = f"MARATONA: ONDA {inimigos_derrotados + 1}/11"
+        else:
+            texto_fase = f"Fase {id_fase}: {nome_fase}"
+            if self.fonte_hud_bold.size(texto_fase)[0] > espaco_dir - espaco_esq:
+                texto_fase = f"Fase {id_fase}"
         self._texto(surface, texto_fase, self.fonte_hud_bold, (235, 240, 245),
                     center=((espaco_esq + espaco_dir) // 2, 7))
 
@@ -796,31 +907,101 @@ class UI:
             r_desc_b = pygame.Rect(p_dir.x + 10, p_dir.y + 55, p_dir.width - 20, 60)
             self._texto_multilinha(surface, txt_bloq, self.fonte_hud, (140, 150, 165), r_desc_b, espacamento=2)
         else:
-            # Estado revelado detalhado
+            # Estado revelado detalhado com vitrine holográfica animada
             if aba_atual == 0:
+                # Pedestal Holográfico da Criatura
+                pedestal = pygame.Rect(p_dir.right - 44, p_dir.y + 6, 38, 42)
+                pygame.draw.rect(surface, (10, 16, 28), pedestal)
+                pygame.draw.rect(surface, (0, 200, 255), pedestal, 1)
+
+                # Base luminosa
+                pygame.draw.ellipse(surface, (0, 180, 255), (pedestal.centerx - 13, pedestal.bottom - 7, 26, 5))
+                pygame.draw.ellipse(surface, (200, 245, 255), (pedestal.centerx - 8, pedestal.bottom - 6, 16, 3))
+
+                # Scanlines holográficas animadas
+                scan_y = pedestal.y + int((tick * 1.5) % pedestal.height)
+                pygame.draw.line(surface, (0, 240, 255), (pedestal.x + 2, scan_y), (pedestal.right - 2, scan_y))
+
+                # Sprite do inimigo ampliado com flutuação (idle bobbing)
+                caminho_sprite = MAPA_SPRITES_BESTIARIO.get(item_atual.fase_minima)
+                if caminho_sprite:
+                    try:
+                        import recursos
+                        sp = recursos.carregar_sprite(caminho_sprite, altura=26)
+                        if sp:
+                            dy = int(math.sin(tick * 0.12) * 2)
+                            surface.blit(sp, (pedestal.centerx - sp.get_width() // 2, pedestal.centery - sp.get_height() // 2 + dy - 2))
+                    except Exception:
+                        pass
+
                 self._texto(surface, item_atual.nome, self.fonte_hud_bold, AMARELO, topleft=(p_dir.x + 6, p_dir.y + 6))
                 self._texto(surface, f"Universo: {item_atual.universo}", self.fonte_hud, CIANO, topleft=(p_dir.x + 6, p_dir.y + 18))
                 self._texto(surface, f"Vida: ~{item_atual.vida_aprox}  |  Dano: ~{item_atual.dano_aprox}", self.fonte_hud_bold, (255, 120, 60), topleft=(p_dir.x + 6, p_dir.y + 30))
-                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 44), (p_dir.right - 6, p_dir.y + 44))
-                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 48, p_dir.width - 12, 70)
+                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 50), (p_dir.right - 6, p_dir.y + 50))
+                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 54, p_dir.width - 12, 68)
                 self._texto_multilinha(surface, item_atual.descricao, self.fonte_hud, (215, 225, 240), r_desc, espacamento=2)
 
             elif aba_atual == 1:
+                # Pedestal Holográfico do Vórtice Dimensional
+                pedestal = pygame.Rect(p_dir.right - 44, p_dir.y + 6, 38, 42)
+                pygame.draw.rect(surface, (10, 16, 28), pedestal)
+                pygame.draw.rect(surface, (0, 200, 255), pedestal, 1)
+
+                # Base luminosa
+                pygame.draw.ellipse(surface, (0, 180, 255), (pedestal.centerx - 13, pedestal.bottom - 7, 26, 5))
+
+                # Vórtice dimensional giratório
+                cx, cy = pedestal.centerx, pedestal.centery - 2
+                for r_vortice, c_vortice in ((10, (0, 220, 255)), (7, AMARELO), (4, BRANCO)):
+                    ang = math.radians(tick * 4 + r_vortice * 30)
+                    px = cx + math.cos(ang) * (r_vortice * 0.4)
+                    py = cy + math.sin(ang) * (r_vortice * 0.4)
+                    pygame.draw.circle(surface, c_vortice, (int(px), int(py)), r_vortice, 1)
+
                 self._texto(surface, f"{item_atual.numero:02d}. {item_atual.nome}", self.fonte_hud_bold, AMARELO, topleft=(p_dir.x + 6, p_dir.y + 6))
                 self._texto(surface, f"Origem: {item_atual.universo}", self.fonte_hud, CIANO, topleft=(p_dir.x + 6, p_dir.y + 18))
                 self._texto(surface, f"Perigo: {item_atual.perigo_principal}", self.fonte_hud, (255, 140, 60), topleft=(p_dir.x + 6, p_dir.y + 30))
                 self._texto(surface, f"Frag: {item_atual.fragmento}", self.fonte_hud_bold, VERDE, topleft=(p_dir.x + 6, p_dir.y + 42))
-                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 55), (p_dir.right - 6, p_dir.y + 55))
-                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 59, p_dir.width - 12, 60)
+                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 54), (p_dir.right - 6, p_dir.y + 54))
+                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 58, p_dir.width - 12, 64)
                 self._texto_multilinha(surface, item_atual.lore, self.fonte_hud, (215, 225, 240), r_desc, espacamento=2)
 
             else:
+                # Pedestal Holográfico de Mascote ou Artefato
+                pedestal = pygame.Rect(p_dir.right - 44, p_dir.y + 6, 38, 42)
+                pygame.draw.rect(surface, (10, 16, 28), pedestal)
+                pygame.draw.rect(surface, (0, 200, 255), pedestal, 1)
+                pygame.draw.ellipse(surface, (0, 180, 255), (pedestal.centerx - 13, pedestal.bottom - 7, 26, 5))
+
+                # Renderização animada de Mascote ou Arma
+                cx, cy = pedestal.centerx, pedestal.centery - 2
+                dy = int(math.sin(tick * 0.12) * 2)
+                if "Mascote" in item_atual.nome:
+                    cores_m = MASCOTES_CORES.get(item_atual.nome, ((255, 215, 0), (255, 255, 255)))
+                    cor_p, cor_d = cores_m[0], cores_m[1]
+                    # Núcleo do mascote com detalhe
+                    r_masc = pygame.Rect(cx - 5, cy - 5 + dy, 10, 10)
+                    pygame.draw.rect(surface, cor_p, r_masc)
+                    pygame.draw.rect(surface, (20, 20, 20), r_masc, 1)
+                    pygame.draw.rect(surface, cor_d, (r_masc.x + 3, r_masc.y + 3, 4, 3))
+                    # Mini órbita
+                    ang_m = tick * 0.08
+                    orb_x = cx + math.cos(ang_m) * 12
+                    orb_y = cy + dy + math.sin(ang_m) * 5
+                    pygame.draw.circle(surface, (255, 255, 255), (int(orb_x), int(orb_y)), 2)
+                else:
+                    # Ícone 8-bit de arma mítica com faíscas
+                    pygame.draw.line(surface, (255, 215, 0), (cx - 7, cy + 7 + dy), (cx + 7, cy - 7 + dy), 3)
+                    pygame.draw.rect(surface, (200, 50, 50), (cx - 4, cy + 4 + dy, 3, 3))
+                    if (tick // 10) % 2 == 0:
+                        pygame.draw.circle(surface, (0, 230, 255), (cx + 8, cy - 8 + dy), 2)
+
                 self._texto(surface, item_atual.nome, self.fonte_hud_bold, AMARELO, topleft=(p_dir.x + 6, p_dir.y + 6))
                 self._texto(surface, f"Tipo: {item_atual.categoria} ({item_atual.origem})", self.fonte_hud, CIANO, topleft=(p_dir.x + 6, p_dir.y + 18))
-                r_passiva = pygame.Rect(p_dir.x + 6, p_dir.y + 29, p_dir.width - 12, 22)
+                r_passiva = pygame.Rect(p_dir.x + 6, p_dir.y + 29, p_dir.width - 54, 22)
                 self._texto_multilinha(surface, f"Efeito: {item_atual.efeito_passivo}", self.fonte_hud_bold, VERDE, r_passiva, espacamento=1)
-                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 53), (p_dir.right - 6, p_dir.y + 53))
-                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 57, p_dir.width - 12, 65)
+                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 52), (p_dir.right - 6, p_dir.y + 52))
+                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 56, p_dir.width - 12, 66)
                 self._texto_multilinha(surface, item_atual.lore, self.fonte_hud, (215, 225, 240), r_desc, espacamento=2)
 
         # Rodapé de Instruções
@@ -1458,9 +1639,9 @@ class UI:
 
         self._texto(surface, "SALA RETRÔ: SOUND TEST & MUSEU", self.fonte_grande, AMARELO, center=(LARGURA // 2, 14))
 
-        abas = ["SOUND TEST", "MUSEU DO MULTIVERSO"]
-        larguras_abas = [90, 130]
-        x_abas = [45, 145]
+        abas = ["SOUND TEST", "MUSEU", "MARATONA ARCADE"]
+        larguras_abas = [76, 56, 114]
+        x_abas = [18, 100, 162]
         for idx, nome_aba in enumerate(abas):
             sel = (idx == aba)
             r_aba = pygame.Rect(x_abas[idx], 24, larguras_abas[idx], 12)
@@ -1522,7 +1703,7 @@ class UI:
 
             self._texto(surface, "W/S: Escolher   ENTER: Tocar   ESPAÇO: Parar   Q/E: Aba   ESC: Voltar", self.fonte_hud, (140, 160, 190), center=(LARGURA // 2, 163))
 
-        else:
+        elif aba == 1:
             curiosidades = [
                 {"nome": "McLovin (Fogell)", "dim": "Terra-616", "desc": "Protagonista improvável. Seus óculos e documento cósmico distorcem a gravidade dimensional."},
                 {"nome": "Infectado Cordyceps", "dim": "The Last of Us", "desc": "Primeiro desafio da campanha. Seus cliques sônicos ecolocalizam o jogador no escuro."},
@@ -1564,6 +1745,35 @@ class UI:
             self._texto_multilinha(surface, info['desc'], self.fonte_pequena, (200, 210, 230), desc_rect, espacamento=2)
 
             self._texto(surface, "Setas ESQ/DIR: Mudar Item   Q/E: Alternar Aba   ESC: Voltar", self.fonte_hud, (140, 160, 190), center=(LARGURA // 2, 163))
+
+        else:
+            # Painel do Modo Arcade: Maratona Multiversal
+            painel_maratona = pygame.Rect(16, 40, LARGURA - 32, 116)
+            pygame.draw.rect(surface, (14, 18, 28), painel_maratona)
+            pygame.draw.rect(surface, (255, 140, 20), painel_maratona, 1)
+
+            self._texto(surface, "DESAFIO CONTÍNUO: MARATONA DOS 11 CAMPEÕES", self.fonte_hud_bold, AMARELO, center=(painel_maratona.centerx, painel_maratona.y + 10))
+
+            self._texto(surface, "Derrote os 11 campeões dimensionais em sequência!", self.fonte_pequena, (200, 215, 235), center=(painel_maratona.centerx, painel_maratona.y + 26))
+            self._texto(surface, "Cura reduzida (+15 HP) • Combo de pontos • 1 Vida", self.fonte_hud, (160, 180, 210), center=(painel_maratona.centerx, painel_maratona.y + 40))
+
+            import save
+            recordes = save.obter_leaderboard_arcade(99)
+            if recordes:
+                top = recordes[0]
+                txt_rec = f"RECORDE ATUAL: {top.get('tag', 'AAA')} — {top.get('pontos', 0)} PTS ({top.get('tempo', '--:--')})"
+                self._texto(surface, txt_rec, self.fonte_hud_bold, CIANO, center=(painel_maratona.centerx, painel_maratona.y + 60))
+            else:
+                self._texto(surface, "NENHUM RECORDE REGISTRADO AINDA! SEJA O PRIMEIRO!", self.fonte_hud, (150, 165, 185), center=(painel_maratona.centerx, painel_maratona.y + 60))
+
+            btn_play = pygame.Rect(painel_maratona.centerx - 90, painel_maratona.bottom - 22, 180, 15)
+            cor_btn_bg = (50, 25, 5) if (tick // 15) % 2 == 0 else (30, 15, 5)
+            pygame.draw.rect(surface, cor_btn_bg, btn_play)
+            pygame.draw.rect(surface, AMARELO, btn_play, 1)
+            cor_txt_btn = BRANCO if (tick // 15) % 2 == 0 else AMARELO
+            self._texto(surface, "> PRESSIONE ENTER PARA INICIAR <", self.fonte_hud_bold, cor_txt_btn, center=btn_play.center)
+
+            self._texto(surface, "Q/E: Alternar Aba   ENTER: Iniciar Maratona   ESC: Voltar ao Menu", self.fonte_hud, (140, 160, 190), center=(LARGURA // 2, 163))
 
     def desenhar_creditos(self, surface: pygame.Surface, tick: int = 0) -> None:
         """

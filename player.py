@@ -95,6 +95,7 @@ class Player:
         pygame.draw.ellipse(self._sombra, (0, 0, 0, 110), self._sombra.get_rect())
         self.fase_atual: int = 1
         self._sprites_armas: dict[str, pygame.Surface] = {}
+        self.timer_rosto_anim: int = 0
 
     # ------------------------------------------------------------------ movimento
     def _mover(self, mx: float, my: float, paredes: list[pygame.Rect]) -> None:
@@ -341,15 +342,19 @@ class Player:
         if chave in self.inimigos_atingidos:
             return False
         self.inimigos_atingidos.add(chave)
+        self.timer_rosto_anim = 35
         return True
 
     def atualizar(self) -> None:
         """
         Atualiza temporizadores por passo lógico:
         - Se atacando: a hitbox acompanha o jogador; ao terminar, é esvaziada.
-        - Decrementa cooldown_ataque e invulneravel_timer.
+        - Decrementa cooldown_ataque, invulneravel_timer e timer_rosto_anim.
         - Avança o timer de animação.
         """
+        if self.timer_rosto_anim > 0:
+            self.timer_rosto_anim -= 1
+
         if self.atacando:
             self.tempo_ataque -= 1
             if self.tempo_ataque <= 0:

@@ -107,19 +107,44 @@ class Mascote:
                     vx = (dx / dist) * vel_proj
                     vy = (dy / dist) * vel_proj
                     novos_projeteis.append(ProjetilMascote(self.x, self.y, vx, vy, dano=8))
+                    try:
+                        from audio import get_audio
+                        get_audio().tocar("pet_freddy")
+                    except Exception:
+                        pass
 
-        # 2. Woody: Regeneração passiva periódica (1 HP a cada 180 frames / 3s)
+        # 2. Tails: Zumbido de hélice periódica durante propulsão de movimento
+        elif tipo == "velocidade" and self.timer_acao >= 110:
+            self.timer_acao = 0
+            if getattr(player, "movendo", False):
+                try:
+                    from audio import get_audio
+                    get_audio().tocar("pet_tails")
+                except Exception:
+                    pass
+
+        # 3. Woody: Regeneração passiva periódica (1 HP a cada 180 frames / 3s)
         elif tipo == "cura" and self.timer_acao >= 180:
             self.timer_acao = 0
             if player.vida < player.vida_max:
                 player.vida = min(player.vida_max, player.vida + 1)
+                try:
+                    from audio import get_audio
+                    get_audio().tocar("pet_woody")
+                except Exception:
+                    pass
 
-        # 3. Dinossauro: Mordida curta em inimigos muito próximos (raio 30 px) a cada 90 frames
+        # 4. Dinossauro: Mordida curta em inimigos muito próximos (raio 32 px) a cada 90 frames
         elif tipo == "mordida" and self.timer_acao >= 90:
             self.timer_acao = 0
             inimigo_proximo = self._obter_inimigo_proximo(inimigos, raio_max=32)
             if inimigo_proximo:
                 inimigo_proximo.tomar_dano(12, (inimigo_proximo.rect.centerx - self.x, inimigo_proximo.rect.centery - self.y), paredes)
+                try:
+                    from audio import get_audio
+                    get_audio().tocar("pet_dino")
+                except Exception:
+                    pass
 
         return novos_projeteis
 

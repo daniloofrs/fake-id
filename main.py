@@ -83,6 +83,20 @@ FAIXAS_SOUND_TEST = [
     ("sfx_bonus", "sfx"),
 ]
 
+CAMPEOES_MARATONA: list[dict] = [
+    {"onda": 1, "tipo": "infectado", "nome": "Infectado Alfa", "vida": 30, "vel": 0.8, "dano": 10, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"onda": 2, "tipo": "guerreiro_nordico", "nome": "Draugr Guerreiro", "vida": 40, "vel": 0.85, "dano": 12, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"onda": 3, "tipo": "creeper", "nome": "Creeper Instável", "vida": 35, "vel": 0.9, "dano": 15, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"onda": 4, "tipo": "freddy_animatronico", "nome": "Freddy Líder", "vida": 50, "vel": 0.75, "dano": 14, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"onda": 5, "tipo": "robo_pilhas", "nome": "Badnik Turbo", "vida": 45, "vel": 1.1, "dano": 12, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"onda": 6, "tipo": "soldado_thanos", "nome": "Chitauri de Elite", "vida": 55, "vel": 0.8, "dano": 16, "sprite": "assets/Personagens/Chitauri - Fase 6.png"},
+    {"onda": 7, "tipo": "slasher_assassino", "nome": "Slasher Imortal", "vida": 65, "vel": 0.75, "dano": 18, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+    {"onda": 8, "tipo": "lutador_clube", "nome": "Campeão Tyler", "vida": 60, "vel": 0.95, "dano": 16, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"onda": 9, "tipo": "soldado_plastico", "nome": "Comandante Plástico", "vida": 50, "vel": 0.9, "dano": 15, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"onda": 10, "tipo": "velociraptor", "nome": "Raptor Líder", "vida": 70, "vel": 1.15, "dano": 20, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+    {"onda": 11, "tipo": "shadow_mclovin", "nome": "Shadow McLovin (Chefe)", "vida": 120, "vel": 1.0, "dano": 22, "sprite": "assets/Personagens/Shadow McLovin - Fase 11.png"},
+]
+
 # --- Diálogos da Cena Final (conforme README.md e roteiro acadêmico) ---
 FALAS_CENA_FINAL = [
     {
@@ -202,17 +216,15 @@ class Jogo:
         self.tela_cheia = False
         driver = os.environ.get("SDL_VIDEODRIVER", "")
 
-        # Cálculo de escala proporcional adaptada à tela do usuário
+        # Cálculo de escala proporcional adaptada à tela do usuário (Padrão Nativo Full HD 1920x1080)
         if escala is not None:
             self.escala = max(1, escala)
         else:
             if driver == "dummy":
-                self.escala = 3
+                self.escala = 6
             else:
-                self.escala = 3  # Escala padrão compacta (960x540)
                 try:
-                    # No Windows, usamos a resolução visual do desktop para a janela não cobrir a tela inteira
-                    desk_w, desk_h = 1280, 720
+                    desk_w, desk_h = 1920, 1080
                     if sys.platform == "win32":
                         desk_w = ctypes.windll.user32.GetSystemMetrics(0)
                         desk_h = ctypes.windll.user32.GetSystemMetrics(1)
@@ -221,14 +233,17 @@ class Jogo:
                         if desktop_sizes:
                             desk_w, desk_h = desktop_sizes[0]
 
-                    # Janela deve ocupar confortavelmente em torno de 60-70% da altura e largura da tela
-                    limite_w = desk_w * 0.70
-                    limite_h = (desk_h - 80) * 0.70
-                    fator = min(limite_w // LARGURA_LOGICA, limite_h // ALTURA_LOGICA)
-                    # Limita a escala entre 2x (640x360) e 3x (960x540) em modo janela
-                    self.escala = max(2, min(int(fator), 3))
+                    # Prioriza Full HD nativo (1920x1080, escala 6x perfeita)
+                    if desk_w >= 1920 and desk_h >= 1080:
+                        self.escala = 6
+                    else:
+                        # Em telas menores, calcula o maior múltiplo inteiro confortável
+                        limite_w = desk_w - 40
+                        limite_h = desk_h - 80
+                        fator = min(limite_w // LARGURA_LOGICA, limite_h // ALTURA_LOGICA)
+                        self.escala = max(3, int(fator))
                 except Exception:
-                    self.escala = 3
+                    self.escala = 6
 
         self.largura_janela = LARGURA_LOGICA * self.escala
         self.altura_janela = ALTURA_LOGICA * self.escala
@@ -377,6 +392,11 @@ class Jogo:
         self.arcade_cursor_pos: int = 0
         self.arcade_dados_pendentes: dict | None = None
         self.pausa_opcao_selecionada: int = 0
+        self.modo_maratona: bool = False
+        self.onda_maratona: int = 1
+        self.pontos_maratona: int = 0
+        self.tempo_maratona: int = 0
+        self.timer_proxima_onda: int = 0
 
         self.estado = ESTADO_MENU
         self.rodando = True
@@ -561,7 +581,59 @@ class Jogo:
 
     def reiniciar_fase_apos_morte(self) -> None:
         """Reinicia a fase atual mantendo atributos/itens/mascotes de fases concluídas."""
-        self.iniciar_fase(self.fase_atual)
+        if self.modo_maratona:
+            self.iniciar_maratona()
+        else:
+            self.iniciar_fase(self.fase_atual)
+
+    def iniciar_maratona(self) -> None:
+        """Inicia o modo arcade Maratona Multiversal (11 ondas contínuas de campeões)."""
+        self.modo_maratona = True
+        self.onda_maratona = 1
+        self.pontos_maratona = 0
+        self.tempo_maratona = 0
+        self.timer_proxima_onda = 0
+
+        # Carrega a arena definitiva do Torneio (Fase 11)
+        self.iniciar_fase(11)
+        self.modo_maratona = True
+        self.inimigos.clear()
+        self.chefe = None
+        self.fila_spawn_inimigos.clear()
+        self.fragmento_rect = pygame.Rect(-100, -100, 0, 0)
+        self.fragmento_coletado = True
+
+        # Spawna o primeiro campeão dimensional
+        self._spawna_campeao_maratona(1)
+        self.card_fase = None
+        self.timer_fala_fase = 0
+        self.audio.tocar_bgm("fase_11", loop=True)
+        self.estado = ESTADO_FASE
+
+    def _spawna_campeao_maratona(self, onda: int) -> None:
+        """Spawna o campeão correspondente à onda informada da Maratona."""
+        if not (1 <= onda <= len(CAMPEOES_MARATONA)):
+            return
+        dados = CAMPEOES_MARATONA[onda - 1]
+        cx = 240.0 if self.player.x < 160 else 80.0
+        cy = 90.0
+        inimigo = Enemy(
+            cx,
+            cy,
+            vida=dados["vida"],
+            vel=dados["vel"],
+            dano=dados["dano"],
+            tipo=dados["tipo"],
+            sprite_path=dados["sprite"],
+        )
+        if dados["tipo"] == "shadow_mclovin":
+            self.chefe = inimigo
+        else:
+            self.chefe = None
+        self._ajustar_posicao_fora_de_paredes(inimigo)
+        self.inimigos = [inimigo]
+        self.efeitos.criar_portal_spawn(inimigo.rect.centerx, inimigo.rect.centery)
+        self.audio.tocar("fenda")
 
     def _executar_acao_pausa(self) -> None:
         """Executa a opção selecionada no menu de pausa."""
@@ -1008,7 +1080,13 @@ class Jogo:
                                     self.arcade_dados_pendentes["tempo"],
                                     self.arcade_dados_pendentes["rank"],
                                 )
-                            self.estado = ESTADO_VITORIA
+                                if self.arcade_dados_pendentes.get("fase") == 99:
+                                    self.sound_test_aba = 2
+                                    self.estado = ESTADO_SOUND_TEST
+                                else:
+                                    self.estado = ESTADO_VITORIA
+                            else:
+                                self.estado = ESTADO_VITORIA
 
                 elif self.estado == ESTADO_SOUND_TEST:
                     faixas = FAIXAS_SOUND_TEST
@@ -1017,7 +1095,7 @@ class Jogo:
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
                     elif evento.key in (pygame.K_q, pygame.K_e):
-                        self.sound_test_aba = (self.sound_test_aba + 1) % 2
+                        self.sound_test_aba = (self.sound_test_aba + 1) % 3
                     elif evento.key == pygame.K_h:
                         self.hall_fase_sel = 1
                         self.estado = ESTADO_HALL_DA_FAMA
@@ -1037,11 +1115,15 @@ class Jogo:
                         elif evento.key == pygame.K_SPACE:
                             self.sound_test_tocando = None
                             self.audio.parar_bgm()
-                    else:
+                    elif self.sound_test_aba == 1:
                         if evento.key in (pygame.K_LEFT, pygame.K_a):
                             self.sound_test_item = (self.sound_test_item - 1) % 4
                         elif evento.key in (pygame.K_RIGHT, pygame.K_d):
                             self.sound_test_item = (self.sound_test_item + 1) % 4
+                    elif self.sound_test_aba == 2:
+                        if evento.key in (pygame.K_RETURN, pygame.K_SPACE):
+                            self.audio.tocar("menu_selecionar")
+                            self.iniciar_maratona()
 
             # Eventos de Gamepad Plug-and-Play
             elif evento.type == pygame.JOYDEVICEADDED:
@@ -1108,8 +1190,11 @@ class Jogo:
                                 )
                             self.estado = ESTADO_VITORIA
                     elif self.estado == ESTADO_SOUND_TEST:
-                        faixas = FAIXAS_SOUND_TEST
-                        if self.sound_test_aba == 0:
+                        if self.sound_test_aba == 2:
+                            self.audio.tocar("menu_selecionar")
+                            self.iniciar_maratona()
+                        elif self.sound_test_aba == 0:
+                            faixas = FAIXAS_SOUND_TEST
                             chave, tipo = faixas[self.sound_test_item % len(faixas)]
                             self.sound_test_tocando = chave
                             if tipo == "bgm":
@@ -1184,7 +1269,7 @@ class Jogo:
                             self.config_aba = (self.config_aba + 1) % 3
                         self.config_opcao = 0
                     elif self.estado == ESTADO_SOUND_TEST:
-                        self.sound_test_aba = (self.sound_test_aba + 1) % 2
+                        self.sound_test_aba = (self.sound_test_aba + 1) % 3
                     elif self.estado == ESTADO_HALL_DA_FAMA:
                         if btn == 4:
                             self.hall_fase_sel = 11 if self.hall_fase_sel <= 1 else self.hall_fase_sel - 1
@@ -1222,7 +1307,7 @@ class Jogo:
                     elif hy == -1:
                         self.sound_test_item = (self.sound_test_item + 1) % 8
                     elif hx != 0:
-                        self.sound_test_aba = (self.sound_test_aba + 1) % 2
+                        self.sound_test_aba = (self.sound_test_aba + 1) % 3
                 elif self.estado == ESTADO_HALL_DA_FAMA:
                     if hx == -1:
                         self.hall_fase_sel = 11 if self.hall_fase_sel <= 1 else self.hall_fase_sel - 1
@@ -1674,8 +1759,44 @@ class Jogo:
             self.timer_fala_fase -= 1
 
         # 7. Condição de vitória / avanço de fase
-        # Fase 11 (Chefe Final): vitória ao derrotar Shadow McLovin
-        if self.chefe is not None:
+        if self.modo_maratona:
+            self.tempo_maratona += 1
+            vivos = sum(1 for ini in self.inimigos if ini.ativo)
+            if vivos == 0:
+                if self.timer_proxima_onda == 0:
+                    self.audio.tocar("bonus")
+                    self.pontos_maratona += 1000 * self.onda_maratona
+                    if self.onda_maratona < 11:
+                        self.player.vida = min(self.player.vida_max, self.player.vida + 15)
+                        self.timer_proxima_onda = 45
+                    else:
+                        # Vitória na Maratona!
+                        self.audio.tocar_bgm("vitoria", loop=False)
+                        self.pontos_maratona += self.player.vida * 25
+                        t_sec = self.tempo_maratona / 60.0
+                        m = int(t_sec // 60)
+                        s = int(t_sec % 60)
+                        t_str = f"{m:02d}:{s:02d}"
+                        self.modo_maratona = False
+                        if save.eh_novo_recorde_arcade(99, self.pontos_maratona):
+                            self.arcade_iniciais = ["A", "A", "A"]
+                            self.arcade_cursor_pos = 0
+                            self.arcade_dados_pendentes = {
+                                "fase": 99,
+                                "pontos": self.pontos_maratona,
+                                "tempo": t_str,
+                                "rank": "S",
+                            }
+                            self.estado = ESTADO_INICIAIS_ARCADE
+                        else:
+                            self.sound_test_aba = 2
+                            self.estado = ESTADO_SOUND_TEST
+                elif self.timer_proxima_onda > 0:
+                    self.timer_proxima_onda -= 1
+                    if self.timer_proxima_onda == 0:
+                        self.onda_maratona += 1
+                        self._spawna_campeao_maratona(self.onda_maratona)
+        elif self.chefe is not None:
             if not self.chefe.ativo:
                 self.efeitos.resetar_hitstop()
                 self.fenda.iniciar()
@@ -1797,7 +1918,27 @@ class Jogo:
         if self.player.vida <= 0:
             self.efeitos.resetar_hitstop()
             self.audio.parar_bgm()
-            self.estado = ESTADO_GAMEOVER
+            if self.modo_maratona:
+                self.modo_maratona = False
+                t_sec = self.tempo_maratona / 60.0
+                m = int(t_sec // 60)
+                s = int(t_sec % 60)
+                t_str = f"{m:02d}:{s:02d}"
+                if self.pontos_maratona > 0 and save.eh_novo_recorde_arcade(99, self.pontos_maratona):
+                    self.arcade_iniciais = ["A", "A", "A"]
+                    self.arcade_cursor_pos = 0
+                    self.arcade_dados_pendentes = {
+                        "fase": 99,
+                        "pontos": self.pontos_maratona,
+                        "tempo": t_str,
+                        "rank": "B",
+                    }
+                    self.estado = ESTADO_INICIAIS_ARCADE
+                else:
+                    self.sound_test_aba = 2
+                    self.estado = ESTADO_SOUND_TEST
+            else:
+                self.estado = ESTADO_GAMEOVER
 
         # 9. Atualização de efeitos visuais e screenshake
         self.efeitos.atualizar()
@@ -1959,21 +2100,34 @@ class Jogo:
             )
 
         # HUD superior
-        if self.fase_atual <= 10:
-            derrotados = min(self.total_inimigos_fase, self.inimigos_derrotados_fase)
-            total_ini = self.total_inimigos_fase
+        if self.modo_maratona:
+            t_sec = self.tempo_maratona / 60.0
+            t_str = f"{int(t_sec // 60):02d}:{int(t_sec % 60):02d}"
+            self.ui.desenhar_hud(
+                self.tela_virtual,
+                self.player,
+                99,
+                f"Maratona ({self.pontos_maratona} pts)",
+                inimigos_derrotados=self.onda_maratona - 1,
+                inimigos_total=11,
+                tempo_speedrun=t_str,
+            )
         else:
-            derrotados = 1 if (self.chefe and not self.chefe.ativo) else 0
-            total_ini = 1
-        self.ui.desenhar_hud(
-            self.tela_virtual,
-            self.player,
-            self.level_data.get("id", self.fase_atual),
-            self.level_data.get("nome", ""),
-            inimigos_derrotados=derrotados,
-            inimigos_total=total_ini,
-            tempo_speedrun=rankings.formatar_tempo(self.tempo_fase_decorrido) if self.speedrun_ativo else None,
-        )
+            if self.fase_atual <= 10:
+                derrotados = min(self.total_inimigos_fase, self.inimigos_derrotados_fase)
+                total_ini = self.total_inimigos_fase
+            else:
+                derrotados = 1 if (self.chefe and not self.chefe.ativo) else 0
+                total_ini = 1
+            self.ui.desenhar_hud(
+                self.tela_virtual,
+                self.player,
+                self.level_data.get("id", self.fase_atual),
+                self.level_data.get("nome", ""),
+                inimigos_derrotados=derrotados,
+                inimigos_total=total_ini,
+                tempo_speedrun=rankings.formatar_tempo(self.tempo_fase_decorrido) if self.speedrun_ativo else None,
+            )
 
         # HUD do chefe (Fase 11) se ativo
         if self.chefe is not None and self.chefe.ativo:

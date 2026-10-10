@@ -241,6 +241,68 @@ class AudioManager:
         if som_fenda:
             self.sons["fenda"] = som_fenda
 
+        # 11. Mascote do Freddy (risadinha mecânica 8-bit de animatrônico)
+        amostras_freddy = []
+        for f_tom in [220.0, 260.0, 196.0]:
+            n_sub = int(SAMPLE_RATE * 0.04)
+            for s in range(n_sub):
+                t_s = s / SAMPLE_RATE
+                p_s = s / n_sub
+                onda = math.sin(2.0 * math.pi * f_tom * t_s) * 0.7 + (random.random() * 2.0 - 1.0) * 0.15
+                env = math.exp(-8.0 * p_s)
+                amostras_freddy.append(onda * env * 0.60)
+        s_freddy = self._criar_som_buffer(amostras_freddy, volume=1.0)
+        if s_freddy:
+            self.sons["pet_freddy"] = s_freddy
+
+        # 12. Mascote do Tails (zumbido veloz de hélice girando)
+        dur_tails = 0.12
+        n_tails = int(SAMPLE_RATE * dur_tails)
+        amostras_tails = []
+        for i in range(n_tails):
+            t = i / SAMPLE_RATE
+            p = i / n_tails
+            freq = 440.0 + 160.0 * p
+            tremolo = 1.0 + 0.3 * math.sin(2.0 * math.pi * 35.0 * t)
+            onda = (2.0 * abs(2.0 * ((t * freq) % 1.0) - 1.0) - 1.0) * 0.65
+            env = math.sin(p * math.pi) * tremolo
+            amostras_tails.append(onda * env * 0.55)
+        s_tails = self._criar_som_buffer(amostras_tails, volume=1.0)
+        if s_tails:
+            self.sons["pet_tails"] = s_tails
+
+        # 13. Mascote do Woody (corda de brinquedo puxada com estalo retrô)
+        dur_woody = 0.10
+        n_woody = int(SAMPLE_RATE * dur_woody)
+        amostras_woody = []
+        for i in range(n_woody):
+            t = i / SAMPLE_RATE
+            p = i / n_woody
+            freq = 320.0 + 80.0 * (1.0 - p)
+            onda = math.sin(2.0 * math.pi * freq * t) * 0.75 + math.sin(4.0 * math.pi * freq * t) * 0.25
+            estalo = (random.random() * 2.0 - 1.0) * 0.35 if p < 0.2 else 0.0
+            env = math.exp(-12.0 * p)
+            amostras_woody.append((onda + estalo) * env * 0.65)
+        s_woody = self._criar_som_buffer(amostras_woody, volume=1.0)
+        if s_woody:
+            self.sons["pet_woody"] = s_woody
+
+        # 14. Mascote de Dinossauro (mini rugido pré-histórico encorpado)
+        dur_dino = 0.14
+        n_dino = int(SAMPLE_RATE * dur_dino)
+        amostras_dino = []
+        for i in range(n_dino):
+            t = i / SAMPLE_RATE
+            p = i / n_dino
+            freq = 95.0 - 45.0 * p
+            onda_dente = (2.0 * ((t * freq) % 1.0) - 1.0) * 0.6
+            ruido = (random.random() * 2.0 - 1.0) * 0.25
+            env = math.sin(p * math.pi) * 0.85
+            amostras_dino.append((onda_dente + ruido) * env * 0.65)
+        s_dino = self._criar_som_buffer(amostras_dino, volume=1.0)
+        if s_dino:
+            self.sons["pet_dino"] = s_dino
+
     def _gerar_bgm(self) -> None:
         """Gera composições relaxantes, calmas e serenas em loop."""
         # Tema do Menu: Arpejo cósmico tranquilo estilo Lofi / Caixinha de Música (Dó Maior sereno)
