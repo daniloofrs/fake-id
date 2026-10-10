@@ -136,33 +136,51 @@ def carregar_dados_fase(numero_fase: int) -> dict:
 
 
 class Jogo:
-    def __init__(self, escala: int = ESCALA_PADRAO) -> None:
+    def __init__(self, escala: int | None = None) -> None:
         pygame.init()
-        pygame.display.set_caption("McLovin: Multiverso 8-Bit")
+        pygame.display.set_caption("Fake ID")
 
-        self.escala = escala
         self.tela_cheia = False
-
-        # Verifica resolução de display para ajustar escala da janela se necessário
         driver = os.environ.get("SDL_VIDEODRIVER", "")
+
+        # Cálculo de escala proporcional adaptada à tela do usuário
+        if escala is not None:
+            self.escala = max(1, escala)
+        else:
+            if driver == "dummy":
+                self.escala = 4
+            else:
+                self.escala = 4  # Escala segura padrão (1280x720)
+                try:
+                    # No Windows, usamos a resolução visual do desktop para a janela não cobrir a tela inteira
+                    desk_w, desk_h = 1280, 720
+                    if sys.platform == "win32":
+                        desk_w = ctypes.windll.user32.GetSystemMetrics(0)
+                        desk_h = ctypes.windll.user32.GetSystemMetrics(1)
+                    else:
+                        desktop_sizes = pygame.display.get_desktop_sizes()
+                        if desktop_sizes:
+                            desk_w, desk_h = desktop_sizes[0]
+
+                    # Janela deve ocupar confortavelmente em torno de 70-75% da altura e largura da tela
+                    limite_w = desk_w * 0.78
+                    limite_h = (desk_h - 80) * 0.78
+                    fator = min(limite_w // LARGURA_LOGICA, limite_h // ALTURA_LOGICA)
+                    # Limita a escala entre 2x (640x360) e 4x (1280x720) em modo janela
+                    self.escala = max(2, min(int(fator), 4))
+                except Exception:
+                    self.escala = 3
+
+        self.largura_janela = LARGURA_LOGICA * self.escala
+        self.altura_janela = ALTURA_LOGICA * self.escala
+
         if driver == "dummy":
-            self.largura_janela = LARGURA_LOGICA * self.escala
-            self.altura_janela = ALTURA_LOGICA * self.escala
             self.janela = pygame.display.set_mode((self.largura_janela, self.altura_janela))
         else:
-            try:
-                desktop_sizes = pygame.display.get_desktop_sizes()
-                if desktop_sizes:
-                    desk_w, desk_h = desktop_sizes[0]
-                    # Garante que a janela caiba com margem
-                    while self.escala > 1 and (LARGURA_LOGICA * self.escala > desk_w or ALTURA_LOGICA * self.escala > desk_h - 60):
-                        self.escala -= 1
-            except Exception:
-                pass
-
-            self.largura_janela = LARGURA_LOGICA * self.escala
-            self.altura_janela = ALTURA_LOGICA * self.escala
-            self.janela = pygame.display.set_mode((self.largura_janela, self.altura_janela))
+            # Janela ajustável dinamicamente (RESIZABLE)
+            self.janela = pygame.display.set_mode(
+                (self.largura_janela, self.altura_janela), pygame.RESIZABLE
+            )
 
         self.tela_virtual = pygame.Surface((LARGURA_LOGICA, ALTURA_LOGICA))
         self.relogio = pygame.time.Clock()
@@ -280,12 +298,22 @@ class Jogo:
         if self.tela_cheia:
             self.janela = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
         else:
-            self.janela = pygame.display.set_mode((self.largura_janela, self.altura_janela))
+            self.janela = pygame.display.set_mode(
+                (self.largura_janela, self.altura_janela), pygame.RESIZABLE
+            )
 
     def processar_eventos(self) -> None:
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 self.rodando = False
+
+            elif evento.type == pygame.VIDEORESIZE:
+                if not self.tela_cheia:
+                    self.largura_janela = max(LARGURA_LOGICA, evento.w)
+                    self.altura_janela = max(ALTURA_LOGICA, evento.h)
+                    self.janela = pygame.display.set_mode(
+                        (self.largura_janela, self.altura_janela), pygame.RESIZABLE
+                    )
 
             elif evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_F11:

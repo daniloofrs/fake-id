@@ -163,10 +163,10 @@ class UI:
 
         # Título com leve flutuação
         flutua = 1 if (tick // 30) % 2 else 0
-        self._texto(surface, "McLovin", self.fonte_titulo, AMARELO, center=(LARGURA // 2, 36 + flutua))
-        self._texto(surface, "MULTIVERSO 8-BIT", self.fonte_grande, CIANO, center=(LARGURA // 2, 58 + flutua))
+        self._texto(surface, "FAKE ID", self.fonte_titulo, AMARELO, center=(LARGURA // 2, 34 + flutua))
+        self._texto(surface, "McLovin: Multiverso 8-Bit", self.fonte_grande, CIANO, center=(LARGURA // 2, 58 + flutua))
         self._texto(surface, "Um documento falso. Um multiverso destruído.", self.fonte_pequena, CINZA,
-                    center=(LARGURA // 2, 80))
+                    center=(LARGURA // 2, 78))
 
         if (tick // 30) % 2 == 0:
             self._texto(surface, "Pressione ENTER ou ESPAÇO", self.fonte_media, BRANCO,
