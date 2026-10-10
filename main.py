@@ -54,6 +54,10 @@ ESTADO_SELECAO_FASES = "selecao_fases"
 ESTADO_CONFIGURACOES = "configuracoes"
 ESTADO_CODICE = "codice"
 ESTADO_CONQUISTAS = "conquistas"
+ESTADO_INTRO = "intro"
+ESTADO_HALL_DA_FAMA = "hall_da_fama"
+ESTADO_INICIAIS_ARCADE = "iniciais_arcade"
+ESTADO_SOUND_TEST = "sound_test"
 
 # --- Diálogos da Cena Final (conforme README.md e roteiro acadêmico) ---
 FALAS_CENA_FINAL = [
@@ -330,6 +334,16 @@ class Jogo:
         self.audio.definir_volume_bgm(self.volume_bgm)
         self.audio.definir_volume_sfx(self.volume_sfx)
 
+        # Expansões Arcade
+        self.intro_quadro: int = 0
+        self.hall_fase_sel: int = 1
+        self.sound_test_aba: int = 0
+        self.sound_test_item: int = 0
+        self.sound_test_tocando: str | None = None
+        self.arcade_iniciais: list[str] = ["A", "A", "A"]
+        self.arcade_cursor_pos: int = 0
+        self.arcade_dados_pendentes: dict | None = None
+
         self.estado = ESTADO_MENU
         self.rodando = True
         self.tick_contador = 0
@@ -348,13 +362,15 @@ class Jogo:
             self.conquistas.carregar_do_save(self.dados_save.get("conquistas", []))
 
     def iniciar_nova_campanha(self) -> None:
-        """Reinicia a campanha do zero."""
+        """Reinicia a campanha do zero com a cutscene de abertura retrô estilo NES."""
         self.player = Player(40, 90)
         self.fase_atual = 1
         self.maior_fase_desbloqueada = 1
         self.fases_concluidas.clear()
         self.mascotes_ativos.clear()
-        self.iniciar_fase(1)
+        self.intro_quadro = 0
+        self.audio.tocar_bgm("fase_01", loop=True)
+        self.estado = ESTADO_INTRO
 
     def iniciar_fase(self, numero_fase: int) -> None:
         """Carrega e inicia a fase informada (1 a 11)."""
@@ -373,6 +389,7 @@ class Jogo:
         self.audio.tocar_bgm(f"fase_{numero_fase:02d}", loop=True)
         self.iluminacao_data = self.level_data.get("iluminacao")
         self.efeitos.afterimages.limpar()
+        self.efeitos.clima.configurar_para_fase(numero_fase)
 
         # Configura paredes
         self.paredes = [pygame.Rect(*p) for p in self.level_data.get("paredes", [])]
@@ -654,15 +671,15 @@ class Jogo:
                     self.alternar_tela_cheia()
 
                 elif self.estado == ESTADO_MENU:
-                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True]
+                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True, True]
                     if evento.key in (pygame.K_UP, pygame.K_w):
-                        for _ in range(7):
-                            self.menu_opcao = (self.menu_opcao - 1) % 7
+                        for _ in range(8):
+                            self.menu_opcao = (self.menu_opcao - 1) % 8
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
-                        for _ in range(7):
-                            self.menu_opcao = (self.menu_opcao + 1) % 7
+                        for _ in range(8):
+                            self.menu_opcao = (self.menu_opcao + 1) % 8
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
                     elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
@@ -681,9 +698,14 @@ class Jogo:
                             self.conquista_selecionada = 0
                             self.estado = ESTADO_CONQUISTAS
                         elif self.menu_opcao == 5:
+                            self.sound_test_aba = 0
+                            self.sound_test_item = 0
+                            self.sound_test_tocando = None
+                            self.estado = ESTADO_SOUND_TEST
+                        elif self.menu_opcao == 6:
                             self.config_opcao = 0
                             self.estado = ESTADO_CONFIGURACOES
-                        elif self.menu_opcao == 6:
+                        elif self.menu_opcao == 7:
                             self.rodando = False
                     elif evento.key == pygame.K_ESCAPE:
                         self.rodando = False
@@ -812,6 +834,95 @@ class Jogo:
                             self.audio.tocar_bgm("menu", loop=True)
                             self.estado = ESTADO_MENU
 
+                elif self.estado == ESTADO_INTRO:
+                    if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        self.intro_quadro += 1
+                        if self.intro_quadro >= 4:
+                            self.iniciar_fase(1)
+                    elif evento.key == pygame.K_ESCAPE:
+                        self.iniciar_fase(1)
+
+                elif self.estado == ESTADO_HALL_DA_FAMA:
+                    if evento.key in (pygame.K_LEFT, pygame.K_a):
+                        self.hall_fase_sel = 11 if self.hall_fase_sel <= 1 else self.hall_fase_sel - 1
+                    elif evento.key in (pygame.K_RIGHT, pygame.K_d):
+                        self.hall_fase_sel = 1 if self.hall_fase_sel >= 11 else self.hall_fase_sel + 1
+                    elif evento.key == pygame.K_ESCAPE:
+                        self.sound_test_aba = 0
+                        self.estado = ESTADO_SOUND_TEST
+
+                elif self.estado == ESTADO_INICIAIS_ARCADE:
+                    letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+                    idx_char = letras.find(self.arcade_iniciais[self.arcade_cursor_pos])
+                    if idx_char == -1:
+                        idx_char = 0
+                    if evento.key in (pygame.K_UP, pygame.K_w):
+                        novo_char = letras[(idx_char + 1) % len(letras)]
+                        self.arcade_iniciais[self.arcade_cursor_pos] = novo_char
+                    elif evento.key in (pygame.K_DOWN, pygame.K_s):
+                        novo_char = letras[(idx_char - 1) % len(letras)]
+                        self.arcade_iniciais[self.arcade_cursor_pos] = novo_char
+                    elif evento.key in (pygame.K_LEFT, pygame.K_a):
+                        self.arcade_cursor_pos = max(0, self.arcade_cursor_pos - 1)
+                    elif evento.key in (pygame.K_RIGHT, pygame.K_d):
+                        self.arcade_cursor_pos = min(2, self.arcade_cursor_pos + 1)
+                    elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        if self.arcade_cursor_pos < 2:
+                            self.arcade_cursor_pos += 1
+                        else:
+                            tag = "".join(self.arcade_iniciais)
+                            if self.arcade_dados_pendentes:
+                                save.registrar_recorde_arcade(
+                                    self.arcade_dados_pendentes["fase"],
+                                    tag,
+                                    self.arcade_dados_pendentes["pontos"],
+                                    self.arcade_dados_pendentes["tempo"],
+                                    self.arcade_dados_pendentes["rank"],
+                                )
+                            self.estado = ESTADO_VITORIA
+
+                elif self.estado == ESTADO_SOUND_TEST:
+                    faixas = [
+                        ("menu", "bgm"),
+                        ("fase_01", "bgm"),
+                        ("fase_02", "bgm"),
+                        ("vitoria", "bgm"),
+                        ("gameover", "bgm"),
+                        ("sfx_golpe", "sfx"),
+                        ("sfx_dash", "sfx"),
+                        ("sfx_fragmento", "sfx"),
+                    ]
+                    if evento.key == pygame.K_ESCAPE:
+                        self.atualizar_status_save()
+                        self.audio.tocar_bgm("menu", loop=True)
+                        self.estado = ESTADO_MENU
+                    elif evento.key in (pygame.K_q, pygame.K_e):
+                        self.sound_test_aba = (self.sound_test_aba + 1) % 2
+                    elif evento.key == pygame.K_h:
+                        self.hall_fase_sel = 1
+                        self.estado = ESTADO_HALL_DA_FAMA
+                    elif self.sound_test_aba == 0:
+                        if evento.key in (pygame.K_UP, pygame.K_w):
+                            self.sound_test_item = (self.sound_test_item - 1) % len(faixas)
+                        elif evento.key in (pygame.K_DOWN, pygame.K_s):
+                            self.sound_test_item = (self.sound_test_item + 1) % len(faixas)
+                        elif evento.key == pygame.K_RETURN:
+                            chave, tipo = faixas[self.sound_test_item]
+                            self.sound_test_tocando = chave
+                            if tipo == "bgm":
+                                self.audio.tocar_bgm(chave, loop=True)
+                            else:
+                                nome_sfx = chave.replace("sfx_", "")
+                                self.audio.tocar(nome_sfx)
+                        elif evento.key == pygame.K_SPACE:
+                            self.sound_test_tocando = None
+                            self.audio.parar_bgm()
+                    else:
+                        if evento.key in (pygame.K_LEFT, pygame.K_a):
+                            self.sound_test_item = (self.sound_test_item - 1) % 4
+                        elif evento.key in (pygame.K_RIGHT, pygame.K_d):
+                            self.sound_test_item = (self.sound_test_item + 1) % 4
+
             # Eventos de Gamepad Plug-and-Play
             elif evento.type == pygame.JOYDEVICEADDED:
                 try:
@@ -844,10 +955,54 @@ class Jogo:
                             self.conquista_selecionada = 0
                             self.estado = ESTADO_CONQUISTAS
                         elif self.menu_opcao == 5:
+                            self.sound_test_aba = 0
+                            self.sound_test_item = 0
+                            self.sound_test_tocando = None
+                            self.estado = ESTADO_SOUND_TEST
+                        elif self.menu_opcao == 6:
                             self.config_opcao = 0
                             self.estado = ESTADO_CONFIGURACOES
-                        elif self.menu_opcao == 6:
+                        elif self.menu_opcao == 7:
                             self.rodando = False
+                    elif self.estado == ESTADO_INTRO:
+                        self.intro_quadro += 1
+                        if self.intro_quadro >= 4:
+                            self.iniciar_fase(1)
+                    elif self.estado == ESTADO_HALL_DA_FAMA:
+                        self.hall_fase_sel = 1 if self.hall_fase_sel >= 11 else self.hall_fase_sel + 1
+                    elif self.estado == ESTADO_INICIAIS_ARCADE:
+                        if self.arcade_cursor_pos < 2:
+                            self.arcade_cursor_pos += 1
+                        else:
+                            tag = "".join(self.arcade_iniciais)
+                            if self.arcade_dados_pendentes:
+                                save.registrar_recorde_arcade(
+                                    self.arcade_dados_pendentes["fase"],
+                                    tag,
+                                    self.arcade_dados_pendentes["pontos"],
+                                    self.arcade_dados_pendentes["tempo"],
+                                    self.arcade_dados_pendentes["rank"],
+                                )
+                            self.estado = ESTADO_VITORIA
+                    elif self.estado == ESTADO_SOUND_TEST:
+                        faixas = [
+                            ("menu", "bgm"),
+                            ("fase_01", "bgm"),
+                            ("fase_02", "bgm"),
+                            ("vitoria", "bgm"),
+                            ("gameover", "bgm"),
+                            ("sfx_golpe", "sfx"),
+                            ("sfx_dash", "sfx"),
+                            ("sfx_fragmento", "sfx"),
+                        ]
+                        if self.sound_test_aba == 0:
+                            chave, tipo = faixas[self.sound_test_item % len(faixas)]
+                            self.sound_test_tocando = chave
+                            if tipo == "bgm":
+                                self.audio.tocar_bgm(chave, loop=True)
+                            else:
+                                nome_sfx = chave.replace("sfx_", "")
+                                self.audio.tocar(nome_sfx)
                     elif self.estado == ESTADO_SELECAO_FASES:
                         if self.fase_selecionada <= self.maior_fase_desbloqueada:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
@@ -874,10 +1029,16 @@ class Jogo:
 
                 # Botão Leste (1: B / Círculo) - Cancelar / Voltar / Teia
                 elif btn == 1:
-                    if self.estado in (ESTADO_SELECAO_FASES, ESTADO_CONFIGURACOES, ESTADO_CODICE, ESTADO_CONQUISTAS):
+                    if self.estado in (ESTADO_SELECAO_FASES, ESTADO_CONFIGURACOES, ESTADO_CODICE, ESTADO_CONQUISTAS, ESTADO_SOUND_TEST):
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
+                    elif self.estado == ESTADO_HALL_DA_FAMA:
+                        self.estado = ESTADO_SOUND_TEST
+                    elif self.estado == ESTADO_INTRO:
+                        self.iniciar_fase(1)
+                    elif self.estado == ESTADO_INICIAIS_ARCADE:
+                        self.arcade_cursor_pos = max(0, self.arcade_cursor_pos - 1)
                     elif self.estado == ESTADO_PAUSA:
                         self.estado = ESTADO_FASE
                     elif self.estado == ESTADO_GAMEOVER:
@@ -887,7 +1048,7 @@ class Jogo:
                     elif self.estado == ESTADO_FASE and "Teia do Homem-Aranha" in self.player.itens:
                         self.player.usar_teia(self.pontos_teia, self.paredes)
 
-                # Bumpers (4: LB / 5: RB) - Trocar abas no Códice e Configurações
+                # Bumpers (4: LB / 5: RB) - Trocar abas no Códice, Configurações e Sound Test
                 elif btn in (4, 5):
                     if self.estado == ESTADO_CODICE:
                         if btn == 4:
@@ -901,6 +1062,13 @@ class Jogo:
                         else:
                             self.config_aba = (self.config_aba + 1) % 3
                         self.config_opcao = 0
+                    elif self.estado == ESTADO_SOUND_TEST:
+                        self.sound_test_aba = (self.sound_test_aba + 1) % 2
+                    elif self.estado == ESTADO_HALL_DA_FAMA:
+                        if btn == 4:
+                            self.hall_fase_sel = 11 if self.hall_fase_sel <= 1 else self.hall_fase_sel - 1
+                        else:
+                            self.hall_fase_sel = 1 if self.hall_fase_sel >= 11 else self.hall_fase_sel + 1
 
                 # Botão Start / Menu (6, 7 ou 8) - Pausar
                 elif btn in (6, 7, 8):
@@ -913,17 +1081,29 @@ class Jogo:
             elif evento.type == pygame.JOYHATMOTION:
                 hx, hy = evento.value
                 if self.estado == ESTADO_MENU:
-                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True]
+                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True, True]
                     if hy == 1:
-                        for _ in range(7):
-                            self.menu_opcao = (self.menu_opcao - 1) % 7
+                        for _ in range(8):
+                            self.menu_opcao = (self.menu_opcao - 1) % 8
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
                     elif hy == -1:
-                        for _ in range(7):
-                            self.menu_opcao = (self.menu_opcao + 1) % 7
+                        for _ in range(8):
+                            self.menu_opcao = (self.menu_opcao + 1) % 8
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
+                elif self.estado == ESTADO_SOUND_TEST:
+                    if hy == 1:
+                        self.sound_test_item = (self.sound_test_item - 1) % 8
+                    elif hy == -1:
+                        self.sound_test_item = (self.sound_test_item + 1) % 8
+                    elif hx != 0:
+                        self.sound_test_aba = (self.sound_test_aba + 1) % 2
+                elif self.estado == ESTADO_HALL_DA_FAMA:
+                    if hx == -1:
+                        self.hall_fase_sel = 11 if self.hall_fase_sel <= 1 else self.hall_fase_sel - 1
+                    elif hx == 1:
+                        self.hall_fase_sel = 1 if self.hall_fase_sel >= 11 else self.hall_fase_sel + 1
                 elif self.estado == ESTADO_CODICE:
                     total_itens_aba = len(codice.BESTIARIO if self.codice_aba == 0 else (codice.DIMENSOES if self.codice_aba == 1 else codice.ARSENAL_E_MASCOTES))
                     if hy == 1:
@@ -1002,6 +1182,7 @@ class Jogo:
             gp_dy = 0.0
             gp_atk = False
             gp_teia = False
+            gp_dash = False
             for joy in self.joysticks:
                 try:
                     ax = joy.get_axis(0)
@@ -1017,14 +1198,21 @@ class Jogo:
                     if joy.get_button(0):
                         gp_atk = True
                     if joy.get_numbuttons() > 1 and joy.get_button(1):
-                        gp_teia = True
+                        if "Teia do Homem-Aranha" in self.player.itens:
+                            gp_teia = True
+                        else:
+                            gp_dash = True
+                    if joy.get_numbuttons() > 2 and joy.get_button(2):
+                        gp_dash = True
+                    if joy.get_numbuttons() > 5 and joy.get_button(5):
+                        gp_dash = True
                 except Exception:
                     pass
 
             if gp_teia and "Teia do Homem-Aranha" in self.player.itens and self.player.rastro_teia is None:
                 self.player.usar_teia(self.pontos_teia, self.paredes)
 
-            self.player.processar_input(teclas, self.paredes, input_gamepad=(gp_dx, gp_dy, gp_atk, gp_teia))
+            self.player.processar_input(teclas, self.paredes, input_gamepad=(gp_dx, gp_dy, gp_atk, gp_dash))
             self.player.atualizar()
 
             # Afterimages do jogador em alta velocidade (Sonic, teia ou corrida rápida)
@@ -1245,8 +1433,21 @@ class Jogo:
                     )
                 else:
                     save.registrar_rank_fase(11, self.dados_rank_atual)
-                self.estado = ESTADO_CENA_FINAL
-                self.indice_fala_final = 0
+
+                pts_fase11 = self.dados_rank_atual.get("pontuacao", 0) if self.dados_rank_atual else 0
+                if self.speedrun_ativo and save.eh_novo_recorde_arcade(11, pts_fase11):
+                    self.arcade_iniciais = ["A", "A", "A"]
+                    self.arcade_cursor_pos = 0
+                    self.arcade_dados_pendentes = {
+                        "fase": 11,
+                        "pontos": pts_fase11,
+                        "tempo": self.dados_rank_atual.get("tempo_formatado", "--:--") if self.dados_rank_atual else "--:--",
+                        "rank": self.dados_rank_atual.get("rank", "C") if self.dados_rank_atual else "C",
+                    }
+                    self.estado = ESTADO_INICIAIS_ARCADE
+                else:
+                    self.estado = ESTADO_CENA_FINAL
+                    self.indice_fala_final = 0
         else:
             # Fases 1 a 10: vitória ao coletar o fragmento
             if not self.fragmento_coletado and self.player.rect.colliderect(self.fragmento_rect):
@@ -1291,7 +1492,20 @@ class Jogo:
                 else:
                     self.recompensa_fase_aplicada = False
                     save.registrar_rank_fase(self.fase_atual, self.dados_rank_atual)
-                self.estado = ESTADO_VITORIA
+
+                pts_fase = self.dados_rank_atual.get("pontuacao", 0) if self.dados_rank_atual else 0
+                if self.speedrun_ativo and save.eh_novo_recorde_arcade(self.fase_atual, pts_fase):
+                    self.arcade_iniciais = ["A", "A", "A"]
+                    self.arcade_cursor_pos = 0
+                    self.arcade_dados_pendentes = {
+                        "fase": self.fase_atual,
+                        "pontos": pts_fase,
+                        "tempo": self.dados_rank_atual.get("tempo_formatado", "--:--") if self.dados_rank_atual else "--:--",
+                        "rank": self.dados_rank_atual.get("rank", "C") if self.dados_rank_atual else "C",
+                    }
+                    self.estado = ESTADO_INICIAIS_ARCADE
+                else:
+                    self.estado = ESTADO_VITORIA
 
         # 8. Condição de derrota (Game Over)
         if self.player.vida <= 0:
@@ -1506,6 +1720,44 @@ class Jogo:
                 self.tela_virtual,
                 self.conquistas.obter_desbloqueadas(),
                 self.conquista_selecionada,
+                tick=self.tick_contador,
+            )
+
+        elif self.estado == ESTADO_INTRO:
+            self.ui.desenhar_intro_cinematica(
+                self.tela_virtual,
+                self.intro_quadro,
+                tick=self.tick_contador,
+            )
+
+        elif self.estado == ESTADO_HALL_DA_FAMA:
+            registros = save.obter_leaderboard_arcade(self.hall_fase_sel)
+            self.ui.desenhar_hall_da_fama(
+                self.tela_virtual,
+                registros,
+                self.hall_fase_sel,
+                tick=self.tick_contador,
+            )
+
+        elif self.estado == ESTADO_INICIAIS_ARCADE:
+            self.desenhar_cenario_e_entidades()
+            pts = self.arcade_dados_pendentes.get("pontos", 0) if self.arcade_dados_pendentes else 0
+            rnk = self.arcade_dados_pendentes.get("rank", "C") if self.arcade_dados_pendentes else "C"
+            self.ui.desenhar_entrada_iniciais(
+                self.tela_virtual,
+                self.arcade_iniciais,
+                self.arcade_cursor_pos,
+                pts,
+                rnk,
+                tick=self.tick_contador,
+            )
+
+        elif self.estado == ESTADO_SOUND_TEST:
+            self.ui.desenhar_sound_test_e_museu(
+                self.tela_virtual,
+                self.sound_test_aba,
+                self.sound_test_item,
+                self.sound_test_tocando,
                 tick=self.tick_contador,
             )
 

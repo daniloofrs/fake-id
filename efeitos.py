@@ -253,6 +253,7 @@ class GerenciadorEfeitos:
         self.hitstop_frames: int = 0
         self.afterimages = GerenciadorAfterimages()
         self.camada_iluminacao = CamadaIluminacao()
+        self.clima = SistemaClima()
 
     def aplicar_hitstop(self, frames: int = 3) -> None:
         """Aplica micro-freeze de impacto (hitstop) em frames lógicos."""
@@ -423,8 +424,10 @@ class GerenciadorEfeitos:
         for nd in self.numeros_dano:
             nd.atualizar()
         self.numeros_dano = [nd for nd in self.numeros_dano if nd.ativa]
+        self.clima.atualizar()
 
     def desenhar(self, surface: pygame.Surface, fonte: pygame.font.Font) -> None:
+        self.clima.desenhar(surface)
         self.afterimages.desenhar(surface)
         for p in self.particulas:
             p.desenhar(surface)
@@ -556,4 +559,155 @@ class FendaDimensional:
         pygame.draw.rect(fenda, cor_feixe, (160 - largura_corte // 2, y_centro - espessura // 2, largura_corte, espessura))
         pygame.draw.rect(fenda, cor_centro, (160 - largura_corte // 2, y_centro - espessura // 4, largura_corte, max(1, espessura // 2)))
         surface.blit(fenda, (0, 0))
+
+
+class ParticulaClima:
+    """Partícula procedural individual para atmosfera e clima das dimensões."""
+    def __init__(self, x: float, y: float, tipo: str) -> None:
+        self.x = float(x)
+        self.y = float(y)
+        self.tipo = tipo
+        self.fase_seno = random.uniform(0, 2 * math.pi)
+        if tipo == "esporos":
+            self.vx = random.uniform(-0.15, 0.15)
+            self.vy = random.uniform(-0.35, -0.15)
+            self.cor = random.choice([(140, 190, 80), (180, 220, 100), (90, 150, 70)])
+            self.tam = 1
+        elif tipo == "neve":
+            self.vx = random.uniform(-0.3, 0.3)
+            self.vy = random.uniform(0.4, 0.9)
+            self.cor = (230, 240, 255)
+            self.tam = random.choice([1, 2])
+        elif tipo == "brasas":
+            self.vx = random.uniform(-0.25, 0.25)
+            self.vy = random.uniform(-0.7, -0.3)
+            self.cor = random.choice([(255, 120, 30), (255, 70, 20), (255, 200, 50)])
+            self.tam = 1
+        elif tipo == "vento":
+            self.vx = random.uniform(2.5, 4.5)
+            self.vy = random.uniform(-0.1, 0.1)
+            self.cor = (200, 240, 255)
+            self.tam = random.choice([3, 5])
+        elif tipo == "chuva":
+            self.vx = 0.8
+            self.vy = random.uniform(2.8, 4.2)
+            self.cor = (160, 200, 240)
+            self.tam = random.choice([2, 4])
+        elif tipo == "cosmico":
+            self.vx = random.uniform(-0.4, 0.4)
+            self.vy = random.uniform(-0.6, -0.2)
+            self.cor = random.choice([(180, 60, 255), (0, 220, 255), (255, 215, 80)])
+            self.tam = random.choice([1, 2])
+        else:
+            self.vx = random.uniform(-0.2, 0.2)
+            self.vy = random.uniform(-0.25, 0.25)
+            self.cor = (160, 160, 170)
+            self.tam = 1
+
+    def atualizar(self) -> None:
+        self.fase_seno += 0.05
+        if self.tipo == "esporos":
+            self.x += self.vx + math.sin(self.fase_seno) * 0.25
+            self.y += self.vy
+            if self.y < -5:
+                self.y = 185
+                self.x = random.uniform(0, 320)
+        elif self.tipo == "neve":
+            self.x += self.vx + math.sin(self.fase_seno) * 0.3
+            self.y += self.vy
+            if self.y > 185:
+                self.y = -5
+                self.x = random.uniform(0, 320)
+        elif self.tipo == "brasas":
+            self.x += self.vx + math.sin(self.fase_seno) * 0.2
+            self.y += self.vy
+            if self.y < -5:
+                self.y = 185
+                self.x = random.uniform(0, 320)
+        elif self.tipo == "vento":
+            self.x += self.vx
+            self.y += self.vy
+            if self.x > 330:
+                self.x = -20
+                self.y = random.uniform(0, 180)
+        elif self.tipo == "chuva":
+            self.x += self.vx
+            self.y += self.vy
+            if self.y > 185 or self.x > 325:
+                self.y = random.uniform(-20, -5)
+                self.x = random.uniform(-20, 310)
+        elif self.tipo == "cosmico":
+            self.x += self.vx + math.sin(self.fase_seno) * 0.35
+            self.y += self.vy
+            if self.y < -5:
+                self.y = 185
+                self.x = random.uniform(0, 320)
+        else:
+            self.x += self.vx
+            self.y += self.vy
+            if self.y < 0 or self.y > 180 or self.x < 0 or self.x > 320:
+                self.x = random.uniform(0, 320)
+                self.y = random.uniform(0, 180)
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        rx = round(self.x)
+        ry = round(self.y)
+        if self.tipo == "chuva":
+            pygame.draw.line(surface, self.cor, (rx, ry), (rx - 1, ry - self.tam), 1)
+        elif self.tipo == "vento":
+            pygame.draw.line(surface, self.cor, (rx, ry), (rx - self.tam, ry), 1)
+        else:
+            pygame.draw.rect(surface, self.cor, (rx, ry, self.tam, self.tam))
+
+
+class SistemaClima:
+    """Gerencia partículas ambientais imersivas para as 11 dimensões."""
+    def __init__(self) -> None:
+        self.tipo_atual: str = "nenhum"
+        self.particulas: list[ParticulaClima] = []
+        self.relampago_timer: int = 0
+
+    @property
+    def tipo_clima(self) -> str:
+        return self.tipo_atual
+
+    def configurar_para_fase(self, id_fase: int) -> None:
+        mapa_fase = {
+            1: ("esporos", 28),     # The Last of Us
+            2: ("neve", 24),        # God of War
+            3: ("poeira", 18),      # Minecraft
+            5: ("vento", 16),       # Sonic
+            10: ("chuva", 38),      # Jurassic Park
+            11: ("cosmico", 30),    # Final Boss
+        }
+        config = mapa_fase.get(id_fase)
+        if config:
+            tipo, qtd = config
+            self.tipo_atual = tipo
+            self.particulas = [ParticulaClima(random.uniform(0, 320), random.uniform(0, 180), tipo) for _ in range(qtd)]
+        else:
+            self.tipo_atual = "nenhum"
+            self.particulas.clear()
+
+    def atualizar(self) -> None:
+        if self.tipo_atual == "nenhum":
+            return
+        for p in self.particulas:
+            p.atualizar()
+        # Efeito de relâmpago na tempestade da Fase 10
+        if self.tipo_atual == "chuva":
+            if self.relampago_timer > 0:
+                self.relampago_timer -= 1
+            elif random.random() < 0.003:
+                self.relampago_timer = 2
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if self.tipo_atual == "nenhum":
+            return
+        for p in self.particulas:
+            p.desenhar(surface)
+        if self.relampago_timer > 0:
+            flash = pygame.Surface((320, 180), pygame.SRCALPHA)
+            flash.fill((255, 255, 255, 55))
+            surface.blit(flash, (0, 0))
 

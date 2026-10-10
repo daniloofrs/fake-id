@@ -42,6 +42,10 @@ def testar_fases(max_fase: int = 11) -> None:
     evento_start = pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_SPACE})
     pygame.event.post(evento_start)
     jogo.processar_eventos()
+    if getattr(jogo, "estado", "") == getattr(main, "ESTADO_INTRO", "intro"):
+        # Pula cutscene de prólogo com ESC para iniciar a fase 1
+        pygame.event.post(pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_ESCAPE}))
+        jogo.processar_eventos()
     assert jogo.estado == main.ESTADO_FASE, f"Estado deve ser fase após start, obtido: {jogo.estado}"
     assert jogo.fase_atual == 1, f"Fase inicial deve ser 1, obtido: {jogo.fase_atual}"
 

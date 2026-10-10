@@ -68,6 +68,14 @@ class Player:
         self.kb_vy: float = 0.0
         self.rastro_teia: tuple[tuple[float, float], tuple[float, float], int] | None = None
 
+        # Dash / Esquiva Rápida com I-Frames
+        self.dash_timer: int = 0
+        self.dash_cooldown: int = 0
+        self.dash_cooldown_max: int = 40
+        self.dash_vx: float = 0.0
+        self.dash_vy: float = 0.0
+        self.sombras_dash: list[dict] = []
+
         # Visual e Animação
         self.sprite: pygame.Surface | None = carregar_sprite(sprite_path, ALTURA_SPRITE)
         self._sprite_esq: pygame.Surface | None = (
@@ -136,8 +144,13 @@ class Player:
             dx += 1.0
 
         gp_ataque = False
+        gp_dash = False
         if input_gamepad is not None:
-            gp_dx, gp_dy, gp_atk, _ = input_gamepad
+            if len(input_gamepad) >= 4:
+                gp_dx, gp_dy, gp_atk, gp_dsh = input_gamepad
+                gp_dash = gp_dsh
+            else:
+                gp_dx, gp_dy, gp_atk = input_gamepad[:3]
             dx += gp_dx
             dy += gp_dy
             gp_ataque = gp_atk
@@ -163,7 +176,25 @@ class Player:
         if abs(self.y - self.rect.centery) > 1.5:
             self.y = float(self.rect.centery)
 
-        self._mover(dx * self.vel + self.kb_vx, dy * self.vel + self.kb_vy, paredes)
+        # Acionamento da Esquiva / Dash
+        if (_tecla(pygame.K_LSHIFT) or _tecla(pygame.K_RSHIFT) or gp_dash) and self.dash_cooldown == 0 and self.dash_timer == 0:
+            self.iniciar_dash(dx, dy)
+
+        if self.dash_timer > 0:
+            mov_x = self.dash_vx
+            mov_y = self.dash_vy
+            img_atual = self.animador.obter_quadro_atual() if self.animador else self.sprite
+            if img_atual:
+                self.sombras_dash.append({
+                    "surf": img_atual.copy(),
+                    "pos": (self.rect.centerx, self.rect.bottom + 1),
+                    "alpha": 170.0,
+                })
+        else:
+            mov_x = dx * self.vel + self.kb_vx
+            mov_y = dy * self.vel + self.kb_vy
+
+        self._mover(mov_x, mov_y, paredes)
 
         # Decaimento do knockback
         self.kb_vx *= ATRITO_KNOCKBACK
@@ -180,6 +211,46 @@ class Player:
         # Teia do Homem-Aranha (acionada com E se possuir o item)
         if _tecla(pygame.K_e) and "Teia do Homem-Aranha" in self.itens:
             pass
+
+    def iniciar_dash(self, dir_x: float = 0.0, dir_y: float = 0.0) -> bool:
+        """
+        Executa uma esquiva rápida na direção do movimento (ou do olhar):
+        - Imunidade a dano temporária (I-frames).
+        - Impulso veloz (3.8 px/frame) por 8 frames.
+        - Cooldown de 40 frames (~0.66s).
+        """
+        if self.dash_cooldown > 0 or self.dash_timer > 0:
+            return False
+
+        if dir_x == 0.0 and dir_y == 0.0:
+            dir_x, dir_y = self.olhando_direcao
+        dist = math.hypot(dir_x, dir_y)
+        if dist > 0:
+            dir_x /= dist
+            dir_y /= dist
+        else:
+            dir_x, dir_y = 1.0, 0.0
+
+        self.dash_vx = dir_x * 3.8
+        self.dash_vy = dir_y * 3.8
+        self.dash_timer = 8
+        self.dash_cooldown = self.dash_cooldown_max
+        self.invulneravel_timer = max(self.invulneravel_timer, 12)
+        self.escala_x = 1.30
+        self.escala_y = 0.72
+
+        self.sombras_dash.append({
+            "pos": (self.rect.x, self.rect.y),
+            "surf": self.sprite.copy() if self.sprite else None,
+            "alpha": 180.0,
+        })
+
+        try:
+            from audio import get_audio
+            get_audio().tocar("dash")
+        except Exception:
+            pass
+        return True
 
     # ------------------------------------------------------------------ combate
     def iniciar_ataque(self) -> None:
@@ -285,6 +356,17 @@ class Player:
         if self.invulneravel_timer > 0:
             self.invulneravel_timer -= 1
 
+        if self.dash_timer > 0:
+            self.dash_timer -= 1
+
+        if self.dash_cooldown > 0:
+            self.dash_cooldown -= 1
+
+        # Atenuação das sombras fantasma da esquiva
+        for s in self.sombras_dash:
+            s["alpha"] -= 20.0
+        self.sombras_dash = [s for s in self.sombras_dash if s["alpha"] > 0]
+
         if self.rastro_teia is not None:
             orig, dest, timer = self.rastro_teia
             timer -= 1
@@ -386,14 +468,24 @@ class Player:
         self.olhando_direcao = (1, 0)
         self.olhando_direita = True
         self.andando = False
+        self.dash_timer = 0
+        self.dash_cooldown = 0
+        self.sombras_dash.clear()
 
     # ------------------------------------------------------------------ desenho
     def desenhar(self, surface: pygame.Surface) -> None:
         """
-        Desenha sombra, sprite (ou placeholder), efeito de piscar nos i-frames
-        e o arco do golpe enquanto atacando.
+        Desenha sombra, sprite (ou placeholder), sombras fantasma do dash,
+        efeito de piscar nos i-frames e o arco do golpe enquanto atacando.
         """
         surface.blit(self._sombra, self._sombra.get_rect(center=(self.rect.centerx, self.rect.bottom)))
+
+        # Desenha after-images translúcidas da esquiva
+        for s in self.sombras_dash:
+            img_sombra = s["surf"].copy()
+            alpha_val = max(0, min(255, int(s["alpha"])))
+            img_sombra.set_alpha(alpha_val)
+            surface.blit(img_sombra, img_sombra.get_rect(midbottom=s["pos"]))
 
         if self.rastro_teia is not None:
             orig, dest, _ = self.rastro_teia

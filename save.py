@@ -175,6 +175,9 @@ def carregar_progresso() -> dict | None:
         ranks_raw = dados.get("ranks", {})
         ranks = ranks_raw if isinstance(ranks_raw, dict) else {}
 
+        arcade_raw = dados.get("arcade", {})
+        arcade = arcade_raw if isinstance(arcade_raw, dict) else {}
+
         return {
             "versao": versao,
             "fase_atual": fase_atual,
@@ -183,6 +186,7 @@ def carregar_progresso() -> dict | None:
             "configuracoes": configuracoes,
             "conquistas": conquistas,
             "ranks": ranks,
+            "arcade": arcade,
         }
     except Exception:
         return None
@@ -195,6 +199,7 @@ def salvar_progresso(
     configuracoes: dict | None = None,
     conquistas: list[str] | set[str] | None = None,
     ranks: dict | None = None,
+    arcade: dict | None = None,
 ) -> bool:
     """
     Serializa o progresso do jogo usando gravação atômica (.tmp + os.replace).
@@ -207,6 +212,7 @@ def salvar_progresso(
     - configuracoes: dicionário opcional com opções do usuário (screenshake, tela_cheia, vibracao, speedrun, acessibilidade).
     - conquistas: lista ou conjunto opcional de IDs de conquistas desbloqueadas.
     - ranks: dicionário opcional com métricas de desempenho e ranks por fase.
+    - arcade: dicionário opcional com placar de recordes e iniciais do Hall da Fama.
 
     Retorna True se gravado com sucesso, ou False em caso de falha.
     """
@@ -246,7 +252,7 @@ def salvar_progresso(
         cfg_final = dict(configuracoes)
 
     save_anterior = None
-    if conquistas is None or ranks is None:
+    if conquistas is None or ranks is None or arcade is None:
         save_anterior = carregar_progresso()
 
     # Preserva conquistas existentes se não foram fornecidas explicitamente
@@ -260,6 +266,12 @@ def salvar_progresso(
         ranks_final = save_anterior.get("ranks", {}) if save_anterior else {}
     else:
         ranks_final = dict(ranks)
+
+    # Preserva arcade existente se não fornecido explicitamente
+    if arcade is None:
+        arcade_final = save_anterior.get("arcade", {}) if save_anterior else {}
+    else:
+        arcade_final = dict(arcade)
 
     dados = {
         "versao": 1,
@@ -277,6 +289,7 @@ def salvar_progresso(
         "configuracoes": cfg_final,
         "conquistas": conquistas_final,
         "ranks": ranks_final,
+        "arcade": arcade_final,
     }
 
     caminho = caminho_save()
@@ -418,5 +431,77 @@ def registrar_rank_fase(fase_id: int, rank_info: dict) -> bool:
         configuracoes=progresso["configuracoes"],
         conquistas=progresso["conquistas"],
         ranks=ranks,
+        arcade=progresso.get("arcade"),
+    )
+
+
+def obter_leaderboard_arcade(fase_id: int | None = None) -> list[dict]:
+    """Retorna os registros do Hall da Fama Arcade para a fase informada (ou 'geral')."""
+    progresso = carregar_progresso()
+    if not progresso:
+        return []
+    arcade = progresso.get("arcade", {})
+    chave = str(fase_id) if fase_id is not None else "geral"
+    return list(arcade.get(chave, []))
+
+
+def eh_novo_recorde_arcade(fase_id: int, pontos: int) -> bool:
+    """Retorna True se a pontuação se qualifica para o Top 5 da dimensão."""
+    leaderboard = obter_leaderboard_arcade(fase_id)
+    if len(leaderboard) < 5:
+        return True
+    menor_pontuacao = min(reg.get("pontos", 0) for reg in leaderboard)
+    return pontos > menor_pontuacao
+
+
+def registrar_recorde_arcade(
+    fase_id: int,
+    iniciais: str,
+    pontos: int,
+    tempo_formatado: str,
+    rank: str,
+) -> bool:
+    """Insere um novo recorde no Hall da Fama Arcade com iniciais (Top 5)."""
+    progresso = carregar_progresso()
+    if not progresso:
+        progresso = {
+            "fase_atual": 1,
+            "fases_concluidas": [],
+            "player": {
+                "vida_max": 100,
+                "vida": 100,
+                "ataque": 15,
+                "resistencia": 0.0,
+                "vel": 1.5,
+                "itens": [],
+                "mascotes": [],
+                "fragmentos": 0,
+            },
+            "configuracoes": {},
+            "conquistas": [],
+            "ranks": {},
+            "arcade": {},
+        }
+    arcade = dict(progresso.get("arcade", {}))
+    chave = str(fase_id)
+    lista = list(arcade.get(chave, []))
+    novo_item = {
+        "tag": (iniciais.strip().upper() or "AAA")[:3],
+        "pontos": int(pontos),
+        "tempo": str(tempo_formatado),
+        "rank": str(rank),
+    }
+    lista.append(novo_item)
+    lista.sort(key=lambda x: x["pontos"], reverse=True)
+    arcade[chave] = lista[:5]
+
+    return salvar_progresso(
+        fase_atual=progresso["fase_atual"],
+        fases_concluidas=progresso["fases_concluidas"],
+        player=progresso["player"],
+        configuracoes=progresso["configuracoes"],
+        conquistas=progresso["conquistas"],
+        ranks=progresso.get("ranks"),
+        arcade=arcade,
     )
 

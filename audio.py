@@ -211,6 +211,21 @@ class AudioManager:
         if som_conq:
             self.sons["conquista"] = som_conq
 
+        # 9. Dash / Esquiva Rápida (swoosh aerodinâmico rápido 340Hz -> 180Hz)
+        dur_dash = 0.08
+        n_dash = int(SAMPLE_RATE * dur_dash)
+        amostras_dash = []
+        for i in range(n_dash):
+            t = i / SAMPLE_RATE
+            prog = i / n_dash
+            freq = 340.0 - 160.0 * prog
+            onda = math.sin(2.0 * math.pi * freq * t) * 0.6 + (random.random() * 2.0 - 1.0) * 0.4
+            envelope = math.exp(-12.0 * prog)
+            amostras_dash.append(onda * envelope * 0.22)
+        som_dash = self._criar_som_buffer(amostras_dash, volume=0.25)
+        if som_dash:
+            self.sons["dash"] = som_dash
+
     def _gerar_bgm(self) -> None:
         """Gera composições relaxantes, calmas e serenas em loop."""
         # Tema do Menu: Arpejo cósmico tranquilo estilo Lofi / Caixinha de Música (Dó Maior sereno)
@@ -328,6 +343,14 @@ class AudioManager:
 
     def definir_volume_sfx(self, vol: float) -> None:
         self.volume_sfx = max(0.0, min(1.0, vol))
+
+    def obter_lista_trilhas(self) -> list[str]:
+        """Retorna lista de nomes das trilhas de música disponíveis."""
+        return list(self.bgm_trilhas.keys())
+
+    def obter_lista_sfx(self) -> list[str]:
+        """Retorna lista de nomes dos efeitos sonoros disponíveis."""
+        return list(self.sons.keys())
 
 
 # Instância global reutilizável
