@@ -741,7 +741,7 @@ class CardFase:
 
         w, h = 180, 24
         x = (320 - w) // 2
-        y = 20 if self.id_fase == 11 else 145
+        y = 22
 
         painel = pygame.Surface((w, h), pygame.SRCALPHA)
         painel.fill((10, 14, 22, int(alpha)))
@@ -760,11 +760,11 @@ class CardFase:
 
 
 class FendaDimensional:
-    """Efeito de corte e distorção multiversal ciano ao avançar de dimensão."""
+    """Efeito de transição e corte multiversal cósmico com vórtice e distorção 8-bit."""
     def __init__(self) -> None:
         self.ativa = False
         self.progresso = 0
-        self.duracao = 30  # frames (~0.5s)
+        self.duracao = 32  # frames (~0.53s)
 
     def iniciar(self) -> None:
         self.ativa = True
@@ -779,21 +779,72 @@ class FendaDimensional:
     def desenhar(self, surface: pygame.Surface) -> None:
         if not self.ativa:
             return
-        t = self.progresso / self.duracao
-        largura_corte = int(320 * (1.0 - abs(t - 0.5) * 2))
-        h_metade = 90
+        t = self.progresso / float(self.duracao)
+        envelope = math.sin(t * math.pi)  # 0.0 -> 1.0 -> 0.0
 
         fenda = pygame.Surface((320, 180), pygame.SRCALPHA)
-        # Linha horizontal de energia cósmica
-        y_centro = 90
-        espessura = max(2, int(18 * math.sin(t * math.pi)))
-        alfa_feixe = max(0, min(240, int(255 * math.sin(t * math.pi))))
-        alfa_centro = max(0, min(255, int(255 * math.sin(t * math.pi))))
+        cx, cy = 160, 90
+
+        # 1. Anéis concêntricos do vórtice cósmico (expansão e contração de íris)
+        r_max = int(120 * envelope)
+        if r_max > 4:
+            alfa_anel = max(10, min(180, int(190 * envelope)))
+            # Anel externo violeta
+            pygame.draw.circle(fenda, (170, 50, 230, alfa_anel // 2), (cx, cy), r_max, max(1, int(4 * envelope)))
+            # Anel médio ciano neon
+            r_med = int(r_max * 0.65)
+            if r_med > 2:
+                pygame.draw.circle(fenda, (0, 240, 255, alfa_anel), (cx, cy), r_med, max(1, int(3 * envelope)))
+            # Anel interno dourado
+            r_int = int(r_max * 0.35)
+            if r_int > 1:
+                pygame.draw.circle(fenda, (255, 230, 80, min(255, alfa_anel + 40)), (cx, cy), r_int, max(1, int(2 * envelope)))
+
+        # 2. Braços espirais de hiperespaço girando em torno da singularidade
+        rot = t * 6.8
+        num_bracos = 6
+        passos_braco = 5
+        alfa_centelha = max(20, min(255, int(230 * envelope)))
+        for b in range(num_bracos):
+            ang_base = rot + b * (math.pi * 2.0 / num_bracos)
+            for p in range(1, passos_braco + 1):
+                dist = p * (18.0 * envelope)
+                ang_curva = ang_base + p * 0.38
+                px = round(cx + math.cos(ang_curva) * dist)
+                py = round(cy + math.sin(ang_curva) * dist)
+                if 0 <= px < 320 and 0 <= py < 180:
+                    cor_p = (0, 240, 255, alfa_centelha) if p % 2 == 0 else (255, 220, 100, alfa_centelha)
+                    fenda.set_at((px, py), cor_p)
+                    if p >= 3:
+                        fenda.set_at((min(319, px + 1), py), cor_p)
+
+        # 3. Feixe horizontal de abertura multiversal (fenda laser)
+        largura_corte = max(4, min(320, int(320 * (1.0 - abs(t - 0.5) * 1.6))))
+        espessura = max(2, int(20 * envelope))
+        alfa_feixe = max(0, min(220, int(230 * envelope)))
+        alfa_centro = max(0, min(255, int(255 * envelope)))
         cor_feixe = (0, 230, 255, alfa_feixe)
         cor_centro = (255, 255, 255, alfa_centro)
 
-        pygame.draw.rect(fenda, cor_feixe, (160 - largura_corte // 2, y_centro - espessura // 2, largura_corte, espessura))
-        pygame.draw.rect(fenda, cor_centro, (160 - largura_corte // 2, y_centro - espessura // 4, largura_corte, max(1, espessura // 2)))
+        pygame.draw.rect(
+            fenda,
+            cor_feixe,
+            (cx - largura_corte // 2, cy - espessura // 2, largura_corte, espessura),
+        )
+        pygame.draw.rect(
+            fenda,
+            cor_centro,
+            (cx - largura_corte // 2, cy - max(1, espessura // 4), largura_corte, max(2, espessura // 2)),
+        )
+
+        # 4. Flash da singularidade central no ápice da dobra espacial
+        if 0.35 <= t <= 0.65:
+            tam_flash = int(14 * envelope)
+            if tam_flash > 0:
+                pygame.draw.rect(fenda, (255, 255, 255, 240), (cx - tam_flash, cy - 1, tam_flash * 2, 3))
+                pygame.draw.rect(fenda, (255, 255, 255, 240), (cx - 1, cy - tam_flash, 3, tam_flash * 2))
+                pygame.draw.circle(fenda, (255, 255, 220, 255), (cx, cy), max(2, tam_flash // 2))
+
         surface.blit(fenda, (0, 0))
 
 

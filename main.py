@@ -27,7 +27,7 @@ if sys.platform == "win32":
 
 from player import Player
 from enemy import Enemy
-from ui import UI
+from ui import UI, FALAS_MCLOVIN_FASES
 from mascote import Mascote, ProjetilMascote
 from recursos import carregar_fundo, carregar_textura_obstaculo
 from audio import get_audio
@@ -61,6 +61,27 @@ ESTADO_HALL_DA_FAMA = "hall_da_fama"
 ESTADO_INICIAIS_ARCADE = "iniciais_arcade"
 ESTADO_SOUND_TEST = "sound_test"
 ESTADO_CREDITOS = "creditos"
+
+FAIXAS_SOUND_TEST = [
+    ("menu", "bgm"),
+    ("fase_01", "bgm"),
+    ("fase_02", "bgm"),
+    ("fase_03", "bgm"),
+    ("fase_04", "bgm"),
+    ("fase_05", "bgm"),
+    ("fase_06", "bgm"),
+    ("fase_07", "bgm"),
+    ("fase_08", "bgm"),
+    ("fase_09", "bgm"),
+    ("fase_10", "bgm"),
+    ("fase_11", "bgm"),
+    ("vitoria", "bgm"),
+    ("sfx_golpe", "sfx"),
+    ("sfx_dash", "sfx"),
+    ("sfx_fragmento", "sfx"),
+    ("sfx_impacto", "sfx"),
+    ("sfx_bonus", "sfx"),
+]
 
 # --- Diálogos da Cena Final (conforme README.md e roteiro acadêmico) ---
 FALAS_CENA_FINAL = [
@@ -272,6 +293,7 @@ class Jogo:
         self.projeteis_inimigos: list[ProjetilInimigo] = []
         self.card_fase: CardFase | None = None
         self.fenda: FendaDimensional = FendaDimensional()
+        self.timer_fala_fase: int = 0
 
         # Entidades da fase
         self.level_data: dict = {}
@@ -388,9 +410,13 @@ class Jogo:
         """Carrega e inicia a fase informada (1 a 11)."""
         self.efeitos.resetar_hitstop()
         self.fase_atual = numero_fase
+        if hasattr(self.player, "fase_atual"):
+            self.player.fase_atual = numero_fase
         self.level_data = carregar_dados_fase(numero_fase)
         self.recompensa_fase_aplicada = False
         self.card_fase = CardFase(numero_fase, self.level_data.get("nome", ""))
+        self.fenda.iniciar()
+        self.timer_fala_fase = 220
         self.projeteis_inimigos.clear()
         self.hazards = self.level_data.get("hazards", [])
         self.cooldown_hazard_jogador = 0
@@ -985,16 +1011,7 @@ class Jogo:
                             self.estado = ESTADO_VITORIA
 
                 elif self.estado == ESTADO_SOUND_TEST:
-                    faixas = [
-                        ("menu", "bgm"),
-                        ("fase_01", "bgm"),
-                        ("fase_02", "bgm"),
-                        ("vitoria", "bgm"),
-                        ("gameover", "bgm"),
-                        ("sfx_golpe", "sfx"),
-                        ("sfx_dash", "sfx"),
-                        ("sfx_fragmento", "sfx"),
-                    ]
+                    faixas = FAIXAS_SOUND_TEST
                     if evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
@@ -1091,16 +1108,7 @@ class Jogo:
                                 )
                             self.estado = ESTADO_VITORIA
                     elif self.estado == ESTADO_SOUND_TEST:
-                        faixas = [
-                            ("menu", "bgm"),
-                            ("fase_01", "bgm"),
-                            ("fase_02", "bgm"),
-                            ("vitoria", "bgm"),
-                            ("gameover", "bgm"),
-                            ("sfx_golpe", "sfx"),
-                            ("sfx_dash", "sfx"),
-                            ("sfx_fragmento", "sfx"),
-                        ]
+                        faixas = FAIXAS_SOUND_TEST
                         if self.sound_test_aba == 0:
                             chave, tipo = faixas[self.sound_test_item % len(faixas)]
                             self.sound_test_tocando = chave
@@ -1662,6 +1670,8 @@ class Jogo:
         if self.card_fase:
             self.card_fase.atualizar()
         self.fenda.atualizar()
+        if self.timer_fala_fase > 0:
+            self.timer_fala_fase -= 1
 
         # 7. Condição de vitória / avanço de fase
         # Fase 11 (Chefe Final): vitória ao derrotar Shadow McLovin
@@ -1937,6 +1947,16 @@ class Jogo:
         # Card retrô de anúncio da dimensão
         if self.card_fase and self.card_fase.ativo:
             self.card_fase.desenhar(self.tela_virtual, self.ui.fonte_hud, self.ui.fonte_hud_bold)
+
+        # Balão cômico de reação do McLovin à dimensão
+        if self.timer_fala_fase > 0 and self.fase_atual in FALAS_MCLOVIN_FASES:
+            self.ui.desenhar_balao_mclovin(
+                self.tela_virtual,
+                FALAS_MCLOVIN_FASES[self.fase_atual],
+                self.timer_fala_fase,
+                timer_max=220,
+                tick=self.tick_contador,
+            )
 
         # HUD superior
         if self.fase_atual <= 10:

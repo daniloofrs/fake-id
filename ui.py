@@ -50,6 +50,21 @@ PALETAS_DALTONISMO: dict[str, dict[str, tuple[int, int, int]]] = {
     },
 }
 
+FALAS_MCLOVIN_FASES: dict[int, str] = {
+    1: "Cadê a festa de formatura?! Esses zumbis cheiram pior que o armário do Evan!",
+    2: "Nórdico barbudo gigante?! Relaxa cara, eu tenho 25 anos, meu nome é McLovin!",
+    3: "Por que tudo aqui é quadrado?! Se um bicho verde explodir meu RG eu mato um!",
+    4: "Eu só queria uma pizza e duas cervejas... Quem ligou esses bichos de pelúcia?!",
+    5: "Caramba, tô correndo mais rápido que quando a polícia bateu na festa!",
+    6: "Alienígenas em Nova York?! Se o Tony Stark pedir documento eu mostro o Hawaii!",
+    7: "Máscara branca e faca de cozinha?! Você não viu os seguranças do liquor store!",
+    8: "A primeira regra é não falar do clube... A segunda é que meu nome é McLovin!",
+    9: "Eu virei um boneco de plástico?! Pelo menos o RG ainda cabe no meu bolso!",
+    10: "Isso não é um cachorro grande... É um maldito T-Rex! Corre, caramba!",
+    11: "Atravessei onze dimensões por essa carteira... Ninguém toca no meu Fake ID!",
+}
+
+
 
 def _fonte(nomes: str, tamanho: int, negrito: bool = False) -> pygame.font.Font:
     """Carrega fonte nítida com fallback robusto entre sistemas operacionais."""
@@ -259,6 +274,66 @@ class UI:
             pygame.draw.rect(surface, (10, 14, 24, 210), r_timer)
             pygame.draw.rect(surface, (45, 65, 95), r_timer, 1)
             self._texto(surface, tempo_speedrun, self.fonte_hud_bold, AMARELO, center=r_timer.center, sombra=False)
+
+    def desenhar_balao_mclovin(
+        self,
+        surface: pygame.Surface,
+        texto: str,
+        timer_restante: int,
+        timer_max: int = 220,
+        tick: int = 0,
+    ) -> None:
+        """
+        Balão cômico de reação do McLovin (Superbad) ao ingressar em cada dimensão.
+        Renderizado de forma não-bloqueante na base da tela (320x180).
+        """
+        if timer_restante <= 0 or not texto:
+            return
+
+        # Efeito de fade-in (primeiros 15 frames) e fade-out (últimos 25 frames)
+        if timer_restante > timer_max - 15:
+            fator_fade = (timer_max - timer_restante) / 15.0
+        elif timer_restante < 25:
+            fator_fade = timer_restante / 25.0
+        else:
+            fator_fade = 1.0
+
+        alfa = max(10, min(235, int(230 * max(0.0, min(1.0, fator_fade)))))
+
+        # Caixa de diálogo com proporção calculada para resolução 320x180
+        caixa = pygame.Rect(10, 140, LARGURA - 20, 36)
+
+        # Superfície com canal alfa
+        fundo_balao = pygame.Surface((caixa.width, caixa.height), pygame.SRCALPHA)
+        fundo_balao.fill((10, 14, 24, alfa))
+        surface.blit(fundo_balao, (caixa.x, caixa.y))
+
+        # Moldura neon retro com cantos chanfrados 8-bit
+        cor_borda = (0, 220, 255) if (tick // 18) % 2 == 0 else (60, 240, 255)
+        pygame.draw.rect(surface, cor_borda, caixa, 1)
+        pygame.draw.rect(surface, (5, 8, 14), caixa.inflate(-2, -2), 1)
+
+        # Badge do locutor estilo Superbad
+        badge = pygame.Rect(caixa.x + 6, caixa.y - 7, 104, 11)
+        pygame.draw.rect(surface, (15, 22, 38), badge)
+        pygame.draw.rect(surface, AMARELO, badge, 1)
+        self._texto(surface, "[ McLOVIN: 25 ANOS ]", self.fonte_hud_bold, AMARELO, center=badge.center, sombra=False)
+
+        # Micro ícone da carteira no badge
+        pygame.draw.rect(surface, (50, 150, 240), (badge.x + 2, badge.y + 2, 5, 7))
+
+        # Texto multilinha com quebra segura de palavras
+        rect_texto = pygame.Rect(caixa.x + 8, caixa.y + 6, caixa.width - 16, 26)
+        self._texto_multilinha(
+            surface,
+            texto,
+            self.fonte_pequena,
+            BRANCO,
+            rect_texto,
+            espacamento=1,
+            sombra=True,
+            antialias=False,
+        )
 
     # ------------------------------------------------------------------ telas
     def desenhar_menu(
@@ -1398,16 +1473,30 @@ class UI:
                 ("menu", "01. Tema do Menu (Lofi Chiptune)"),
                 ("fase_01", "02. The Last of Us (Contemplativo)"),
                 ("fase_02", "03. God of War (Pulso Nórdico)"),
-                ("vitoria", "04. Fanfarra de Vitória Cósmica"),
-                ("gameover", "05. Réquiem de Derrota"),
+                ("fase_03", "04. Minecraft (Arpejos Zen)"),
+                ("fase_04", "05. FNAF (Caixinha de Música)"),
+                ("fase_05", "06. Sonic (Green Hill Alegre)"),
+                ("fase_06", "07. Vingadores (Fanfarra Cósmica)"),
+                ("fase_07", "08. Slasher (Suspense Halloween)"),
+                ("fase_08", "09. Clube da Luta (Baixo Grunge)"),
+                ("fase_09", "10. Toy Story (Marcha Lúdica)"),
+                ("fase_10", "11. Jurassic Park (Selva Mística)"),
+                ("fase_11", "12. Street Fighter (Arcade Boss)"),
+                ("vitoria", "13. Fanfarra de Vitória Cósmica"),
                 ("sfx_golpe", "SFX: Golpe de Combate"),
                 ("sfx_dash", "SFX: Esquiva (Dash Rápido)"),
-                ("sfx_fragmento", "SFX: Fragmento Cristalino"),
+                ("sfx_fragmento", "SFX: Fragmento Dimensional"),
+                ("sfx_impacto", "SFX: Impacto / Dano Inimigo"),
+                ("sfx_bonus", "SFX: Bônus de Combate"),
             ]
-            y_base = 44
-            for i, (chave, titulo) in enumerate(faixas):
+            max_visiveis = 9
+            inicio = max(0, min(item_sel - max_visiveis // 2, len(faixas) - max_visiveis))
+            visiveis = faixas[inicio:inicio + max_visiveis]
+            y_base = 42
+            for i, (chave, titulo) in enumerate(visiveis):
+                idx_real = inicio + i
                 y = y_base + i * 12
-                sel = (i == item_sel)
+                sel = (idx_real == item_sel)
                 tocando_este = (tocando == chave)
                 cor = AMARELO if sel else ((0, 230, 255) if tocando_este else (180, 190, 210))
                 prefixo = "▶ " if tocando_este else ("> " if sel else "  ")

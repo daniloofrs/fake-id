@@ -93,6 +93,8 @@ class Player:
         self.escala_y: float = 1.0
         self._sombra = pygame.Surface((12, 4), pygame.SRCALPHA)
         pygame.draw.ellipse(self._sombra, (0, 0, 0, 110), self._sombra.get_rect())
+        self.fase_atual: int = 1
+        self._sprites_armas: dict[str, pygame.Surface] = {}
 
     # ------------------------------------------------------------------ movimento
     def _mover(self, mx: float, my: float, paredes: list[pygame.Rect]) -> None:
@@ -542,8 +544,76 @@ class Player:
         dir_x, dir_y = self.olhando_direcao
         pygame.draw.rect(surface, (20, 20, 20), (self.rect.x + 4 + dir_x * 2, self.rect.y + 4 + dir_y, 2, 2))
 
+    def obter_tipo_arma(self) -> str:
+        """Retorna o identificador da arma empunhada no golpe atual."""
+        fase = getattr(self, "fase_atual", 1)
+        if "Faca do Michael Myers" in self.itens and (fase in (7, 8) or "Lâmina do Caos" not in self.itens):
+            return "faca"
+        if "Picareta de Diamante" in self.itens and (fase == 3 or "Lâmina do Caos" not in self.itens):
+            return "picareta"
+        if "Lâmina do Caos" in self.itens:
+            return "lamina"
+        if "Faca do Michael Myers" in self.itens:
+            return "faca"
+        if "Picareta de Diamante" in self.itens:
+            return "picareta"
+        return "fake_id"
+
+    def _obter_sprite_arma(self, tipo: str) -> pygame.Surface:
+        """Gera ou obtém do cache o sprite pixel art 8-bit da arma."""
+        if tipo in self._sprites_armas:
+            return self._sprites_armas[tipo]
+
+        if tipo == "lamina":
+            # Lâmina do Caos (13x7 px): foice/espada curva de fogo e runas
+            surf = pygame.Surface((13, 7), pygame.SRCALPHA)
+            pygame.draw.polygon(surf, (70, 65, 75), [(2, 2), (10, 1), (12, 3), (8, 5), (3, 4)])
+            pygame.draw.lines(surf, (255, 60, 0), False, [(2, 2), (10, 1), (12, 3)], 1)
+            surf.set_at((6, 3), (255, 215, 0))
+            surf.set_at((8, 3), (255, 230, 80))
+            pygame.draw.line(surf, (65, 35, 20), (0, 3), (2, 3), 1)
+            surf.set_at((0, 3), (220, 185, 50))
+            surf.set_at((0, 4), (170, 175, 190))
+
+        elif tipo == "picareta":
+            # Picareta de Diamante (11x11 px): cabo de madeira diagonal e cabeça ciano
+            surf = pygame.Surface((11, 11), pygame.SRCALPHA)
+            for i in range(1, 8):
+                surf.set_at((i, 10 - i), (135, 90, 45))
+                surf.set_at((i, 9 - i), (110, 75, 35))
+            for pt in [(5, 1), (6, 0), (7, 0), (8, 1), (9, 2), (10, 3), (9, 4), (7, 2), (6, 2), (5, 3), (4, 4), (3, 5)]:
+                surf.set_at(pt, (0, 240, 245))
+            surf.set_at((7, 1), (220, 255, 255))
+            surf.set_at((9, 3), (220, 255, 255))
+
+        elif tipo == "faca":
+            # Faca do Michael Myers (12x5 px): lâmina afiada de açougueiro e cabo preto
+            surf = pygame.Surface((12, 5), pygame.SRCALPHA)
+            pygame.draw.polygon(surf, (220, 225, 235), [(3, 1), (10, 1), (11, 3), (3, 3)])
+            pygame.draw.line(surf, (255, 255, 255), (3, 1), (10, 1), 1)
+            surf.set_at((11, 3), (190, 15, 30))
+            surf.set_at((10, 3), (160, 10, 20))
+            pygame.draw.rect(surf, (35, 35, 40), (0, 1, 3, 3))
+            surf.set_at((1, 2), (215, 175, 50))
+
+        else:
+            # Fake ID Hawaii (8x6 px): carteira de motorista plástica azul do McLovin
+            surf = pygame.Surface((8, 6), pygame.SRCALPHA)
+            surf.fill((45, 130, 225))
+            pygame.draw.rect(surf, (240, 240, 255), (0, 0, 8, 6), 1)
+            pygame.draw.line(surf, (255, 215, 0), (1, 1), (6, 1))
+            surf.set_at((2, 2), (80, 50, 30))
+            surf.set_at((2, 3), (240, 215, 180))
+            surf.set_at((3, 3), (20, 20, 20))
+            pygame.draw.line(surf, (220, 230, 245), (4, 3), (6, 3))
+            pygame.draw.line(surf, (220, 230, 245), (4, 4), (6, 4))
+            surf.set_at((1, 1), (255, 255, 240))
+
+        self._sprites_armas[tipo] = surf
+        return surf
+
     def _desenhar_golpe(self, surface: pygame.Surface) -> None:
-        """Arco de golpe centrado na direção do olhar, que se abre ao longo do ataque."""
+        """Arco de golpe centrado na direção do olhar, renderizando a arma equipada atual."""
         dir_x, dir_y = self.olhando_direcao
         angulo = math.atan2(-dir_y, dir_x)          # pygame: ângulo anti-horário, y para cima
         progresso = 1.0 - self.tempo_ataque / 10.0  # 0 -> 1
@@ -555,6 +625,7 @@ class Player:
         area = pygame.Rect(0, 0, raio * 2, raio * 2)
         area.center = self.rect.center
 
+        # 1. Desenho do arco de corte
         if tem_lamina:
             cor = (255, 69, 0) if progresso < 0.5 else (255, 215, 0)
             pygame.draw.arc(surface, cor, area, angulo - abertura, angulo + abertura, 2)
@@ -565,3 +636,28 @@ class Player:
             pygame.draw.arc(surface, cor, area, angulo - abertura, angulo + abertura, 2)
             area_ext = area.inflate(4, 4)
             pygame.draw.arc(surface, (255, 170, 40), area_ext, angulo - abertura * 0.7, angulo + abertura * 0.7, 1)
+
+        # 2. Renderização da arma equipada ao longo do arco
+        tipo_arma = self.obter_tipo_arma()
+        sprite_arma = self._obter_sprite_arma(tipo_arma)
+        if sprite_arma:
+            ang_atual = angulo - abertura + (2.0 * abertura * progresso)
+            dist_arma = raio - 2
+            wx = self.rect.centerx + math.cos(ang_atual) * dist_arma
+            wy = self.rect.centery - math.sin(ang_atual) * dist_arma
+
+            graus = math.degrees(ang_atual)
+            arma_rot = pygame.transform.rotate(sprite_arma, graus - 45)
+            r_arma = arma_rot.get_rect(center=(round(wx), round(wy)))
+            surface.blit(arma_rot, r_arma)
+
+            # Faísca / brilho na ponta da arma
+            ponta_x = self.rect.centerx + math.cos(ang_atual) * (raio + 1)
+            ponta_y = self.rect.centery - math.sin(ang_atual) * (raio + 1)
+            cor_brilho = {
+                "lamina": (255, 180, 40),
+                "faca": (255, 240, 240),
+                "picareta": (0, 240, 255),
+                "fake_id": (255, 230, 80),
+            }.get(tipo_arma, (255, 255, 255))
+            pygame.draw.rect(surface, cor_brilho, (round(ponta_x) - 1, round(ponta_y) - 1, 2, 2))
