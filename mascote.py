@@ -1,0 +1,143 @@
+"""
+Sistema de Mascotes para McLovin: Multiverso 8-Bit.
+Mascotes dão suporte passivo (bônus ou ataque automático fraco).
+Máximo de 4 mascotes ativos simultaneamente.
+"""
+
+from __future__ import annotations
+import math
+import pygame
+
+MASCOTES_CONFIG = {
+    "Mascote do Freddy": {
+        "cor": (139, 69, 19),      # Marrom Freddy
+        "cor_detalhe": (0, 0, 0),  # Cartola preta
+        "tipo": "ataque_distancia",
+    },
+    "Mascote do Tails": {
+        "cor": (255, 165, 0),      # Laranja Tails
+        "cor_detalhe": (255, 255, 255),
+        "tipo": "velocidade",
+    },
+    "Mascote do Woody": {
+        "cor": (218, 165, 32),     # Amarelo/Dourado xerife
+        "cor_detalhe": (178, 34, 34), # Lenço vermelho
+        "tipo": "cura",
+    },
+    "Mascote de Dinossauro": {
+        "cor": (34, 139, 34),      # Verde Dino
+        "cor_detalhe": (0, 100, 0),
+        "tipo": "mordida",
+    },
+}
+
+
+class ProjetilMascote:
+    def __init__(self, x: float, y: float, vx: float, vy: float, dano: int = 8):
+        self.x = float(x)
+        self.y = float(y)
+        self.vx = float(vx)
+        self.vy = float(vy)
+        self.dano = dano
+        self.ativo = True
+        self.tempo_vida = 60  # frames de duração (~1 segundo)
+        self.rect = pygame.Rect(round(x) - 2, round(y) - 2, 4, 4)
+
+    def atualizar(self, paredes: list[pygame.Rect]) -> None:
+        if not self.ativo:
+            return
+        self.x += self.vx
+        self.y += self.vy
+        self.rect.center = (round(self.x), round(self.y))
+        self.tempo_vida -= 1
+        if self.tempo_vida <= 0:
+            self.ativo = False
+
+        for p in paredes:
+            if self.rect.colliderect(p):
+                self.ativo = False
+                break
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if self.ativo:
+            pygame.draw.rect(surface, (255, 215, 0), self.rect)
+            pygame.draw.rect(surface, (255, 255, 255), self.rect.inflate(-2, -2))
+
+
+class Mascote:
+    def __init__(self, nome: str, x: float = 0, y: float = 0):
+        self.nome = nome
+        self.config = MASCOTES_CONFIG.get(nome, {
+            "cor": (150, 150, 150),
+            "cor_detalhe": (200, 200, 200),
+            "tipo": "generico"
+        })
+        self.x = float(x)
+        self.y = float(y)
+        self.timer_acao = 0
+        self.raio_orbita = 16.0
+        self.angulo = 0.0
+
+    def atualizar(self, alvo_x: float, alvo_y: float, indice: int, total: int, inimigos: list, player, paredes: list[pygame.Rect]) -> list[ProjetilMascote]:
+        novos_projeteis: list[ProjetilMascote] = []
+
+        # Posicionamento em órbita suave atrás do jogador
+        self.angulo += 0.04
+        offset_angulo = (2 * math.pi / max(1, total)) * indice + self.angulo
+        destino_x = alvo_x + math.cos(offset_angulo) * self.raio_orbita
+        destino_y = alvo_y + math.sin(offset_angulo) * self.raio_orbita
+
+        # Interpolação suave para acompanhar o jogador
+        self.x += (destino_x - self.x) * 0.15
+        self.y += (destino_y - self.y) * 0.15
+
+        self.timer_acao += 1
+        tipo = self.config["tipo"]
+
+        # 1. Freddy: Disparo periódico de notas/projéteis em direção ao inimigo mais próximo
+        if tipo == "ataque_distancia" and self.timer_acao >= 90:
+            self.timer_acao = 0
+            inimigo_proximo = self._obter_inimigo_proximo(inimigos, raio_max=120)
+            if inimigo_proximo:
+                dx = inimigo_proximo.rect.centerx - self.x
+                dy = inimigo_proximo.rect.centery - self.y
+                dist = math.hypot(dx, dy)
+                if dist > 0:
+                    vel_proj = 2.5
+                    vx = (dx / dist) * vel_proj
+                    vy = (dy / dist) * vel_proj
+                    novos_projeteis.append(ProjetilMascote(self.x, self.y, vx, vy, dano=8))
+
+        # 2. Woody: Regeneração passiva periódica (1 HP a cada 180 frames / 3s)
+        elif tipo == "cura" and self.timer_acao >= 180:
+            self.timer_acao = 0
+            if player.vida < player.vida_max:
+                player.vida = min(player.vida_max, player.vida + 1)
+
+        # 3. Dinossauro: Mordida curta em inimigos muito próximos (raio 30 px) a cada 90 frames
+        elif tipo == "mordida" and self.timer_acao >= 90:
+            self.timer_acao = 0
+            inimigo_proximo = self._obter_inimigo_proximo(inimigos, raio_max=32)
+            if inimigo_proximo:
+                inimigo_proximo.tomar_dano(12, (inimigo_proximo.rect.centerx - self.x, inimigo_proximo.rect.centery - self.y), paredes)
+
+        return novos_projeteis
+
+    def _obter_inimigo_proximo(self, inimigos: list, raio_max: float):
+        melhor = None
+        menor_dist = raio_max
+        for ini in inimigos:
+            if not getattr(ini, "ativo", True):
+                continue
+            dist = math.hypot(ini.rect.centerx - self.x, ini.rect.centery - self.y)
+            if dist < menor_dist:
+                menor_dist = dist
+                melhor = ini
+        return melhor
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        rect = pygame.Rect(round(self.x) - 3, round(self.y) - 3, 6, 6)
+        pygame.draw.rect(surface, self.config["cor"], rect)
+        pygame.draw.rect(surface, (0, 0, 0), rect, 1)
+        # Detalhe central (olho ou acessório 2x2)
+        pygame.draw.rect(surface, self.config["cor_detalhe"], (rect.x + 2, rect.y + 1, 2, 2))

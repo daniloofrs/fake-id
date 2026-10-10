@@ -1,0 +1,51 @@
+# PROGRESS.md — Progresso de Desenvolvimento do Multiverso 8-Bit
+
+Este documento registra o avanço linear de implementação das 11 fases de **"McLovin: Multiverso 8-Bit"**, documentando as mecânicas introduzidas, os testes realizados (e o que não foi coberto) e a curva de balanceamento.
+
+---
+
+## 📊 Tabela Geral de Fases e Recompensas
+
+| Fase | Universo | Recompensa Canônica | Mecânica Introduzida | Status |
+|:---:|---|---|---|:---:|
+| **01** | The Last of Us | ❤️ +20 Vida Máx., +10% Resistência | Motor base, WASD, combate básico | **Concluída** |
+| **02** | God of War | ⚔️ +10 Ataque + Lâmina do Caos | Ataque com alcance estendido | Pendente |
+| **03** | Minecraft | 🛡️ +15% Resistência + Picareta de Diamante | Destruição de obstáculos marcados | Pendente |
+| **04** | Five Nights at Freddy's | 🐻 Mascote do Freddy | Suporte passivo: disparo à distância | Pendente |
+| **05** | Sonic | ⚡ +0.5 Vel. + Mascote do Tails | Suporte passivo: bônus de velocidade | Pendente |
+| **06** | Vingadores | 🕸️ +10 Ataque + Teia do Homem-Aranha | Mobilidade: puxão com teia em âncoras | Pendente |
+| **07** | Slasher | 🏃 +0.3 Vel. + Faca do Michael Myers | Ataque ágil com cooldown reduzido | Pendente |
+| **08** | Clube da Luta | 👊 +15 Ataque | Combate intenso corpo a corpo | Pendente |
+| **09** | Toy Story | ❤️ +30 Vida Máx. + Mascote do Woody | Suporte passivo: regeneração de HP | Pendente |
+| **10** | Jurassic Park | 🦖 +15% Resistência + Mascote de Dinossauro | Suporte passivo: mordida de curto alcance | Pendente |
+| **11** | Street Fighter | 🥊 Batalha Final (Restaurar Multiverso) | Chefe Shadow McLovin + Cena Final | Pendente |
+
+---
+
+## ⚖️ Curva de Balanceamento e Escala dos Inimigos
+
+- **Resistência do Jogador:**
+  - Base: `0%`
+  - F1 (+10%): `10%`
+  - F3 (+15%): `25%`
+  - F10 (+15%): `40%` (Teto fixo respeitado: máximo `60%`)
+- **Vida Máxima do Jogador:**
+  - Base: `100` -> F1 (+20): `120` -> F9 (+30): `150`
+- **Ataque do Jogador:**
+  - Base: `15` -> F2 (+10): `25` -> F6 (+10): `35` -> F8 (+15): `50`
+- **Escala de Inimigos:**
+  - Inimigos básicos iniciam com `20-25 HP`, `0.60-0.70 vel`, `15 dano`.
+  - Escalarão gradualmente até `60-80 HP`, `0.90-1.10 vel`, `25-35 dano` nas fases intermediárias e finais, mantendo a curva desafiadora conforme os atributos do jogador sobem.
+  - Chefe Final (Fase 11): `250 HP`, `1.15 vel`, `25 dano`.
+
+---
+
+## 📝 Registro Detalhado por Fase
+
+### Fase 01: The Last of Us
+- **Mecânica:** Motor base top-down, movimentação WASD com normalização diagonal, ataque com barra de espaço, colisão por eixos contra paredes e infectados, HUD com HP, fase e fragmentos 0/10.
+- **O que foi testado:**
+  - `tests/smoke_test.py --max-fase 1`: inicialização headless, carregamento de `level_01.py`, simulação de 30 frames, coleta forçada de fragmento, aplicação exata de recompensa (`+20 vida_max`, `+0.10 resistencia`), restauração de HP para `vida_max` e transição para o estado de vitória.
+  - Execução gráfica em janela real a 60 FPS estáveis.
+- **O que NÃO foi testado:**
+  - Ajuste fino da cadência de spawn manual e percepção visual de dificuldade em partidas prolongadas.

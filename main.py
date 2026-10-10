@@ -1,285 +1,556 @@
-import pygame
-import sys
-import math
+"""
+Motor Principal e Loop de Jogo — McLovin: Multiverso 8-Bit
+11 Fases + Batalha Final + Cena dos Criadores
+
+Resolução Lógica Interna: 320x180 (16:9 pixel art).
+Escala da Janela: Full HD (escala 6x = 1920x1080) com ajuste dinâmico e F11 para tela cheia.
+"""
+
+from __future__ import annotations
+import ctypes
+import importlib
 import os
-import random
+import sys
+import pygame
 
-pygame.init()
+# DPI Awareness no Windows antes de inicializar o display
+if sys.platform == "win32":
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except Exception:
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
 
-# --- Configurações da Janela ---
-LARGURA, ALTURA = 960, 540
-TELA = pygame.display.set_mode((LARGURA, ALTURA))
-pygame.display.set_caption("McLovin: Multiverso 8-Bit — Fase 1: The Last of Us")
-CLOCK = pygame.time.Clock()
+from player import Player
+from enemy import Enemy
+from ui import UI
+from mascote import Mascote, ProjetilMascote
+from recursos import carregar_fundo
+
+
+# --- Configurações de Resolução e Escala ---
+LARGURA_LOGICA = 320
+ALTURA_LOGICA = 180
+ESCALA_PADRAO = 6  # Full HD 1920x1080
 FPS = 60
 
-# --- Resolução de Caminhos ---
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-ASSETS_FASES = os.path.join(BASE_DIR, "assets", "Fases")
-ASSETS_CHARS = os.path.join(BASE_DIR, "assets", "Personagens")
+# --- Estados do Jogo ---
+ESTADO_MENU = "menu"
+ESTADO_FASE = "fase"
+ESTADO_PAUSA = "pausa"
+ESTADO_VITORIA = "vitoria"
+ESTADO_GAMEOVER = "game_over"
+ESTADO_CENA_FINAL = "cena_final"
 
-# --- Cores ---
-BRANCO = (255, 255, 255)
-PRETO = (0, 0, 0)
-VERMELHO = (220, 20, 60)
-VERDE = (46, 204, 113)
-CINZA_ESCURO = (40, 40, 40)
-AMARELO = (241, 196, 15)
+# --- Diálogos da Cena Final (conforme README.md) ---
+FALAS_CENA_FINAL = [
+    {
+        "locutor": "Narrador",
+        "texto": "Após a batalha final, o multiverso foi restaurado...",
+        "cor": (200, 200, 200),
+    },
+    {
+        "locutor": "McLovin",
+        "texto": "Finalmente acabou... Estou voltando pra casa!",
+        "cor": (241, 196, 15),
+    },
+    {
+        "locutor": "Dr. Estranho",
+        "texto": "O portal está aberto. Atravesse e recupere sua vida normal.",
+        "cor": (255, 100, 100),
+    },
+    {
+        "locutor": "Narrador",
+        "texto": "Mas ao atravessar o portal, McLovin surge em uma sala estranha.",
+        "cor": (200, 200, 200),
+    },
+    {
+        "locutor": "Gabriel",
+        "texto": "Olha só! Ele conseguiu chegar até aqui!",
+        "cor": (100, 180, 255),
+    },
+    {
+        "locutor": "Danilo",
+        "texto": "O código aguentou as 11 dimensões sem quebrar!",
+        "cor": (255, 150, 80),
+    },
+    {
+        "locutor": "João",
+        "texto": "Parabéns McLovin! O multiverso acadêmico está salvo.",
+        "cor": (120, 220, 120),
+    },
+    {
+        "locutor": "McLovin",
+        "texto": "Quem são vocês?! Cadê minha casa?! Cadê minha festa?!",
+        "cor": (241, 196, 15),
+    },
+    {
+        "locutor": "Gabriel, Danilo e João",
+        "texto": "Nós somos os criadores do seu jogo!",
+        "cor": (255, 215, 0),
+    },
+    {
+        "locutor": "McLovin",
+        "texto": "Eu quase morri pra infectados, dinossauros e animatrônicos por isso?!",
+        "cor": (241, 196, 15),
+    },
+    {
+        "locutor": "Dr. Estranho",
+        "texto": "Chega de discussões. Vou abrir o portal definitivo agora.",
+        "cor": (255, 100, 100),
+    },
+    {
+        "locutor": "McLovin",
+        "texto": "Espera... Antes de eu ir, me prometam uma coisa.",
+        "cor": (241, 196, 15),
+    },
+    {
+        "locutor": "McLovin",
+        "texto": "Na próxima vez... me deem uma arma.",
+        "cor": (241, 196, 15),
+    },
+    {
+        "locutor": "Criadores",
+        "texto": "Você teve teia, lâmina do caos, faca, picareta e dinossauro!",
+        "cor": (200, 200, 255),
+    },
+    {
+        "locutor": "McLovin",
+        "texto": "Uma arma de fogo.",
+        "cor": (255, 230, 100),
+    },
+    {
+        "locutor": "Narrador",
+        "texto": "O portal se fecha. Fim da aventura de McLovin pelo multiverso!",
+        "cor": (46, 204, 113),
+    },
+]
 
-# --- Função Utilitária de Escala Proporcional ---
-def carregar_e_escalar(caminho, altura_alvo, alpha=True):
-    img = pygame.image.load(caminho)
-    img = img.convert_alpha() if alpha else img.convert()
-    largura_orig, altura_orig = img.get_size()
-    proporcao = altura_alvo / altura_orig
-    nova_largura = int(largura_orig * proporcao)
-    return pygame.transform.scale(img, (nova_largura, altura_alvo))
 
-# --- Carregamento de Texturas ---
-ALTURA_SPRITE = 64
-fundo = pygame.image.load(os.path.join(ASSETS_FASES, "FASE-1-TLOU.jpg")).convert()
-fundo = pygame.transform.scale(fundo, (LARGURA, ALTURA))
+def carregar_dados_fase(numero_fase: int) -> dict:
+    nome_modulo = f"levels.level_{numero_fase:02d}"
+    modulo = importlib.import_module(nome_modulo)
+    return modulo.LEVEL_DATA
 
-player_img_base = carregar_e_escalar(os.path.join(ASSETS_CHARS, "Mclovin - Imagem Base.png"), ALTURA_SPRITE)
-inimigo_img_base = carregar_e_escalar(os.path.join(ASSETS_CHARS, "Infectado - Fase 1.png"), ALTURA_SPRITE)
 
-# --- Fontes ---
-fonte_hud = pygame.font.SysFont("arial", 18, bold=True)
-fonte_titulo = pygame.font.SysFont("arial", 32, bold=True)
+class Jogo:
+    def __init__(self, escala: int = ESCALA_PADRAO) -> None:
+        pygame.init()
+        pygame.display.set_caption("McLovin: Multiverso 8-Bit")
 
-# --- Classes do Jogo ---
+        self.escala = escala
+        self.tela_cheia = False
 
-class Player:
-    def __init__(self, x, y):
-        self.image = player_img_base
-        self.rect = self.image.get_rect(center=(x, y))
-        self.vel = 4
-        self.vida_max = 100
-        self.vida = self.vida_max
-        self.olhando_direita = True
-        
-        # Sistema de Ataque (Soco/Golpe corpo a corpo)
-        self.atacando = False
-        self.tempo_ataque = 0
-        self.cooldown_ataque = 0
-        self.hitbox_ataque = pygame.Rect(0, 0, 0, 0)
-        
-        # Invulnerabilidade temporária após dano
-        self.invulneravel_timer = 0
-
-    def processar_input(self):
-        teclas = pygame.key.get_pressed()
-        dx, dy = 0, 0
-
-        if teclas[pygame.K_w] or teclas[pygame.K_UP]:
-            dy -= 1
-        if teclas[pygame.K_s] or teclas[pygame.K_DOWN]:
-            dy += 1
-        if teclas[pygame.K_a] or teclas[pygame.K_LEFT]:
-            dx -= 1
-            self.olhando_direita = False
-        if teclas[pygame.K_d] or teclas[pygame.K_RIGHT]:
-            dx += 1
-            self.olhando_direita = True
-
-        # Normaliza vetor diagonal
-        if dx != 0 and dy != 0:
-            dx *= 0.7071
-            dy *= 0.7071
-
-        self.rect.x += int(dx * self.vel)
-        self.rect.y += int(dy * self.vel)
-        self.rect.clamp_ip(TELA.get_rect())
-
-        # Ataque com ESPAÇO
-        if teclas[pygame.K_SPACE] and self.cooldown_ataque == 0 and not self.atacando:
-            self.iniciar_ataque()
-
-    def iniciar_ataque(self):
-        self.atacando = True
-        self.tempo_ataque = 12  # Duração em frames do golpe
-        self.cooldown_ataque = 25
-
-        # Cria hitbox à frente do personagem
-        alcance = 40
-        if self.olhando_direita:
-            self.hitbox_ataque = pygame.Rect(self.rect.right, self.rect.centery - 20, alcance, 40)
+        # Verifica resolução de display para ajustar escala da janela se necessário
+        driver = os.environ.get("SDL_VIDEODRIVER", "")
+        if driver == "dummy":
+            self.largura_janela = LARGURA_LOGICA * self.escala
+            self.altura_janela = ALTURA_LOGICA * self.escala
+            self.janela = pygame.display.set_mode((self.largura_janela, self.altura_janela))
         else:
-            self.hitbox_ataque = pygame.Rect(self.rect.left - alcance, self.rect.centery - 20, alcance, 40)
+            try:
+                desktop_sizes = pygame.display.get_desktop_sizes()
+                if desktop_sizes:
+                    desk_w, desk_h = desktop_sizes[0]
+                    # Garante que a janela caiba com margem
+                    while self.escala > 1 and (LARGURA_LOGICA * self.escala > desk_w or ALTURA_LOGICA * self.escala > desk_h - 60):
+                        self.escala -= 1
+            except Exception:
+                pass
 
-    def atualizar(self):
-        if self.atacando:
-            self.tempo_ataque -= 1
-            if self.tempo_ataque <= 0:
-                self.atacando = False
-                self.hitbox_ataque = pygame.Rect(0, 0, 0, 0)
+            self.largura_janela = LARGURA_LOGICA * self.escala
+            self.altura_janela = ALTURA_LOGICA * self.escala
+            self.janela = pygame.display.set_mode((self.largura_janela, self.altura_janela))
 
-        if self.cooldown_ataque > 0:
-            self.cooldown_ataque -= 1
+        self.tela_virtual = pygame.Surface((LARGURA_LOGICA, ALTURA_LOGICA))
+        self.relogio = pygame.time.Clock()
+        self.ui = UI()
 
-        if self.invulneravel_timer > 0:
-            self.invulneravel_timer -= 1
+        # Progresso persistente do jogador
+        self.player = Player(40, 90)
+        self.fase_atual = 1
+        self.fases_concluidas: set[int] = set()
+        self.recompensa_fase_aplicada = False
 
-    def tomar_dano(self, qtd):
-        if self.invulneravel_timer == 0:
-            self.vida -= qtd
-            self.invulneravel_timer = 40  # ~0.6s de invulnerabilidade
+        # Entidades da fase
+        self.level_data: dict = {}
+        self.paredes: list[pygame.Rect] = []
+        self.paredes_destrutiveis: list[pygame.Rect] = []
+        self.pontos_teia: list[tuple[int, int]] = []
+        self.inimigos: list[Enemy] = []
+        self.chefe: Enemy | None = None
+        self.fragmento_rect: pygame.Rect = pygame.Rect(0, 0, 0, 0)
+        self.fragmento_coletado = False
+        self.fundo_imagem: pygame.Surface | None = None
 
-    def desenhar(self, superficie):
-        # Piscar se estiver invulnerável
-        if self.invulneravel_timer % 6 < 3:
-            img = self.image if self.olhando_direita else pygame.transform.flip(self.image, True, False)
-            superficie.blit(img, self.rect)
+        # Mascotes ativos e projéteis
+        self.mascotes_ativos: list[Mascote] = []
+        self.projeteis_mascotes: list[ProjetilMascote] = []
 
-        # Efeito visual do soco/golpe
-        if self.atacando:
-            pygame.draw.rect(superficie, AMARELO, self.hitbox_ataque, 2)
+        # Cena Final
+        self.indice_fala_final = 0
+
+        self.estado = ESTADO_MENU
+        self.rodando = True
+        self.tick_contador = 0
+
+    def iniciar_nova_campanha(self) -> None:
+        """Reinicia a campanha do zero."""
+        self.player = Player(40, 90)
+        self.fase_atual = 1
+        self.fases_concluidas.clear()
+        self.mascotes_ativos.clear()
+        self.iniciar_fase(1)
+
+    def iniciar_fase(self, numero_fase: int) -> None:
+        """Carrega e inicia a fase informada (1 a 11)."""
+        self.fase_atual = numero_fase
+        self.level_data = carregar_dados_fase(numero_fase)
+        self.recompensa_fase_aplicada = False
+
+        # Configura paredes
+        self.paredes = [pygame.Rect(*p) for p in self.level_data.get("paredes", [])]
+        self.paredes_destrutiveis = [
+            pygame.Rect(*p) for p in self.level_data.get("paredes_destrutiveis", [])
+        ]
+        self.paredes.extend(self.paredes_destrutiveis)
+
+        self.pontos_teia = [tuple(pt) for pt in self.level_data.get("pontos_teia", [])]
+
+        # Configura objetivo / fragmento
+        obj = self.level_data.get("objetivo", {})
+        if obj and obj.get("tipo") == "coletar_fragmento":
+            self.fragmento_rect = pygame.Rect(obj["x"], obj["y"], obj.get("largura", 10), obj.get("altura", 10))
+            self.fragmento_coletado = False
+        else:
+            self.fragmento_rect = pygame.Rect(-100, -100, 0, 0)
+            self.fragmento_coletado = True  # Em fases de boss puro (F11)
+
+        # Configura inimigos
+        self.inimigos = []
+        self.chefe = None
+        for e in self.level_data.get("inimigos", []):
+            inimigo = Enemy(
+                e["x"],
+                e["y"],
+                vida=e.get("vida", 20),
+                vel=e.get("vel", 0.7),
+                dano=e.get("dano", 10),
+                tipo=e.get("tipo", "infectado"),
+                sprite_path=e.get("sprite"),
+            )
+            if e.get("tipo") == "shadow_mclovin" or e.get("chefe", False):
+                self.chefe = inimigo
+            self.inimigos.append(inimigo)
+
+        # Fundo temático
+        caminho_bg = self.level_data.get("background_image")
+        self.fundo_imagem = carregar_fundo(caminho_bg) if caminho_bg else None
+
+        # Atualiza / sincroniza lista de mascotes ativos a partir do inventário do jogador (máximo 4)
+        self.sincronizar_mascotes()
+        self.projeteis_mascotes.clear()
+
+        # Reseta o jogador para o spawn da fase, restaurando vida = vida_max (com bônus acumulados)
+        spawn = self.level_data.get("spawn_jogador", (40, 90))
+        self.player.reset_fase(spawn)
+        self.estado = ESTADO_FASE
+
+    def sincronizar_mascotes(self) -> None:
+        """Garante que instâncias dos mascotes no inventário do jogador estejam ativas (máx 4)."""
+        nomes_mascotes = self.player.mascotes[:4]
+        atuais = {m.nome: m for m in self.mascotes_ativos}
+        novos: list[Mascote] = []
+        for nome in nomes_mascotes:
+            if nome in atuais:
+                novos.append(atuais[nome])
+            else:
+                novos.append(Mascote(nome, self.player.x, self.player.y))
+        self.mascotes_ativos = novos
+
+    def reiniciar_fase_apos_morte(self) -> None:
+        """Reinicia a fase atual mantendo atributos/itens/mascotes de fases concluídas."""
+        self.iniciar_fase(self.fase_atual)
+
+    def alternar_tela_cheia(self) -> None:
+        """Alterna entre modo janela e tela cheia (F11)."""
+        self.tela_cheia = not self.tela_cheia
+        if self.tela_cheia:
+            self.janela = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+        else:
+            self.janela = pygame.display.set_mode((self.largura_janela, self.altura_janela))
+
+    def processar_eventos(self) -> None:
+        for evento in pygame.event.get():
+            if evento.type == pygame.QUIT:
+                self.rodando = False
+
+            elif evento.type == pygame.KEYDOWN:
+                if evento.key == pygame.K_F11:
+                    self.alternar_tela_cheia()
+
+                elif self.estado == ESTADO_MENU:
+                    if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        self.iniciar_nova_campanha()
+                    elif evento.key == pygame.K_ESCAPE:
+                        self.rodando = False
+
+                elif self.estado == ESTADO_FASE:
+                    if evento.key == pygame.K_ESCAPE:
+                        self.estado = ESTADO_PAUSA
+                    elif evento.key == pygame.K_e and "Teia do Homem-Aranha" in self.player.itens:
+                        self.player.usar_teia(self.pontos_teia, self.paredes)
+
+                elif self.estado == ESTADO_PAUSA:
+                    if evento.key == pygame.K_ESCAPE:
+                        self.estado = ESTADO_FASE
+                    elif evento.key == pygame.K_q:
+                        self.estado = ESTADO_MENU
+
+                elif self.estado == ESTADO_GAMEOVER:
+                    if evento.key == pygame.K_r:
+                        self.reiniciar_fase_apos_morte()
+                    elif evento.key == pygame.K_ESCAPE:
+                        self.estado = ESTADO_MENU
+
+                elif self.estado == ESTADO_VITORIA:
+                    if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        proxima = self.fase_atual + 1
+                        if proxima <= 11:
+                            self.iniciar_fase(proxima)
+                        else:
+                            self.estado = ESTADO_CENA_FINAL
+                            self.indice_fala_final = 0
+
+                elif self.estado == ESTADO_CENA_FINAL:
+                    if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        self.indice_fala_final += 1
+                        if self.indice_fala_final >= len(FALAS_CENA_FINAL):
+                            self.estado = ESTADO_MENU
+
+    def atualizar(self) -> None:
+        self.tick_contador += 1
+        if self.estado != ESTADO_FASE:
+            return
+
+        teclas = pygame.key.get_pressed()
+        self.player.processar_input(teclas, self.paredes)
+        self.player.atualizar()
+
+        # Separação entre inimigos ativos (evita empilhamento)
+        for i, ini in enumerate(self.inimigos):
+            if ini.ativo:
+                ini.separar(self.inimigos, self.paredes)
+
+        # Atualização de combate de cada inimigo
+        for inimigo in self.inimigos:
+            if not inimigo.ativo:
+                continue
+
+            # 1. Jogador atinge o inimigo com ataque corpo a corpo
+            if self.player.atacando and self.player.hitbox_ataque.colliderect(inimigo.rect):
+                if self.player.registrar_acerto(inimigo):
+                    kx = float(inimigo.rect.centerx - self.player.rect.centerx)
+                    ky = float(inimigo.rect.centery - self.player.rect.centery)
+                    if kx == 0 and ky == 0:
+                        kx, ky = self.player.olhando_direcao
+                    inimigo.tomar_dano(self.player.ataque, (kx, ky), self.paredes)
+
+            # 2. Inimigo persegue o jogador
+            inimigo.atualizar(self.player.rect, self.paredes)
+
+            # 3. Dano por contato contra o jogador (com knockback no jogador)
+            if inimigo.checar_colisao_jogador(self.player.rect):
+                kx = float(self.player.rect.centerx - inimigo.rect.centerx)
+                ky = float(self.player.rect.centery - inimigo.rect.centery)
+                self.player.tomar_dano(inimigo.dano, (kx, ky))
+
+        # 4. Picareta de Diamante: quebra obstáculos marcados ao atacar
+        if self.player.atacando and "Picareta de Diamante" in self.player.itens and self.paredes_destrutiveis:
+            for p in self.paredes_destrutiveis[:]:
+                if self.player.hitbox_ataque.colliderect(p):
+                    self.paredes_destrutiveis.remove(p)
+                    if p in self.paredes:
+                        self.paredes.remove(p)
+
+        # 5. Atualização dos mascotes ativos
+        total_mascotes = len(self.mascotes_ativos)
+        for idx, mascote in enumerate(self.mascotes_ativos):
+            novos = mascote.atualizar(
+                self.player.x,
+                self.player.y,
+                idx,
+                total_mascotes,
+                self.inimigos,
+                self.player,
+                self.paredes,
+            )
+            self.projeteis_mascotes.extend(novos)
+
+        # 6. Atualização de projéteis dos mascotes
+        for proj in self.projeteis_mascotes:
+            proj.atualizar(self.paredes)
+            if not proj.ativo:
+                continue
+            for ini in self.inimigos:
+                if ini.ativo and proj.rect.colliderect(ini.rect):
+                    ini.tomar_dano(proj.dano, (proj.vx, proj.vy), self.paredes)
+                    proj.ativo = False
+                    break
+        self.projeteis_mascotes = [p for p in self.projeteis_mascotes if p.ativo]
+
+        # 7. Condição de vitória / avanço de fase
+        # Fase 11 (Chefe Final): vitória ao derrotar Shadow McLovin
+        if self.chefe is not None:
+            if not self.chefe.ativo:
+                if self.fase_atual not in self.fases_concluidas:
+                    self.fases_concluidas.add(self.fase_atual)
+                self.estado = ESTADO_CENA_FINAL
+                self.indice_fala_final = 0
+        else:
+            # Fases 1 a 10: vitória ao coletar o fragmento
+            if not self.fragmento_coletado and self.player.rect.colliderect(self.fragmento_rect):
+                self.fragmento_coletado = True
+                # Aplica recompensa permanente da fase apenas se concluída pela primeira vez
+                if self.fase_atual not in self.fases_concluidas:
+                    self.player.aplicar_recompensa(self.level_data.get("recompensa", {}))
+                    self.fases_concluidas.add(self.fase_atual)
+                    self.recompensa_fase_aplicada = True
+                    self.sincronizar_mascotes()
+                else:
+                    self.recompensa_fase_aplicada = False
+                self.estado = ESTADO_VITORIA
+
+        # 8. Condição de derrota (Game Over)
+        if self.player.vida <= 0:
+            self.estado = ESTADO_GAMEOVER
+
+    def desenhar_cenario_e_entidades(self) -> None:
+        # Fundo (imagem ou cor)
+        if self.fundo_imagem:
+            self.tela_virtual.blit(self.fundo_imagem, (0, 0))
+        else:
+            self.tela_virtual.fill(self.level_data.get("background_color", (30, 35, 30)))
+
+        # Paredes sólidas
+        cor_parede = (50, 56, 46)
+        cor_borda = (34, 40, 32)
+        for p in self.paredes:
+            if p in self.paredes_destrutiveis:
+                # Obstáculo destrutível (ex: bloco quebrável rachado em marrom/cinza)
+                pygame.draw.rect(self.tela_virtual, (110, 80, 50), p)
+                pygame.draw.rect(self.tela_virtual, (70, 50, 30), p, 1)
+                pygame.draw.line(self.tela_virtual, (160, 130, 90), (p.x + 2, p.y + 2), (p.right - 2, p.bottom - 2))
+            else:
+                pygame.draw.rect(self.tela_virtual, cor_parede, p)
+                pygame.draw.rect(self.tela_virtual, cor_borda, p, 1)
+
+        # Pontos de ancoragem de teia (se existirem)
+        for pt in self.pontos_teia:
+            pygame.draw.circle(self.tela_virtual, (255, 255, 255), pt, 3)
+            pygame.draw.circle(self.tela_virtual, (150, 200, 255), pt, 5, 1)
+
+        # Fragmento Dimensional (se ainda não coletado)
+        if not self.fragmento_coletado and self.fragmento_rect.width > 0:
+            obj = self.level_data.get("objetivo", {})
+            cor_frag = obj.get("cor", (0, 230, 255))
+            pygame.draw.rect(self.tela_virtual, cor_frag, self.fragmento_rect)
+            pygame.draw.rect(self.tela_virtual, (255, 255, 255), self.fragmento_rect, 1)
+            cx, cy = self.fragmento_rect.center
+            pygame.draw.rect(self.tela_virtual, (255, 255, 255), (cx - 1, cy - 1, 2, 2))
+
+        # Inimigos
+        for ini in self.inimigos:
+            ini.desenhar(self.tela_virtual)
+
+        # Projéteis dos mascotes
+        for proj in self.projeteis_mascotes:
+            proj.desenhar(self.tela_virtual)
+
+        # Mascotes ativos
+        for mascote in self.mascotes_ativos:
+            mascote.desenhar(self.tela_virtual)
+
+        # Jogador
+        self.player.desenhar(self.tela_virtual)
+
+        # HUD superior
+        derrotados = sum(1 for i in self.inimigos if not i.ativo)
+        total_ini = len(self.inimigos)
+        self.ui.desenhar_hud(
+            self.tela_virtual,
+            self.player,
+            self.level_data.get("id", self.fase_atual),
+            self.level_data.get("nome", ""),
+            inimigos_derrotados=derrotados,
+            inimigos_total=total_ini,
+        )
+
+        # HUD do chefe (Fase 11) se ativo
+        if self.chefe is not None and self.chefe.ativo:
+            self.ui.desenhar_boss_hud(self.tela_virtual, self.chefe)
+
+    def desenhar(self) -> None:
+        if self.estado == ESTADO_MENU:
+            self.ui.desenhar_menu(self.tela_virtual, fundo=self.fundo_imagem, tick=self.tick_contador, player=self.player)
+
+        elif self.estado == ESTADO_FASE:
+            self.desenhar_cenario_e_entidades()
+
+        elif self.estado == ESTADO_PAUSA:
+            self.desenhar_cenario_e_entidades()
+            self.ui.desenhar_pausa(self.tela_virtual)
+
+        elif self.estado == ESTADO_VITORIA:
+            self.desenhar_cenario_e_entidades()
+            self.ui.desenhar_vitoria(
+                self.tela_virtual,
+                self.level_data.get("id", self.fase_atual),
+                self.level_data.get("nome", ""),
+                self.level_data.get("recompensa", {}),
+                recompensa_aplicada=self.recompensa_fase_aplicada,
+            )
+
+        elif self.estado == ESTADO_GAMEOVER:
+            self.desenhar_cenario_e_entidades()
+            self.ui.desenhar_game_over(self.tela_virtual)
+
+        elif self.estado == ESTADO_CENA_FINAL:
+            fala = FALAS_CENA_FINAL[min(self.indice_fala_final, len(FALAS_CENA_FINAL) - 1)]
+            self.ui.desenhar_cena_final(
+                self.tela_virtual,
+                fala,
+                self.indice_fala_final,
+                len(FALAS_CENA_FINAL),
+                self.tick_contador,
+            )
+
+        # Renderização escalada na janela
+        win_w, win_h = self.janela.get_size()
+        fator = max(1, min(win_w // LARGURA_LOGICA, win_h // ALTURA_LOGICA))
+        scaled_w = LARGURA_LOGICA * fator
+        scaled_h = ALTURA_LOGICA * fator
+        tela_escalada = pygame.transform.scale(self.tela_virtual, (scaled_w, scaled_h))
+
+        pos_x = (win_w - scaled_w) // 2
+        pos_y = (win_h - scaled_h) // 2
+        if pos_x > 0 or pos_y > 0:
+            self.janela.fill((0, 0, 0))
+        self.janela.blit(tela_escalada, (pos_x, pos_y))
+        pygame.display.flip()
+
+    def run(self) -> None:
+        while self.rodando:
+            self.relogio.tick(FPS)
+            self.processar_eventos()
+            self.atualizar()
+            self.desenhar()
+
+        pygame.quit()
+        sys.exit()
 
 
-class Infectado:
-    def __init__(self, x, y):
-        self.image = inimigo_img_base
-        self.rect = self.image.get_rect(center=(x, y))
-        self.vel = random.uniform(1.6, 2.3)
-        self.vida = 30
-        self.olhando_direita = True
-
-    def atualizar(self, alvo_rect):
-        vx = alvo_rect.centerx - self.rect.centerx
-        vy = alvo_rect.centery - self.rect.centery
-        dist = math.hypot(vx, vy)
-
-        if dist > 0:
-            self.rect.x += int((vx / dist) * self.vel)
-            self.rect.y += int((vy / dist) * self.vel)
-
-        self.olhando_direita = vx > 0
-
-    def desenhar(self, superficie):
-        img = self.image if self.olhando_direita else pygame.transform.flip(self.image, True, False)
-        superficie.blit(img, self.rect)
-
-
-# --- Controle da Fase 1 ---
-def spawnar_infectado():
-    # Spawna pelas bordas da arena
-    lado = random.choice(["topo", "baixo", "esquerda", "direita"])
-    if lado == "topo":
-        return Infectado(random.randint(50, LARGURA - 50), -40)
-    elif lado == "baixo":
-        return Infectado(random.randint(50, LARGURA - 50), ALTURA + 40)
-    elif lado == "esquerda":
-        return Infectado(-40, random.randint(50, ALTURA - 50))
-    else:
-        return Infectado(LARGURA + 40, random.randint(50, ALTURA - 50))
-
-
-def desenhar_hud(player, restantes):
-    # Barra de vida
-    pygame.draw.rect(TELA, CINZA_ESCURO, (20, 20, 200, 20), border_radius=4)
-    largura_vida = max(0, int((player.vida / player.vida_max) * 200))
-    pygame.draw.rect(TELA, VERMELHO, (20, 20, largura_vida, 20), border_radius=4)
-    pygame.draw.rect(TELA, BRANCO, (20, 20, 200, 20), 2, border_radius=4)
-
-    txt_vida = fonte_hud.render(f"HP: {max(0, player.vida)}/{player.vida_max}", True, BRANCO)
-    TELA.blit(txt_vida, (230, 18))
-
-    # Contador de Inimigos
-    txt_meta = fonte_hud.render(f"Infectados restantes: {restantes}", True, AMARELO)
-    TELA.blit(txt_meta, (LARGURA - 240, 20))
-
-
-# --- Estado da Partida ---
-player = Player(LARGURA // 2, ALTURA // 2)
-inimigos = []
-
-TOTAL_INIMIGOS_FASE = 12
-inimigos_gerados = 0
-inimigos_derrotados = 0
-spawn_timer = 0
-
-estado = "JOGANDO"  # "JOGANDO", "VITORIA", "GAMEOVER"
-
-# --- Loop Principal ---
-rodando = True
-while rodando:
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            rodando = False
-            pygame.quit()
-            sys.exit()
-
-        if event.type == pygame.KEYDOWN and estado in ["GAMEOVER", "VITORIA"]:
-            if event.key == pygame.K_r:  # Reiniciar
-                player = Player(LARGURA // 2, ALTURA // 2)
-                inimigos.clear()
-                inimigos_gerados = 0
-                inimigos_derrotados = 0
-                estado = "JOGANDO"
-
-    if estado == "JOGANDO":
-        # 1. Gerenciamento de Spawns
-        spawn_timer += 1
-        if spawn_timer >= 90 and inimigos_gerados < TOTAL_INIMIGOS_FASE:
-            inimigos.append(spawnar_infectado())
-            inimigos_gerados += 1
-            spawn_timer = 0
-
-        # 2. Atualizações
-        player.processar_input()
-        player.atualizar()
-
-        for ini in inimigos[:]:
-            ini.atualizar(player.rect)
-
-            # McLovin atinge o infectado
-            if player.atacando and player.hitbox_ataque.colliderect(ini.rect):
-                ini.vida -= 15
-                # Recuo (Knockback) no inimigo
-                ini.rect.x += 20 if player.olhando_direita else -20
-                if ini.vida <= 0:
-                    inimigos.remove(ini)
-                    inimigos_derrotados += 1
-
-            # Infectado atinge McLovin
-            elif player.rect.colliderect(ini.rect):
-                player.tomar_dano(15)
-
-        # 3. Checagem de Fim de Jogo / Fase
-        if player.vida <= 0:
-            estado = "GAMEOVER"
-        elif inimigos_derrotados >= TOTAL_INIMIGOS_FASE:
-            estado = "VITORIA"
-
-    # --- Renderização ---
-    TELA.blit(fundo, (0, 0))
-
-    for ini in inimigos:
-        ini.desenhar(TELA)
-
-    player.desenhar(TELA)
-    desenhar_hud(player, TOTAL_INIMIGOS_FASE - inimigos_derrotados)
-
-    # Telas de Encerramento
-    if estado == "GAMEOVER":
-        s = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
-        s.fill((0, 0, 0, 180))
-        TELA.blit(s, (0, 0))
-        txt = fonte_titulo.render("VOCÊ MORREU", True, VERMELHO)
-        sub = fonte_hud.render("Pressione 'R' para tentar novamente", True, BRANCO)
-        TELA.blit(txt, txt.get_rect(center=(LARGURA // 2, ALTURA // 2 - 20)))
-        TELA.blit(sub, sub.get_rect(center=(LARGURA // 2, ALTURA // 2 + 30)))
-
-    elif estado == "VITORIA":
-        s = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
-        s.fill((0, 0, 0, 190))
-        TELA.blit(s, (0, 0))
-        txt = fonte_titulo.render("FASE 1 CONCLUÍDA!", True, VERDE)
-        rec = fonte_hud.render("Recompensa desbloqueada: +Vida e Resistência", True, AMARELO)
-        sub = fonte_hud.render("Pressione 'R' para jogar novamente", True, BRANCO)
-        TELA.blit(txt, txt.get_rect(center=(LARGURA // 2, ALTURA // 2 - 30)))
-        TELA.blit(rec, rec.get_rect(center=(LARGURA // 2, ALTURA // 2 + 10)))
-        TELA.blit(sub, sub.get_rect(center=(LARGURA // 2, ALTURA // 2 + 50)))
-
-    pygame.display.flip()
-    CLOCK.tick(FPS)
+if __name__ == "__main__":
+    Jogo().run()

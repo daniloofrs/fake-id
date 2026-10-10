@@ -1,0 +1,135 @@
+"""
+Carregamento de assets (sprites e fundos) com cache e fallback.
+
+Todas as funções retornam None quando o arquivo não existe ou ainda não há
+display inicializado; quem chama desenha o placeholder retangular nesse caso.
+"""
+
+from __future__ import annotations
+
+import os
+import pygame
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+_cache: dict[tuple, pygame.Surface | None] = {}
+
+
+def caminho_absoluto(rel: str) -> str:
+    """Resolve caminhos relativos à pasta do projeto."""
+    return rel if os.path.isabs(rel) else os.path.join(BASE_DIR, rel)
+
+
+def _carregar_imagem(caminho: str, alpha: bool) -> pygame.Surface | None:
+    try:
+        img = pygame.image.load(caminho_absoluto(caminho))
+        return img.convert_alpha() if alpha else img.convert()
+    except FileNotFoundError:
+        print(f"[recursos] arquivo não encontrado: {caminho} (usando placeholder)")
+    except pygame.error as erro:
+        # Sem display ainda (convert falha) ou arquivo inválido
+        print(f"[recursos] não foi possível carregar {caminho}: {erro}")
+    return None
+
+
+def _reduzir_com_alpha_duro(img: pygame.Surface, tamanho: tuple[int, int]) -> pygame.Surface:
+    """
+    Reduz a imagem com filtro suave usando alpha pré-multiplicado (evita franjas
+    coloridas nas bordas) e depois binariza o alpha para bordas duras de pixel art.
+    """
+    premul = img.premul_alpha() if hasattr(img, "premul_alpha") else img
+    pequena = pygame.transform.smoothscale(premul, tamanho)
+    largura, altura = tamanho
+    for x in range(largura):
+        for y in range(altura):
+            r, g, b, a = pequena.get_at((x, y))
+            if a >= 128:
+                if premul is not img and a < 255:
+                    r, g, b = (min(255, c * 255 // a) for c in (r, g, b))
+                pequena.set_at((x, y), (r, g, b, 255))
+            else:
+                pequena.set_at((x, y), (0, 0, 0, 0))
+    return pequena
+
+
+def _adicionar_contorno(img: pygame.Surface, cor: tuple[int, int, int] = (14, 10, 16)) -> pygame.Surface:
+    """Contorno escuro de 1px ao redor da silhueta (legibilidade sobre o fundo)."""
+    mascara = pygame.mask.from_surface(img)
+    sombra = mascara.to_surface(setcolor=(*cor, 255), unsetcolor=(0, 0, 0, 0))
+    saida = pygame.Surface((img.get_width() + 2, img.get_height() + 2), pygame.SRCALPHA)
+    for dx, dy in ((0, 1), (2, 1), (1, 0), (1, 2)):
+        saida.blit(sombra, (dx, dy))
+    saida.blit(img, (1, 1))
+    return saida
+
+
+def carregar_sprite(
+    caminho: str | None,
+    altura: int,
+    min_alpha: int = 64,
+    contorno: bool = True,
+) -> pygame.Surface | None:
+    """Carrega um PNG, recorta a área útil, reduz para 'altura' px e aplica contorno."""
+    if not caminho:
+        return None
+    chave = ("sprite", caminho, altura, min_alpha, contorno)
+    if chave in _cache:
+        return _cache[chave]
+
+    img = _carregar_imagem(caminho, alpha=True)
+    if img is None:
+        return None  # não cacheia: pode ter sido só falta de display
+
+    area = img.get_bounding_rect(min_alpha=min_alpha)
+    if area.width == 0 or area.height == 0:
+        _cache[chave] = None
+        return None
+
+    recorte = img.subsurface(area).copy()
+    largura = max(1, round(area.width * altura / area.height))
+    sprite = _reduzir_com_alpha_duro(recorte, (largura, altura))
+    if contorno:
+        sprite = _adicionar_contorno(sprite)
+
+    _cache[chave] = sprite
+    return sprite
+
+
+def silhueta(sprite: pygame.Surface, cor: tuple[int, int, int]) -> pygame.Surface:
+    """Versão chapada do sprite em uma única cor (usada no flash de dano)."""
+    chave = ("silhueta", id(sprite), cor)
+    if chave not in _cache:
+        mascara = pygame.mask.from_surface(sprite)
+        _cache[chave] = mascara.to_surface(setcolor=(*cor, 255), unsetcolor=(0, 0, 0, 0))
+    return _cache[chave]
+
+
+def carregar_fundo(
+    caminho: str | None,
+    tamanho: tuple[int, int] = (320, 180),
+    escurecer: int = 0,
+) -> pygame.Surface | None:
+    """Carrega uma imagem cobrindo 'tamanho' (mantém proporção, corta o centro)."""
+    if not caminho:
+        return None
+    chave = ("fundo", caminho, tamanho, escurecer)
+    if chave in _cache:
+        return _cache[chave]
+
+    img = _carregar_imagem(caminho, alpha=False)
+    if img is None:
+        return None
+
+    larg_alvo, alt_alvo = tamanho
+    escala = max(larg_alvo / img.get_width(), alt_alvo / img.get_height())
+    nova = (max(1, round(img.get_width() * escala)), max(1, round(img.get_height() * escala)))
+    img = pygame.transform.smoothscale(img, nova)
+    corte = pygame.Rect(0, 0, larg_alvo, alt_alvo)
+    corte.center = (nova[0] // 2, nova[1] // 2)
+    fundo = img.subsurface(corte).copy()
+
+    if escurecer > 0:
+        fundo.fill((escurecer, escurecer, escurecer), special_flags=pygame.BLEND_RGB_SUB)
+
+    _cache[chave] = fundo
+    return fundo

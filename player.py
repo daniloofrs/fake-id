@@ -1,0 +1,396 @@
+"""
+Módulo do Jogador (Player) para o jogo McLovin: Multiverso 8-Bit.
+Segue estritamente o contrato definido na Seção 3 de INTERFACES.md (v2).
+"""
+
+from __future__ import annotations
+
+import math
+import pygame
+
+from recursos import carregar_sprite
+
+SPRITE_PADRAO = "assets/Personagens/Mclovin - Imagem Base.png"
+ALTURA_SPRITE = 22          # px na resolução lógica 320x180
+TAMANHO_HITBOX_ATAQUE = 14
+FORCA_KNOCKBACK = 3.0       # px por passo no instante do impacto
+ATRITO_KNOCKBACK = 0.78     # fator de decaimento por passo
+
+
+class Player:
+    def __init__(self, x: float, y: float, sprite_path: str | None = SPRITE_PADRAO) -> None:
+        """
+        Inicializa o jogador na posição informada.
+
+        Atributos de Dimensão e Posição:
+        - rect: pygame.Rect (12x16 pixels, centrado em (x, y)) — hitbox do corpo
+        - olhando_direcao: tuple[int, int] (inicia em (1, 0))
+        - olhando_direita: bool (espelhamento do sprite)
+
+        Atributos Base e Persistentes:
+        - vida_max: int = 100
+        - vida: int = 100
+        - resistencia: float = 0.0  # Fração de redução de dano (teto aplicado: 0.60)
+        - ataque: int = 15
+        - vel: float = 1.5          # Pixels por passo lógico (1/60 s)
+        - fragmentos: int = 0       # Quantidade de fragmentos (0 a 10)
+        - itens: list[str] = []
+        - mascotes: list[str] = []
+
+        Atributos de Combate:
+        - atacando, tempo_ataque, cooldown_ataque, hitbox_ataque, invulneravel_timer
+        - inimigos_atingidos: set[int] (1 acerto por alvo a cada golpe)
+        - kb_vx, kb_vy: float (knockback que decai a cada passo)
+        """
+        self.rect: pygame.Rect = pygame.Rect(0, 0, 12, 16)
+        self.rect.center = (round(x), round(y))
+        self.x: float = float(self.rect.centerx)
+        self.y: float = float(self.rect.centery)
+
+        self.olhando_direcao: tuple[int, int] = (1, 0)
+        self.olhando_direita: bool = True
+        self.vida_max: int = 100
+        self.vida: int = 100
+        self.resistencia: float = 0.0
+        self.ataque: int = 15
+        self.vel: float = 1.5
+        self.fragmentos: int = 0
+        self.itens: list[str] = []
+        self.mascotes: list[str] = []
+
+        self.atacando: bool = False
+        self.tempo_ataque: int = 0
+        self.cooldown_ataque: int = 0
+        self.hitbox_ataque: pygame.Rect = pygame.Rect(0, 0, 0, 0)
+        self.invulneravel_timer: int = 0
+        self.inimigos_atingidos: set[int] = set()
+        self.kb_vx: float = 0.0
+        self.kb_vy: float = 0.0
+        self.rastro_teia: tuple[tuple[float, float], tuple[float, float], int] | None = None
+
+        # Visual
+        self.sprite: pygame.Surface | None = carregar_sprite(sprite_path, ALTURA_SPRITE)
+        self._sprite_esq: pygame.Surface | None = (
+            pygame.transform.flip(self.sprite, True, False) if self.sprite else None
+        )
+        self.andando: bool = False
+        self.anim_timer: int = 0
+        self._sombra = pygame.Surface((12, 4), pygame.SRCALPHA)
+        pygame.draw.ellipse(self._sombra, (0, 0, 0, 110), self._sombra.get_rect())
+
+    # ------------------------------------------------------------------ movimento
+    def _mover(self, mx: float, my: float, paredes: list[pygame.Rect]) -> None:
+        """Desloca resolvendo colisões separadamente em X e Y."""
+        if mx != 0.0:
+            self.x += mx
+            self.rect.centerx = round(self.x)
+            for parede in paredes:
+                if self.rect.colliderect(parede):
+                    if mx > 0:
+                        self.rect.right = parede.left
+                    else:
+                        self.rect.left = parede.right
+                    self.x = float(self.rect.centerx)
+
+        if my != 0.0:
+            self.y += my
+            self.rect.centery = round(self.y)
+            for parede in paredes:
+                if self.rect.colliderect(parede):
+                    if my > 0:
+                        self.rect.bottom = parede.top
+                    else:
+                        self.rect.top = parede.bottom
+                    self.y = float(self.rect.centery)
+
+    def processar_input(self, teclas, paredes: list[pygame.Rect]) -> None:
+        """
+        Lê as teclas pressionadas:
+        - W / S / A / D (ou setas) para movimentação, diagonal normalizada (×0.7071).
+        - Soma o knockback ativo ao deslocamento.
+        - Resolve colisões contra 'paredes' separadamente nos eixos X e Y.
+        - ESPAÇO inicia o ataque se cooldown_ataque == 0 e não estiver atacando.
+        """
+        def _tecla(k: int) -> bool:
+            try:
+                return bool(teclas[k])
+            except (KeyError, IndexError, TypeError):
+                return False
+
+        dx = 0.0
+        dy = 0.0
+        if _tecla(pygame.K_w) or _tecla(pygame.K_UP):
+            dy -= 1.0
+        if _tecla(pygame.K_s) or _tecla(pygame.K_DOWN):
+            dy += 1.0
+        if _tecla(pygame.K_a) or _tecla(pygame.K_LEFT):
+            dx -= 1.0
+        if _tecla(pygame.K_d) or _tecla(pygame.K_RIGHT):
+            dx += 1.0
+
+        self.andando = dx != 0.0 or dy != 0.0
+        if self.andando:
+            self.olhando_direcao = (int(dx), int(dy))
+            if dx != 0.0:
+                self.olhando_direita = dx > 0
+
+        if dx != 0.0 and dy != 0.0:
+            dx *= 0.7071
+            dy *= 0.7071
+
+        # Resincroniza ponto flutuante se rect foi alterado externamente
+        if abs(self.x - self.rect.centerx) > 1.5:
+            self.x = float(self.rect.centerx)
+        if abs(self.y - self.rect.centery) > 1.5:
+            self.y = float(self.rect.centery)
+
+        self._mover(dx * self.vel + self.kb_vx, dy * self.vel + self.kb_vy, paredes)
+
+        # Decaimento do knockback
+        self.kb_vx *= ATRITO_KNOCKBACK
+        self.kb_vy *= ATRITO_KNOCKBACK
+        if abs(self.kb_vx) < 0.05:
+            self.kb_vx = 0.0
+        if abs(self.kb_vy) < 0.05:
+            self.kb_vy = 0.0
+
+        # Disparo de golpe/ataque
+        if _tecla(pygame.K_SPACE) and self.cooldown_ataque == 0 and not self.atacando:
+            self.iniciar_ataque()
+
+        # Teia do Homem-Aranha (acionada com E se possuir o item)
+        if _tecla(pygame.K_e) and "Teia do Homem-Aranha" in self.itens:
+            # Pode ser acionada externamente passando pontos_teia
+            pass
+
+    # ------------------------------------------------------------------ combate
+    def iniciar_ataque(self) -> None:
+        """
+        Ativa o estado de ataque:
+        - Se possuir 'Faca do Michael Myers': ataque mais rápido (cooldown 10 frames).
+        - Senão: cooldown padrão 22 frames.
+        """
+        self.atacando = True
+        self.tempo_ataque = 10
+        if "Faca do Michael Myers" in self.itens:
+            self.cooldown_ataque = 10  # Ataque rápido
+        else:
+            self.cooldown_ataque = 22
+
+        self.inimigos_atingidos.clear()
+        self._posicionar_hitbox()
+
+    def _posicionar_hitbox(self) -> None:
+        dir_x, dir_y = self.olhando_direcao
+        # Se possuir Lâmina do Caos: alcance estendido (24x24 px)
+        tamanho = 24 if "Lâmina do Caos" in self.itens else TAMANHO_HITBOX_ATAQUE
+        hitbox = pygame.Rect(0, 0, tamanho, tamanho)
+
+        if dir_x > 0:
+            hitbox.left = self.rect.right
+        elif dir_x < 0:
+            hitbox.right = self.rect.left
+        else:
+            hitbox.centerx = self.rect.centerx
+
+        if dir_y > 0:
+            hitbox.top = self.rect.bottom
+        elif dir_y < 0:
+            hitbox.bottom = self.rect.top
+        else:
+            hitbox.centery = self.rect.centery
+
+        self.hitbox_ataque = hitbox
+
+    def usar_teia(self, pontos_teia: list[tuple[int, int]], paredes: list[pygame.Rect]) -> bool:
+        """
+        Puxa o jogador na direção do ponto de teia marcado mais próximo dentro do alcance.
+        """
+        if "Teia do Homem-Aranha" not in self.itens or not pontos_teia:
+            return False
+
+        melhor_ponto = None
+        menor_dist = 110.0  # alcance máximo da teia
+        for px, py in pontos_teia:
+            dist = math.hypot(px - self.x, py - self.y)
+            if dist < menor_dist:
+                menor_dist = dist
+                melhor_ponto = (px, py)
+
+        if melhor_ponto is not None:
+            px, py = melhor_ponto
+            # Puxa o jogador em direção ao ponto de teia
+            dx = px - self.x
+            dy = py - self.y
+            dist = math.hypot(dx, dy)
+            if dist > 0:
+                self.kb_vx = (dx / dist) * 5.0
+                self.kb_vy = (dy / dist) * 5.0
+                self.rastro_teia = ((self.x, self.y), (px, py), 12)
+                return True
+        return False
+
+    def registrar_acerto(self, alvo: object) -> bool:
+        """True somente na primeira vez que 'alvo' é atingido no golpe atual."""
+        if not self.atacando:
+            return False
+        chave = id(alvo)
+        if chave in self.inimigos_atingidos:
+            return False
+        self.inimigos_atingidos.add(chave)
+        return True
+
+    def atualizar(self) -> None:
+        """
+        Atualiza temporizadores por passo lógico:
+        - Se atacando: a hitbox acompanha o jogador; ao terminar, é esvaziada.
+        - Decrementa cooldown_ataque e invulneravel_timer.
+        - Avança o timer de animação.
+        """
+        if self.atacando:
+            self.tempo_ataque -= 1
+            if self.tempo_ataque <= 0:
+                self.atacando = False
+                self.hitbox_ataque = pygame.Rect(0, 0, 0, 0)
+            else:
+                self._posicionar_hitbox()
+
+        if self.cooldown_ataque > 0:
+            self.cooldown_ataque -= 1
+
+        if self.invulneravel_timer > 0:
+            self.invulneravel_timer -= 1
+
+        if self.rastro_teia is not None:
+            orig, dest, timer = self.rastro_teia
+            timer -= 1
+            self.rastro_teia = (orig, dest, timer) if timer > 0 else None
+
+        self.anim_timer += 1
+
+    def tomar_dano(self, dano_base: int, knockback_vetor: tuple[float, float] | None = None) -> int:
+        """
+        Aplica dano ao jogador se invulneravel_timer == 0:
+        - Fórmula obrigatória:
+            dano_final = max(1, round(dano_base * (1 - min(self.resistencia, 0.60))))
+        - self.vida = max(0, self.vida - dano_final)
+        - self.invulneravel_timer = 40
+        - Se knockback_vetor for informado, empurra o jogador nessa direção.
+        - Retorna dano_final (ou 0 se estava invulnerável).
+        """
+        if self.invulneravel_timer > 0:
+            return 0
+
+        dano_final = max(1, round(dano_base * (1.0 - min(self.resistencia, 0.60))))
+        self.vida = max(0, self.vida - dano_final)
+        self.invulneravel_timer = 40
+
+        if knockback_vetor is not None:
+            kx, ky = knockback_vetor
+            dist = math.hypot(kx, ky)
+            if dist > 0:
+                self.kb_vx = kx / dist * FORCA_KNOCKBACK
+                self.kb_vy = ky / dist * FORCA_KNOCKBACK
+
+        return dano_final
+
+    # ------------------------------------------------------------------ progressão
+    def aplicar_recompensa(self, recompensa: dict) -> None:
+        """
+        Aplica os bônus da recompensa de fase concluída:
+        - Soma atributos existentes (vida_max, resistencia, ataque, vel).
+        - Estende self.itens e self.mascotes.
+        - Incrementa self.fragmentos em 1 (até o máximo de 10).
+        - Restaura self.vida = self.vida_max.
+        """
+        atributos = recompensa.get("atributos", {})
+        if "vida_max" in atributos:
+            self.vida_max += atributos["vida_max"]
+        if "resistencia" in atributos:
+            self.resistencia = round(self.resistencia + float(atributos["resistencia"]), 4)
+        if "ataque" in atributos:
+            self.ataque += atributos["ataque"]
+        if "vel" in atributos:
+            self.vel += float(atributos["vel"])
+
+        self.itens.extend(recompensa.get("itens", []))
+        self.mascotes.extend(recompensa.get("mascotes", []))
+
+        self.fragmentos = min(10, self.fragmentos + 1)
+        self.vida = self.vida_max
+
+    def reset_fase(self, pos_spawn: tuple[int, int]) -> None:
+        """
+        Restaura o estado do jogador ao iniciar ou reiniciar uma fase, mantendo
+        os atributos acumulados (vida = vida_max já com bônus).
+        """
+        self.rect.center = pos_spawn
+        self.x = float(self.rect.centerx)
+        self.y = float(self.rect.centery)
+        self.vida = self.vida_max
+        self.atacando = False
+        self.tempo_ataque = 0
+        self.cooldown_ataque = 0
+        self.invulneravel_timer = 0
+        self.hitbox_ataque = pygame.Rect(0, 0, 0, 0)
+        self.inimigos_atingidos.clear()
+        self.kb_vx = 0.0
+        self.kb_vy = 0.0
+        self.olhando_direcao = (1, 0)
+        self.olhando_direita = True
+        self.andando = False
+
+    # ------------------------------------------------------------------ desenho
+    def desenhar(self, surface: pygame.Surface) -> None:
+        """
+        Desenha sombra, sprite (ou placeholder), efeito de piscar nos i-frames
+        e o arco do golpe enquanto atacando.
+        """
+        surface.blit(self._sombra, self._sombra.get_rect(center=(self.rect.centerx, self.rect.bottom)))
+
+        if self.rastro_teia is not None:
+            orig, dest, _ = self.rastro_teia
+            pygame.draw.line(surface, (240, 240, 255), (round(orig[0]), round(orig[1])), (round(dest[0]), round(dest[1])), 1)
+
+        visivel = not (self.invulneravel_timer > 0 and (self.invulneravel_timer // 4) % 2 != 0)
+        if visivel:
+            if self.sprite is not None:
+                img = self.sprite if self.olhando_direita else self._sprite_esq
+                balanco = 1 if self.andando and (self.anim_timer // 7) % 2 else 0
+                surface.blit(img, img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1 - balanco)))
+            else:
+                self._desenhar_placeholder(surface)
+
+        if self.atacando:
+            self._desenhar_golpe(surface)
+
+    def _desenhar_placeholder(self, surface: pygame.Surface) -> None:
+        pygame.draw.rect(surface, (36, 112, 130), self.rect)
+        pygame.draw.rect(surface, (18, 48, 56), self.rect, 1)
+        pygame.draw.rect(surface, (235, 215, 180), (self.rect.x + 2, self.rect.y + 2, 8, 6))
+        dir_x, dir_y = self.olhando_direcao
+        pygame.draw.rect(surface, (20, 20, 20), (self.rect.x + 4 + dir_x * 2, self.rect.y + 4 + dir_y, 2, 2))
+
+    def _desenhar_golpe(self, surface: pygame.Surface) -> None:
+        """Arco de golpe centrado na direção do olhar, que se abre ao longo do ataque."""
+        dir_x, dir_y = self.olhando_direcao
+        angulo = math.atan2(-dir_y, dir_x)          # pygame: ângulo anti-horário, y para cima
+        progresso = 1.0 - self.tempo_ataque / 10.0  # 0 -> 1
+        abertura = math.radians(25 + 55 * progresso)
+        
+        # Se possuir Lâmina do Caos: raio maior e efeito de fogo
+        tem_lamina = "Lâmina do Caos" in self.itens
+        raio = 20 if tem_lamina else 13
+        area = pygame.Rect(0, 0, raio * 2, raio * 2)
+        area.center = self.rect.center
+
+        if tem_lamina:
+            cor = (255, 69, 0) if progresso < 0.5 else (255, 215, 0)
+            pygame.draw.arc(surface, cor, area, angulo - abertura, angulo + abertura, 2)
+            area_ext = area.inflate(4, 4)
+            pygame.draw.arc(surface, (220, 20, 60), area_ext, angulo - abertura * 0.7, angulo + abertura * 0.7, 1)
+        else:
+            cor = (255, 255, 255) if progresso < 0.5 else (255, 215, 80)
+            pygame.draw.arc(surface, cor, area, angulo - abertura, angulo + abertura, 2)
+            area_ext = area.inflate(4, 4)
+            pygame.draw.arc(surface, (255, 170, 40), area_ext, angulo - abertura * 0.7, angulo + abertura * 0.7, 1)
