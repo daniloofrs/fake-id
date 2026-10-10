@@ -10,7 +10,7 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
 |:---:|---|---|---|:---:|
 | **01** | The Last of Us | ❤️ +20 Vida Máx., +10% Resistência | Motor base, WASD, combate básico | **Concluída** |
 | **02** | God of War | ⚔️ +10 Ataque + Lâmina do Caos | Ataque com alcance estendido | **Concluída** |
-| **03** | Minecraft | 🛡️ +15% Resistência + Picareta de Diamante | Destruição de obstáculos marcados | Pendente |
+| **03** | Minecraft | 🛡️ +15% Resistência + Picareta de Diamante | Destruição de obstáculos marcados | **Concluída** |
 | **04** | Five Nights at Freddy's | 🐻 Mascote do Freddy | Suporte passivo: disparo à distância | Pendente |
 | **05** | Sonic | ⚡ +0.5 Vel. + Mascote do Tails | Suporte passivo: bônus de velocidade | Pendente |
 | **06** | Vingadores | 🕸️ +10 Ataque + Teia do Homem-Aranha | Mobilidade: puxão com teia em âncoras | Pendente |
@@ -57,3 +57,11 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
   - Teste unitário confirmando a expansão da hitbox de 14px para 24px com o item no inventário.
 - **O que NÃO foi testado:**
   - Sensação tátil e ritmo do golpe de fogo com controle de teclado em tempo real.
+
+### Fase 03: Minecraft
+- **Mecânica:** Picareta de Diamante concedida como recompensa permanente; permite ao jogador quebrar obstáculos/paredes marcadas como destrutíveis (`paredes_destrutiveis` no `LEVEL_DATA`) ao desferir ataques contra eles. Defesa acumulada atinge +25% de redução percentual de dano.
+- **O que foi testado:**
+  - `tests/smoke_test.py --max-fase 3`: avanço sequencial da Fase 1 à 3, verificação de `level_03.py`, 30 frames de simulação, coleta de fragmento, bônus de `+0.15 resistencia` (resistência acumulada em 0.25) e adição da `Picareta de Diamante`.
+  - Teste unitário confirmando destruição física do bloco destrutível ao ser golpeado com a Picareta de Diamante no inventário.
+- **O que NÃO foi testado:**
+  - Colisão dos blocos destrutíveis quando atingidos em ângulos extremos ou cantos diagonais.
