@@ -8,6 +8,9 @@ LEVEL_DATA = {
     "id": 6,
     "nome": "Vingadores",
     "background_color": (36, 42, 54),  # Cidade sob ataque alienígena / Torre Stark
+    "background_image": "assets/fases/FASE-6-VINGADORES.jpg",
+    "cor_parede": (55, 60, 70),
+    "cor_borda": (35, 40, 48),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior

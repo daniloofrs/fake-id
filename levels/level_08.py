@@ -8,6 +8,9 @@ LEVEL_DATA = {
     "id": 8,
     "nome": "Clube da Luta",
     "background_color": (28, 22, 18),  # Porão escuro, piso de concreto sujo
+    "background_image": "assets/fases/FASE-8-CLUBE-LUTA.jpg",
+    "cor_parede": (48, 44, 40),
+    "cor_borda": (32, 28, 26),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior

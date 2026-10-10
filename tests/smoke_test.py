@@ -36,6 +36,7 @@ TABELA_RECOMPENSAS_CANONICAS = {
 def testar_fases(max_fase: int = 11) -> None:
     print(f"=== INICIANDO SMOKE TEST (Fases 1 até {max_fase}) ===")
     jogo = main.Jogo()
+    jogo.speedrun_ativo = False
     assert jogo.estado == main.ESTADO_MENU, f"Estado inicial deve ser menu, obtido: {jogo.estado}"
 
     # Pressiona ESPAÇO no menu para iniciar campanha

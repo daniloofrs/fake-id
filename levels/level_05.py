@@ -8,6 +8,9 @@ LEVEL_DATA = {
     "id": 5,
     "nome": "Sonic",
     "background_color": (32, 75, 130),  # Azul vibrante / Green Hill Zone
+    "background_image": "assets/fases/FASE-5-SONIC.jpg",
+    "cor_parede": (90, 50, 30),
+    "cor_borda": (60, 30, 18),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior

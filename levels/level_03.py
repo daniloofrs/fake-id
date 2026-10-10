@@ -8,6 +8,9 @@ LEVEL_DATA = {
     "id": 3,
     "nome": "Minecraft",
     "background_color": (38, 58, 30),  # Verde terra / blocos de grama
+    "background_image": "assets/fases/FASE-3-MINECRAFT.jpg",
+    "cor_parede": (70, 70, 70),
+    "cor_borda": (45, 45, 45),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior

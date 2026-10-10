@@ -8,6 +8,9 @@ LEVEL_DATA = {
     "id": 7,
     "nome": "Slasher",
     "background_color": (32, 16, 20),  # Floresta sombria e nevoeiro sangrento
+    "background_image": "assets/fases/FASE-7-SLASHER.jpg",
+    "cor_parede": (42, 28, 25),
+    "cor_borda": (26, 16, 15),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior

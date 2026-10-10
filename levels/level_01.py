@@ -8,6 +8,8 @@ LEVEL_DATA = {
     "nome": "The Last of Us",
     "background_color": (32, 38, 30),
     "background_image": "assets/fases/FASE-1-TLOU.jpg",
+    "cor_parede": (50, 56, 46),
+    "cor_borda": (34, 40, 32),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (cobre a faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior

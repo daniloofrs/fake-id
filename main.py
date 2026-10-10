@@ -1800,8 +1800,8 @@ class Jogo:
             self.tela_virtual.fill(self.level_data.get("background_color", (30, 35, 30)))
 
         # Paredes sólidas
-        cor_parede = (50, 56, 46)
-        cor_borda = (34, 40, 32)
+        cor_parede = self.level_data.get("cor_parede", (50, 56, 46))
+        cor_borda = self.level_data.get("cor_borda", (34, 40, 32))
         for p in self.paredes:
             if p in self.paredes_destrutiveis:
                 # Obstáculo destrutível (ex: bloco quebrável rachado em marrom/cinza)

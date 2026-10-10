@@ -9,6 +9,9 @@ LEVEL_DATA = {
     "id": 11,
     "nome": "Street Fighter",
     "background_color": (35, 20, 45),  # Arena de torneio sob céu de crepúsculo púrpura
+    "background_image": "assets/fases/FASE-11-STREET.jpg",
+    "cor_parede": (65, 48, 36),
+    "cor_borda": (42, 30, 22),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior

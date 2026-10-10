@@ -8,6 +8,9 @@ LEVEL_DATA = {
     "id": 4,
     "nome": "Five Nights at Freddy's",
     "background_color": (28, 22, 34),  # Escuro / pizzaria abandonada
+    "background_image": "assets/fases/fase-4-FNAF.jpg",
+    "cor_parede": (38, 32, 44),
+    "cor_borda": (22, 18, 28),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior

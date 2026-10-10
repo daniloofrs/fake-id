@@ -8,6 +8,9 @@ LEVEL_DATA = {
     "id": 9,
     "nome": "Toy Story",
     "background_color": (45, 38, 55),  # Quarto de brinquedos infantil com piso de madeira escura
+    "background_image": "assets/fases/FASE-9-TOY-STORY.jpg",
+    "cor_parede": (75, 55, 38),
+    "cor_borda": (50, 35, 22),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior

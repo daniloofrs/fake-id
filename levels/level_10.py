@@ -8,6 +8,9 @@ LEVEL_DATA = {
     "id": 10,
     "nome": "Jurassic Park",
     "background_color": (15, 38, 22),  # Selva tropical densa e perigosa
+    "background_image": "assets/fases/FASE-10-JURASSIC.jpg",
+    "cor_parede": (36, 46, 34),
+    "cor_borda": (22, 30, 20),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior

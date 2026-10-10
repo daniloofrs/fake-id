@@ -8,6 +8,9 @@ LEVEL_DATA = {
     "id": 2,
     "nome": "God of War",
     "background_color": (42, 45, 52),  # Cinza gélido / pedregoso nórdico
+    "background_image": "assets/fases/FASE-2-GOW.jpg",
+    "cor_parede": (60, 68, 80),
+    "cor_borda": (40, 46, 56),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior

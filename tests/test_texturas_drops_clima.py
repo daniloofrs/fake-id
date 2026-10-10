@@ -9,7 +9,7 @@ pygame.display.set_mode((1, 1))
 from player import Player
 from enemy import Enemy
 from efeitos import GerenciadorEfeitos, ItemDrop, SistemaClima, ParticulaClima
-from recursos import carregar_sprite
+from recursos import carregar_sprite, carregar_fundo
 from main import carregar_dados_fase
 
 
@@ -28,6 +28,28 @@ class TestTexturasDropsClima(unittest.TestCase):
                 self.assertIsNotNone(surf, f"Falha ao carregar sprite: {caminho}")
                 self.assertGreater(surf.get_width(), 0)
                 self.assertGreater(surf.get_height(), 0)
+
+    def test_texturas_chao_das_11_fases_existem_e_carregam(self):
+        """Verifica se 100% das 11 fases possuem background_image válido e cobrem 320x180."""
+        for num_fase in range(1, 12):
+            dados = carregar_dados_fase(num_fase)
+            caminho_bg = dados.get("background_image")
+            self.assertIsNotNone(caminho_bg, f"Fase {num_fase} não possui background_image definido")
+            self.assertTrue(os.path.exists(caminho_bg), f"Textura de chão não encontrada para Fase {num_fase}: {caminho_bg}")
+            surf = carregar_fundo(caminho_bg)
+            self.assertIsNotNone(surf, f"Falha ao carregar textura de chão da Fase {num_fase}")
+            self.assertEqual(surf.get_size(), (320, 180), f"Textura da Fase {num_fase} não possui resolução 320x180")
+
+    def test_paredes_e_bordas_harmonizadas_das_11_fases(self):
+        """Verifica se todas as fases possuem cor_parede e cor_borda válidas no schema."""
+        for num_fase in range(1, 12):
+            dados = carregar_dados_fase(num_fase)
+            cor_parede = dados.get("cor_parede")
+            cor_borda = dados.get("cor_borda")
+            self.assertIsNotNone(cor_parede, f"Fase {num_fase} sem cor_parede")
+            self.assertIsNotNone(cor_borda, f"Fase {num_fase} sem cor_borda")
+            self.assertEqual(len(cor_parede), 3)
+            self.assertEqual(len(cor_borda), 3)
 
     def test_sprites_dos_tres_drops_existem_e_carregam(self):
         """Verifica se os 3 drops (cerveja, energético, escudo) existem e carregam."""
