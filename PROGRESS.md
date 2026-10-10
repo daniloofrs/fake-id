@@ -17,7 +17,7 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
 | **07** | Slasher | 🏃 +0.3 Vel. + Faca do Michael Myers | Ataque ágil com cooldown reduzido | **Concluída** |
 | **08** | Clube da Luta | 👊 +15 Ataque | Combate intenso corpo a corpo | **Concluída** |
 | **09** | Toy Story | ❤️ +30 Vida Máx. + Mascote do Woody | Suporte passivo: regeneração de HP | **Concluída** |
-| **10** | Jurassic Park | 🦖 +15% Resistência + Mascote de Dinossauro | Suporte passivo: mordida de curto alcance | Pendente |
+| **10** | Jurassic Park | 🦖 +15% Resistência + Mascote de Dinossauro | Suporte passivo: mordida de curto alcance | **Concluída** |
 | **11** | Street Fighter | 🥊 Batalha Final (Restaurar Multiverso) | Chefe Shadow McLovin + Cena Final | Pendente |
 
 ---
@@ -110,4 +110,12 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
   - `tests/smoke_test.py --max-fase 9`: avanço encadeado da fase 1 até a 9, carregamento de `level_09.py`, 30 frames de simulação, coleta de fragmento, verificação do novo teto de 150 HP e adição do `Mascote do Woody`.
 - **O que NÃO foi testado:**
   - Eficácia da taxa de cura passiva em combate sustentado contra 5 inimigos simultâneos.
+
+### Fase 10: Jurassic Park
+- **Mecânica:** Mascote de Dinossauro concedido como recompensa permanente junto a +0.15 de resistência (atingindo 40% de redução percentual de dano). O Mascote de Dinossauro fornece mordida passiva automática contra inimigos em raio curto (32px), infligindo 12 de dano com recuo.
+- **O que foi testado:**
+  - `tests/smoke_test.py --max-fase 10`: percurso integral F1->F10, carregamento de `level_10.py`, 30 frames de simulação, coleta de fragmento, verificação de resistência acumulada em 0.40 e presença dos 4 mascotes ativos.
+- **O que NÃO foi testado:**
+  - Interação de recuo de mordida do dinossauro contra inimigos que já estejam atordoados pelo golpe de McLovin.
+
 
