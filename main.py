@@ -28,6 +28,8 @@ from enemy import Enemy
 from ui import UI
 from mascote import Mascote, ProjetilMascote
 from recursos import carregar_fundo
+from audio import get_audio
+from efeitos import GerenciadorEfeitos
 
 
 # --- Configurações de Resolução e Escala ---
@@ -185,6 +187,8 @@ class Jogo:
         self.tela_virtual = pygame.Surface((LARGURA_LOGICA, ALTURA_LOGICA))
         self.relogio = pygame.time.Clock()
         self.ui = UI()
+        self.audio = get_audio()
+        self.efeitos = GerenciadorEfeitos()
 
         # Progresso persistente do jogador
         self.player = Player(40, 90)
@@ -390,6 +394,12 @@ class Jogo:
                         kx, ky = self.player.olhando_direcao
                     inimigo.tomar_dano(self.player.ataque, (kx, ky), self.paredes)
 
+                    # Feedback audiovisual de acerto
+                    self.audio.tocar("impacto")
+                    cor_faísca = (255, 120, 30) if "Lâmina do Caos" in self.player.itens else (255, 220, 80)
+                    self.efeitos.criar_faíscas_impacto(inimigo.rect.centerx, inimigo.rect.centery, qtd=5, cor_base=cor_faísca)
+                    self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, self.player.ataque, cor=(255, 235, 100))
+
             # 2. Inimigo persegue o jogador
             inimigo.atualizar(self.player.rect, self.paredes)
 
@@ -397,7 +407,13 @@ class Jogo:
             if inimigo.checar_colisao_jogador(self.player.rect):
                 kx = float(self.player.rect.centerx - inimigo.rect.centerx)
                 ky = float(self.player.rect.centery - inimigo.rect.centery)
+                vida_antes = self.player.vida
                 self.player.tomar_dano(inimigo.dano, (kx, ky))
+                dano_sofrido = vida_antes - self.player.vida
+                if dano_sofrido > 0:
+                    self.audio.tocar("dano_jogador")
+                    self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
+                    self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 70, 70))
 
         # 4. Picareta de Diamante: quebra obstáculos marcados ao atacar
         if self.player.atacando and "Picareta de Diamante" in self.player.itens and self.paredes_destrutiveis:
@@ -406,6 +422,9 @@ class Jogo:
                     self.paredes_destrutiveis.remove(p)
                     if p in self.paredes:
                         self.paredes.remove(p)
+                    self.audio.tocar("quebrar_bloco")
+                    self.efeitos.criar_estilhacos_bloco(p.x, p.y, p.width, p.height, qtd=8)
+                    self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
 
         # 5. Atualização dos mascotes ativos
         total_mascotes = len(self.mascotes_ativos)
@@ -429,6 +448,9 @@ class Jogo:
             for ini in self.inimigos:
                 if ini.ativo and proj.rect.colliderect(ini.rect):
                     ini.tomar_dano(proj.dano, (proj.vx, proj.vy), self.paredes)
+                    self.audio.tocar("impacto")
+                    self.efeitos.criar_faíscas_impacto(ini.rect.centerx, ini.rect.centery, qtd=3, cor_base=(255, 200, 50))
+                    self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, proj.dano, cor=(255, 200, 50))
                     proj.ativo = False
                     break
         self.projeteis_mascotes = [p for p in self.projeteis_mascotes if p.ativo]
@@ -439,12 +461,14 @@ class Jogo:
             if not self.chefe.ativo:
                 if self.fase_atual not in self.fases_concluidas:
                     self.fases_concluidas.add(self.fase_atual)
+                    self.audio.tocar("fragmento")
                 self.estado = ESTADO_CENA_FINAL
                 self.indice_fala_final = 0
         else:
             # Fases 1 a 10: vitória ao coletar o fragmento
             if not self.fragmento_coletado and self.player.rect.colliderect(self.fragmento_rect):
                 self.fragmento_coletado = True
+                self.audio.tocar("fragmento")
                 # Aplica recompensa permanente da fase apenas se concluída pela primeira vez
                 if self.fase_atual not in self.fases_concluidas:
                     self.player.aplicar_recompensa(self.level_data.get("recompensa", {}))
@@ -458,6 +482,11 @@ class Jogo:
         # 8. Condição de derrota (Game Over)
         if self.player.vida <= 0:
             self.estado = ESTADO_GAMEOVER
+
+        # 9. Atualização de efeitos visuais e screenshake
+        self.efeitos.atualizar()
+        if self.player.andando:
+            self.efeitos.criar_poeira_passos(self.player.rect.centerx, self.player.rect.bottom - 1)
 
     def desenhar_cenario_e_entidades(self) -> None:
         # Fundo (imagem ou cor)
@@ -507,6 +536,9 @@ class Jogo:
 
         # Jogador
         self.player.desenhar(self.tela_virtual)
+
+        # Partículas e números de dano flutuantes
+        self.efeitos.desenhar(self.tela_virtual, self.ui.fonte_hud)
 
         # HUD superior
         derrotados = sum(1 for i in self.inimigos if not i.ativo)
@@ -559,17 +591,19 @@ class Jogo:
                 self.tick_contador,
             )
 
-        # Renderização escalada na janela
+        # Renderização escalada na janela com screenshake sutil
         win_w, win_h = self.janela.get_size()
         fator = max(1, min(win_w // LARGURA_LOGICA, win_h // ALTURA_LOGICA))
         scaled_w = LARGURA_LOGICA * fator
         scaled_h = ALTURA_LOGICA * fator
         tela_escalada = pygame.transform.scale(self.tela_virtual, (scaled_w, scaled_h))
 
-        pos_x = (win_w - scaled_w) // 2
-        pos_y = (win_h - scaled_h) // 2
-        if pos_x > 0 or pos_y > 0:
-            self.janela.fill((0, 0, 0))
+        sh_x = self.efeitos.screenshake.offset_x * fator if self.estado == ESTADO_FASE else 0
+        sh_y = self.efeitos.screenshake.offset_y * fator if self.estado == ESTADO_FASE else 0
+
+        pos_x = (win_w - scaled_w) // 2 + sh_x
+        pos_y = (win_h - scaled_h) // 2 + sh_y
+        self.janela.fill((0, 0, 0))
         self.janela.blit(tela_escalada, (pos_x, pos_y))
         pygame.display.flip()
 

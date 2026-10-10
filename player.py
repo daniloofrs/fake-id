@@ -180,6 +180,13 @@ class Player:
         self.inimigos_atingidos.clear()
         self._posicionar_hitbox()
 
+        # Áudio do golpe
+        try:
+            from audio import get_audio
+            get_audio().tocar("golpe")
+        except Exception:
+            pass
+
     def _posicionar_hitbox(self) -> None:
         dir_x, dir_y = self.olhando_direcao
         # Se possuir Lâmina do Caos: alcance estendido (24x24 px), senão 16x16 px
@@ -219,6 +226,11 @@ class Player:
                 self.kb_vx = (dx / dist) * 5.0
                 self.kb_vy = (dy / dist) * 5.0
                 self.rastro_teia = ((self.x, self.y), (px, py), 12)
+                try:
+                    from audio import get_audio
+                    get_audio().tocar("teia")
+                except Exception:
+                    pass
                 return True
         return False
 
