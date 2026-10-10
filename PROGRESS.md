@@ -11,7 +11,7 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
 | **01** | The Last of Us | ❤️ +20 Vida Máx., +10% Resistência | Motor base, WASD, combate básico | **Concluída** |
 | **02** | God of War | ⚔️ +10 Ataque + Lâmina do Caos | Ataque com alcance estendido | **Concluída** |
 | **03** | Minecraft | 🛡️ +15% Resistência + Picareta de Diamante | Destruição de obstáculos marcados | **Concluída** |
-| **04** | Five Nights at Freddy's | 🐻 Mascote do Freddy | Suporte passivo: disparo à distância | Pendente |
+| **04** | Five Nights at Freddy's | 🐻 Mascote do Freddy | Suporte passivo: disparo à distância | **Concluída** |
 | **05** | Sonic | ⚡ +0.5 Vel. + Mascote do Tails | Suporte passivo: bônus de velocidade | Pendente |
 | **06** | Vingadores | 🕸️ +10 Ataque + Teia do Homem-Aranha | Mobilidade: puxão com teia em âncoras | Pendente |
 | **07** | Slasher | 🏃 +0.3 Vel. + Faca do Michael Myers | Ataque ágil com cooldown reduzido | Pendente |
@@ -65,3 +65,11 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
   - Teste unitário confirmando destruição física do bloco destrutível ao ser golpeado com a Picareta de Diamante no inventário.
 - **O que NÃO foi testado:**
   - Colisão dos blocos destrutíveis quando atingidos em ângulos extremos ou cantos diagonais.
+
+### Fase 04: Five Nights at Freddy's
+- **Mecânica:** Mascote do Freddy concedido como recompensa permanente. O mascote orbita suavemente atrás do jogador e realiza disparos automáticos a cada 90 frames contra o inimigo mais próximo, causando 8 de dano.
+- **O que foi testado:**
+  - `tests/smoke_test.py --max-fase 4`: progressão até a fase 4, carregamento de `level_04.py`, 30 frames de simulação, coleta de fragmento e adição de `Mascote do Freddy` na lista de mascotes do jogador.
+  - Teste unitário confirmando disparo de projéteis do mascote em direção aos inimigos.
+- **O que NÃO foi testado:**
+  - Desempenho e comportamento de mira do mascote com 10+ projéteis e múltiplos alvos em tela cheia.
