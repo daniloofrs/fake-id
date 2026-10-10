@@ -5,7 +5,7 @@
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
 [![Build Standalone](https://img.shields.io/badge/PyInstaller-Standalone%20Build-orange)](build.py)
-[![Test Suite](https://img.shields.io/badge/Tests-85%20Passing-brightgreen)](tests/)
+[![Test Suite](https://img.shields.io/badge/Tests-107%20Passing-brightgreen)](tests/)
 
 ---
 
@@ -35,7 +35,7 @@ Para fechar as fendas e conseguir voltar para casa, McLovin precisa atravessar *
 - **Esquiva Rápida (Dash)**: Mecânica de impulso tático (`ESPAÇO` / `Gatilho`) com quadros de invulnerabilidade (I-frames), rastro de sombras e cooldown visual.
 - **Spawn Progressivo em Ondas**: Os 15 inimigos de cada dimensão invadem a arena em levas através de **portais dimensionais animados** com efeito sonoro de fenda e inteligência de posicionamento livre de paredes.
 - **Game Feel & Feedback de Combate**: Números de dano com arco balístico parabólico, faíscas dinâmicas, números em destaque para golpes críticos e partículas temáticas exclusivas de dissipação para cada inimigo (esporos fúngicos, gelo nórdico, fagulhas elétricas, faíscas de redstone, plasma cósmico, sangue de slasher e confetes).
-- **Combate de Chefe Épico (Fase 11)**: Enfrente o Shadow McLovin com Hadoukens dimensionais, projeções ilusórias e barra de chefe inferior no estilo jogos de luta de arcade.
+- **Combate de Chefe Épico & K.O. Cinematográfico (Fase 11)**: Enfrente o Shadow McLovin com Hadoukens dimensionais, investidas ágeis e barra inferior estilo Street Fighter. Ao levar o golpe fatal, o jogo aciona uma **sequência cinematográfica de K.O.** com banner arcade, freeze dramático, glitch dimensional revelando o Fogell original sob a sombra, onda de choque 360° dupla, colapso de partículas cósmicas e o Fake ID dourado reluzindo no chão antes da transição para a cena final.
 
 ### 🎁 Drops de Combate em Tempo Real (Loot 8-Bit)
 - 🍺 **Cerveja Gelada**: Recupera instantaneamente +15 HP para manter McLovin vivo no calor da batalha.

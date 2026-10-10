@@ -369,6 +369,51 @@ class Pegada:
         pygame.draw.rect(surface, self.cor, rect)
 
 
+class OndaChoque:
+    """Onda de choque circular expansiva com anel luminoso e fade de alfa."""
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        raio_max: float = 75.0,
+        velocidade: float = 2.4,
+        largura_anel: int = 2,
+        cor: tuple[int, int, int] = (0, 230, 255),
+    ) -> None:
+        self.x = float(x)
+        self.y = float(y)
+        self.raio_atual = 2.0
+        self.raio_max = raio_max
+        self.velocidade = velocidade
+        self.largura_anel = largura_anel
+        self.cor = cor
+        self.ativa = True
+
+    def atualizar(self) -> None:
+        if not self.ativa:
+            return
+        self.raio_atual += self.velocidade
+        if self.raio_atual >= self.raio_max:
+            self.ativa = False
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativa:
+            return
+        progresso = self.raio_atual / max(1.0, self.raio_max)
+        alfa = max(0, min(255, int(255 * (1.0 - progresso))))
+        r_int = int(round(self.raio_atual))
+        tam = (r_int + self.largura_anel + 2) * 2
+        surf_onda = pygame.Surface((tam, tam), pygame.SRCALPHA)
+        centro = (tam // 2, tam // 2)
+        cor_com_alfa = (*self.cor[:3], alfa)
+        pygame.draw.circle(surf_onda, cor_com_alfa, centro, r_int, self.largura_anel)
+        if r_int > 2:
+            cor_brilho = (255, 255, 255, min(255, int(alfa * 0.8)))
+            pygame.draw.circle(surf_onda, cor_brilho, centro, max(1, r_int - 1), 1)
+        rect = surf_onda.get_rect(center=(round(self.x), round(self.y)))
+        surface.blit(surf_onda, rect)
+
+
 class GerenciadorEfeitos:
     def __init__(self) -> None:
         self.particulas: list[Particula] = []
@@ -382,6 +427,8 @@ class GerenciadorEfeitos:
         self.camada_iluminacao = CamadaIluminacao()
         self.clima = SistemaClima()
         self.portais_spawn: list[PortalSpawnInimigo] = []
+        self.ondas_choque: list[OndaChoque] = []
+        self.flash_ko_alpha: float = 0.0
 
     def aplicar_hitstop(self, frames: int = 3) -> None:
         """Aplica micro-freeze de impacto (hitstop) em frames lógicos."""
@@ -594,6 +641,29 @@ class GerenciadorEfeitos:
         """Descarta marcas de passos na transição de fases."""
         self.pegadas.clear()
 
+    def criar_onda_choque(
+        self,
+        x: float,
+        y: float,
+        raio_max: float = 75.0,
+        velocidade: float = 2.4,
+        largura_anel: int = 2,
+        cor: tuple[int, int, int] = (0, 230, 255),
+    ) -> None:
+        """Dispara uma onda de choque expansiva circular em 360 graus."""
+        self.ondas_choque.append(
+            OndaChoque(x, y, raio_max=raio_max, velocidade=velocidade, largura_anel=largura_anel, cor=cor)
+        )
+
+    def disparar_flash_ko(self, alpha_inicial: float = 230.0) -> None:
+        """Ativa flash de tela dramático estilo K.O. de jogo de luta/arcade."""
+        self.flash_ko_alpha = float(alpha_inicial)
+
+    def limpar_boss_efeitos(self) -> None:
+        """Limpa ondas de choque e flashes ao reiniciar ou transicionar."""
+        self.ondas_choque.clear()
+        self.flash_ko_alpha = 0.0
+
     def atualizar(self) -> None:
         self.screenshake.atualizar()
         self.afterimages.atualizar()
@@ -604,6 +674,13 @@ class GerenciadorEfeitos:
         for pt in self.portais_spawn:
             pt.atualizar()
         self.portais_spawn = [pt for pt in self.portais_spawn if pt.ativo]
+
+        for oc in self.ondas_choque:
+            oc.atualizar()
+        self.ondas_choque = [oc for oc in self.ondas_choque if oc.ativa]
+
+        if self.flash_ko_alpha > 0:
+            self.flash_ko_alpha = max(0.0, self.flash_ko_alpha - 10.0)
 
         for d in self.drops:
             d.atualizar()
@@ -630,10 +707,16 @@ class GerenciadorEfeitos:
         self.afterimages.desenhar(surface)
         for d in self.drops:
             d.desenhar(surface)
+        for oc in self.ondas_choque:
+            oc.desenhar(surface)
         for p in self.particulas:
             p.desenhar(surface)
         for nd in self.numeros_dano:
             nd.desenhar(surface, fonte)
+        if self.flash_ko_alpha > 0:
+            flash_surf = pygame.Surface((320, 180), pygame.SRCALPHA)
+            flash_surf.fill((255, 255, 255, int(min(255, self.flash_ko_alpha))))
+            surface.blit(flash_surf, (0, 0))
 
 
 class PortalSpawnInimigo:

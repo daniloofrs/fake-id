@@ -303,6 +303,44 @@ class AudioManager:
         if s_dino:
             self.sons["pet_dino"] = s_dino
 
+        # 15. Boss K.O. Fatal (Estrondo cinematográfico: impacto pesado, grave caindo e estalo retrô)
+        dur_ko = 0.38
+        n_ko = int(SAMPLE_RATE * dur_ko)
+        amostras_ko = []
+        for i in range(n_ko):
+            t = i / SAMPLE_RATE
+            p = i / n_ko
+            freq = 190.0 * (1.0 - p * 0.85)
+            onda = (
+                math.sin(2.0 * math.pi * freq * t) * 0.65
+                + (2.0 * ((t * (freq * 0.5)) % 1.0) - 1.0) * 0.25
+            )
+            ruido = (random.random() * 2.0 - 1.0) * 0.45 if p < 0.25 else 0.0
+            envelope = math.exp(-6.5 * p)
+            amostras_ko.append((onda + ruido) * envelope * 0.90)
+        s_ko = self._criar_som_buffer(amostras_ko, volume=1.0)
+        if s_ko:
+            self.sons["boss_ko"] = s_ko
+
+        # 16. Boss Colapso Cósmico (glitch de energia instável com estalo e tremolo)
+        dur_col = 0.20
+        n_col = int(SAMPLE_RATE * dur_col)
+        amostras_col = []
+        for i in range(n_col):
+            t = i / SAMPLE_RATE
+            p = i / n_col
+            freq = 420.0 + 260.0 * math.sin(2.0 * math.pi * 18.0 * t)
+            onda = (
+                math.sin(2.0 * math.pi * freq * t) * 0.55
+                + (1.0 if math.sin(2.0 * math.pi * (freq * 0.5) * t) > 0 else -1.0) * 0.25
+            )
+            estalo = (random.random() * 2.0 - 1.0) * 0.35 if (i % 70 < 12) else 0.0
+            envelope = (1.0 - p) * 0.85
+            amostras_col.append((onda + estalo) * envelope * 0.70)
+        s_col = self._criar_som_buffer(amostras_col, volume=1.0)
+        if s_col:
+            self.sons["boss_colapso"] = s_col
+
     def _gerar_bgm(self) -> None:
         """Gera composições relaxantes, calmas e serenas em loop."""
         # Tema do Menu: Arpejo cósmico tranquilo estilo Lofi / Caixinha de Música (Dó Maior sereno)

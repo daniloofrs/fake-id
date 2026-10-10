@@ -81,6 +81,8 @@ FAIXAS_SOUND_TEST = [
     ("sfx_fragmento", "sfx"),
     ("sfx_impacto", "sfx"),
     ("sfx_bonus", "sfx"),
+    ("sfx_boss_ko", "sfx"),
+    ("sfx_boss_colapso", "sfx"),
 ]
 
 CAMPEOES_MARATONA: list[dict] = [
@@ -317,6 +319,11 @@ class Jogo:
         self.pontos_teia: list[tuple[int, int]] = []
         self.inimigos: list[Enemy] = []
         self.chefe: Enemy | None = None
+        self.timer_morte_chefe: int = 0
+        self.morte_chefe_iniciada: bool = False
+        self.fake_id_drop_pos: tuple[float, float] = (0.0, 0.0)
+        self.fake_id_drop_y: float = 0.0
+        self.fake_id_drop_vy: float = 0.0
         self.fragmento_rect: pygame.Rect = pygame.Rect(0, 0, 0, 0)
         self.fragmento_coletado = False
         self.fragmento_bloqueado: bool = False
@@ -471,6 +478,12 @@ class Jogo:
         # Configura inimigos e sistema de spawn progressivo com fendas dimensionais
         self.inimigos = []
         self.chefe = None
+        self.timer_morte_chefe = 0
+        self.morte_chefe_iniciada = False
+        self.fake_id_drop_pos = (0.0, 0.0)
+        self.fake_id_drop_y = 0.0
+        self.fake_id_drop_vy = 0.0
+        self.efeitos.limpar_boss_efeitos()
         self.fila_spawn_inimigos.clear()
 
         if numero_fase == 11:
@@ -1384,9 +1397,144 @@ class Jogo:
                 ini.pos_x = float(ini.rect.centerx)
                 ini.pos_y = float(ini.rect.centery)
 
+    def _iniciar_morte_boss(self, inimigo: Enemy) -> None:
+        """Inicia a sequência épica de K.O. e colapso dimensional do Shadow McLovin."""
+        self.morte_chefe_iniciada = True
+        self.timer_morte_chefe = 150  # 2.5s a 60 FPS
+        inimigo.ativo = True  # Mantém ativo em cena para o glitch e tremor
+        self.projeteis_inimigos.clear()
+        self.projeteis_mascotes.clear()
+        self.audio.parar_bgm()
+        self.audio.tocar("boss_ko")
+        self.efeitos.disparar_flash_ko(255.0)
+        self.efeitos.screenshake.tremer(intensidade=5.5, duracao=18)
+        self.disparar_rumble(0.9, 1.0, 350)
+        self.player.timer_rosto_anim = 180  # Rosto triunfante Smirk no HUD
+        self.fake_id_drop_pos = (float(inimigo.rect.centerx), float(inimigo.rect.centery))
+        self.fake_id_drop_y = float(inimigo.rect.centery - 8)
+        self.fake_id_drop_vy = -2.4
+
+    def _atualizar_morte_chefe(self) -> None:
+        """Executa a coreografia de desestabilização, shockwaves e colapso do chefe."""
+        if not self.chefe:
+            self.morte_chefe_iniciada = False
+            return
+
+        self.timer_morte_chefe -= 1
+
+        # 1. Fase de Instabilidade Cósmica & Glitch (frames 150 a 51)
+        if self.timer_morte_chefe > 50:
+            # Shadow McLovin treme violentamente no lugar
+            self.chefe.rect.centerx = round(self.fake_id_drop_pos[0] + random.randint(-2, 2))
+            self.chefe.rect.centery = round(self.fake_id_drop_pos[1] + random.randint(-1, 1))
+
+            # Centelhas cósmicas e mini-explosões contínuas pelo corpo
+            if self.timer_morte_chefe % 6 == 0:
+                self.efeitos.criar_faíscas_impacto(
+                    self.chefe.rect.centerx + random.randint(-8, 8),
+                    self.chefe.rect.centery + random.randint(-10, 10),
+                    qtd=5,
+                    cor_base=random.choice([(255, 50, 130), (160, 40, 240), (0, 240, 255)]),
+                )
+                self.audio.tocar("boss_colapso")
+                self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
+
+        # 2. Momento do Colapso & Onda de Choque 360° (frame 50)
+        elif self.timer_morte_chefe == 50:
+            cx, cy = self.chefe.rect.centerx, self.chefe.rect.centery
+            # Onda de choque expansiva circular dupla 360°
+            self.efeitos.criar_onda_choque(cx, cy, raio_max=105.0, velocidade=3.2, largura_anel=3, cor=(0, 240, 255))
+            self.efeitos.criar_onda_choque(cx, cy, raio_max=75.0, velocidade=2.4, largura_anel=2, cor=(255, 60, 180))
+            # Explosão cósmica de dissipação 8-bit
+            self.efeitos.criar_dissipacao_inimigo(cx, cy, tipo="shadow_mclovin")
+            self.audio.tocar("fenda")
+            self.audio.tocar("boss_ko")
+            self.efeitos.disparar_flash_ko(210.0)
+            self.efeitos.screenshake.tremer(intensidade=6.0, duracao=20)
+            self.disparar_rumble(1.0, 1.0, 400)
+            # Oculta o corpo do Shadow McLovin (já desintegrado)
+            self.chefe.rect.x = -999
+
+        # 3. Fase pós-explosão (frames 49 a 0): Fake ID dourado caindo e brilhando
+        else:
+            if self.fake_id_drop_y < self.fake_id_drop_pos[1] + 8:
+                self.fake_id_drop_y += self.fake_id_drop_vy
+                self.fake_id_drop_vy += 0.12
+            if self.timer_morte_chefe % 7 == 0:
+                self.efeitos.criar_faíscas_impacto(
+                    self.fake_id_drop_pos[0] + random.randint(-4, 4),
+                    self.fake_id_drop_y,
+                    qtd=3,
+                    cor_base=(255, 230, 80),
+                )
+
+        # 4. Conclusão e transição para vitória e cena final
+        if self.timer_morte_chefe <= 0:
+            self.morte_chefe_iniciada = False
+            self.chefe.ativo = False
+            self.chefe.dissipado = True
+            self.inimigos_derrotados_fase = 1
+            self._concluir_vitoria_fase11()
+
+    def _concluir_vitoria_fase11(self) -> None:
+        """Conclui a vitória na Fase 11, registra ranks/save e transiciona para a cena final."""
+        self.efeitos.resetar_hitstop()
+        self.fenda.iniciar()
+        self.audio.tocar_bgm("vitoria", loop=False)
+        self.conquistas.desbloquear("mclovin_supremo")
+        self.conquistas.desbloquear("quero_arma_de_fogo")
+        if self.dano_sofrido_fase_atual == 0:
+            self.conquistas.desbloquear("esquiva_havaiana")
+        ini_derrotados = sum(1 for i in self.inimigos if not i.ativo)
+        self.dados_rank_atual = rankings.calcular_rank(
+            11,
+            self.tempo_fase_decorrido,
+            self.dano_sofrido_fase_atual,
+            ini_derrotados,
+            len(self.inimigos),
+        )
+        self.historico_ranks_run[11] = self.dados_rank_atual
+        if self.fase_atual not in self.fases_concluidas:
+            self.fases_concluidas.add(self.fase_atual)
+            self.audio.tocar("fragmento")
+            save.salvar_progresso(
+                11,
+                self.fases_concluidas,
+                self.player,
+                self.obter_configuracoes(),
+                conquistas=self.conquistas.obter_desbloqueadas(),
+                ranks=self.historico_ranks_run,
+            )
+        else:
+            save.registrar_rank_fase(11, self.dados_rank_atual)
+
+        pts_fase11 = self.dados_rank_atual.get("pontuacao", 0) if self.dados_rank_atual else 0
+        if self.speedrun_ativo and save.eh_novo_recorde_arcade(11, pts_fase11):
+            self.arcade_iniciais = ["A", "A", "A"]
+            self.arcade_cursor_pos = 0
+            self.arcade_dados_pendentes = {
+                "fase": 11,
+                "pontos": pts_fase11,
+                "tempo": self.dados_rank_atual.get("tempo_formatado", "--:--") if self.dados_rank_atual else "--:--",
+                "rank": self.dados_rank_atual.get("rank", "C") if self.dados_rank_atual else "C",
+            }
+            self.estado = ESTADO_INICIAIS_ARCADE
+        else:
+            self.estado = ESTADO_CENA_FINAL
+            self.indice_fala_final = 0
+
     def _verificar_morte_inimigo(self, inimigo: Enemy) -> None:
         """Verifica se o inimigo morreu e aciona efeito de dissipação exatamente uma vez."""
         if (inimigo.vida <= 0 or not inimigo.ativo) and not getattr(inimigo, "dissipado", False):
+            # Se for o confronto de chefe na Fase 11, intercepta para sequência dramática de K.O.!
+            if inimigo == self.chefe and self.fase_atual == 11:
+                if inimigo.ativo and not self.morte_chefe_iniciada and self.timer_morte_chefe <= 0:
+                    self._iniciar_morte_boss(inimigo)
+                    return
+                elif not inimigo.ativo and not self.morte_chefe_iniciada:
+                    self._concluir_vitoria_fase11()
+                    return
+
             inimigo.dissipado = True
             self.inimigos_derrotados_fase += 1
             self.efeitos.criar_dissipacao_inimigo(
@@ -1423,6 +1571,12 @@ class Jogo:
     def atualizar(self) -> None:
         self.tick_contador += 1
         if self.estado != ESTADO_FASE:
+            return
+
+        # Sequência cinematográfica de colapso e K.O. do Boss Final
+        if self.morte_chefe_iniciada:
+            self._atualizar_morte_chefe()
+            self.efeitos.atualizar()
             return
 
         self.tempo_fase_decorrido = (pygame.time.get_ticks() - self.tempo_fase_inicio) / 1000.0
@@ -1797,51 +1951,8 @@ class Jogo:
                         self.onda_maratona += 1
                         self._spawna_campeao_maratona(self.onda_maratona)
         elif self.chefe is not None:
-            if not self.chefe.ativo:
-                self.efeitos.resetar_hitstop()
-                self.fenda.iniciar()
-                self.audio.tocar_bgm("vitoria", loop=False)
-                self.conquistas.desbloquear("mclovin_supremo")
-                self.conquistas.desbloquear("quero_arma_de_fogo")
-                if self.dano_sofrido_fase_atual == 0:
-                    self.conquistas.desbloquear("esquiva_havaiana")
-                ini_derrotados = sum(1 for i in self.inimigos if not i.ativo)
-                self.dados_rank_atual = rankings.calcular_rank(
-                    11,
-                    self.tempo_fase_decorrido,
-                    self.dano_sofrido_fase_atual,
-                    ini_derrotados,
-                    len(self.inimigos),
-                )
-                self.historico_ranks_run[11] = self.dados_rank_atual
-                if self.fase_atual not in self.fases_concluidas:
-                    self.fases_concluidas.add(self.fase_atual)
-                    self.audio.tocar("fragmento")
-                    save.salvar_progresso(
-                        11,
-                        self.fases_concluidas,
-                        self.player,
-                        self.obter_configuracoes(),
-                        conquistas=self.conquistas.obter_desbloqueadas(),
-                        ranks=self.historico_ranks_run,
-                    )
-                else:
-                    save.registrar_rank_fase(11, self.dados_rank_atual)
-
-                pts_fase11 = self.dados_rank_atual.get("pontuacao", 0) if self.dados_rank_atual else 0
-                if self.speedrun_ativo and save.eh_novo_recorde_arcade(11, pts_fase11):
-                    self.arcade_iniciais = ["A", "A", "A"]
-                    self.arcade_cursor_pos = 0
-                    self.arcade_dados_pendentes = {
-                        "fase": 11,
-                        "pontos": pts_fase11,
-                        "tempo": self.dados_rank_atual.get("tempo_formatado", "--:--") if self.dados_rank_atual else "--:--",
-                        "rank": self.dados_rank_atual.get("rank", "C") if self.dados_rank_atual else "C",
-                    }
-                    self.estado = ESTADO_INICIAIS_ARCADE
-                else:
-                    self.estado = ESTADO_CENA_FINAL
-                    self.indice_fala_final = 0
+            if not self.chefe.ativo and not self.morte_chefe_iniciada and self.estado == ESTADO_FASE:
+                self._concluir_vitoria_fase11()
         else:
             # Fases 1 a 10: interação e vitória ao coletar o fragmento
             if not self.fragmento_coletado and self.player.rect.colliderect(self.fragmento_rect):
@@ -2052,7 +2163,55 @@ class Jogo:
 
         # Inimigos
         for ini in self.inimigos:
-            ini.desenhar(self.tela_virtual)
+            if ini == self.chefe and self.morte_chefe_iniciada:
+                if self.timer_morte_chefe > 50:
+                    frame_g = (self.timer_morte_chefe // 3) % 3
+                    if frame_g == 1:
+                        # Silhueta branca pura (hitflash invertido retrô)
+                        silhueta = pygame.Surface(ini.rect.size, pygame.SRCALPHA)
+                        silhueta.fill((255, 255, 255, 240))
+                        self.tela_virtual.blit(silhueta, ini.rect)
+                    elif frame_g == 2 and self.player.sprite:
+                        # Revelação do McLovin/Fogell original sob a sombra
+                        q_fogell = self.player.animador.obter_quadro_atual()
+                        self.tela_virtual.blit(q_fogell, ini.rect)
+                    else:
+                        ini.desenhar(self.tela_virtual)
+                    # Raios de energia dimensional saindo do peito
+                    cx, cy = ini.rect.centerx, ini.rect.centery
+                    for _ in range(3):
+                        ang = random.uniform(0, 2 * math.pi)
+                        comp = random.randint(8, 20)
+                        ex = cx + int(math.cos(ang) * comp)
+                        ey = cy + int(math.sin(ang) * comp)
+                        cor_raio = random.choice([(0, 240, 255), (255, 60, 180), (255, 255, 255)])
+                        pygame.draw.line(self.tela_virtual, cor_raio, (cx, cy), (ex, ey), 1)
+            else:
+                ini.desenhar(self.tela_virtual)
+
+        # Fake ID Mítico caindo no chão após o colapso dimensional
+        if self.morte_chefe_iniciada and self.timer_morte_chefe <= 50:
+            id_x = int(self.fake_id_drop_pos[0]) - 5
+            id_y = int(self.fake_id_drop_y) - 4
+            # Cartão havaiano 10x7 pixels em pixel art com moldura dourada reluzente
+            pygame.draw.rect(self.tela_virtual, (241, 196, 15), (id_x, id_y, 10, 7))
+            pygame.draw.rect(self.tela_virtual, (40, 110, 220), (id_x + 1, id_y + 1, 8, 5))
+            pygame.draw.rect(self.tela_virtual, (255, 255, 255), (id_x + 2, id_y + 2, 2, 3))
+            # Brilho estrelado cintilante
+            if (self.tick_contador // 4) % 2 == 0:
+                pygame.draw.line(self.tela_virtual, (255, 255, 255), (id_x + 8, id_y - 2), (id_x + 8, id_y + 2), 1)
+                pygame.draw.line(self.tela_virtual, (255, 255, 255), (id_x + 6, id_y), (id_x + 10, id_y), 1)
+
+        # Banner K.O. Dimensional estilo arcade retrô
+        if self.morte_chefe_iniciada and self.timer_morte_chefe > 95:
+            self.ui._texto(
+                self.tela_virtual,
+                "★ K.O. DIMENSIONAL! ★",
+                self.ui.fonte_hud_bold,
+                (255, 230, 80),
+                sombra=True,
+                center=(160, 48),
+            )
 
         # Projéteis de inimigos
         for proj in self.projeteis_inimigos:
@@ -2130,7 +2289,7 @@ class Jogo:
             )
 
         # HUD do chefe (Fase 11) se ativo
-        if self.chefe is not None and self.chefe.ativo:
+        if self.chefe is not None and self.chefe.ativo and not self.morte_chefe_iniciada:
             self.ui.desenhar_boss_hud(self.tela_virtual, self.chefe)
 
     def desenhar(self) -> None:
