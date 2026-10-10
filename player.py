@@ -182,24 +182,16 @@ class Player:
 
     def _posicionar_hitbox(self) -> None:
         dir_x, dir_y = self.olhando_direcao
-        # Se possuir Lâmina do Caos: alcance estendido (24x24 px)
-        tamanho = 24 if "Lâmina do Caos" in self.itens else TAMANHO_HITBOX_ATAQUE
+        # Se possuir Lâmina do Caos: alcance estendido (24x24 px), senão 16x16 px
+        tamanho = 24 if "Lâmina do Caos" in self.itens else 16
         hitbox = pygame.Rect(0, 0, tamanho, tamanho)
 
-        if dir_x > 0:
-            hitbox.left = self.rect.right
-        elif dir_x < 0:
-            hitbox.right = self.rect.left
-        else:
-            hitbox.centerx = self.rect.centerx
+        # Ancoragem com sobreposição: o ataque cobre a frente E a área de contato a queima-roupa
+        offset_dist = 6  # avanço suave na direção do golpe sem criar ponto cego no corpo
+        centro_x = self.rect.centerx + dir_x * offset_dist
+        centro_y = self.rect.centery + dir_y * offset_dist
 
-        if dir_y > 0:
-            hitbox.top = self.rect.bottom
-        elif dir_y < 0:
-            hitbox.bottom = self.rect.top
-        else:
-            hitbox.centery = self.rect.centery
-
+        hitbox.center = (round(centro_x), round(centro_y))
         self.hitbox_ataque = hitbox
 
     def usar_teia(self, pontos_teia: list[tuple[int, int]], paredes: list[pygame.Rect]) -> bool:

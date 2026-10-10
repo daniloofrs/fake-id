@@ -377,8 +377,12 @@ class Jogo:
             if not inimigo.ativo:
                 continue
 
-            # 1. Jogador atinge o inimigo com ataque corpo a corpo
-            if self.player.atacando and self.player.hitbox_ataque.colliderect(inimigo.rect):
+            # 1. Jogador atinge o inimigo com ataque corpo a corpo (cobre alcance e queima-roupa)
+            acertou = self.player.atacando and (
+                self.player.hitbox_ataque.colliderect(inimigo.rect)
+                or self.player.rect.colliderect(inimigo.rect)
+            )
+            if acertou:
                 if self.player.registrar_acerto(inimigo):
                     kx = float(inimigo.rect.centerx - self.player.rect.centerx)
                     ky = float(inimigo.rect.centery - self.player.rect.centery)
