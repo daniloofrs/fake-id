@@ -18,7 +18,7 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
 | **08** | Clube da Luta | 👊 +15 Ataque | Combate intenso corpo a corpo | **Concluída** |
 | **09** | Toy Story | ❤️ +30 Vida Máx. + Mascote do Woody | Suporte passivo: regeneração de HP | **Concluída** |
 | **10** | Jurassic Park | 🦖 +15% Resistência + Mascote de Dinossauro | Suporte passivo: mordida de curto alcance | **Concluída** |
-| **11** | Street Fighter | 🥊 Batalha Final (Restaurar Multiverso) | Chefe Shadow McLovin + Cena Final | Pendente |
+| **11** | Street Fighter | 🥊 Batalha Final (Restaurar Multiverso) | Chefe Shadow McLovin + Cena Final | **Concluída** |
 
 ---
 
@@ -117,5 +117,15 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
   - `tests/smoke_test.py --max-fase 10`: percurso integral F1->F10, carregamento de `level_10.py`, 30 frames de simulação, coleta de fragmento, verificação de resistência acumulada em 0.40 e presença dos 4 mascotes ativos.
 - **O que NÃO foi testado:**
   - Interação de recuo de mordida do dinossauro contra inimigos que já estejam atordoados pelo golpe de McLovin.
+
+### Fase 11: Street Fighter
+- **Mecânica:** Batalha final contra o chefe Shadow McLovin (250 HP, velocidade rápida, visual sombrio com olhos vermelhos e barra de vida de chefe no topo da tela). Ao derrotar o chefe, o jogo avança diretamente para a Cena Final interativa contendo diálogos entre McLovin, Gabriel, Danilo, João e Doutor Estranho, retornando ao Menu Principal ao término.
+- **O que foi testado:**
+  - `tests/smoke_test.py --max-fase 11`: fluxo completo de ponta a ponta pelas 11 fases em ordem linear.
+  - Carregamento de `level_11.py`, combate e simulação de 30 frames, derrota do chefe, transição para o estado `cena_final`.
+  - Passagem de todos os diálogos da cena final com `ESPAÇO` e retorno validado ao `ESTADO_MENU`.
+- **O que NÃO foi testado:**
+  - Padrão de esquiva do jogador contra os golpes rápidos do chefe em cantos da arena durante jogatina em tempo real.
+
 
 

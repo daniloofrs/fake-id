@@ -179,7 +179,20 @@ class Enemy:
         if self.tempo_hit > 0:
             pygame.draw.rect(surface, (255, 255, 255), self.rect)
             return
+
+        # Shadow McLovin: versão sombria com olhos vermelhos brilhantes e aura escura
+        if self.tipo == "shadow_mclovin":
+            pygame.draw.rect(surface, (25, 20, 35), self.rect)
+            pygame.draw.rect(surface, (75, 20, 110), self.rect, 1)
+            # Olhos vermelhos brilhantes
+            pygame.draw.rect(surface, (255, 30, 60), (self.rect.x + 2, self.rect.y + 3, 2, 2))
+            pygame.draw.rect(surface, (255, 30, 60), (self.rect.right - 4, self.rect.y + 3, 2, 2))
+            # Jaqueta rasgada sombria
+            pygame.draw.rect(surface, (15, 10, 20), (self.rect.x + 1, self.rect.bottom - 4, self.rect.width - 2, 3))
+            return
+
         pygame.draw.rect(surface, (145, 42, 42), self.rect)
         pygame.draw.rect(surface, (90, 25, 25), (self.rect.x, self.rect.bottom - 2, self.rect.width, 2))
         pygame.draw.rect(surface, (245, 215, 45), (self.rect.x + 2, self.rect.y + 3, 2, 2))
         pygame.draw.rect(surface, (245, 215, 45), (self.rect.right - 4, self.rect.y + 3, 2, 2))
+
