@@ -1,0 +1,81 @@
+"""
+Fase 7: Slasher
+Arquivo de dados puro conforme levels/SCHEMA.md.
+Recompensa: Esquiva (+0.3 vel) + Faca do Michael Myers (ataque rápido de curto alcance).
+"""
+
+LEVEL_DATA = {
+    "id": 7,
+    "nome": "Slasher",
+    "background_color": (32, 16, 20),  # Floresta sombria e nevoeiro sangrento
+    "paredes": [
+        (0, 0, 320, 16),      # Borda superior (faixa do HUD)
+        (0, 172, 320, 8),     # Borda inferior
+        (0, 0, 8, 180),       # Borda esquerda
+        (312, 0, 8, 180),     # Borda direita
+        (70, 35, 24, 45),     # Árvore retorcida 1
+        (70, 115, 24, 45),    # Árvore retorcida 2
+        (150, 65, 35, 55),    # Cabana abandonada
+        (230, 35, 24, 45),    # Cerca de madeira quebrada 1
+        (230, 115, 24, 45),   # Cerca de madeira quebrada 2
+    ],
+    "spawn_jogador": (40, 90),
+    "objetivo": {
+        "tipo": "coletar_fragmento",
+        "x": 280,
+        "y": 90,
+        "largura": 10,
+        "altura": 10,
+        "cor": (0, 230, 255),
+        "nome": "Fragmento Dimensional 7",
+    },
+    "inimigos": [
+        {
+            "tipo": "psicopata_mascarado",
+            "x": 115,
+            "y": 45,
+            "vida": 42,
+            "vel": 0.88,
+            "dano": 24,
+        },
+        {
+            "tipo": "psicopata_mascarado",
+            "x": 115,
+            "y": 135,
+            "vida": 42,
+            "vel": 0.88,
+            "dano": 24,
+        },
+        {
+            "tipo": "assassino_implacavel",
+            "x": 195,
+            "y": 90,
+            "vida": 55,
+            "vel": 0.72,
+            "dano": 30,
+        },
+        {
+            "tipo": "stalker_noturno",
+            "x": 255,
+            "y": 50,
+            "vida": 40,
+            "vel": 1.05,
+            "dano": 26,
+        },
+        {
+            "tipo": "psicopata_mascarado",
+            "x": 255,
+            "y": 130,
+            "vida": 42,
+            "vel": 0.88,
+            "dano": 24,
+        },
+    ],
+    "recompensa": {
+        "atributos": {
+            "vel": 0.3,
+        },
+        "itens": ["Faca do Michael Myers"],
+        "mascotes": [],
+    },
+}
