@@ -56,6 +56,7 @@ def verificar_pre_requisitos() -> bool:
         "ui.py",
         "audio.py",
         "recursos.py",
+        "efeitos.py",
         "save.py",
         "codice.py",
         "conquistas.py",
@@ -100,7 +101,11 @@ def construir_comando(onefile: bool = True, console: bool = False) -> list[str]:
     if os.path.isdir(os.path.join(BASE_DIR, "assets")):
         comando.extend(["--add-data", f"assets{sep}assets"])
 
-    # 3. Arquivo de entrada
+    # 3. Hidden imports para as 11 fases importadas via importlib
+    for i in range(1, 12):
+        comando.extend(["--hidden-import", f"levels.level_{i:02d}"])
+
+    # 4. Arquivo de entrada
     comando.append(ARQUIVO_PRINCIPAL)
     return comando
 

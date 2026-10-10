@@ -155,8 +155,13 @@ def testar_fases(max_fase: int = 11) -> None:
             pygame.event.post(evento_fala)
             jogo.processar_eventos()
 
-        assert jogo.estado == main.ESTADO_MENU, f"Ao final da cena final deve retornar ao menu, obtido: {jogo.estado}"
-        print("Fluxo da Cena Final concluído com retorno ao menu: OK")
+        assert jogo.estado == main.ESTADO_CREDITOS, f"Ao final da cena final deve transicionar para os creditos, obtido: {jogo.estado}"
+        jogo.desenhar()
+        evento_creditos = pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_SPACE})
+        pygame.event.post(evento_creditos)
+        jogo.processar_eventos()
+        assert jogo.estado == main.ESTADO_MENU, f"Ao sair dos créditos deve retornar ao menu, obtido: {jogo.estado}"
+        print("Fluxo da Cena Final e Créditos concluído com retorno ao menu: OK")
 
     print(f"\n=== SMOKE TEST PASSOU COM SUCESSO (Fases 1 até {max_fase}) ===")
 

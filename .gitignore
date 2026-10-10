@@ -4,3 +4,6 @@ __pycache__/
 skills-lock.json
 save.json
 *.tmp
+build/
+dist/
+*.spec

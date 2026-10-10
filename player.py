@@ -280,12 +280,12 @@ class Player:
 
     def _posicionar_hitbox(self) -> None:
         dir_x, dir_y = self.olhando_direcao
-        # Se possuir Lâmina do Caos: alcance estendido (24x24 px), senão 16x16 px
-        tamanho = 24 if "Lâmina do Caos" in self.itens else 16
+        # Área de ataque ampliada: base 20x20 px (com Lâmina do Caos 28x28 px)
+        tamanho = 28 if "Lâmina do Caos" in self.itens else 20
         hitbox = pygame.Rect(0, 0, tamanho, tamanho)
 
-        # Ancoragem com sobreposição: o ataque cobre a frente E a área de contato a queima-roupa
-        offset_dist = 6  # avanço suave na direção do golpe sem criar ponto cego no corpo
+        # Ancoragem com sobreposição: cobre a frente e a área de contato a queima-roupa
+        offset_dist = 7  # avanço suave na direção do golpe sem ponto cego
         centro_x = self.rect.centerx + dir_x * offset_dist
         centro_y = self.rect.centery + dir_y * offset_dist
 
@@ -522,7 +522,7 @@ class Player:
         
         # Se possuir Lâmina do Caos: raio maior e efeito de fogo
         tem_lamina = "Lâmina do Caos" in self.itens
-        raio = 20 if tem_lamina else 13
+        raio = 24 if tem_lamina else 16
         area = pygame.Rect(0, 0, raio * 2, raio * 2)
         area.center = self.rect.center
 

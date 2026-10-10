@@ -60,6 +60,7 @@ ESTADO_INTRO = "intro"
 ESTADO_HALL_DA_FAMA = "hall_da_fama"
 ESTADO_INICIAIS_ARCADE = "iniciais_arcade"
 ESTADO_SOUND_TEST = "sound_test"
+ESTADO_CREDITOS = "creditos"
 
 # --- Diálogos da Cena Final (conforme README.md e roteiro acadêmico) ---
 FALAS_CENA_FINAL = [
@@ -747,15 +748,15 @@ class Jogo:
                     self.alternar_tela_cheia()
 
                 elif self.estado == ESTADO_MENU:
-                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True, True]
+                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True, True, True]
                     if evento.key in (pygame.K_UP, pygame.K_w):
-                        for _ in range(8):
-                            self.menu_opcao = (self.menu_opcao - 1) % 8
+                        for _ in range(9):
+                            self.menu_opcao = (self.menu_opcao - 1) % 9
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
-                        for _ in range(8):
-                            self.menu_opcao = (self.menu_opcao + 1) % 8
+                        for _ in range(9):
+                            self.menu_opcao = (self.menu_opcao + 1) % 9
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
                     elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
@@ -782,6 +783,9 @@ class Jogo:
                             self.config_opcao = 0
                             self.estado = ESTADO_CONFIGURACOES
                         elif self.menu_opcao == 7:
+                            self.audio.tocar_bgm("vitoria", loop=True)
+                            self.estado = ESTADO_CREDITOS
+                        elif self.menu_opcao == 8:
                             self.rodando = False
                     elif evento.key == pygame.K_ESCAPE:
                         self.rodando = False
@@ -914,8 +918,14 @@ class Jogo:
                         self.indice_fala_final += 1
                         if self.indice_fala_final >= len(FALAS_CENA_FINAL):
                             self.atualizar_status_save()
-                            self.audio.tocar_bgm("menu", loop=True)
-                            self.estado = ESTADO_MENU
+                            self.audio.tocar_bgm("vitoria", loop=True)
+                            self.estado = ESTADO_CREDITOS
+
+                elif self.estado == ESTADO_CREDITOS:
+                    if evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_ESCAPE):
+                        self.atualizar_status_save()
+                        self.audio.tocar_bgm("menu", loop=True)
+                        self.estado = ESTADO_MENU
 
                 elif self.estado == ESTADO_INTRO:
                     if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
@@ -1046,6 +1056,9 @@ class Jogo:
                             self.config_opcao = 0
                             self.estado = ESTADO_CONFIGURACOES
                         elif self.menu_opcao == 7:
+                            self.audio.tocar_bgm("vitoria", loop=True)
+                            self.estado = ESTADO_CREDITOS
+                        elif self.menu_opcao == 8:
                             self.rodando = False
                     elif self.estado == ESTADO_INTRO:
                         self.intro_quadro += 1
@@ -1104,8 +1117,12 @@ class Jogo:
                         self.indice_fala_final += 1
                         if self.indice_fala_final >= len(FALAS_CENA_FINAL):
                             self.atualizar_status_save()
-                            self.audio.tocar_bgm("menu", loop=True)
-                            self.estado = ESTADO_MENU
+                            self.audio.tocar_bgm("vitoria", loop=True)
+                            self.estado = ESTADO_CREDITOS
+                    elif self.estado == ESTADO_CREDITOS:
+                        self.atualizar_status_save()
+                        self.audio.tocar_bgm("menu", loop=True)
+                        self.estado = ESTADO_MENU
                     elif self.estado == ESTADO_PAUSA:
                         self._executar_acao_pausa()
                     elif self.estado == ESTADO_FASE:
@@ -1114,7 +1131,7 @@ class Jogo:
 
                 # Botão Leste (1: B / Círculo) - Cancelar / Voltar / Teia
                 elif btn == 1:
-                    if self.estado in (ESTADO_SELECAO_FASES, ESTADO_CONFIGURACOES, ESTADO_CODICE, ESTADO_CONQUISTAS, ESTADO_SOUND_TEST):
+                    if self.estado in (ESTADO_SELECAO_FASES, ESTADO_CONFIGURACOES, ESTADO_CODICE, ESTADO_CONQUISTAS, ESTADO_SOUND_TEST, ESTADO_CREDITOS):
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
@@ -1170,15 +1187,15 @@ class Jogo:
             elif evento.type == pygame.JOYHATMOTION:
                 hx, hy = evento.value
                 if self.estado == ESTADO_MENU:
-                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True, True]
+                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True, True, True]
                     if hy == 1:
-                        for _ in range(8):
-                            self.menu_opcao = (self.menu_opcao - 1) % 8
+                        for _ in range(9):
+                            self.menu_opcao = (self.menu_opcao - 1) % 9
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
                     elif hy == -1:
-                        for _ in range(8):
-                            self.menu_opcao = (self.menu_opcao + 1) % 8
+                        for _ in range(9):
+                            self.menu_opcao = (self.menu_opcao + 1) % 9
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
                 elif self.estado == ESTADO_SOUND_TEST:
@@ -1946,6 +1963,9 @@ class Jogo:
                 self.sound_test_tocando,
                 tick=self.tick_contador,
             )
+
+        elif self.estado == ESTADO_CREDITOS:
+            self.ui.desenhar_creditos(self.tela_virtual, tick=self.tick_contador)
 
         # Notificação Toast de Conquista flutuante retrô por cima de qualquer tela
         self.conquistas.desenhar_toast(self.tela_virtual, self.ui.fonte_hud, self.ui.fonte_hud_bold)
