@@ -43,8 +43,8 @@ class UI:
         - fonte_grande: títulos de telas
         - fonte_titulo: título do jogo no menu
         """
-        if not pygame.font.get_init():
-            pygame.font.init()
+        self.fonte_hud = _fonte("tahoma", 8, False)
+        self.fonte_hud_bold = _fonte("tahoma", 8, True)
         self.fonte_pequena = _fonte("tahoma", 11, False)
         self.fonte_media = _fonte("tahoma", 11, True)
         self.fonte_grande = _fonte("tahoma", 16, True)
@@ -95,51 +95,48 @@ class UI:
         inimigos_total: int = 0,
     ) -> None:
         """
-        Desenha o HUD superior (faixa de 16px):
-        - Barra de vida (verde >50%, amarelo >25%, vermelho <=25%) + 'HP: v/max'
+        Desenha o HUD superior (faixa compacta de 14px):
+        - Barra de vida sutil (38x6 px) + 'HP v/max'
         - 'Fase N: Nome' no centro
-        - 'Fragmentos: X/10' e contador de inimigos à direita
+        - 'Inim D/T' e 'Frag X/10' à direita com fonte reduzida
         """
-        faixa = pygame.Surface((LARGURA, 16), pygame.SRCALPHA)
-        faixa.fill((12, 12, 18, 215))
+        faixa = pygame.Surface((LARGURA, 14), pygame.SRCALPHA)
+        faixa.fill((10, 12, 16, 210))
         surface.blit(faixa, (0, 0))
-        pygame.draw.line(surface, (60, 62, 74), (0, 16), (LARGURA - 1, 16))
+        pygame.draw.line(surface, (45, 48, 58), (0, 14), (LARGURA - 1, 14))
 
-        # 1. Barra de vida
+        # 1. Barra de vida compacta
         vida = max(0, int(getattr(player, "vida", 0)))
         vida_max = max(1, int(getattr(player, "vida_max", 1)))
         proporcao = max(0.0, min(1.0, vida / vida_max))
         cor_vida = VERDE if proporcao > 0.5 else AMARELO if proporcao > 0.25 else VERMELHO
 
-        barra = pygame.Rect(4, 4, 50, 8)
-        pygame.draw.rect(surface, (40, 40, 46), barra)
+        barra = pygame.Rect(4, 4, 38, 6)
+        pygame.draw.rect(surface, (30, 32, 38), barra)
         preenchido = round((barra.width - 2) * proporcao)
         if preenchido > 0:
             pygame.draw.rect(surface, cor_vida, (barra.x + 1, barra.y + 1, preenchido, barra.height - 2))
-            # brilho superior
-            brilho = tuple(min(255, c + 60) for c in cor_vida)
-            pygame.draw.line(surface, brilho, (barra.x + 1, barra.y + 1), (barra.x + preenchido, barra.y + 1))
-        pygame.draw.rect(surface, BRANCO, barra, 1)
+        pygame.draw.rect(surface, (180, 185, 200), barra, 1)
 
-        rect_hp = self._texto(surface, f"HP {vida}/{vida_max}", self.fonte_pequena, BRANCO,
-                              midleft=(barra.right + 4, 8))
+        rect_hp = self._texto(surface, f"HP {vida}/{vida_max}", self.fonte_hud, BRANCO,
+                              midleft=(barra.right + 4, 7))
 
-        # 2. Lado direito: fragmentos (+ inimigos)
-        rect_frag = self._texto(surface, f"Fragmentos: {getattr(player, 'fragmentos', 0)}/10",
-                                self.fonte_pequena, CIANO, midright=(LARGURA - 4, 8))
+        # 2. Lado direito: fragmentos e contagem de inimigos
+        rect_frag = self._texto(surface, f"Frag {getattr(player, 'fragmentos', 0)}/10",
+                                self.fonte_hud, CIANO, midright=(LARGURA - 4, 7))
         limite_direito = rect_frag.left
         if inimigos_total > 0:
-            rect_ini = self._texto(surface, f"Inimigos {inimigos_derrotados}/{inimigos_total}",
-                                   self.fonte_pequena, (230, 120, 100), midright=(rect_frag.left - 8, 8))
+            rect_ini = self._texto(surface, f"Inim {inimigos_derrotados}/{inimigos_total}",
+                                   self.fonte_hud, (240, 110, 100), midright=(rect_frag.left - 8, 7))
             limite_direito = rect_ini.left
 
-        # 3. Fase no centro (encaixada no espaço livre)
+        # 3. Fase no centro
         espaco_esq, espaco_dir = rect_hp.right + 6, limite_direito - 6
         texto_fase = f"Fase {id_fase}: {nome_fase}"
-        if self.fonte_pequena.size(texto_fase)[0] > espaco_dir - espaco_esq:
+        if self.fonte_hud.size(texto_fase)[0] > espaco_dir - espaco_esq:
             texto_fase = f"Fase {id_fase}"
-        self._texto(surface, texto_fase, self.fonte_pequena, (225, 225, 225),
-                    center=((espaco_esq + espaco_dir) // 2, 8))
+        self._texto(surface, texto_fase, self.fonte_hud, (215, 220, 225),
+                    center=((espaco_esq + espaco_dir) // 2, 7))
 
     # ------------------------------------------------------------------ telas
     def desenhar_menu(
