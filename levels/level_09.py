@@ -80,4 +80,7 @@ LEVEL_DATA = {
             "Mascote do Woody",
         ],
     },
+    "hazards": [
+        {"tipo": "blocos", "x": 165, "y": 95, "largura": 16, "altura": 16, "dano": 8, "efeito": "dano_imediato", "cor": (240, 180, 40)}
+    ],
 }

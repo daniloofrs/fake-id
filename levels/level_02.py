@@ -77,4 +77,7 @@ LEVEL_DATA = {
         "itens": ["Lâmina do Caos"],
         "mascotes": [],
     },
+    "hazards": [
+        {"tipo": "fogo", "x": 160, "y": 70, "largura": 20, "altura": 20, "dano": 10, "efeito": "dano_imediato", "cor": (220, 70, 20)}
+    ],
 }

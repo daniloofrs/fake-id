@@ -241,12 +241,17 @@ class Jogo:
         self.mascotes_ativos: list[Mascote] = []
         self.projeteis_mascotes: list[ProjetilMascote] = []
 
+        # Perigos de cenário (hazards)
+        self.hazards: list[dict] = []
+        self.cooldown_hazard_jogador: int = 0
+
         # Cena Final
         self.indice_fala_final = 0
 
         self.estado = ESTADO_MENU
         self.rodando = True
         self.tick_contador = 0
+        self.audio.tocar_bgm("menu", loop=True)
 
     def atualizar_status_save(self) -> None:
         """Atualiza informações do save ao retornar ao menu principal."""
@@ -276,6 +281,9 @@ class Jogo:
         self.recompensa_fase_aplicada = False
         self.card_fase = CardFase(numero_fase, self.level_data.get("nome", ""))
         self.projeteis_inimigos.clear()
+        self.hazards = self.level_data.get("hazards", [])
+        self.cooldown_hazard_jogador = 0
+        self.audio.tocar_bgm(f"fase_{numero_fase:02d}", loop=True)
 
         # Configura paredes
         self.paredes = [pygame.Rect(*p) for p in self.level_data.get("paredes", [])]
@@ -468,6 +476,7 @@ class Jogo:
                 elif self.estado == ESTADO_CONFIGURACOES:
                     if evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
+                        self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
                     elif evento.key in (pygame.K_UP, pygame.K_w):
                         self.config_opcao = (self.config_opcao - 1) % 3
@@ -487,6 +496,7 @@ class Jogo:
                             self.alternar_tela_cheia()
                         elif self.config_opcao == 2:
                             self.atualizar_status_save()
+                            self.audio.tocar_bgm("menu", loop=True)
                             self.estado = ESTADO_MENU
 
                 elif self.estado == ESTADO_FASE:
@@ -500,6 +510,7 @@ class Jogo:
                         self.estado = ESTADO_FASE
                     elif evento.key == pygame.K_q:
                         self.atualizar_status_save()
+                        self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
 
                 elif self.estado == ESTADO_GAMEOVER:
@@ -507,6 +518,7 @@ class Jogo:
                         self.reiniciar_fase_apos_morte()
                     elif evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
+                        self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
 
                 elif self.estado == ESTADO_VITORIA:
@@ -523,6 +535,7 @@ class Jogo:
                         self.indice_fala_final += 1
                         if self.indice_fala_final >= len(FALAS_CENA_FINAL):
                             self.atualizar_status_save()
+                            self.audio.tocar_bgm("menu", loop=True)
                             self.estado = ESTADO_MENU
 
     def _verificar_morte_inimigo(self, inimigo: Enemy) -> None:
@@ -668,6 +681,27 @@ class Jogo:
             for ini in self.inimigos:
                 self._verificar_morte_inimigo(ini)
 
+            # 6.5 Interação e colisão com perigos de cenário (hazards)
+            if self.cooldown_hazard_jogador > 0:
+                self.cooldown_hazard_jogador -= 1
+
+            for haz in self.hazards:
+                hr = pygame.Rect(haz["x"], haz["y"], haz.get("largura", 16), haz.get("altura", 16))
+                if hr.colliderect(self.player.rect):
+                    efeito = haz.get("efeito", "dano_imediato")
+                    dano = haz.get("dano", 5)
+                    if efeito in ("dano_imediato", "dano_continuo") and dano > 0 and self.cooldown_hazard_jogador <= 0:
+                        dano_sofrido = self.player.tomar_dano(dano)
+                        if dano_sofrido > 0:
+                            self.audio.tocar("hazard")
+                            self.efeitos.screenshake.tremer(intensidade=1.8, duracao=4)
+                            self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 120, 50))
+                            self.cooldown_hazard_jogador = 35 if efeito == "dano_continuo" else 50
+                    elif efeito == "impulso":
+                        self.player.kb_vx = haz.get("impulso_x", 4.0)
+                        self.player.kb_vy = haz.get("impulso_y", -2.0)
+                        self.audio.tocar("teia")
+
             if self.player.andando:
                 self.efeitos.criar_poeira_passos(self.player.rect.centerx, self.player.rect.bottom - 1)
 
@@ -682,6 +716,7 @@ class Jogo:
             if not self.chefe.ativo:
                 self.efeitos.resetar_hitstop()
                 self.fenda.iniciar()
+                self.audio.tocar_bgm("vitoria", loop=False)
                 if self.fase_atual not in self.fases_concluidas:
                     self.fases_concluidas.add(self.fase_atual)
                     self.audio.tocar("fragmento")
@@ -700,6 +735,7 @@ class Jogo:
                 self.fenda.iniciar()
                 self.fragmento_coletado = True
                 self.audio.tocar("fragmento")
+                self.audio.tocar_bgm("vitoria", loop=False)
                 # Aplica recompensa permanente da fase apenas se concluída pela primeira vez
                 if self.fase_atual not in self.fases_concluidas:
                     self.player.aplicar_recompensa(self.level_data.get("recompensa", {}))
@@ -721,6 +757,7 @@ class Jogo:
         # 8. Condição de derrota (Game Over)
         if self.player.vida <= 0:
             self.efeitos.resetar_hitstop()
+            self.audio.parar_bgm()
             self.estado = ESTADO_GAMEOVER
 
         # 9. Atualização de efeitos visuais e screenshake
@@ -747,6 +784,28 @@ class Jogo:
             else:
                 pygame.draw.rect(self.tela_virtual, cor_parede, p)
                 pygame.draw.rect(self.tela_virtual, cor_borda, p, 1)
+
+        # Perigos de cenário (Hazards)
+        for haz in self.hazards:
+            hr = pygame.Rect(haz["x"], haz["y"], haz.get("largura", 16), haz.get("altura", 16))
+            tipo_haz = haz.get("tipo", "esporos")
+            cor_haz = haz.get("cor", (180, 80, 40))
+            if tipo_haz == "esporos":
+                pygame.draw.ellipse(self.tela_virtual, cor_haz, hr)
+                pygame.draw.circle(self.tela_virtual, (140, 200, 80), hr.center, 2)
+            elif tipo_haz in ("lava", "fogo"):
+                pygame.draw.rect(self.tela_virtual, (220, 60, 20), hr)
+                pygame.draw.rect(self.tela_virtual, (255, 200, 30), hr.inflate(-4, -4))
+            elif tipo_haz == "eletricidade":
+                pygame.draw.rect(self.tela_virtual, (40, 60, 100), hr)
+                if (self.tick_contador // 6) % 2 == 0:
+                    pygame.draw.line(self.tela_virtual, (100, 220, 255), hr.topleft, hr.bottomright, 2)
+            elif tipo_haz == "mola":
+                pygame.draw.rect(self.tela_virtual, (220, 40, 40), hr)
+                pygame.draw.circle(self.tela_virtual, (255, 230, 80), hr.center, 4)
+            else:
+                pygame.draw.rect(self.tela_virtual, cor_haz, hr)
+                pygame.draw.rect(self.tela_virtual, (255, 255, 255), hr, 1)
 
         # Pontos de ancoragem de teia (se existirem)
         for pt in self.pontos_teia:

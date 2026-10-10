@@ -78,4 +78,7 @@ LEVEL_DATA = {
         "itens": [],
         "mascotes": ["Mascote do Tails"],
     },
+    "hazards": [
+        {"tipo": "mola", "x": 130, "y": 90, "largura": 14, "altura": 14, "dano": 0, "efeito": "impulso", "impulso_x": 4.5, "impulso_y": -2.0, "cor": (220, 40, 40)}
+    ],
 }

@@ -84,4 +84,7 @@ LEVEL_DATA = {
         "itens": ["Teia do Homem-Aranha"],
         "mascotes": [],
     },
+    "hazards": [
+        {"tipo": "radiacao", "x": 170, "y": 85, "largura": 20, "altura": 16, "dano": 10, "efeito": "dano_continuo", "cor": (80, 220, 80)}
+    ],
 }

@@ -81,4 +81,7 @@ LEVEL_DATA = {
         "itens": ["Picareta de Diamante"],
         "mascotes": [],
     },
+    "hazards": [
+        {"tipo": "lava", "x": 140, "y": 80, "largura": 24, "altura": 18, "dano": 12, "efeito": "dano_imediato", "cor": (230, 80, 20)}
+    ],
 }

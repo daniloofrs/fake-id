@@ -40,4 +40,7 @@ LEVEL_DATA = {
         "itens": [],
         "mascotes": [],
     },
+    "hazards": [
+        {"tipo": "fogo", "x": 160, "y": 140, "largura": 24, "altura": 14, "dano": 12, "efeito": "dano_imediato", "cor": (140, 30, 200)}
+    ],
 }

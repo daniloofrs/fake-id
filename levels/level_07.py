@@ -78,4 +78,7 @@ LEVEL_DATA = {
         "itens": ["Faca do Michael Myers"],
         "mascotes": [],
     },
+    "hazards": [
+        {"tipo": "armadilha", "x": 155, "y": 100, "largura": 14, "altura": 14, "dano": 12, "efeito": "dano_imediato", "cor": (110, 110, 120)}
+    ],
 }

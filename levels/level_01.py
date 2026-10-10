@@ -81,5 +81,8 @@ LEVEL_DATA = {
         },
         "itens": [],
         "mascotes": []
-    }
+    },
+    "hazards": [
+        {"tipo": "esporos", "x": 150, "y": 80, "largura": 24, "altura": 16, "dano": 8, "efeito": "dano_continuo", "cor": (80, 120, 60)}
+    ]
 }

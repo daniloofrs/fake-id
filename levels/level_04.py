@@ -76,4 +76,7 @@ LEVEL_DATA = {
         "itens": [],
         "mascotes": ["Mascote do Freddy"],
     },
+    "hazards": [
+        {"tipo": "eletricidade", "x": 160, "y": 60, "largura": 16, "altura": 16, "dano": 10, "efeito": "dano_continuo", "cor": (60, 100, 200)}
+    ],
 }

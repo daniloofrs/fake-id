@@ -80,4 +80,7 @@ LEVEL_DATA = {
             "Mascote de Dinossauro",
         ],
     },
+    "hazards": [
+        {"tipo": "eletricidade", "x": 150, "y": 65, "largura": 22, "altura": 14, "dano": 10, "efeito": "dano_continuo", "cor": (255, 220, 40)}
+    ],
 }

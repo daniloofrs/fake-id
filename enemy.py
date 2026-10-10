@@ -50,6 +50,8 @@ class Enemy:
         self._sprite_esq: pygame.Surface | None = (
             pygame.transform.flip(self.sprite, True, False) if self.sprite else None
         )
+        from animacao import criar_animador_entidade, AnimadorSprite
+        self.animador: AnimadorSprite = criar_animador_entidade(self.sprite, tipo="boss" if tipo == "shadow_mclovin" else "comum")
         self._anim_timer: int = 0
         self._sombra = pygame.Surface((12, 4), pygame.SRCALPHA)
         pygame.draw.ellipse(self._sombra, (0, 0, 0, 110), self._sombra.get_rect())
@@ -97,6 +99,8 @@ class Enemy:
 
         if self.tempo_hit > 0:
             self.tempo_hit -= 1
+            self.animador.definir_estado("hurt")
+            self.animador.atualizar()
             return
 
         dx = alvo_rect.centerx - self.pos_x
@@ -170,6 +174,18 @@ class Enemy:
             self._mover_e_colidir(dx / dist * self.vel, dy / dist * self.vel, paredes)
             self._anim_timer += 1
 
+        # Atualização do motor de animação
+        if self.tempo_hit > 0:
+            self.animador.definir_estado("hurt")
+        elif self.estado_ia == "dash":
+            self.animador.definir_estado("attack")
+        elif self.estado_ia == "telegrafando":
+            self.animador.definir_estado("idle")
+        else:
+            self.animador.definir_estado("walk")
+        self.animador.olhando_direita = self.olhando_direita
+        self.animador.atualizar()
+
     def separar(self, outros: list["Enemy"], paredes: list[pygame.Rect]) -> None:
         """Empurra suavemente para longe de inimigos ativos muito próximos (evita empilhar)."""
         if not self.ativo:
@@ -226,13 +242,12 @@ class Enemy:
         surface.blit(self._sombra, self._sombra.get_rect(center=(self.rect.centerx, self.rect.bottom)))
 
         if self.sprite is not None:
-            img = self.sprite if self.olhando_direita else self._sprite_esq
+            img = self.animador.obter_quadro_atual()
             if self.tempo_hit > 0:
                 img = silhueta(img, (255, 255, 255))
             elif self.estado_ia == "telegrafando" and (self.timer_ia // 3) % 2 == 0:
                 img = silhueta(img, (255, 50, 50))  # Flash vermelho de telegrafia
-            balanco = 1 if (self._anim_timer // 9) % 2 else 0
-            destino = img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1 - balanco))
+            destino = img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1))
             surface.blit(img, destino)
             topo = destino.top
         else:

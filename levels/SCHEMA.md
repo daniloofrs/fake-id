@@ -86,6 +86,15 @@ Dicionário concedido permanentemente ao `Player` ao recuperar o fragmento:
 - `ataque` (`int`): Aumento no dano de ataque do jogador (ex: `5`).
 - `vel` (`float`): Aumento na velocidade de locomoção (ex: `0.3`).
 
+### 3.6 `hazards` (Opcional)
+Lista de dicionários declarativos representando perigos interativos de cenário:
+- `tipo` (`str`): Identificador temático (ex: `"esporos"`, `"fogo"`, `"lava"`, `"eletricidade"`, `"mola"`, `"armadilha"`).
+- `x`, `y` (`int`): Coordenadas em pixels.
+- `largura`, `altura` (`int`): Dimensões do obstáculo interativo.
+- `dano` (`int`): Dano aplicado ao jogador ao entrar na área (ou 0 se for elemento mecânico como mola).
+- `efeito` (`str`): `"dano_imediato"`, `"dano_continuo"` ou `"impulso"`.
+- `cor` (`tuple[int, int, int]`): Cor 8-bit usada na renderização.
+
 ---
 
 ## 4. Tabela Canônica de Recompensas por Fase

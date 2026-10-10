@@ -68,11 +68,13 @@ class Player:
         self.kb_vy: float = 0.0
         self.rastro_teia: tuple[tuple[float, float], tuple[float, float], int] | None = None
 
-        # Visual
+        # Visual e Animação
         self.sprite: pygame.Surface | None = carregar_sprite(sprite_path, ALTURA_SPRITE)
         self._sprite_esq: pygame.Surface | None = (
             pygame.transform.flip(self.sprite, True, False) if self.sprite else None
         )
+        from animacao import criar_animador_entidade, AnimadorSprite
+        self.animador: AnimadorSprite = criar_animador_entidade(self.sprite, tipo="player")
         self.andando: bool = False
         self.anim_timer: int = 0
         self._sombra = pygame.Surface((12, 4), pygame.SRCALPHA)
@@ -270,6 +272,17 @@ class Player:
             timer -= 1
             self.rastro_teia = (orig, dest, timer) if timer > 0 else None
 
+        # Atualiza máquina de estados de animação
+        if self.invulneravel_timer > 32:
+            self.animador.definir_estado("hurt")
+        elif self.atacando:
+            self.animador.definir_estado("attack")
+        elif self.andando:
+            self.animador.definir_estado("walk")
+        else:
+            self.animador.definir_estado("idle")
+        self.animador.olhando_direita = self.olhando_direita
+        self.animador.atualizar()
         self.anim_timer += 1
 
     def tomar_dano(self, dano_base: int, knockback_vetor: tuple[float, float] | None = None) -> int:
@@ -359,9 +372,8 @@ class Player:
         visivel = not (self.invulneravel_timer > 0 and (self.invulneravel_timer // 4) % 2 != 0)
         if visivel:
             if self.sprite is not None:
-                img = self.sprite if self.olhando_direita else self._sprite_esq
-                balanco = 1 if self.andando and (self.anim_timer // 7) % 2 else 0
-                surface.blit(img, img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1 - balanco)))
+                img = self.animador.obter_quadro_atual()
+                surface.blit(img, img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1)))
             else:
                 self._desenhar_placeholder(surface)
 
