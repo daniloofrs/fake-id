@@ -49,86 +49,106 @@ ESTADO_CENA_FINAL = "cena_final"
 ESTADO_SELECAO_FASES = "selecao_fases"
 ESTADO_CONFIGURACOES = "configuracoes"
 
-# --- Diálogos da Cena Final (conforme README.md) ---
+# --- Diálogos da Cena Final (conforme README.md e roteiro acadêmico) ---
 FALAS_CENA_FINAL = [
     {
         "locutor": "Narrador",
-        "texto": "Após a batalha final, o multiverso foi restaurado...",
-        "cor": (200, 200, 200),
+        "texto": "Com a queda de Shadow McLovin, as fraturas dimensionais finalmente começam a se fechar...",
+        "cor": (210, 215, 225),
     },
     {
         "locutor": "McLovin",
-        "texto": "Finalmente acabou... Estou voltando pra casa!",
+        "texto": "FINALMENTE! Eu sobrevivi! Cadê o havaiano do caixa que ia me vender as cervejas?!",
         "cor": (241, 196, 15),
     },
     {
         "locutor": "Dr. Estranho",
-        "texto": "O portal está aberto. Atravesse e recupere sua vida normal.",
-        "cor": (255, 100, 100),
+        "texto": "O portal cósmico está aberto, garoto. Atravesse e recupere sua vida normal.",
+        "cor": (255, 110, 110),
     },
     {
         "locutor": "Narrador",
-        "texto": "Mas ao atravessar o portal, McLovin surge em uma sala estranha.",
-        "cor": (200, 200, 200),
+        "texto": "Mas ao cruzar a fenda, McLovin não surge na festa... e sim numa sala cheia de computadores.",
+        "cor": (210, 215, 225),
     },
     {
         "locutor": "Gabriel",
-        "texto": "Olha só! Ele conseguiu chegar até aqui!",
-        "cor": (100, 180, 255),
+        "texto": "CARAMBA! Olha só Danilo, João! O McLovin aguentou até o fim sem dar segmentation fault!",
+        "cor": (100, 190, 255),
     },
     {
         "locutor": "Danilo",
-        "texto": "O código aguentou as 11 dimensões sem quebrar!",
-        "cor": (255, 150, 80),
+        "texto": "60 FPS cravados em 320x180! O motor em Python + Pygame CE rodou liso as 11 dimensões!",
+        "cor": (255, 160, 80),
     },
     {
         "locutor": "João",
-        "texto": "Parabéns McLovin! O multiverso acadêmico está salvo.",
-        "cor": (120, 220, 120),
+        "texto": "Parabéns McLovin! Você salvou o multiverso acadêmico e garantiu nota 10 no projeto!",
+        "cor": (120, 230, 130),
     },
     {
         "locutor": "McLovin",
-        "texto": "Quem são vocês?! Cadê minha casa?! Cadê minha festa?!",
+        "texto": "Espera um segundo... Quem diabos são vocês três?! Cadê minha casa?! Cadê o Havaí?!",
         "cor": (241, 196, 15),
     },
     {
-        "locutor": "Gabriel, Danilo e João",
-        "texto": "Nós somos os criadores do seu jogo!",
-        "cor": (255, 215, 0),
+        "locutor": "Danilo",
+        "texto": "Nós somos os criadores do seu jogo! Gabriel, Danilo e João. Você está dentro de um software!",
+        "cor": (255, 160, 80),
     },
     {
         "locutor": "McLovin",
-        "texto": "Eu quase morri pra infectados, dinossauros e animatrônicos por isso?!",
+        "texto": "UM SOFTWARE?! Vocês tão me dizendo que eu atravessei 11 DIMENSÕES por causa de um trabalho acadêmico?!",
+        "cor": (241, 196, 15),
+    },
+    {
+        "locutor": "Gabriel",
+        "texto": "Pelo menos você ganhou a Lâmina do Caos, a Picareta de Diamante e até um T-Rex de estimação!",
+        "cor": (100, 190, 255),
+    },
+    {
+        "locutor": "McLovin",
+        "texto": "EU QUASE FUI DEVORADO POR UM VELOCIRAPTOR E FATIADO PELO JASON! Eu só tenho 25 anos nessa carteira!",
         "cor": (241, 196, 15),
     },
     {
         "locutor": "Dr. Estranho",
-        "texto": "Chega de discussões. Vou abrir o portal definitivo agora.",
-        "cor": (255, 100, 100),
+        "texto": "Com licença... A pizza do Sanctum tá esfriando. Vou conjurar o portal definitivo antes que dê tela azul.",
+        "cor": (255, 110, 110),
     },
     {
         "locutor": "McLovin",
-        "texto": "Espera... Antes de eu ir, me prometam uma coisa.",
+        "texto": "Espera aí... Antes de me mandarem de volta, me prometam uma coisa.",
         "cor": (241, 196, 15),
     },
     {
+        "locutor": "João",
+        "texto": "Qualquer coisa, herói do multiverso. Mais estamina? Mais velocidade?",
+        "cor": (120, 230, 130),
+    },
+    {
         "locutor": "McLovin",
-        "texto": "Na próxima vez... me deem uma arma.",
+        "texto": "Na próxima vez que me botarem num jogo... me deem uma arma.",
         "cor": (241, 196, 15),
     },
     {
-        "locutor": "Criadores",
-        "texto": "Você teve teia, lâmina do caos, faca, picareta e dinossauro!",
-        "cor": (200, 200, 255),
+        "locutor": "Gabriel",
+        "texto": "Mas cara, você tinha a Teia do Homem-Aranha, a Faca do Myers, Picareta e Lâmina de Fogo!",
+        "cor": (100, 190, 255),
     },
     {
         "locutor": "McLovin",
-        "texto": "Uma arma de fogo.",
-        "cor": (255, 230, 100),
+        "texto": "Uma arma de fogo. Uma pistola de verdade. Qualquer coisa que atire balas de chumbo!",
+        "cor": (255, 230, 90),
+    },
+    {
+        "locutor": "Danilo",
+        "texto": "Anotado no backlog da sequência! Pode pular no portal, McLovin!",
+        "cor": (255, 160, 80),
     },
     {
         "locutor": "Narrador",
-        "texto": "O portal se fecha. Fim da aventura de McLovin pelo multiverso!",
+        "texto": "O portal se fecha em definitivo. McLovin volta à sua realidade. Multiverso acadêmico concluído com 100% de sucesso!",
         "cor": (46, 204, 113),
     },
 ]
