@@ -58,6 +58,10 @@ class Player:
         self.itens: list[str] = []
         self.mascotes: list[str] = []
 
+        # Drops e Buffs Temporários de Combate
+        self.escudo_ativo: bool = False
+        self.boost_vel_timer: int = 0
+
         self.atacando: bool = False
         self.tempo_ataque: int = 0
         self.cooldown_ataque: int = 0
@@ -191,8 +195,10 @@ class Player:
                     "alpha": 170.0,
                 })
         else:
-            mov_x = dx * self.vel + self.kb_vx
-            mov_y = dy * self.vel + self.kb_vy
+            fator_vel = 1.30 if self.boost_vel_timer > 0 else 1.0
+            vel_atual = self.vel * fator_vel
+            mov_x = dx * vel_atual + self.kb_vx
+            mov_y = dy * vel_atual + self.kb_vy
 
         self._mover(mov_x, mov_y, paredes)
 
@@ -362,6 +368,9 @@ class Player:
         if self.dash_cooldown > 0:
             self.dash_cooldown -= 1
 
+        if self.boost_vel_timer > 0:
+            self.boost_vel_timer -= 1
+
         # Atenuação das sombras fantasma da esquiva
         for s in self.sombras_dash:
             s["alpha"] -= 20.0
@@ -394,19 +403,39 @@ class Player:
         self.escala_x = sx
         self.escala_y = sy
 
+    def curar(self, quantidade: int) -> int:
+        """Cura a vida do jogador respeitando vida_max. Retorna a quantidade efetiva curada."""
+        vida_antiga = self.vida
+        self.vida = min(self.vida_max, self.vida + max(0, quantidade))
+        return self.vida - vida_antiga
+
     def tomar_dano(self, dano_base: int, knockback_vetor: tuple[float, float] | None = None) -> int:
         """
         Aplica dano ao jogador se invulneravel_timer == 0:
+        - Se possuir escudo_ativo: consome o escudo, cancela 100% do dano e retorna -1.
         - Fórmula obrigatória:
             dano_final = max(1, round(dano_base * (1 - min(self.resistencia, 0.60))))
         - self.vida = max(0, self.vida - dano_final)
         - self.invulneravel_timer = 40
         - Squash vertical de impacto
         - Se knockback_vetor for informado, empurra o jogador nessa direção.
-        - Retorna dano_final (ou 0 se estava invulnerável).
+        - Retorna dano_final (ou 0 se estava invulnerável, ou -1 se bloqueado pelo escudo).
         """
         if self.invulneravel_timer > 0:
             return 0
+
+        if self.escudo_ativo:
+            self.escudo_ativo = False
+            self.invulneravel_timer = 28
+            self.escala_x = 0.90
+            self.escala_y = 1.15
+            if knockback_vetor is not None:
+                kx, ky = knockback_vetor
+                dist = math.hypot(kx, ky)
+                if dist > 0:
+                    self.kb_vx = kx / dist * (FORCA_KNOCKBACK * 0.5)
+                    self.kb_vy = ky / dist * (FORCA_KNOCKBACK * 0.5)
+            return -1
 
         dano_final = max(1, round(dano_base * (1.0 - min(self.resistencia, 0.60))))
         self.vida = max(0, self.vida - dano_final)

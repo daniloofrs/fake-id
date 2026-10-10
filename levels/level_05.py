@@ -37,6 +37,7 @@ LEVEL_DATA = {
             "vida": 32,
             "vel": 0.95,
             "dano": 18,
+            "sprite": "assets/Personagens/Badnik - Fase 5.png",
         },
         {
             "tipo": "motobug",
@@ -45,6 +46,7 @@ LEVEL_DATA = {
             "vida": 32,
             "vel": 0.95,
             "dano": 18,
+            "sprite": "assets/Personagens/Badnik - Fase 5.png",
         },
         {
             "tipo": "buzz_bomber",
@@ -53,6 +55,7 @@ LEVEL_DATA = {
             "vida": 30,
             "vel": 1.15,
             "dano": 20,
+            "sprite": "assets/Personagens/Badnik - Fase 5.png",
         },
         {
             "tipo": "crabmeat",
@@ -61,6 +64,7 @@ LEVEL_DATA = {
             "vida": 40,
             "vel": 0.85,
             "dano": 22,
+            "sprite": "assets/Personagens/Badnik - Fase 5.png",
         },
         {
             "tipo": "buzz_bomber",
@@ -69,6 +73,7 @@ LEVEL_DATA = {
             "vida": 32,
             "vel": 1.15,
             "dano": 20,
+            "sprite": "assets/Personagens/Badnik - Fase 5.png",
         },
     ],
     "recompensa": {

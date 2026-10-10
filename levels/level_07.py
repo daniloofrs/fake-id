@@ -37,6 +37,7 @@ LEVEL_DATA = {
             "vida": 42,
             "vel": 0.88,
             "dano": 24,
+            "sprite": "assets/Personagens/Slasher - Fase 7.png",
         },
         {
             "tipo": "psicopata_mascarado",
@@ -45,6 +46,7 @@ LEVEL_DATA = {
             "vida": 42,
             "vel": 0.88,
             "dano": 24,
+            "sprite": "assets/Personagens/Slasher - Fase 7.png",
         },
         {
             "tipo": "assassino_implacavel",
@@ -53,6 +55,7 @@ LEVEL_DATA = {
             "vida": 55,
             "vel": 0.72,
             "dano": 30,
+            "sprite": "assets/Personagens/Slasher - Fase 7.png",
         },
         {
             "tipo": "stalker_noturno",
@@ -61,6 +64,7 @@ LEVEL_DATA = {
             "vida": 40,
             "vel": 1.05,
             "dano": 26,
+            "sprite": "assets/Personagens/Slasher - Fase 7.png",
         },
         {
             "tipo": "psicopata_mascarado",
@@ -69,6 +73,7 @@ LEVEL_DATA = {
             "vida": 42,
             "vel": 0.88,
             "dano": 24,
+            "sprite": "assets/Personagens/Slasher - Fase 7.png",
         },
     ],
     "recompensa": {

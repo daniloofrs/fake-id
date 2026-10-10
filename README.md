@@ -5,7 +5,7 @@
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
 [![Build Standalone](https://img.shields.io/badge/PyInstaller-Standalone%20Build-orange)](build.py)
-[![Test Suite](https://img.shields.io/badge/Tests-76%20Passing-brightgreen)](tests/)
+[![Test Suite](https://img.shields.io/badge/Tests-85%20Passing-brightgreen)](tests/)
 
 ---
 
@@ -25,12 +25,36 @@ Para fechar as fendas e conseguir voltar para casa, McLovin precisa atravessar *
 
 ## 🕹️ Características & Mecânicas Principais
 
+### 🎨 Pixel Art e Sprites Autênticos (100% das 11 Fases)
+- **Elenco Completo de Personagens**: Todas as 11 dimensões contam com sprites dedicados com silhueta e contorno retrô 8-bit:
+  - *Infectado TLOU*, *Draugr Nórdico*, *Creeper Cúbico*, *Animatrônico Freddy*, *Badnik Moto Bug*, *Guerreiro Chitauri*, *Slasher Mascarado*, *Lutador Clandestino*, *Soldadinho de Plástico*, *Velociraptor Voraz* e o próprio *Shadow McLovin* com olhos rubros e casaco de couro sombrio.
+- **Animações Procedurais de Squash & Stretch**: Deformação elástica no passo, corrida, ataque com espada/punhos e impacto de dano com silhueta translúcida (hit flash).
+
 ### ⚔️ Combate e Movimento Fluido
 - **Ataque Direcional com Squash & Stretch**: Golpe dinâmico na direção do olhar com arco visual pixel-art, impacto com recuo (knockback) e hitbox aprimorada (`20x20px` base e `28x28px` com a Lâmina do Caos).
 - **Esquiva Rápida (Dash)**: Mecânica de impulso tático (`ESPAÇO` / `Gatilho`) com quadros de invulnerabilidade (I-frames), rastro de sombras e cooldown visual.
 - **Spawn Progressivo em Ondas**: Os 15 inimigos de cada dimensão invadem a arena em levas através de **portais dimensionais animados** com efeito sonoro de fenda e inteligência de posicionamento livre de paredes.
-- **Mini-Barras de Vida Retrô**: Indicadores dinâmicos de integridade sobre inimigos feridos facilitam a priorização de alvos em combate.
+- **Game Feel & Feedback de Combate**: Números de dano com arco balístico parabólico, faíscas dinâmicas, números em destaque para golpes críticos e partículas temáticas exclusivas de dissipação para cada inimigo (esporos fúngicos, gelo nórdico, fagulhas elétricas, faíscas de redstone, plasma cósmico, sangue de slasher e confetes).
 - **Combate de Chefe Épico (Fase 11)**: Enfrente o Shadow McLovin com Hadoukens dimensionais, projeções ilusórias e barra de chefe inferior no estilo jogos de luta de arcade.
+
+### 🎁 Drops de Combate em Tempo Real (Loot 8-Bit)
+- 🍺 **Cerveja Gelada**: Recupera instantaneamente +15 HP para manter McLovin vivo no calor da batalha.
+- ⚡ **Energético Tático**: Concede +30% de velocidade de locomoção por 5 segundos com indicador `[+VEL]` no HUD superior.
+- 🛡️ **Distintivo Havaiano (Escudo)**: Absorve 100% do próximo dano recebido sem perda de vida, exibindo indicador `[ESC]` no HUD e feedback de bloqueio sonoro/visual.
+
+### 🌧️ Clima & Atmosfera Dinâmica para as 11 Dimensões
+- Partículas climáticas procedurais em 100% dos cenários:
+  - *Fase 1*: Esporos flutuantes e névoa tóxica.
+  - *Fase 2*: Nevasca nórdica gélida de Midgard.
+  - *Fase 3*: Poeira cúbica e partículas de redstone.
+  - *Fase 4*: Estática CRT e ruído de câmeras de segurança.
+  - *Fase 5*: Rajadas aerodinâmicas de velocidade hipersônica.
+  - *Fase 6*: Poeira cósmica violeta e resíduos de portal.
+  - *Fase 7*: Chuva pesada noturna de terror com relâmpagos dinâmicos.
+  - *Fase 8*: Fumaça densa de porão clandestino.
+  - *Fase 9*: Confetes coloridos de brinquedo flutuando suavemente.
+  - *Fase 10*: Chuva torrencial tropical da selva com relâmpagos estroboscópicos.
+  - *Fase 11*: Brasas cósmicas e distorção do vazio multiversal.
 
 ### 🎒 Arsenal Mítico Interativo
 - **Lâmina do Caos (God of War)**: Aumenta o dano base de 10 para 20 e gera faíscas incandescentes em cada golpe.

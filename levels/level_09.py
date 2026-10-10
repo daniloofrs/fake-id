@@ -37,6 +37,7 @@ LEVEL_DATA = {
             "vida": 50,
             "vel": 0.85,
             "dano": 25,
+            "sprite": "assets/Personagens/Soldadinho - Fase 9.png",
         },
         {
             "tipo": "soldado_plastico",
@@ -45,6 +46,7 @@ LEVEL_DATA = {
             "vida": 50,
             "vel": 0.85,
             "dano": 25,
+            "sprite": "assets/Personagens/Soldadinho - Fase 9.png",
         },
         {
             "tipo": "brinquedo_mutante",
@@ -53,6 +55,7 @@ LEVEL_DATA = {
             "vida": 68,
             "vel": 0.92,
             "dano": 30,
+            "sprite": "assets/Personagens/Soldadinho - Fase 9.png",
         },
         {
             "tipo": "brinquedo_mutante",
@@ -61,6 +64,7 @@ LEVEL_DATA = {
             "vida": 68,
             "vel": 0.92,
             "dano": 30,
+            "sprite": "assets/Personagens/Soldadinho - Fase 9.png",
         },
         {
             "tipo": "robo_pilhas",
@@ -69,6 +73,7 @@ LEVEL_DATA = {
             "vida": 75,
             "vel": 0.72,
             "dano": 32,
+            "sprite": "assets/Personagens/Soldadinho - Fase 9.png",
         },
     ],
     "recompensa": {

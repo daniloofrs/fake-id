@@ -37,6 +37,7 @@ LEVEL_DATA = {
             "vida": 55,
             "vel": 0.98,
             "dano": 28,
+            "sprite": "assets/Personagens/Velociraptor - Fase 10.png",
         },
         {
             "tipo": "velociraptor",
@@ -45,6 +46,7 @@ LEVEL_DATA = {
             "vida": 55,
             "vel": 0.98,
             "dano": 28,
+            "sprite": "assets/Personagens/Velociraptor - Fase 10.png",
         },
         {
             "tipo": "dilofossauro",
@@ -53,6 +55,7 @@ LEVEL_DATA = {
             "vida": 60,
             "vel": 0.92,
             "dano": 30,
+            "sprite": "assets/Personagens/Velociraptor - Fase 10.png",
         },
         {
             "tipo": "dilofossauro",
@@ -61,6 +64,7 @@ LEVEL_DATA = {
             "vida": 60,
             "vel": 0.92,
             "dano": 30,
+            "sprite": "assets/Personagens/Velociraptor - Fase 10.png",
         },
         {
             "tipo": "carnotauro_jovem",
@@ -69,6 +73,7 @@ LEVEL_DATA = {
             "vida": 80,
             "vel": 0.80,
             "dano": 35,
+            "sprite": "assets/Personagens/Velociraptor - Fase 10.png",
         },
     ],
     "recompensa": {

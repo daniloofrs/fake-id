@@ -37,6 +37,7 @@ LEVEL_DATA = {
             "vida": 34,
             "vel": 0.74,
             "dano": 20,
+            "sprite": "assets/Personagens/Freddy - Fase 4.png",
         },
         {
             "tipo": "chica",
@@ -45,6 +46,7 @@ LEVEL_DATA = {
             "vida": 34,
             "vel": 0.74,
             "dano": 20,
+            "sprite": "assets/Personagens/Freddy - Fase 4.png",
         },
         {
             "tipo": "foxy",
@@ -53,6 +55,7 @@ LEVEL_DATA = {
             "vida": 30,
             "vel": 1.05,
             "dano": 18,
+            "sprite": "assets/Personagens/Freddy - Fase 4.png",
         },
         {
             "tipo": "freddy_animatronico",
@@ -61,6 +64,7 @@ LEVEL_DATA = {
             "vida": 42,
             "vel": 0.70,
             "dano": 22,
+            "sprite": "assets/Personagens/Freddy - Fase 4.png",
         },
         {
             "tipo": "bonnie",
@@ -69,6 +73,7 @@ LEVEL_DATA = {
             "vida": 34,
             "vel": 0.74,
             "dano": 20,
+            "sprite": "assets/Personagens/Freddy - Fase 4.png",
         },
     ],
     "recompensa": {

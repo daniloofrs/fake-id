@@ -36,6 +36,7 @@ LEVEL_DATA = {
             "vida": 26,
             "vel": 0.70,
             "dano": 16,
+            "sprite": "assets/Personagens/Draugr - Fase 2.png",
         },
         {
             "tipo": "draugr",
@@ -44,6 +45,7 @@ LEVEL_DATA = {
             "vida": 26,
             "vel": 0.68,
             "dano": 16,
+            "sprite": "assets/Personagens/Draugr - Fase 2.png",
         },
         {
             "tipo": "guerreiro_nordico",
@@ -52,6 +54,7 @@ LEVEL_DATA = {
             "vida": 30,
             "vel": 0.75,
             "dano": 18,
+            "sprite": "assets/Personagens/Draugr - Fase 2.png",
         },
         {
             "tipo": "draugr",
@@ -60,6 +63,7 @@ LEVEL_DATA = {
             "vida": 28,
             "vel": 0.72,
             "dano": 16,
+            "sprite": "assets/Personagens/Draugr - Fase 2.png",
         },
         {
             "tipo": "draugr",
@@ -68,6 +72,7 @@ LEVEL_DATA = {
             "vida": 28,
             "vel": 0.72,
             "dano": 16,
+            "sprite": "assets/Personagens/Draugr - Fase 2.png",
         },
     ],
     "recompensa": {

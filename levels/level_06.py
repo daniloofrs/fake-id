@@ -43,6 +43,7 @@ LEVEL_DATA = {
             "vida": 38,
             "vel": 0.85,
             "dano": 22,
+            "sprite": "assets/Personagens/Chitauri - Fase 6.png",
         },
         {
             "tipo": "chitauri",
@@ -51,6 +52,7 @@ LEVEL_DATA = {
             "vida": 38,
             "vel": 0.85,
             "dano": 22,
+            "sprite": "assets/Personagens/Chitauri - Fase 6.png",
         },
         {
             "tipo": "drone_ultron",
@@ -59,6 +61,7 @@ LEVEL_DATA = {
             "vida": 35,
             "vel": 1.10,
             "dano": 24,
+            "sprite": "assets/Personagens/Chitauri - Fase 6.png",
         },
         {
             "tipo": "chitauri_blindado",
@@ -67,6 +70,7 @@ LEVEL_DATA = {
             "vida": 48,
             "vel": 0.75,
             "dano": 25,
+            "sprite": "assets/Personagens/Chitauri - Fase 6.png",
         },
         {
             "tipo": "drone_ultron",
@@ -75,6 +79,7 @@ LEVEL_DATA = {
             "vida": 35,
             "vel": 1.10,
             "dano": 24,
+            "sprite": "assets/Personagens/Chitauri - Fase 6.png",
         },
     ],
     "recompensa": {

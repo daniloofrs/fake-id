@@ -40,6 +40,7 @@ LEVEL_DATA = {
             "vida": 28,
             "vel": 0.68,
             "dano": 18,
+            "sprite": "assets/Personagens/Creeper - Fase 3.png",
         },
         {
             "tipo": "zumbi",
@@ -48,6 +49,7 @@ LEVEL_DATA = {
             "vida": 28,
             "vel": 0.68,
             "dano": 18,
+            "sprite": "assets/Personagens/Creeper - Fase 3.png",
         },
         {
             "tipo": "creeper",
@@ -56,6 +58,7 @@ LEVEL_DATA = {
             "vida": 32,
             "vel": 0.80,
             "dano": 20,
+            "sprite": "assets/Personagens/Creeper - Fase 3.png",
         },
         {
             "tipo": "creeper",
@@ -64,6 +67,7 @@ LEVEL_DATA = {
             "vida": 32,
             "vel": 0.80,
             "dano": 20,
+            "sprite": "assets/Personagens/Creeper - Fase 3.png",
         },
         {
             "tipo": "esqueleto",
@@ -72,6 +76,7 @@ LEVEL_DATA = {
             "vida": 30,
             "vel": 0.75,
             "dano": 18,
+            "sprite": "assets/Personagens/Creeper - Fase 3.png",
         },
     ],
     "recompensa": {

@@ -33,6 +33,7 @@ LEVEL_DATA = {
             "vida": 250,
             "vel": 1.15,
             "dano": 25,
+            "sprite": "assets/Personagens/Shadow McLovin - Fase 11.png",
         },
     ],
     "recompensa": {

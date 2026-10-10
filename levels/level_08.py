@@ -38,6 +38,7 @@ LEVEL_DATA = {
             "vida": 48,
             "vel": 0.88,
             "dano": 26,
+            "sprite": "assets/Personagens/Lutador - Fase 8.png",
         },
         {
             "tipo": "lutador_clandestino",
@@ -46,6 +47,7 @@ LEVEL_DATA = {
             "vida": 48,
             "vel": 0.88,
             "dano": 26,
+            "sprite": "assets/Personagens/Lutador - Fase 8.png",
         },
         {
             "tipo": "pugilista_pesado",
@@ -54,6 +56,7 @@ LEVEL_DATA = {
             "vida": 65,
             "vel": 0.70,
             "dano": 34,
+            "sprite": "assets/Personagens/Lutador - Fase 8.png",
         },
         {
             "tipo": "lutador_clandestino",
@@ -62,6 +65,7 @@ LEVEL_DATA = {
             "vida": 50,
             "vel": 0.90,
             "dano": 28,
+            "sprite": "assets/Personagens/Lutador - Fase 8.png",
         },
         {
             "tipo": "lutador_clandestino",
@@ -70,6 +74,7 @@ LEVEL_DATA = {
             "vida": 50,
             "vel": 0.90,
             "dano": 28,
+            "sprite": "assets/Personagens/Lutador - Fase 8.png",
         },
     ],
     "recompensa": {

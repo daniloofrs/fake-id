@@ -227,6 +227,15 @@ class UI:
         rect_hp = self._texto(surface, f"HP {vida}/{vida_max}", self.fonte_hud_bold, BRANCO,
                               midleft=(barra.right + 4, 7))
 
+        # Indicadores de status ativos (Escudo e Boost de Velocidade)
+        cursor_x = rect_hp.right + 4
+        if getattr(player, "escudo_ativo", False):
+            r_esc = self._texto(surface, "[ESC]", self.fonte_hud_bold, (255, 215, 0), midleft=(cursor_x, 7))
+            cursor_x = r_esc.right + 3
+        if getattr(player, "boost_vel_timer", 0) > 0:
+            r_vel = self._texto(surface, "[+VEL]", self.fonte_hud_bold, (0, 240, 255), midleft=(cursor_x, 7))
+            cursor_x = r_vel.right + 3
+
         # 2. Lado direito: fragmentos e contagem de inimigos
         rect_frag = self._texto(surface, f"Frag {getattr(player, 'fragmentos', 0)}/10",
                                 self.fonte_hud_bold, self.cor_ciano, midright=(LARGURA - 4, 7))
@@ -237,7 +246,7 @@ class UI:
             limite_direito = rect_ini.left
 
         # 3. Fase no centro
-        espaco_esq, espaco_dir = rect_hp.right + 6, limite_direito - 6
+        espaco_esq, espaco_dir = cursor_x + 6, limite_direito - 6
         texto_fase = f"Fase {id_fase}: {nome_fase}"
         if self.fonte_hud_bold.size(texto_fase)[0] > espaco_dir - espaco_esq:
             texto_fase = f"Fase {id_fase}"

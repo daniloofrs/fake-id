@@ -399,6 +399,7 @@ class Jogo:
         self.iluminacao_data = self.level_data.get("iluminacao")
         self.efeitos.afterimages.limpar()
         self.efeitos.clima.configurar_para_fase(numero_fase)
+        self.efeitos.limpar_drops()
 
         # Configura paredes
         self.paredes = [pygame.Rect(*p) for p in self.level_data.get("paredes", [])]
@@ -1293,6 +1294,17 @@ class Jogo:
                 w=inimigo.rect.width,
                 h=inimigo.rect.height,
             )
+            # Drops em tempo real (Opção 2): 24% de chance de loot retrô ao abater inimigos comuns
+            if self.fase_atual <= 10 and random.random() < 0.24:
+                r_drop = random.random()
+                if r_drop < 0.50:
+                    tipo_drop = "cerveja"       # 50% chance: Cerveja (+15 HP)
+                elif r_drop < 0.80:
+                    tipo_drop = "energetico"    # 30% chance: Energético (+30% velocidade)
+                else:
+                    tipo_drop = "escudo"        # 20% chance: Distintivo Havaiano (Escudo 1 hit)
+                self.efeitos.criar_drop(inimigo.rect.centerx, inimigo.rect.centery, tipo_drop)
+
             # Se derrotou todos os 15 inimigos nas fases 1 a 10, quebra a barreira protetora do fragmento!
             if self.fase_atual <= 10 and self.inimigos_derrotados_fase >= self.total_inimigos_fase:
                 if self.fragmento_bloqueado:
@@ -1438,7 +1450,9 @@ class Jogo:
                             self.disparar_rumble(0.7, 0.9, 180)
                         cor_faísca = (255, 120, 30) if "Lâmina do Caos" in self.player.itens else (255, 220, 80)
                         self.efeitos.criar_faíscas_impacto(inimigo.rect.centerx, inimigo.rect.centery, qtd=5, cor_base=cor_faísca)
-                        self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, self.player.ataque, cor=(255, 235, 100))
+                        eh_critico = ("Lâmina do Caos" in self.player.itens or self.player.ataque >= 25)
+                        cor_dano = (255, 110, 30) if eh_critico else (255, 235, 100)
+                        self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, self.player.ataque, cor=cor_dano)
                         self._verificar_morte_inimigo(inimigo)
 
                 # 2. Inimigo persegue o jogador
@@ -1450,9 +1464,15 @@ class Jogo:
                     ky = float(self.player.rect.centery - inimigo.rect.centery)
                     vida_antes = self.player.vida
                     dano_calc = self._calcular_dano_jogador(inimigo.dano)
-                    self.player.tomar_dano(dano_calc, (kx, ky))
+                    retorno_dano = self.player.tomar_dano(dano_calc, (kx, ky))
                     dano_sofrido = vida_antes - self.player.vida
-                    if dano_sofrido > 0:
+                    if retorno_dano == -1:
+                        # Bloqueio total pelo escudo havaiano
+                        self.audio.tocar("bonus")
+                        self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, 0, cor=(0, 230, 255), texto="BLOQUEADO!")
+                        self.efeitos.criar_faíscas_impacto(self.player.rect.centerx, self.player.rect.centery, qtd=8, cor_base=(0, 230, 255))
+                        self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
+                    elif dano_sofrido > 0:
                         self.dano_sofrido_fase_atual += dano_sofrido
                         self.audio.tocar("dano_jogador")
                         self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
@@ -1522,9 +1542,15 @@ class Jogo:
                     ky = float(self.player.rect.centery - proj.y)
                     vida_antes = self.player.vida
                     dano_calc = self._calcular_dano_jogador(proj.dano)
-                    self.player.tomar_dano(dano_calc, (kx, ky))
+                    retorno_dano = self.player.tomar_dano(dano_calc, (kx, ky))
                     dano_sofrido = vida_antes - self.player.vida
-                    if dano_sofrido > 0:
+                    if retorno_dano == -1:
+                        # Bloqueio total pelo escudo
+                        self.audio.tocar("bonus")
+                        self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, 0, cor=(0, 230, 255), texto="BLOQUEADO!")
+                        self.efeitos.criar_faíscas_impacto(self.player.rect.centerx, self.player.rect.centery, qtd=8, cor_base=(0, 230, 255))
+                        self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
+                    elif dano_sofrido > 0:
                         self.dano_sofrido_fase_atual += dano_sofrido
                         self.audio.tocar("dano_jogador")
                         self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
@@ -1547,8 +1573,14 @@ class Jogo:
                     dano = haz.get("dano", 5)
                     if efeito in ("dano_imediato", "dano_continuo") and dano > 0 and self.cooldown_hazard_jogador <= 0:
                         dano_calc = self._calcular_dano_jogador(dano)
-                        dano_sofrido = self.player.tomar_dano(dano_calc)
-                        if dano_sofrido > 0:
+                        retorno_dano = self.player.tomar_dano(dano_calc)
+                        dano_sofrido = dano_calc if retorno_dano > 0 else 0
+                        if retorno_dano == -1:
+                            self.audio.tocar("bonus")
+                            self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, 0, cor=(0, 230, 255), texto="BLOQUEADO!")
+                            self.efeitos.criar_faíscas_impacto(self.player.rect.centerx, self.player.rect.centery, qtd=6, cor_base=(0, 230, 255))
+                            self.cooldown_hazard_jogador = 40
+                        elif dano_sofrido > 0:
                             self.dano_sofrido_fase_atual += dano_sofrido
                             self.audio.tocar("hazard")
                             self.efeitos.screenshake.tremer(intensidade=1.8, duracao=4)
@@ -1560,6 +1592,59 @@ class Jogo:
                         self.player.aplicar_squash_stretch(0.72, 1.38)
                         self.disparar_rumble(0.4, 0.4, 120)
                         self.audio.tocar("teia")
+
+            # 6.6 Coleta de drops de combate em tempo real (Opção 2: Loot 8-Bit)
+            for drop in self.efeitos.drops:
+                if drop.ativo and self.player.rect.colliderect(drop.rect):
+                    drop.ativo = False
+                    if drop.tipo == "cerveja":
+                        curado = self.player.curar(15)
+                        self.audio.tocar("coletar_item")
+                        self.efeitos.adicionar_numero_dano(
+                            self.player.rect.centerx,
+                            self.player.rect.top,
+                            15,
+                            cor=(100, 255, 100),
+                            texto="+15 HP",
+                        )
+                        self.efeitos.criar_faíscas_impacto(
+                            self.player.rect.centerx,
+                            self.player.rect.centery,
+                            qtd=6,
+                            cor_base=(120, 255, 120),
+                        )
+                    elif drop.tipo == "energetico":
+                        self.player.boost_vel_timer = 300  # 5 segundos (+30% velocidade)
+                        self.audio.tocar("subir_nivel")
+                        self.efeitos.adicionar_numero_dano(
+                            self.player.rect.centerx,
+                            self.player.rect.top,
+                            0,
+                            cor=(60, 220, 255),
+                            texto="VEL BOOST!",
+                        )
+                        self.efeitos.criar_faíscas_impacto(
+                            self.player.rect.centerx,
+                            self.player.rect.centery,
+                            qtd=8,
+                            cor_base=(0, 230, 255),
+                        )
+                    elif drop.tipo == "escudo":
+                        self.player.escudo_ativo = True
+                        self.audio.tocar("bonus")
+                        self.efeitos.adicionar_numero_dano(
+                            self.player.rect.centerx,
+                            self.player.rect.top,
+                            0,
+                            cor=(255, 220, 40),
+                            texto="ESCUDO!",
+                        )
+                        self.efeitos.criar_faíscas_impacto(
+                            self.player.rect.centerx,
+                            self.player.rect.centery,
+                            qtd=10,
+                            cor_base=(255, 215, 60),
+                        )
 
             if self.player.andando:
                 self.efeitos.criar_poeira_passos(self.player.rect.centerx, self.player.rect.bottom - 1)

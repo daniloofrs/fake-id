@@ -71,24 +71,31 @@ class NumeroDano:
         y: float,
         valor: int,
         cor: tuple[int, int, int] = (255, 230, 80),
-        tempo_vida: int = 24,
+        tempo_vida: int = 28,
+        texto: str | None = None,
     ) -> None:
         self.x = float(x)
         self.y = float(y)
         self.valor = valor
+        self.texto_custom = texto
         if isinstance(cor, (tuple, list)):
             self.cor = tuple(max(0, min(255, int(round(c)))) for c in cor[:4])
         else:
             self.cor = cor
         self.tempo_vida = tempo_vida
         self.vida_max = tempo_vida
-        self.vy = -0.55  # Sobe suavemente
+        # Arco parabólico dinâmico 8-bit com dispersão horizontal e gravidade
+        self.vx = random.uniform(-0.55, 0.55)
+        self.vy = random.uniform(-1.25, -0.75)
+        self.gravidade = 0.045
         self.ativa = True
 
     def atualizar(self) -> None:
         if not self.ativa:
             return
+        self.x += self.vx
         self.y += self.vy
+        self.vy += self.gravidade
         self.tempo_vida -= 1
         if self.tempo_vida <= 0:
             self.ativa = False
@@ -96,7 +103,7 @@ class NumeroDano:
     def desenhar(self, surface: pygame.Surface, fonte: pygame.font.Font) -> None:
         if not self.ativa:
             return
-        texto = f"{self.valor}"
+        texto = self.texto_custom if self.texto_custom is not None else f"{self.valor}"
         # Sombra 8-bit
         sombra = fonte.render(texto, False, (10, 10, 15))
         surface.blit(sombra, (round(self.x) + 1, round(self.y) + 1))
@@ -254,10 +261,57 @@ class CamadaIluminacao:
         surface.blit(self.mascara, (0, 0))
 
 
+class ItemDrop:
+    """Item dropado em combate (Cerveja, Energético ou Escudo) com física flutuante 8-bit."""
+    def __init__(self, x: float, y: float, tipo: str) -> None:
+        self.x = float(x)
+        self.y = float(y)
+        self.tipo = tipo  # 'cerveja', 'energetico', 'escudo'
+        self.tempo_vida = 420  # ~7 segundos a 60 FPS
+        self.ativo = True
+        self.fase_flutuacao = random.uniform(0, 2 * math.pi)
+        self.rect = pygame.Rect(0, 0, 14, 14)
+        self.rect.center = (round(x), round(y))
+        caminho_sprite = f"assets/sprites/drop_{tipo}.png"
+        from recursos import carregar_sprite
+        self.sprite = carregar_sprite(caminho_sprite, 16)
+
+    def atualizar(self) -> None:
+        if not self.ativo:
+            return
+        self.fase_flutuacao += 0.08
+        self.tempo_vida -= 1
+        if self.tempo_vida <= 0:
+            self.ativo = False
+            return
+        # Oscilação vertical senoidal suave
+        offset_y = math.sin(self.fase_flutuacao) * 2.5
+        self.rect.centery = round(self.y + offset_y)
+        self.rect.centerx = round(self.x)
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativo:
+            return
+        # Pisca nos últimos 60 frames antes de sumir
+        if self.tempo_vida < 60 and (self.tempo_vida // 4) % 2 == 0:
+            return
+        # Sombra no chão
+        sombra = pygame.Surface((12, 4), pygame.SRCALPHA)
+        pygame.draw.ellipse(sombra, (0, 0, 0, 90), (0, 0, 12, 4))
+        surface.blit(sombra, (self.rect.centerx - 6, round(self.y) + 7))
+
+        if self.sprite:
+            surface.blit(self.sprite, self.sprite.get_rect(center=self.rect.center))
+        else:
+            cor = (255, 200, 40) if self.tipo == "cerveja" else (0, 220, 255) if self.tipo == "energetico" else (255, 230, 80)
+            pygame.draw.rect(surface, cor, self.rect)
+
+
 class GerenciadorEfeitos:
     def __init__(self) -> None:
         self.particulas: list[Particula] = []
         self.numeros_dano: list[NumeroDano] = []
+        self.drops: list[ItemDrop] = []
         self.screenshake = GerenciadorScreenshake()
         self.hitstop_frames: int = 0
         self.afterimages = GerenciadorAfterimages()
@@ -361,11 +415,12 @@ class GerenciadorEfeitos:
         h: int = 14,
     ) -> None:
         """
-        Gera explosão sutil de cinzas/fumaça/brasas pixel art ao derrotar um inimigo.
+        Gera explosão sutil de cinzas/fumaça/brasas pixel art temática ao derrotar um inimigo.
         Utiliza gravidade negativa (-0.04) para efeito de dispersão ascendente.
         """
         qtd = random.randint(14, 18)
-        if tipo == "shadow_mclovin":
+        t = tipo.lower()
+        if t == "shadow_mclovin":
             paleta = [
                 (40, 25, 50),     # fumaça profunda escura
                 (75, 40, 95),     # roxo abissal
@@ -375,17 +430,44 @@ class GerenciadorEfeitos:
                 (255, 60, 100),   # brasa carmesim brilhante
                 (180, 180, 190),  # cinza cinzelado
             ]
+        elif t in ("infectado",):
+            # Fase 1 TLOU: esporos, bile fúngica e sangue infectado
+            paleta = [(70, 110, 40), (140, 180, 50), (180, 40, 40), (100, 30, 30), (160, 150, 110)]
+        elif t in ("draugr", "guerreiro_nordico"):
+            # Fase 2 GoW: gelo ártico, geada nórdica e cinzas geladas
+            paleta = [(140, 220, 255), (190, 245, 255), (80, 140, 210), (40, 80, 150), (220, 240, 255)]
+        elif t in ("creeper", "zumbi", "esqueleto"):
+            # Fase 3 Minecraft: blocos verdes, faíscas de pólvora/redstone e pó de ossos
+            paleta = [(90, 190, 60), (45, 120, 35), (235, 45, 45), (220, 220, 220), (55, 55, 60)]
+        elif t in ("freddy_animatronico", "bonnie", "chica", "foxy"):
+            # Fase 4 FNAF: faíscas elétricas de curto-circuito, engrenagens e óleo
+            paleta = [(140, 140, 150), (255, 230, 70), (0, 230, 255), (60, 55, 70), (255, 160, 40)]
+        elif t in ("motobug", "buzz_bomber", "crabmeat"):
+            # Fase 5 Sonic: micro-explosões de badniks, metal cinza e estilhaços amarelos
+            paleta = [(255, 180, 30), (255, 70, 40), (180, 190, 205), (255, 240, 80), (50, 50, 60)]
+        elif t in ("chitauri", "chitauri_blindado", "drone_ultron"):
+            # Fase 6 Avengers: plasma cósmico alienígena, violeta e energia ciano
+            paleta = [(170, 60, 245), (220, 110, 255), (0, 240, 255), (60, 30, 95), (255, 255, 255)]
+        elif t in ("psicopata_mascarado", "assassino_implacavel", "stalker_noturno"):
+            # Fase 7 Slasher: respingos densos carmesim e névoa sombria de horror
+            paleta = [(190, 20, 30), (120, 10, 20), (240, 50, 50), (35, 30, 40), (70, 15, 25)]
+        elif t in ("lutador_clandestino", "pugilista_pesado"):
+            # Fase 8 Clube da Luta: suor, ataduras rasgadas, couro e sangue de ringue
+            paleta = [(220, 170, 130), (150, 95, 50), (220, 60, 50), (80, 50, 30), (255, 230, 180)]
+        elif t in ("soldado_plastico", "brinquedo_mutante", "robo_pilhas"):
+            # Fase 9 Toy Story: lascas de plástico verde de brinquedo e confetes alegres
+            paleta = [(40, 170, 50), (100, 220, 110), (255, 215, 0), (255, 70, 70), (0, 160, 255)]
+        elif t in ("velociraptor", "dilofossauro", "carnotauro_jovem"):
+            # Fase 10 Jurassic Park: poeira âmbar fóssil, dentes/ossos e folhagem jurássica
+            paleta = [(220, 150, 40), (245, 230, 200), (60, 150, 50), (160, 90, 30), (110, 60, 20)]
         else:
             paleta = [
-                # Cinzas
                 (140, 140, 145),
                 (180, 180, 190),
                 (210, 210, 215),
-                # Fumaça escura
                 (55, 50, 60),
                 (90, 85, 100),
                 (110, 105, 120),
-                # Brasas alaranjadas
                 (255, 140, 30),
                 (255, 180, 50),
                 (255, 210, 80),
@@ -418,15 +500,23 @@ class GerenciadorEfeitos:
         y: float,
         valor: int,
         cor: tuple[int, int, int] = (255, 220, 80),
+        texto: str | None = None,
     ) -> None:
-        # Leve dispersão horizontal para números não se sobreporem
         px = x + random.uniform(-4, 4) - 4
         py = y - 4
-        self.numeros_dano.append(NumeroDano(px, py, valor, cor=cor))
+        self.numeros_dano.append(NumeroDano(px, py, valor, cor=cor, texto=texto))
 
     def criar_portal_spawn(self, x: float, y: float, duracao: int = 24) -> None:
         """Invoca uma fenda dimensional 8-bit onde o inimigo materializa."""
         self.portais_spawn.append(PortalSpawnInimigo(x, y, duracao=duracao))
+
+    def criar_drop(self, x: float, y: float, tipo: str) -> None:
+        """Cria um drop de combate na posição indicada."""
+        self.drops.append(ItemDrop(x, y, tipo))
+
+    def limpar_drops(self) -> None:
+        """Limpa todos os drops ativos ao reiniciar ou trocar de dimensão."""
+        self.drops.clear()
 
     def atualizar(self) -> None:
         self.screenshake.atualizar()
@@ -439,6 +529,10 @@ class GerenciadorEfeitos:
             pt.atualizar()
         self.portais_spawn = [pt for pt in self.portais_spawn if pt.ativo]
 
+        for d in self.drops:
+            d.atualizar()
+        self.drops = [d for d in self.drops if d.ativo]
+
         for nd in self.numeros_dano:
             nd.atualizar()
         self.numeros_dano = [nd for nd in self.numeros_dano if nd.ativa]
@@ -449,6 +543,8 @@ class GerenciadorEfeitos:
         for pt in self.portais_spawn:
             pt.desenhar(surface)
         self.afterimages.desenhar(surface)
+        for d in self.drops:
+            d.desenhar(surface)
         for p in self.particulas:
             p.desenhar(surface)
         for nd in self.numeros_dano:
@@ -560,7 +656,7 @@ class CardFase:
 
         w, h = 180, 24
         x = (320 - w) // 2
-        y = 145
+        y = 20 if self.id_fase == 11 else 145
 
         painel = pygame.Surface((w, h), pygame.SRCALPHA)
         painel.fill((10, 14, 22, int(alpha)))
@@ -633,25 +729,50 @@ class ParticulaClima:
             self.vy = random.uniform(0.4, 0.9)
             self.cor = (230, 240, 255)
             self.tam = random.choice([1, 2])
-        elif tipo == "brasas":
-            self.vx = random.uniform(-0.25, 0.25)
-            self.vy = random.uniform(-0.7, -0.3)
-            self.cor = random.choice([(255, 120, 30), (255, 70, 20), (255, 200, 50)])
+        elif tipo == "redstone":
+            self.vx = random.uniform(-0.2, 0.2)
+            self.vy = random.uniform(-0.4, -0.1)
+            self.cor = random.choice([(220, 50, 40), (255, 80, 70), (120, 120, 130)])
             self.tam = 1
+        elif tipo == "estatica":
+            self.vx = random.uniform(-2.5, 2.5)
+            self.vy = random.uniform(-0.15, 0.15)
+            self.cor = random.choice([(180, 200, 220), (110, 130, 160), (220, 240, 255)])
+            self.tam = 2
         elif tipo == "vento":
             self.vx = random.uniform(2.5, 4.5)
             self.vy = random.uniform(-0.1, 0.1)
             self.cor = (200, 240, 255)
             self.tam = random.choice([3, 5])
-        elif tipo == "chuva":
-            self.vx = 0.8
+        elif tipo == "chitauri":
+            self.vx = random.uniform(-0.3, 0.3)
+            self.vy = random.uniform(-0.5, -0.2)
+            self.cor = random.choice([(180, 80, 255), (0, 220, 255), (255, 140, 255)])
+            self.tam = random.choice([1, 2])
+        elif tipo == "chuva_slasher":
+            self.vx = 0.9
+            self.vy = random.uniform(3.2, 4.8)
+            self.cor = (130, 160, 210)
+            self.tam = random.choice([3, 5])
+        elif tipo == "fumaca":
+            self.vx = random.uniform(-0.2, 0.2)
+            self.vy = random.uniform(-0.35, -0.12)
+            self.cor = random.choice([(60, 55, 65), (80, 75, 85), (105, 100, 110)])
+            self.tam = random.choice([2, 3])
+        elif tipo == "brinquedos":
+            self.vx = random.uniform(-0.3, 0.3)
+            self.vy = random.uniform(0.3, 0.65)
+            self.cor = random.choice([(255, 215, 0), (255, 80, 80), (60, 200, 255), (80, 220, 80)])
+            self.tam = random.choice([1, 2])
+        elif tipo in ("chuva", "selva"):
+            self.vx = 0.5
             self.vy = random.uniform(2.8, 4.2)
-            self.cor = (160, 200, 240)
+            self.cor = (150, 195, 230)
             self.tam = random.choice([2, 4])
         elif tipo == "cosmico":
             self.vx = random.uniform(-0.4, 0.4)
             self.vy = random.uniform(-0.6, -0.2)
-            self.cor = random.choice([(180, 60, 255), (0, 220, 255), (255, 215, 80)])
+            self.cor = random.choice([(200, 60, 255), (0, 230, 255), (255, 70, 120), (255, 215, 80)])
             self.tam = random.choice([1, 2])
         else:
             self.vx = random.uniform(-0.2, 0.2)
@@ -661,7 +782,7 @@ class ParticulaClima:
 
     def atualizar(self) -> None:
         self.fase_seno += 0.05
-        if self.tipo == "esporos":
+        if self.tipo in ("esporos", "redstone", "chitauri", "fumaca"):
             self.x += self.vx + math.sin(self.fase_seno) * 0.25
             self.y += self.vy
             if self.y < -5:
@@ -673,24 +794,30 @@ class ParticulaClima:
             if self.y > 185:
                 self.y = -5
                 self.x = random.uniform(0, 320)
-        elif self.tipo == "brasas":
-            self.x += self.vx + math.sin(self.fase_seno) * 0.2
+        elif self.tipo == "estatica":
+            self.x += self.vx
             self.y += self.vy
-            if self.y < -5:
-                self.y = 185
+            if self.x < 0 or self.x > 320 or self.y < 0 or self.y > 180:
                 self.x = random.uniform(0, 320)
+                self.y = random.uniform(0, 180)
         elif self.tipo == "vento":
             self.x += self.vx
             self.y += self.vy
             if self.x > 330:
                 self.x = -20
                 self.y = random.uniform(0, 180)
-        elif self.tipo == "chuva":
+        elif self.tipo in ("chuva", "chuva_slasher", "selva"):
             self.x += self.vx
             self.y += self.vy
             if self.y > 185 or self.x > 325:
                 self.y = random.uniform(-20, -5)
                 self.x = random.uniform(-20, 310)
+        elif self.tipo == "brinquedos":
+            self.x += self.vx + math.sin(self.fase_seno) * 0.4
+            self.y += self.vy
+            if self.y > 185:
+                self.y = -5
+                self.x = random.uniform(0, 320)
         elif self.tipo == "cosmico":
             self.x += self.vx + math.sin(self.fase_seno) * 0.35
             self.y += self.vy
@@ -708,16 +835,16 @@ class ParticulaClima:
         rx = round(self.x)
         ry = round(self.y)
         cor_valida = tuple(max(0, min(255, int(round(c)))) for c in self.cor[:4]) if isinstance(self.cor, (tuple, list)) else self.cor
-        if self.tipo == "chuva":
+        if self.tipo in ("chuva", "chuva_slasher", "selva"):
             pygame.draw.line(surface, cor_valida, (rx, ry), (rx - 1, ry - self.tam), 1)
-        elif self.tipo == "vento":
+        elif self.tipo in ("vento", "estatica"):
             pygame.draw.line(surface, cor_valida, (rx, ry), (rx - self.tam, ry), 1)
         else:
             pygame.draw.rect(surface, cor_valida, (rx, ry, self.tam, self.tam))
 
 
 class SistemaClima:
-    """Gerencia partículas ambientais imersivas para as 11 dimensões."""
+    """Gerencia partículas ambientais imersivas para 100% das 11 dimensões."""
     def __init__(self) -> None:
         self.tipo_atual: str = "nenhum"
         self.particulas: list[ParticulaClima] = []
@@ -729,12 +856,17 @@ class SistemaClima:
 
     def configurar_para_fase(self, id_fase: int) -> None:
         mapa_fase = {
-            1: ("esporos", 28),     # The Last of Us
-            2: ("neve", 24),        # God of War
-            3: ("poeira", 18),      # Minecraft
-            5: ("vento", 16),       # Sonic
-            10: ("chuva", 38),      # Jurassic Park
-            11: ("cosmico", 30),    # Final Boss
+            1: ("esporos", 26),        # The Last of Us
+            2: ("neve", 28),           # God of War
+            3: ("redstone", 22),       # Minecraft
+            4: ("estatica", 20),       # Five Nights at Freddy's
+            5: ("vento", 16),          # Sonic
+            6: ("chitauri", 24),       # Vingadores
+            7: ("chuva_slasher", 38),  # Pânico / Halloween
+            8: ("fumaca", 22),         # Clube da Luta
+            9: ("brinquedos", 24),     # Toy Story
+            10: ("chuva", 38),         # Jurassic Park (chuva tropical com relâmpago)
+            11: ("cosmico", 32),       # Final Boss / Multiverso
         }
         config = mapa_fase.get(id_fase)
         if config:
@@ -750,11 +882,11 @@ class SistemaClima:
             return
         for p in self.particulas:
             p.atualizar()
-        # Efeito de relâmpago na tempestade da Fase 10
-        if self.tipo_atual == "chuva":
+        # Efeito de relâmpago nas tempestades de slasher e jurássico
+        if self.tipo_atual in ("chuva", "chuva_slasher", "selva"):
             if self.relampago_timer > 0:
                 self.relampago_timer -= 1
-            elif random.random() < 0.003:
+            elif random.random() < 0.0035:
                 self.relampago_timer = 2
 
     def desenhar(self, surface: pygame.Surface) -> None:
@@ -764,6 +896,6 @@ class SistemaClima:
             p.desenhar(surface)
         if self.relampago_timer > 0:
             flash = pygame.Surface((320, 180), pygame.SRCALPHA)
-            flash.fill((255, 255, 255, 55))
+            flash.fill((255, 255, 255, 60))
             surface.blit(flash, (0, 0))
 
