@@ -15,7 +15,7 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
 | **05** | Sonic | ⚡ +0.5 Vel. + Mascote do Tails | Suporte passivo: bônus de velocidade | **Concluída** |
 | **06** | Vingadores | 🕸️ +10 Ataque + Teia do Homem-Aranha | Mobilidade: puxão com teia em âncoras | **Concluída** |
 | **07** | Slasher | 🏃 +0.3 Vel. + Faca do Michael Myers | Ataque ágil com cooldown reduzido | **Concluída** |
-| **08** | Clube da Luta | 👊 +15 Ataque | Combate intenso corpo a corpo | Pendente |
+| **08** | Clube da Luta | 👊 +15 Ataque | Combate intenso corpo a corpo | **Concluída** |
 | **09** | Toy Story | ❤️ +30 Vida Máx. + Mascote do Woody | Suporte passivo: regeneração de HP | Pendente |
 | **10** | Jurassic Park | 🦖 +15% Resistência + Mascote de Dinossauro | Suporte passivo: mordida de curto alcance | Pendente |
 | **11** | Street Fighter | 🥊 Batalha Final (Restaurar Multiverso) | Chefe Shadow McLovin + Cena Final | Pendente |
@@ -88,3 +88,18 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
   - Teste unitário confirmando disparo da teia, cálculo de vetor de impulso e criação do rastro visual.
 - **O que NÃO foi testado:**
   - Colisão durante o deslocamento de teia se o jogador estiver em linha com quinas de obstáculos complexos.
+
+### Fase 07: Slasher
+- **Mecânica:** Faca do Michael Myers concedida como item (+0.3 vel acumulando 2.3 de velocidade). Ataque com corte acelerado (cooldown de ataque cai para 10 frames), permitindo combos velozes contra assassinos mascarados.
+- **O que foi testado:**
+  - `tests/smoke_test.py --max-fase 7`: fluxo ponta a ponta até a fase 7, simulação de 30 frames, coleta de fragmento, verificação do acréscimo de vel e recebimento da Faca no inventário.
+  - Teste unitário confirmando cooldown reduzido de ataque (10 frames vs 16 frames padrão).
+- **O que NÃO foi testado:**
+  - Balanceamento de dificuldade sob ritmo de esquiva rápida em cantos fechados com múltiplos inimigos cercando.
+
+### Fase 08: Clube da Luta
+- **Mecânica:** Combate físico puro no porão clandestino. Recompensa canônica de aumento de dano físico (+15 de ataque), elevando o dano base do golpe de McLovin para 50 por acerto.
+- **O que foi testado:**
+  - `tests/smoke_test.py --max-fase 8`: progressão sequencial F1->F8, carregamento de `level_08.py`, 30 frames de simulação, coleta de fragmento e incremento de ataque para 50.
+- **O que NÃO foi testado:**
+  - Tempo médio de combate (TTK) com socos de 50 dano contra inimigos pesados (65 HP) sem uso de armas brancas.
