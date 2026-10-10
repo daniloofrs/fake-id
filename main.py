@@ -29,7 +29,7 @@ from player import Player
 from enemy import Enemy
 from ui import UI
 from mascote import Mascote, ProjetilMascote
-from recursos import carregar_fundo
+from recursos import carregar_fundo, carregar_textura_obstaculo
 from audio import get_audio
 from efeitos import GerenciadorEfeitos, ProjetilInimigo, CardFase, FendaDimensional
 from conquistas import GerenciadorConquistas
@@ -288,6 +288,9 @@ class Jogo:
         self.inimigos_derrotados_fase: int = 0
         self.spawn_timer: int = 0
         self.fundo_imagem: pygame.Surface | None = None
+        self.textura_obstaculo: pygame.Surface | None = None
+        self.textura_destrutivel: pygame.Surface | None = None
+        self.passo_timer: int = 0
 
         # Mascotes ativos e projéteis
         self.mascotes_ativos: list[Mascote] = []
@@ -491,6 +494,12 @@ class Jogo:
         # Fundo temático
         caminho_bg = self.level_data.get("background_image")
         self.fundo_imagem = carregar_fundo(caminho_bg) if caminho_bg else None
+
+        # Texturas temáticas de obstáculos e blocos quebráveis
+        caminho_obs = self.level_data.get("textura_obstaculo")
+        self.textura_obstaculo = carregar_textura_obstaculo(caminho_obs) if caminho_obs else None
+        self.textura_destrutivel = carregar_textura_obstaculo("assets/obstaculos/bloco_destrutivel.png")
+        self.efeitos.limpar_pegadas()
 
         # Atualiza / sincroniza lista de mascotes ativos a partir do inventário do jogador (máximo 4)
         self.sincronizar_mascotes()
@@ -1784,6 +1793,19 @@ class Jogo:
         self.efeitos.atualizar()
         if self.player.andando:
             self.efeitos.criar_poeira_passos(self.player.rect.centerx, self.player.rect.bottom - 1)
+            self.passo_timer += 1
+            if self.passo_timer >= 7:
+                self.passo_timer = 0
+                tipo_terreno = "poeira"
+                if self.fase_atual == 2:
+                    tipo_terreno = "neve"
+                elif self.fase_atual == 3:
+                    tipo_terreno = "grama"
+                elif self.fase_atual in (7, 10):
+                    tipo_terreno = "lama"
+                elif self.fase_atual == 11:
+                    tipo_terreno = "tatame"
+                self.efeitos.adicionar_pegada(self.player.rect.centerx, self.player.rect.bottom - 2, tipo=tipo_terreno)
 
         # 10. Atualização do gerenciador de conquistas e disparo sonoro/hápitco
         self.conquistas.atualizar()
@@ -1799,18 +1821,39 @@ class Jogo:
         else:
             self.tela_virtual.fill(self.level_data.get("background_color", (30, 35, 30)))
 
-        # Paredes sólidas
+        # Marcas de passos e terreno no chão
+        self.efeitos.desenhar_pegadas(self.tela_virtual)
+
+        # Paredes sólidas (com suporte a textura ladrilhada e fallback temático)
         cor_parede = self.level_data.get("cor_parede", (50, 56, 46))
         cor_borda = self.level_data.get("cor_borda", (34, 40, 32))
         for p in self.paredes:
             if p in self.paredes_destrutiveis:
-                # Obstáculo destrutível (ex: bloco quebrável rachado em marrom/cinza)
-                pygame.draw.rect(self.tela_virtual, (110, 80, 50), p)
-                pygame.draw.rect(self.tela_virtual, (70, 50, 30), p, 1)
-                pygame.draw.line(self.tela_virtual, (160, 130, 90), (p.x + 2, p.y + 2), (p.right - 2, p.bottom - 2))
+                if self.textura_destrutivel:
+                    tw, th = self.textura_destrutivel.get_size()
+                    for tx in range(p.x, p.right, tw):
+                        for ty in range(p.y, p.bottom, th):
+                            bw = min(tw, p.right - tx)
+                            bh = min(th, p.bottom - ty)
+                            self.tela_virtual.blit(self.textura_destrutivel, (tx, ty), (0, 0, bw, bh))
+                    pygame.draw.rect(self.tela_virtual, (70, 50, 30), p, 1)
+                else:
+                    # Obstáculo destrutível (ex: bloco quebrável rachado em marrom/cinza)
+                    pygame.draw.rect(self.tela_virtual, (110, 80, 50), p)
+                    pygame.draw.rect(self.tela_virtual, (70, 50, 30), p, 1)
+                    pygame.draw.line(self.tela_virtual, (160, 130, 90), (p.x + 2, p.y + 2), (p.right - 2, p.bottom - 2))
             else:
-                pygame.draw.rect(self.tela_virtual, cor_parede, p)
-                pygame.draw.rect(self.tela_virtual, cor_borda, p, 1)
+                if self.textura_obstaculo:
+                    tw, th = self.textura_obstaculo.get_size()
+                    for tx in range(p.x, p.right, tw):
+                        for ty in range(p.y, p.bottom, th):
+                            bw = min(tw, p.right - tx)
+                            bh = min(th, p.bottom - ty)
+                            self.tela_virtual.blit(self.textura_obstaculo, (tx, ty), (0, 0, bw, bh))
+                    pygame.draw.rect(self.tela_virtual, cor_borda, p, 1)
+                else:
+                    pygame.draw.rect(self.tela_virtual, cor_parede, p)
+                    pygame.draw.rect(self.tela_virtual, cor_borda, p, 1)
 
         # Perigos de cenário (Hazards)
         for haz in self.hazards:

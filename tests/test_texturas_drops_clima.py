@@ -8,8 +8,8 @@ pygame.display.set_mode((1, 1))
 
 from player import Player
 from enemy import Enemy
-from efeitos import GerenciadorEfeitos, ItemDrop, SistemaClima, ParticulaClima
-from recursos import carregar_sprite, carregar_fundo
+from efeitos import GerenciadorEfeitos, ItemDrop, SistemaClima, ParticulaClima, Pegada
+from recursos import carregar_sprite, carregar_fundo, carregar_textura_obstaculo
 from main import carregar_dados_fase
 
 
@@ -151,6 +151,54 @@ class TestTexturasDropsClima(unittest.TestCase):
             efeitos.criar_dissipacao_inimigo(100, 100, tipo=t)
             self.assertGreater(len(efeitos.particulas), 10, f"Inimigo {t} gerou poucas partículas")
 
+    def test_carregar_textura_obstaculo_fallback(self):
+        """Testa carregamento de textura de obstáculo com None e caminhos inexistentes."""
+        self.assertIsNone(carregar_textura_obstaculo(None))
+        self.assertIsNone(carregar_textura_obstaculo("assets/obstaculos/inexistente.png"))
+
+    def test_sistema_pegadas_e_terreno(self):
+        """Testa criação, atualização, desenho e limpeza de pegadas no GerenciadorEfeitos."""
+        efeitos = GerenciadorEfeitos()
+        self.assertEqual(len(efeitos.pegadas), 0)
+
+        # Adiciona pegadas de diferentes terrenos
+        efeitos.adicionar_pegada(50, 50, tipo="neve")
+        self.assertEqual(len(efeitos.pegadas), 1)
+        self.assertEqual(efeitos.pegadas[0].tipo, "neve")
+        self.assertEqual(efeitos.pegadas[0].tempo_vida, 140)
+
+        efeitos.adicionar_pegada(55, 50, tipo="lama")
+        self.assertEqual(len(efeitos.pegadas), 2)
+
+        # Atualização reduz o tempo de vida
+        efeitos.atualizar()
+        self.assertEqual(efeitos.pegadas[0].tempo_vida, 139)
+
+        # Desenho não lança exceções
+        surf = pygame.Surface((320, 180))
+        efeitos.desenhar_pegadas(surf)
+
+        # Limpeza esvazia a lista
+        efeitos.limpar_pegadas()
+        self.assertEqual(len(efeitos.pegadas), 0)
+
+    def test_renderizacao_ladrilhamento_obstaculos(self):
+        """Verifica se Jogo renderiza obstáculos com e sem textura sem erros."""
+        from main import Jogo
+        jogo = Jogo()
+        jogo.speedrun_ativo = False
+        jogo.iniciar_fase(2)
+        jogo.desenhar_cenario_e_entidades()
+
+        # Testa com textura temporária injetada
+        tex_teste = pygame.Surface((24, 24))
+        tex_teste.fill((90, 90, 100))
+        jogo.textura_obstaculo = tex_teste
+        jogo.textura_destrutivel = tex_teste
+        jogo.desenhar_cenario_e_entidades()
+        self.assertEqual(jogo.tela_virtual.get_size(), (320, 180))
+
 
 if __name__ == "__main__":
     unittest.main()
+

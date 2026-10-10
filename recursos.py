@@ -144,3 +144,26 @@ def carregar_fundo(
 
     _cache[chave] = fundo
     return fundo
+
+
+def carregar_textura_obstaculo(
+    caminho: str | None,
+    tamanho: tuple[int, int] = (24, 24),
+) -> pygame.Surface | None:
+    """Carrega uma textura quadrada para ladrilhamento de obstáculos e paredes com cache."""
+    if not caminho or not os.path.exists(caminho_absoluto(caminho)):
+        return None
+    chave = ("textura_obstaculo", caminho, tamanho)
+    if chave in _cache:
+        return _cache[chave]
+
+    img = _carregar_imagem(caminho, alpha=False)
+    if img is None:
+        return None
+
+    if img.get_size() != tamanho:
+        img = pygame.transform.scale(img, tamanho)
+
+    _cache[chave] = img
+    return img
+

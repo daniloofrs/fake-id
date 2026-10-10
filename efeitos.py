@@ -307,11 +307,75 @@ class ItemDrop:
             pygame.draw.rect(surface, cor, self.rect)
 
 
+class Pegada:
+    """Marca sutil de pegada ou rastro deixado pelo jogador no chão da arena."""
+
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        tipo: str = "poeira",
+        lado: int = 1,
+    ) -> None:
+        self.x = float(x + lado * 2)
+        self.y = float(y)
+        self.tipo = tipo
+        self.ativa = True
+
+        if tipo == "neve":
+            # God of War: pegada na neve nórdica
+            self.cor = (215, 228, 242)
+            self.largura = 3
+            self.altura = 2
+            self.tempo_vida = 140
+        elif tipo == "lama":
+            # Slasher / Jurassic: terra e lama úmida
+            self.cor = (38, 28, 20)
+            self.largura = 3
+            self.altura = 2
+            self.tempo_vida = 90
+        elif tipo == "grama":
+            # Minecraft: fragmento de grama pisada
+            self.cor = (45, 115, 35)
+            self.largura = 2
+            self.altura = 2
+            self.tempo_vida = 60
+        elif tipo == "tatame":
+            # Street Fighter: leve pó amarelado de tatame
+            self.cor = (180, 160, 110)
+            self.largura = 2
+            self.altura = 1
+            self.tempo_vida = 45
+        else:
+            # Poeira padrão de solo / asfalto
+            self.cor = (80, 80, 75)
+            self.largura = 2
+            self.altura = 1
+            self.tempo_vida = 40
+
+        self.vida_max = self.tempo_vida
+
+    def atualizar(self) -> None:
+        if not self.ativa:
+            return
+        self.tempo_vida -= 1
+        if self.tempo_vida <= 0:
+            self.ativa = False
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativa:
+            return
+        rect = pygame.Rect(int(self.x), int(self.y), self.largura, self.altura)
+        pygame.draw.rect(surface, self.cor, rect)
+
+
 class GerenciadorEfeitos:
     def __init__(self) -> None:
         self.particulas: list[Particula] = []
         self.numeros_dano: list[NumeroDano] = []
         self.drops: list[ItemDrop] = []
+        self.pegadas: list[Pegada] = []
+        self.lado_passo: int = 1
         self.screenshake = GerenciadorScreenshake()
         self.hitstop_frames: int = 0
         self.afterimages = GerenciadorAfterimages()
@@ -518,6 +582,18 @@ class GerenciadorEfeitos:
         """Limpa todos os drops ativos ao reiniciar ou trocar de dimensão."""
         self.drops.clear()
 
+    def adicionar_pegada(self, x: float, y: float, tipo: str = "poeira") -> None:
+        """Adiciona uma marca de pegada alternando pé esquerdo e direito."""
+        self.lado_passo = -self.lado_passo
+        p = Pegada(x, y, tipo=tipo, lado=self.lado_passo)
+        self.pegadas.append(p)
+        if len(self.pegadas) > 70:
+            self.pegadas.pop(0)
+
+    def limpar_pegadas(self) -> None:
+        """Descarta marcas de passos na transição de fases."""
+        self.pegadas.clear()
+
     def atualizar(self) -> None:
         self.screenshake.atualizar()
         self.afterimages.atualizar()
@@ -533,10 +609,19 @@ class GerenciadorEfeitos:
             d.atualizar()
         self.drops = [d for d in self.drops if d.ativo]
 
+        for peg in self.pegadas:
+            peg.atualizar()
+        self.pegadas = [peg for peg in self.pegadas if peg.ativa]
+
         for nd in self.numeros_dano:
             nd.atualizar()
         self.numeros_dano = [nd for nd in self.numeros_dano if nd.ativa]
         self.clima.atualizar()
+
+    def desenhar_pegadas(self, surface: pygame.Surface) -> None:
+        """Desenha marcas de terreno no chão (abaixo dos personagens)."""
+        for peg in self.pegadas:
+            peg.desenhar(surface)
 
     def desenhar(self, surface: pygame.Surface, fonte: pygame.font.Font) -> None:
         self.clima.desenhar(surface)
