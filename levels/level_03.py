@@ -9,6 +9,7 @@ LEVEL_DATA = {
     "nome": "Minecraft",
     "background_color": (38, 58, 30),  # Verde terra / blocos de grama
     "background_image": "assets/fases/FASE-3-MINECRAFT.jpg",
+    "textura_obstaculo": "assets/obstaculos/obs_fase_03.png",
     "cor_parede": (70, 70, 70),
     "cor_borda": (45, 45, 45),
     "paredes": [

@@ -8,6 +8,7 @@ LEVEL_DATA = {
     "nome": "The Last of Us",
     "background_color": (32, 38, 30),
     "background_image": "assets/fases/FASE-1-TLOU.jpg",
+    "textura_obstaculo": "assets/obstaculos/obs_fase_01.png",
     "cor_parede": (50, 56, 46),
     "cor_borda": (34, 40, 32),
     "paredes": [

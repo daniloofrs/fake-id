@@ -9,6 +9,7 @@ LEVEL_DATA = {
     "nome": "God of War",
     "background_color": (42, 45, 52),  # Cinza gélido / pedregoso nórdico
     "background_image": "assets/fases/FASE-2-GOW.jpg",
+    "textura_obstaculo": "assets/obstaculos/obs_fase_02.png",
     "cor_parede": (60, 68, 80),
     "cor_borda": (40, 46, 56),
     "paredes": [
