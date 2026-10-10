@@ -1,301 +1,191 @@
-# 🎮 McLovin: Multiverso 8-Bit
+# 🎮 McLovin: Multiverso 8-Bit (Fake ID)
 
 > **Um simples documento falso. Um multiverso destruído. Onze fases para voltar para casa.**
 
-## 📖 Sobre o jogo
-
-**McLovin: Multiverso 8-Bit** é um jogo de ação **top-down 2D em pixel art 8-bit**, com **progressão linear por fases fixas**, desenvolvido como projeto acadêmico.
-
-O jogo acompanha **McLovin**, personagem de *Superbad*, em uma aventura completamente inesperada através de universos inspirados em jogos e filmes famosos.
-
-Tudo começa quando McLovin cria uma identidade falsa um pouco mais elaborada do que deveria. No documento, ele afirma ser um **doutor especializado em magia e viagens interdimensionais**, utilizando inclusive o número do universo 616.
-
-O documento acaba chegando às mãos do verdadeiro **Doutor Estranho**.
-
-Ao tentar desfazer a identidade falsa usando magia, Doutor Estranho acidentalmente provoca uma ruptura no tecido do multiverso.
-
-Diversos universos começam a se conectar, criando um enorme caos dimensional.
-
-Agora, McLovin precisa atravessar **11 fases**, enfrentar diferentes desafios e recuperar os fragmentos de energia necessários para restaurar o multiverso e conseguir voltar para casa.
-
-O único problema é que... **ele foi o responsável por tudo isso.**
+[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
+[![Build Standalone](https://img.shields.io/badge/PyInstaller-Standalone%20Build-orange)](build.py)
+[![Test Suite](https://img.shields.io/badge/Tests-76%20Passing-brightgreen)](tests/)
 
 ---
 
-# 🌌 História
+## 📖 Sobre o Jogo
 
-Após descobrir o que aconteceu, Doutor Estranho explica a McLovin que os fragmentos de energia do multiverso foram espalhados por diferentes dimensões.
+**McLovin: Multiverso 8-Bit** é um jogo de ação e aventura **top-down 2D em pixel art 8-bit retrô**, com **progressão linear por fases canônicas fixas**, desenvolvido como projeto acadêmico de Ciência da Computação / Game Design.
 
-Para fechar as fendas dimensionais, McLovin precisa passar por cada universo e recuperar o fragmento escondido nele.
+O jogo acompanha **McLovin (Fogell)**, clássico personagem de *Superbad*, em uma odisseia dimensional através de universos icônicos de jogos e filmes da cultura pop.
 
-A cada fase, ele encontra novos desafios, referências e personagens inspirados no universo visitado.
+Tudo começa quando McLovin resolve criar uma identidade falsa do Havaí um pouco mais elaborada do que deveria. No documento, ele afirma categoricamente ser um **doutor e mago especializado em feitiçaria e viagens interdimensionais**, declarando domicílio cósmico no universo **Terra-616**.
 
-Além disso, ao concluir cada fase, McLovin recebe **melhorias permanentes de atributo, itens especiais ou mascotes**, ficando cada vez mais preparado para a próxima dimensão.
+O documento mágico acaba interceptado pelo verdadeiro **Doutor Estranho**. Ao tentar revogar o documento falso usando encantamentos místicos, o Doutor Estranho causa uma fissura catastrófica no tecido do multiverso.
 
-As dez primeiras fases levam McLovin por dez universos diferentes. Depois de recuperar o último fragmento da décima fase, ele acredita que finalmente poderá voltar para casa.
-
-Mas Doutor Estranho revela que ainda existe uma última dimensão: **Street Fighter**.
-
-Depois da batalha final, McLovin finalmente acredita que sua aventura acabou.
-
-Mas ele acaba descobrindo uma verdade ainda mais absurda...
-
-Ele está dentro de um jogo.
+Para fechar as fendas e conseguir voltar para casa, McLovin precisa atravessar **11 dimensões**, derrotar hordas de inimigos, coletar os 10 fragmentos dimensionais e triunfar no torneio cósmico final contra sua própria versão sombria: o temível **Shadow McLovin**.
 
 ---
 
-# 🕹️ Fases
+## 🕹️ Características & Mecânicas Principais
 
-## 🌿 Fase 1 — The Last of Us
+### ⚔️ Combate e Movimento Fluido
+- **Ataque Direcional com Squash & Stretch**: Golpe dinâmico na direção do olhar com arco visual pixel-art, impacto com recuo (knockback) e hitbox aprimorada (`20x20px` base e `28x28px` com a Lâmina do Caos).
+- **Esquiva Rápida (Dash)**: Mecânica de impulso tático (`ESPAÇO` / `Gatilho`) com quadros de invulnerabilidade (I-frames), rastro de sombras e cooldown visual.
+- **Spawn Progressivo em Ondas**: Os 15 inimigos de cada dimensão invadem a arena em levas através de **portais dimensionais animados** com efeito sonoro de fenda e inteligência de posicionamento livre de paredes.
+- **Mini-Barras de Vida Retrô**: Indicadores dinâmicos de integridade sobre inimigos feridos facilitam a priorização de alvos em combate.
+- **Combate de Chefe Épico (Fase 11)**: Enfrente o Shadow McLovin com Hadoukens dimensionais, projeções ilusórias e barra de chefe inferior no estilo jogos de luta de arcade.
 
-McLovin chega a um mundo pós-apocalíptico tomado pela vegetação e por criaturas infectadas.
+### 🎒 Arsenal Mítico Interativo
+- **Lâmina do Caos (God of War)**: Aumenta o dano base de 10 para 20 e gera faíscas incandescentes em cada golpe.
+- **Picareta de Diamante (Minecraft)**: Permite esmagar e demolir blocos e paredes rachadas do cenário.
+- **Teia do Homem-Aranha (Vingadores)**: Disparada com a tecla `E` / botão `B`, puxa o jogador instantaneamente até pontos de ancoragem para reposicionamento ágil.
+- **Faca do Michael Myers (Slasher)**: Ataque de cadência acelerada (cooldown cortado de 22 para 10 frames).
 
-Ele precisa atravessar uma cidade destruída enquanto tenta sobreviver aos perigos daquele universo.
-
-**Recompensa:** aumento de vida e resistência.
-
-> *"Quando o mundo acaba, sobreviver vira o único plano."*
-
----
-
-## ⚔️ Fase 2 — God of War
-
-McLovin é transportado para uma terra inspirada na mitologia nórdica.
-
-Lá, ele encontra criaturas perigosas e até mesmo Kratos.
-
-Depois de sobreviver aos desafios, McLovin aprende a lutar como um verdadeiro guerreiro.
-
-**Recompensa:** aumento de ataque + **Lâmina do Caos**.
-
-> *"Os deuses podem ser derrotados. A fúria também pode ser uma arma."*
+### 🐾 Mascotes de Suporte Passivo (Simultâneos)
+- **Mascote do Freddy (FNAF)**: Orbita o jogador e dispara micro-lasers sonoros automáticos à distância.
+- **Mascote do Tails (Sonic)**: Voa com caudas giratórias e projeta esferas de energia cinética contra ameaças.
+- **Mascote do Woody (Toy Story)**: Xerife em miniatura que protege o perímetro com disparos de precisão.
+- **Mascote Mini Dino (Jurassic Park)**: Pequeno velociraptor carnívoro voraz que cospe projéteis dentados contínuos.
 
 ---
 
-## ⛏️ Fase 3 — Minecraft
+## 🏛️ Modos de Jogo, Telas e Salas Retrô
 
-O próximo universo é completamente diferente.
+O menu principal oferece **9 opções navegáveis** via teclado e controle:
 
-Tudo é formado por blocos.
-
-McLovin precisa explorar o mundo, enfrentar criaturas e sobreviver enquanto tenta encontrar o fragmento escondido naquela dimensão.
-
-**Recompensa:** aumento de defesa + **Picareta de Diamante**.
-
-> *"Tudo começa com uma árvore. O resto depende de você."*
-
----
-
-## 🍕 Fase 4 — Five Nights at Freddy's
-
-McLovin chega a uma pizzaria aparentemente abandonada.
-
-O problema é que os animatrônicos não estão tão inativos quanto parecem.
-
-Ele precisa sobreviver aos perigos da pizzaria e chegar ao final da noite.
-
-**Recompensa:** **Mascote do Freddy**.
-
-> *"Naquela pizzaria, sobreviver até de manhã já é uma vitória."*
+1. **Nova Campanha**: Inicia a jornada dimensional a partir da cinemática de introdução estilo NES em 4 atos.
+2. **Continuar**: Retoma imediatamente o progresso a partir do arquivo persistente `save.json`.
+3. **Seleção de Fases**: Escolha qualquer uma das dimensões já desbloqueadas para jogar novamente.
+4. **Códice Multiversal**: Enciclopédia interativa completa com 3 abas temáticas:
+   - *Bestiário*: Fichas técnicas de todos os tipos de inimigos.
+   - *Dimensões*: Lore detalhada de cada uma das 11 fases e perigos.
+   - *Arsenal & Mascotes*: Efeitos passivos e curiosidades dos itens coletados.
+5. **Galeria de Conquistas 8-Bit**: 8 conquistas desbloqueáveis (Primeiro Sangue, Intocável, Speedrunner, Herói do Bairro, etc.) com notificações *toast* animadas na tela.
+6. **Sala Retrô (Sound Test & Museu)**:
+   - *Jukebox*: Tocador de todas as trilhas e efeitos sonoros chiptune com equalizador de áudio procedural animado em tempo real.
+   - *Museu do Multiverso*: Estátuas e pedestais com curiosidades históricas dos personagens.
+7. **Hall da Fama Arcade**: Placar de líderes por dimensão com registro de iniciais clássico de fliperama (3 letras), pontuação e tempo recorde.
+8. **Configurações & Acessibilidade**:
+   - Ajuste de volume de Áudio Mixer independente (Geral, BGM e SFX).
+   - Modo Daltônico com paletas calibradas (Padrão, Deuteranopia, Protanopia e Tritanopia).
+   - Assist Mode (redução de dano recebido em 25% ou 50%).
+   - Idioma Bilíngue completo (Português / Inglês).
+   - Alternância de Tremor de Tela (Screenshake) e Vibração Hática (Gamepad Rumble).
+9. **Créditos & Agradecimentos**: Homenagem aos desenvolvedores, equipe, professores, monitores e ferramentas acadêmicas.
 
 ---
 
-## 💨 Fase 5 — Sonic
+## 📈 Tabela Canônica de Dimensões e Recompensas
 
-McLovin entra em um mundo extremamente veloz e cheio de plataformas.
+A progressão do jogo é estritamente linear, sem permadeath e sem geração procedural de layout:
 
-Depois de encontrar Sonic, ele percebe que precisará aprender a acompanhar o ritmo daquele universo.
-
-**Recompensa:** aumento de velocidade máxima + **Mascote do Tails**.
-
-> *"Gotta go fast."*
-
----
-
-## 🦸 Fase 6 — Vingadores
-
-McLovin chega no meio de uma batalha envolvendo os maiores heróis da Terra.
-
-Entre heróis, inimigos e muita destruição, ele encontra um dos itens mais importantes de sua aventura.
-
-**Recompensa:** **Teia do Homem-Aranha** + aumento de força.
-
-A teia pode ser utilizada para alcançar lugares, atravessar obstáculos e ajudar McLovin durante sua jornada.
-
-> *"Quando uma ameaça é grande demais para um herói, eles se unem."*
+| Fase | Dimensão | Universo Inspirador | Perigo Principal | Recompensa Canônica Permanente |
+| :---: | :--- | :--- | :--- | :--- |
+| **01** | Zona de Quarentena | The Last of Us | Esporos fúngicos e corredores | ❤️ +20 Vida Máxima e +10% Resistência |
+| **02** | Reino Nórdico | God of War | Guerreiros Draugr com machados | ⚔️ +10 Ataque & **Lâmina do Caos** |
+| **03** | Mina Cúbica | Minecraft | Creepers instáveis explosivos | 🛡️ +15% Defesa & **Picareta de Diamante** |
+| **04** | Pizzaria Abandonada | Five Nights at Freddy's | Animatrônicos em emboscada | 🐻 **Mascote do Freddy** (Laser sonoro) |
+| **05** | Colina Verdejante | Sonic the Hedgehog | Badniks e molas de impulso | ⚡ +0.5 Vel. Máxima & **Mascote do Tails** |
+| **06** | Batalha de Wakanda | Vingadores | Tropas alienígenas Chitauri | 🕸️ **Teia do Homem-Aranha** & +10 Ataque |
+| **07** | Acampamento Sangrento | Slasher Retrô | Assassino da máscara de hóquei | 🏃 +0.3 Vel. & **Faca do Michael Myers** |
+| **08** | Porão Subterrâneo | Clube da Luta | Pugilistas brutos na porrada | 👊 +15 Dano Físico |
+| **09** | Quarto dos Brinquedos | Toy Story | Soldados de plástico militares | ❤️ +30 Vida Máxima & **Mascote do Woody** |
+| **10** | Parque dos Dinossauros | Jurassic Park | Velociraptors em bando veloz | 🦖 +15% Resistência & **Mascote Mini Dino** |
+| **11** | Torneio Multiversal | Street Fighter | Shadow McLovin & Hadoukens | 🏆 **Cena Final dos Criadores & Créditos** |
 
 ---
 
-## 🔪 Fase 7 — Slasher
+## 🎮 Controles
 
-McLovin entra em um universo inspirado nos clássicos filmes de terror slasher.
+O jogo conta com suporte nativo a Teclado e Gamepads USB/Bluetooth (Xbox, PlayStation, 8BitDo e genéricos):
 
-Casas abandonadas, florestas, assassinos mascarados e perseguições fazem parte dessa dimensão.
-
-Aqui, sobreviver significa aprender a fugir e desviar dos perigos.
-
-**Recompensa:** aumento de esquiva + **Faca do Michael Myers**.
-
-> *"Regra número um dos filmes de terror: nunca diga 'vou dar uma olhada'."*
-
----
-
-## 👊 Fase 8 — Clube da Luta
-
-McLovin chega a um porão onde encontra um grupo de pessoas lutando.
-
-Ele aprende que, naquele universo, as coisas são resolvidas de uma maneira bastante simples:
-
-**na porrada.**
-
-**Recompensa:** aumento de dano físico.
-
-> *"A primeira regra é simples: você não fala sobre o Clube da Luta."*
+| Ação | Teclado | Gamepad (Xbox / PlayStation) |
+| :--- | :--- | :--- |
+| **Mover McLovin** | `W`, `A`, `S`, `D` ou Setas | Analógico Esquerdo / D-Pad |
+| **Golpear / Atacar** | `Espaço` ou `J` | Botão `A` / `X` (Sul) |
+| **Esquiva (Dash)** | `Shift` ou `K` | Gatilho `RT` / `R2` ou Botão `X` / `Quadrado` |
+| **Usar Teia de Aranha** | `E` (Fase 6+) | Botão `B` / `Círculo` (Leste) |
+| **Pausar Jogo** | `Esc` ou `P` | Botão `Start` / `Menu` |
+| **Navegar Menus** | `W`/`S` ou Setas | D-Pad Vertical |
+| **Confirmar / Avançar Diálogo**| `Enter` ou `Espaço` | Botão `A` / `X` (Sul) |
+| **Voltar / Cancelar** | `Esc` | Botão `B` / `Círculo` (Leste) |
+| **Alternar Abas (Códice/Config)**| `Q` e `E` | Bumpers `LB` e `RB` (L1/R1) |
+| **Alternar Tela Cheia** | `F11` | — |
 
 ---
 
-## 🧸 Fase 9 — Toy Story
+## 💻 Requisitos e Instalação
 
-McLovin chega a um quarto aparentemente normal.
+### Pré-requisitos
+- **Python 3.11** ou **Python 3.12** instalado
+- **Git** instalado
 
-Até perceber que os brinquedos estão vivos.
+### Passo a Passo
+```bash
+# 1. Clone o repositório
+git clone https://github.com/daniloofrs/Fake-id.git
 
-Ao encontrar personagens inspirados no universo de *Toy Story*, ele aprende que mesmo uma aventura perigosa pode ser enfrentada com a ajuda de amigos.
+# 2. Acesse a pasta do projeto
+cd Fake-id
 
-**Recompensa:** aumento de vida máxima + **Mascote do Woody**.
+# 3. Crie e ative um ambiente virtual (recomendado)
+python -m venv .venv
+# No Windows:
+.venv\Scripts\activate
+# No Linux/Mac:
+source .venv/bin/activate
 
-> *"Ao infinito e além!"*
+# 4. Instale as dependências
+pip install pygame-ce
+```
 
----
-
-## 🦖 Fase 10 — Jurassic Park
-
-A penúltima dimensão leva McLovin para uma ilha onde os dinossauros voltaram a dominar o ambiente.
-
-Entre florestas, velociraptors e enormes dinossauros, McLovin precisa encontrar o último fragmento.
-
-**Recompensa:** aumento de resistência + **Mascote de Dinossauro**.
-
-> *"A vida sempre encontra um caminho."*
-
-Depois de recuperar o último fragmento, McLovin acredita que finalmente poderá voltar para casa.
-
-Mas Doutor Estranho revela que ainda existe uma última dimensão.
-
----
-
-## 🥊 Fase 11 — Street Fighter
-
-A última fase acontece em uma arena inspirada no universo de **Street Fighter**.
-
-Essa é a batalha final de McLovin.
-
-Depois de todas as habilidades adquiridas durante sua jornada, ele precisa enfrentar seu maior desafio.
-
-O confronto final coloca McLovin contra uma versão sombria de si mesmo, criada pela energia acumulada durante a ruptura do multiverso.
-
-Após derrotar seu inimigo, McLovin finalmente consegue reunir toda a energia necessária para restaurar as dimensões.
-
-**Recompensa:** multiverso restaurado.
+### Para Iniciar o Jogo
+```bash
+python main.py
+```
 
 ---
 
-# 🎬 Final
+## 🧪 Suíte de Testes Automatizados
 
-Depois da batalha, o multiverso é restaurado.
+O projeto conta com mais de 70 testes automatizados cobrindo combate, cálculos de dano, integridade de saves, transições de cena e conformidade de dimensões:
 
-McLovin acredita que finalmente terminou sua aventura.
+```bash
+# Executa todos os 76 testes unitários
+python -m unittest discover -s tests -p "test_*.py"
 
-Porém, ao atravessar o portal criado pelo Doutor Estranho, ele não volta para seu universo.
-
-Em vez disso, ele aparece em uma sala com três pessoas:
-
-**Gabriel, Danilo e João.**
-
-McLovin descobre que os três são os **criadores do jogo**.
-
-A partir daí, acontece uma conversa completamente absurda entre McLovin, os desenvolvedores e Doutor Estranho.
-
-McLovin questiona tudo o que aconteceu durante sua aventura e descobre que passou por todas aquelas situações simplesmente porque alguém decidiu colocá-lo dentro de um jogo.
-
-Depois de discutir com os criadores, Doutor Estranho abre um último portal para que McLovin finalmente possa voltar para casa.
-
-Antes de atravessar, porém, McLovin deixa um último pedido:
-
-> **"Na próxima vez... me deem uma arma."**
-
-Os criadores lembram que ele já teve uma teia, a Lâmina do Caos e diversas outras habilidades.
-
-McLovin simplesmente responde:
-
-> **"Uma arma de fogo."**
-
-O portal se fecha.
-
-E assim termina a aventura de McLovin pelo multiverso.
+# Executa o smoke test ponta-a-ponta em todas as 11 fases
+python tests/smoke_test.py --max-fase 11
+```
 
 ---
 
-# 📈 Sistema de Progressão
+## 📦 Compilação do Executável Standalone (Build)
 
-A progressão é **linear**: as fases acontecem sempre na mesma ordem e não há geração aleatória de conteúdo nem perda permanente de progresso.
+O script [build.py](file:///c:/Users/danil/Documents/Documentos%20Local/Documentos%20Local/Estudos/Projetos/Fake-id/build.py) automatiza o empacotamento com o **PyInstaller**, incluindo resolução resiliente de caminhos (`sys._MEIPASS`), hidden-imports de todas as 11 fases e inclusão de dados:
 
-Ao completar cada fase, o jogador recebe melhorias **permanentes** que valem até o fim do jogo.
+```bash
+# Instala o PyInstaller
+pip install pyinstaller
 
-| Fase | Universo                | Recompensa                                  |
-| ---- | ----------------------- | ------------------------------------------- |
-| 01   | The Last of Us          | ❤️ Vida e resistência                       |
-| 02   | God of War              | ⚔️ Ataque + Lâmina do Caos                  |
-| 03   | Minecraft               | 🛡️ Defesa + Picareta de Diamante            |
-| 04   | Five Nights at Freddy's | 🐻 Mascote do Freddy                        |
-| 05   | Sonic                   | ⚡ Velocidade máxima + Mascote do Tails     |
-| 06   | Vingadores              | 🕸️ Teia do Homem-Aranha + Força             |
-| 07   | Slasher                 | 🏃 Esquiva + Faca do Michael Myers          |
-| 08   | Clube da Luta           | 👊 Dano físico                              |
-| 09   | Toy Story               | ❤️ Vida máxima + Mascote do Woody           |
-| 10   | Jurassic Park           | 🦖 Resistência + Mascote de Dinossauro      |
-| 11   | Street Fighter          | 🥊 Batalha final (sem recompensa de atributo) |
+# Compila o executável na pasta distribuível 'dist/FakeID_McLovin/'
+python build.py --executar --onedir
 
-**Mascotes** dão suporte passivo ao jogador (por exemplo, bônus de velocidade ou ataque automático).
+# Ou gera um executável único consolidado
+python build.py --executar
+```
+
+O binário final é gerado na pasta `dist/` e pode ser distribuído para execução em qualquer computador Windows sem necessidade de Python instalado.
 
 ---
 
-# 🎨 Estilo
+## 👥 Equipe de Desenvolvimento
 
-* 🎮 Pixel art 8-bit
-* 🔭 Visão top-down (de cima)
-* 🌌 Multiverso
-* ⚔️ Ação
-* 😂 Humor
-* 🎬 Referências a filmes e jogos
-* 🕹️ Fases com estilos diferentes
+Projeto acadêmico desenvolvido por:
 
-Cada fase possui identidade visual própria baseada no universo que representa. Os backgrounds são gerados com IA a partir de uma imagem de referência de estilo fixa, para manter a consistência entre as fases.
+- **Danilo Marques**
+- **Gabriel Costa**
+- **João Marcelo**
 
 ---
 
-# 🛠️ Tecnologia
+## ⚖️ Licença e Aviso Legal
 
-* **Linguagem:** Python
-* **Biblioteca:** Pygame
-* **Organização:** cada fase é definida em um arquivo de dados próprio (`levels/level_01.py` a `levels/level_11.py`), separado da lógica do jogo.
-
----
-
-# 👥 Desenvolvimento
-
-Projeto desenvolvido por:
-
-* **Gabriel Costa**
-* **Danilo Marques**
-* **João Marcelo**
-
-Projeto desenvolvido com finalidade **acadêmica**, combinando programação, game design, narrativa e criação de uma experiência inspirada em diferentes referências da cultura pop.
-
----
-
-# ⚠️ Aviso
-
-Este é um projeto acadêmico e não possui finalidade comercial.
-
-O jogo utiliza personagens, conceitos e referências inspirados em obras existentes exclusivamente como parte da proposta educacional e criativa do projeto.
+Este é um projeto acadêmico de cunho experimental e educacional, sem qualquer fim lucrativo ou comercial. O jogo homenageia obras clássicas da cultura pop, jogos retrô e o cinema como parte do aprendizado de arquitetura de software, computação gráfica 2D e game design.
