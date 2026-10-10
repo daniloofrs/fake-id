@@ -4,9 +4,9 @@
 
 ## 📖 Sobre o jogo
 
-**McLovin: Multiverso 8-Bit** é um jogo no estilo **Roguelike 8-bit**, desenvolvido como projeto acadêmico.
+**McLovin: Multiverso 8-Bit** é um jogo de ação **top-down 2D em pixel art 8-bit**, com **progressão linear por fases fixas**, desenvolvido como projeto acadêmico.
 
-O jogo acompanha **McLovin**, personagem de *Superbad*, em uma aventura completamente inesperada através de diferentes universos inspirados em jogos e filmes famosos.
+O jogo acompanha **McLovin**, personagem de *Superbad*, em uma aventura completamente inesperada através de universos inspirados em jogos e filmes famosos.
 
 Tudo começa quando McLovin cria uma identidade falsa um pouco mais elaborada do que deveria. No documento, ele afirma ser um **doutor especializado em magia e viagens interdimensionais**, utilizando inclusive o número do universo 616.
 
@@ -26,13 +26,15 @@ O único problema é que... **ele foi o responsável por tudo isso.**
 
 Após descobrir o que aconteceu, Doutor Estranho explica a McLovin que os fragmentos de energia do multiverso foram espalhados por diferentes dimensões.
 
-Para fechar as fendas dimensionais, McLovin precisa passar por cada universo e recuperar os fragmentos.
+Para fechar as fendas dimensionais, McLovin precisa passar por cada universo e recuperar o fragmento escondido nele.
 
-A cada fase, ele encontra novos desafios, referências e personagens inspirados nos universos visitados.
+A cada fase, ele encontra novos desafios, referências e personagens inspirados no universo visitado.
 
-Além disso, McLovin recebe **novas habilidades ou itens especiais**, tornando-se cada vez mais preparado para enfrentar a próxima dimensão.
+Além disso, ao concluir cada fase, McLovin recebe **melhorias permanentes de atributo, itens especiais ou mascotes**, ficando cada vez mais preparado para a próxima dimensão.
 
-No final, ele descobre que ainda existe uma última dimensão que precisa ser enfrentada: **Street Fighter**.
+As dez primeiras fases levam McLovin por dez universos diferentes. Depois de recuperar o último fragmento da décima fase, ele acredita que finalmente poderá voltar para casa.
+
+Mas Doutor Estranho revela que ainda existe uma última dimensão: **Street Fighter**.
 
 Depois da batalha final, McLovin finalmente acredita que sua aventura acabou.
 
@@ -64,8 +66,7 @@ Lá, ele encontra criaturas perigosas e até mesmo Kratos.
 
 Depois de sobreviver aos desafios, McLovin aprende a lutar como um verdadeiro guerreiro.
 
-**Recompensa:** aumento de ataque.
-                Lâmina do Caos.
+**Recompensa:** aumento de ataque + **Lâmina do Caos**.
 
 > *"Os deuses podem ser derrotados. A fúria também pode ser uma arma."*
 
@@ -79,8 +80,7 @@ Tudo é formado por blocos.
 
 McLovin precisa explorar o mundo, enfrentar criaturas e sobreviver enquanto tenta encontrar o fragmento escondido naquela dimensão.
 
-**Recompensa:** aumento de defesa.
-                Picareta de Diamante.
+**Recompensa:** aumento de defesa + **Picareta de Diamante**.
 
 > *"Tudo começa com uma árvore. O resto depende de você."*
 
@@ -94,7 +94,7 @@ O problema é que os animatrônicos não estão tão inativos quanto parecem.
 
 Ele precisa sobreviver aos perigos da pizzaria e chegar ao final da noite.
 
-**Recompensa:** Mascote do Freddy.
+**Recompensa:** **Mascote do Freddy**.
 
 > *"Naquela pizzaria, sobreviver até de manhã já é uma vitória."*
 
@@ -106,8 +106,7 @@ McLovin entra em um mundo extremamente veloz e cheio de plataformas.
 
 Depois de encontrar Sonic, ele percebe que precisará aprender a acompanhar o ritmo daquele universo.
 
-**Recompensa:** aumento de velocidade máxima.
-                Mascote do Tails.
+**Recompensa:** aumento de velocidade máxima + **Mascote do Tails**.
 
 > *"Gotta go fast."*
 
@@ -119,8 +118,7 @@ McLovin chega no meio de uma batalha envolvendo os maiores heróis da Terra.
 
 Entre heróis, inimigos e muita destruição, ele encontra um dos itens mais importantes de sua aventura.
 
-**Recompensa especial:** **Teia do Homem-Aranha.**
-                           Aumente de Força.
+**Recompensa:** **Teia do Homem-Aranha** + aumento de força.
 
 A teia pode ser utilizada para alcançar lugares, atravessar obstáculos e ajudar McLovin durante sua jornada.
 
@@ -136,7 +134,7 @@ Casas abandonadas, florestas, assassinos mascarados e perseguições fazem parte
 
 Aqui, sobreviver significa aprender a fugir e desviar dos perigos.
 
-**Recompensa:** Faca do Michael Myers.
+**Recompensa:** aumento de esquiva + **Faca do Michael Myers**.
 
 > *"Regra número um dos filmes de terror: nunca diga 'vou dar uma olhada'."*
 
@@ -164,8 +162,7 @@ Até perceber que os brinquedos estão vivos.
 
 Ao encontrar personagens inspirados no universo de *Toy Story*, ele aprende que mesmo uma aventura perigosa pode ser enfrentada com a ajuda de amigos.
 
-**Recompensa:** aumento de vida máxima.
-                Mascote do Woody.
+**Recompensa:** aumento de vida máxima + **Mascote do Woody**.
 
 > *"Ao infinito e além!"*
 
@@ -177,8 +174,7 @@ A penúltima dimensão leva McLovin para uma ilha onde os dinossauros voltaram a
 
 Entre florestas, velociraptors e enormes dinossauros, McLovin precisa encontrar o último fragmento.
 
-**Recompensa:** aumento de resistência.
-                Mascote de Dinossauro.
+**Recompensa:** aumento de resistência + **Mascote de Dinossauro**.
 
 > *"A vida sempre encontra um caminho."*
 
@@ -188,7 +184,7 @@ Mas Doutor Estranho revela que ainda existe uma última dimensão.
 
 ---
 
-# 🥊 Fase 11 — Street Fighter
+## 🥊 Fase 11 — Street Fighter
 
 A última fase acontece em uma arena inspirada no universo de **Street Fighter**.
 
@@ -199,6 +195,8 @@ Depois de todas as habilidades adquiridas durante sua jornada, ele precisa enfre
 O confronto final coloca McLovin contra uma versão sombria de si mesmo, criada pela energia acumulada durante a ruptura do multiverso.
 
 Após derrotar seu inimigo, McLovin finalmente consegue reunir toda a energia necessária para restaurar as dimensões.
+
+**Recompensa:** multiverso restaurado.
 
 ---
 
@@ -226,7 +224,7 @@ Antes de atravessar, porém, McLovin deixa um último pedido:
 
 > **"Na próxima vez... me deem uma arma."**
 
-Os criadores lembram que ele já teve uma teia, as Lâminas do Caos e diversas outras habilidades.
+Os criadores lembram que ele já teve uma teia, a Lâmina do Caos e diversas outras habilidades.
 
 McLovin simplesmente responde:
 
@@ -240,39 +238,47 @@ E assim termina a aventura de McLovin pelo multiverso.
 
 # 📈 Sistema de Progressão
 
-Durante a aventura, o jogador recebe melhorias permanentes ao completar as fases.
+A progressão é **linear**: as fases acontecem sempre na mesma ordem e não há geração aleatória de conteúdo nem perda permanente de progresso.
 
-| Fase | Universo                | Recompensa               |
-| ---- | ----------------------- | ------------------------ |
-| 01   | The Last of Us          | ❤️ Vida / Resistência    |
-| 02   | God of War              | ⚔️ Ataque                |
-| 03   | Minecraft               | 🛡️ Defesa                |  
-| 04   | Five Nights at Freddy's | 💨 Velocidade            |
-| 05   | Sonic                   | ⚡ Velocidade Máxima     |
-| 06   | Vingadores              | 🕸️ Teia do Homem-Aranha  |
-| 07   | Slasher                 | 🏃 Esquiva               |
-| 08   | Clube da Luta           | 👊 Dano                  |
-| 09   | Toy Story               | ❤️ Vida Máxima           |
-| 10   | Jurassic Park           | 🦖 Resistência           |
-| 11   | Street Fighter          | 🥊 Batalha Final         |
+Ao completar cada fase, o jogador recebe melhorias **permanentes** que valem até o fim do jogo.
 
-A ideia é que cada universo deixe uma **marca na evolução do personagem**, fazendo com que McLovin fique progressivamente mais forte até chegar à batalha final.
+| Fase | Universo                | Recompensa                                  |
+| ---- | ----------------------- | ------------------------------------------- |
+| 01   | The Last of Us          | ❤️ Vida e resistência                       |
+| 02   | God of War              | ⚔️ Ataque + Lâmina do Caos                  |
+| 03   | Minecraft               | 🛡️ Defesa + Picareta de Diamante            |
+| 04   | Five Nights at Freddy's | 🐻 Mascote do Freddy                        |
+| 05   | Sonic                   | ⚡ Velocidade máxima + Mascote do Tails     |
+| 06   | Vingadores              | 🕸️ Teia do Homem-Aranha + Força             |
+| 07   | Slasher                 | 🏃 Esquiva + Faca do Michael Myers          |
+| 08   | Clube da Luta           | 👊 Dano físico                              |
+| 09   | Toy Story               | ❤️ Vida máxima + Mascote do Woody           |
+| 10   | Jurassic Park           | 🦖 Resistência + Mascote de Dinossauro      |
+| 11   | Street Fighter          | 🥊 Batalha final (sem recompensa de atributo) |
+
+**Mascotes** dão suporte passivo ao jogador (por exemplo, bônus de velocidade ou ataque automático).
 
 ---
 
 # 🎨 Estilo
 
-O jogo utiliza uma estética inspirada nos clássicos jogos **8-bit**, combinando:
-
-* 🎮 Pixel Art
+* 🎮 Pixel art 8-bit
+* 🔭 Visão top-down (de cima)
 * 🌌 Multiverso
 * ⚔️ Ação
-* 👾 Roguelike
 * 😂 Humor
 * 🎬 Referências a filmes e jogos
 * 🕹️ Fases com estilos diferentes
 
-Cada fase possui identidade visual própria baseada no universo que representa.
+Cada fase possui identidade visual própria baseada no universo que representa. Os backgrounds são gerados com IA a partir de uma imagem de referência de estilo fixa, para manter a consistência entre as fases.
+
+---
+
+# 🛠️ Tecnologia
+
+* **Linguagem:** Python
+* **Biblioteca:** Pygame
+* **Organização:** cada fase é definida em um arquivo de dados próprio (`levels/level_01.py` a `levels/level_11.py`), separado da lógica do jogo.
 
 ---
 
