@@ -329,7 +329,7 @@ class UI:
         # ------------------------------------------------------------------
         # 6. Painel de Opções do Menu
         # ------------------------------------------------------------------
-        painel_menu = pygame.Rect(92, 48, 216, 92)
+        painel_menu = pygame.Rect(92, 42, 216, 106)
         pygame.draw.rect(surface, (14, 18, 30), painel_menu)
         pygame.draw.rect(surface, (35, 52, 85), painel_menu, 1)
 
@@ -337,12 +337,14 @@ class UI:
             ("NOVO JOGO", True),
             ("CONTINUAR", tem_save),
             ("SELEÇÃO DE FASES", tem_save),
+            ("CÓDICE MULTIVERSAL", True),
+            ("CONQUISTAS", True),
             ("CONFIGURAÇÕES", True),
             ("SAIR", True),
         ]
 
-        y_base = 55
-        espaco_opcoes = 14
+        y_base = 48
+        espaco_opcoes = 12
 
         for idx, (nome, habilitada) in enumerate(opcoes):
             y_item = y_base + idx * espaco_opcoes
@@ -357,10 +359,10 @@ class UI:
 
             # Efeito de seleção com cursor arcade pulsante
             if selecionado:
-                faixa_sel = pygame.Surface((180, 12), pygame.SRCALPHA)
+                faixa_sel = pygame.Surface((180, 11), pygame.SRCALPHA)
                 faixa_sel.fill((0, 230, 255, 45))
-                pygame.draw.rect(faixa_sel, CIANO, (0, 0, 180, 12), 1)
-                surface.blit(faixa_sel, (painel_menu.x + 18, y_item - 6))
+                pygame.draw.rect(faixa_sel, CIANO, (0, 0, 180, 11), 1)
+                surface.blit(faixa_sel, (painel_menu.x + 18, y_item - 5))
 
                 # Cursor triangular neon
                 cursor_pulso = 2 if (tick // 14) % 2 == 0 else 0
@@ -371,7 +373,7 @@ class UI:
                         center=(painel_menu.centerx + 4, y_item))
 
         # Status do progresso salvo no rodapé do painel
-        badge_save = pygame.Rect(painel_menu.x + 6, painel_menu.bottom - 16, painel_menu.width - 12, 12)
+        badge_save = pygame.Rect(painel_menu.x + 6, painel_menu.bottom - 14, painel_menu.width - 12, 11)
         pygame.draw.rect(surface, (10, 14, 24), badge_save)
         pygame.draw.rect(surface, (25, 40, 65), badge_save, 1)
 
@@ -486,6 +488,229 @@ class UI:
 
         self._texto(surface, "W/S ou D-Pad: Mover   ESPAÇO/Botão A: Alternar   ESC/Botão B: Voltar",
                     self.fonte_hud_bold, (120, 130, 150), center=(LARGURA // 2, 164))
+
+    def desenhar_codice(
+        self,
+        surface: pygame.Surface,
+        aba_atual: int,
+        indice_selecionado: int,
+        maior_fase_desbloqueada: int,
+        tick: int = 0,
+    ) -> None:
+        """Renderiza a enciclopédia interativa do Códice Multiversal com abas e fichas."""
+        import codice
+
+        surface.fill((10, 13, 22))
+        pygame.draw.rect(surface, (30, 48, 80), (4, 4, LARGURA - 8, ALTURA - 8), 1)
+
+        # Cabeçalho Superior
+        self._texto(surface, "CÓDICE MULTIVERSAL", self.fonte_grande, CIANO, center=(LARGURA // 2, 11))
+
+        # Abas de navegação
+        nomes_abas = ["INIMIGOS", "DIMENSÕES", "ARSENAL & MASCOTES"]
+        larguras_abas = [84, 88, 120]
+        pos_x_abas = [12, 102, 196]
+        y_aba = 18
+
+        for i, nome_aba in enumerate(nomes_abas):
+            sel_aba = (i == aba_atual)
+            r_aba = pygame.Rect(pos_x_abas[i], y_aba, larguras_abas[i], 13)
+            if sel_aba:
+                pygame.draw.rect(surface, (25, 65, 110), r_aba)
+                pygame.draw.rect(surface, AMARELO, r_aba, 1)
+                cor_txt_aba = BRANCO
+            else:
+                pygame.draw.rect(surface, (15, 20, 32), r_aba)
+                pygame.draw.rect(surface, (40, 50, 70), r_aba, 1)
+                cor_txt_aba = (130, 140, 160)
+            self._texto(surface, nome_aba, self.fonte_hud_bold, cor_txt_aba, center=r_aba.center)
+
+        # Painel Esquerdo (Lista de Itens, x=8, y=34, w=106, h=128)
+        p_esq = pygame.Rect(8, 34, 106, 128)
+        pygame.draw.rect(surface, (14, 18, 28), p_esq)
+        pygame.draw.rect(surface, (32, 45, 72), p_esq, 1)
+
+        # Painel Direito (Ficha de Detalhes, x=118, y=34, w=194, h=128)
+        p_dir = pygame.Rect(118, 34, 194, 128)
+        pygame.draw.rect(surface, (14, 18, 28), p_dir)
+        pygame.draw.rect(surface, (32, 45, 72), p_dir, 1)
+
+        # Coleta a lista correspondente à aba
+        if aba_atual == 0:
+            lista_itens = codice.BESTIARIO
+        elif aba_atual == 1:
+            lista_itens = codice.DIMENSOES
+        else:
+            lista_itens = codice.ARSENAL_E_MASCOTES
+
+        total_itens = len(lista_itens)
+        indice_selecionado = max(0, min(total_itens - 1, indice_selecionado))
+
+        # Renderização da lista no painel esquerdo (com scroll de 7 itens)
+        itens_visiveis = 7
+        offset_scroll = max(0, min(indice_selecionado - (itens_visiveis // 2), total_itens - itens_visiveis))
+        h_linha = 16
+
+        for i_vis in range(itens_visiveis):
+            idx_real = offset_scroll + i_vis
+            if idx_real >= total_itens:
+                break
+
+            item = lista_itens[idx_real]
+            y_item = p_esq.y + 4 + i_vis * h_linha
+            sel_item = (idx_real == indice_selecionado)
+
+            # Checa se o item está desbloqueado com base no progresso
+            if aba_atual == 0:
+                desbloqueado = item.fase_minima <= maior_fase_desbloqueada
+                nome_exibir = item.nome if desbloqueado else f"{idx_real + 1:02d}. [Bloqueado]"
+            elif aba_atual == 1:
+                desbloqueado = item.numero <= maior_fase_desbloqueada
+                nome_exibir = f"{item.numero:02d}. {item.nome[:12]}" if desbloqueado else f"{item.numero:02d}. [Bloqueado]"
+            else:
+                desbloqueado = item.fase_origem <= maior_fase_desbloqueada
+                nome_exibir = item.nome[:14] if desbloqueado else f"{idx_real + 1:02d}. [Bloqueado]"
+
+            r_item = pygame.Rect(p_esq.x + 2, y_item, p_esq.width - 4, h_linha - 2)
+            if sel_item:
+                pygame.draw.rect(surface, (28, 70, 115), r_item)
+                pygame.draw.rect(surface, CIANO, r_item, 1)
+                cor_txt = BRANCO
+            else:
+                cor_txt = (200, 210, 225) if desbloqueado else (80, 90, 105)
+
+            self._texto(surface, nome_exibir, self.fonte_hud, cor_txt, midleft=(r_item.x + 3, r_item.centery))
+
+        # Renderização da Ficha de Detalhes no painel direito
+        item_atual = lista_itens[indice_selecionado]
+        if aba_atual == 0:
+            item_desbloqueado = item_atual.fase_minima <= maior_fase_desbloqueada
+            fase_requisito = item_atual.fase_minima
+        elif aba_atual == 1:
+            item_desbloqueado = item_atual.numero <= maior_fase_desbloqueada
+            fase_requisito = item_atual.numero
+        else:
+            item_desbloqueado = item_atual.fase_origem <= maior_fase_desbloqueada
+            fase_requisito = item_atual.fase_origem
+
+        if not item_desbloqueado:
+            # Estado bloqueado
+            self._texto(surface, "[REGISTRO CODIFICADO]", self.fonte_hud_bold, (220, 70, 70),
+                        center=(p_dir.centerx, p_dir.y + 35))
+            txt_bloq = f"Alcance a Dimensão {fase_requisito:02d} na campanha principal para descriptografar os dados desta entrada multiversal."
+            r_desc_b = pygame.Rect(p_dir.x + 10, p_dir.y + 55, p_dir.width - 20, 60)
+            self._texto_multilinha(surface, txt_bloq, self.fonte_hud, (140, 150, 165), r_desc_b, espacamento=2)
+        else:
+            # Estado revelado detalhado
+            if aba_atual == 0:
+                self._texto(surface, item_atual.nome, self.fonte_hud_bold, AMARELO, topleft=(p_dir.x + 6, p_dir.y + 6))
+                self._texto(surface, f"Universo: {item_atual.universo}", self.fonte_hud, CIANO, topleft=(p_dir.x + 6, p_dir.y + 18))
+                self._texto(surface, f"Vida: ~{item_atual.vida_aprox}  |  Dano: ~{item_atual.dano_aprox}", self.fonte_hud_bold, (255, 120, 60), topleft=(p_dir.x + 6, p_dir.y + 30))
+                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 44), (p_dir.right - 6, p_dir.y + 44))
+                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 48, p_dir.width - 12, 70)
+                self._texto_multilinha(surface, item_atual.descricao, self.fonte_hud, (215, 225, 240), r_desc, espacamento=2)
+
+            elif aba_atual == 1:
+                self._texto(surface, f"{item_atual.numero:02d}. {item_atual.nome}", self.fonte_hud_bold, AMARELO, topleft=(p_dir.x + 6, p_dir.y + 6))
+                self._texto(surface, f"Origem: {item_atual.universo}", self.fonte_hud, CIANO, topleft=(p_dir.x + 6, p_dir.y + 18))
+                self._texto(surface, f"Perigo: {item_atual.perigo_principal}", self.fonte_hud, (255, 140, 60), topleft=(p_dir.x + 6, p_dir.y + 30))
+                self._texto(surface, f"Frag: {item_atual.fragmento}", self.fonte_hud_bold, VERDE, topleft=(p_dir.x + 6, p_dir.y + 42))
+                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 55), (p_dir.right - 6, p_dir.y + 55))
+                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 59, p_dir.width - 12, 60)
+                self._texto_multilinha(surface, item_atual.lore, self.fonte_hud, (215, 225, 240), r_desc, espacamento=2)
+
+            else:
+                self._texto(surface, item_atual.nome, self.fonte_hud_bold, AMARELO, topleft=(p_dir.x + 6, p_dir.y + 6))
+                self._texto(surface, f"Tipo: {item_atual.categoria} ({item_atual.origem})", self.fonte_hud, CIANO, topleft=(p_dir.x + 6, p_dir.y + 18))
+                self._texto(surface, f"Passiva: {item_atual.efeito_passivo}", self.fonte_hud_bold, VERDE, topleft=(p_dir.x + 6, p_dir.y + 30))
+                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 44), (p_dir.right - 6, p_dir.y + 44))
+                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 48, p_dir.width - 12, 70)
+                self._texto_multilinha(surface, item_atual.lore, self.fonte_hud, (215, 225, 240), r_desc, espacamento=2)
+
+        # Rodapé de Instruções
+        self._texto(surface, "Q/E ou LB/RB: Abas   •   W/S: Navegar   •   ESC/Botão B: Voltar",
+                    self.fonte_hud_bold, (110, 130, 160), center=(LARGURA // 2, 169))
+
+    def desenhar_conquistas(
+        self,
+        surface: pygame.Surface,
+        conquistas_desbloqueadas: list[str] | set[str],
+        indice_selecionado: int = 0,
+        tick: int = 0,
+    ) -> None:
+        """Galeria 8-Bit de Troféus e Conquistas do McLovin com medalhas e progresso."""
+        import conquistas
+
+        surface.fill((10, 13, 22))
+        pygame.draw.rect(surface, (45, 65, 100), (4, 4, LARGURA - 8, ALTURA - 8), 1)
+
+        desbloqueadas_set = set(conquistas_desbloqueadas)
+        catalogo = list(conquistas.CATALOGO_CONQUISTAS.values())
+        total_conquistas = len(catalogo)
+        qtd_desbloqueadas = sum(1 for c in catalogo if c.id in desbloqueadas_set)
+        porcentagem = int((qtd_desbloqueadas / max(1, total_conquistas)) * 100)
+
+        # Cabeçalho Superior
+        self._texto(surface, "GALERIA DE CONQUISTAS 8-BIT", self.fonte_grande, AMARELO, center=(LARGURA // 2, 12))
+        subtitulo = f"DESBLOQUEADAS: {qtd_desbloqueadas}/{total_conquistas} ({porcentagem}%)"
+        self._texto(surface, subtitulo, self.fonte_hud_bold, CIANO, center=(LARGURA // 2, 23))
+
+        # Grade de Conquistas (2 colunas x 4 linhas = 8 conquistas)
+        col1_x = 10
+        col2_x = 164
+        y_ini = 30
+        h_box = 30
+        w_box = 146
+
+        for idx, conq in enumerate(catalogo):
+            col_x = col1_x if idx % 2 == 0 else col2_x
+            row = idx // 2
+            y_box = y_ini + row * (h_box + 3)
+
+            r_box = pygame.Rect(col_x, y_box, w_box, h_box)
+            sel = (idx == indice_selecionado)
+            desbloqueada = conq.id in desbloqueadas_set
+
+            # Cor temática da borda e medalha
+            if conq.grau == "ouro":
+                cor_med = (255, 215, 0)
+                tag_med = "★"
+            elif conq.grau == "prata":
+                cor_med = (205, 215, 230)
+                tag_med = "◆"
+            else:
+                cor_med = (205, 130, 60)
+                tag_med = "●"
+
+            if sel:
+                pygame.draw.rect(surface, (25, 45, 80), r_box)
+                pygame.draw.rect(surface, BRANCO if desbloqueada else (120, 140, 170), r_box, 1)
+            else:
+                pygame.draw.rect(surface, (14, 18, 28), r_box)
+                pygame.draw.rect(surface, (35, 45, 68), r_box, 1)
+
+            if desbloqueada:
+                # Ícone / Medalha
+                self._texto(surface, tag_med, self.fonte_hud_bold, cor_med, topleft=(r_box.x + 4, r_box.y + 3))
+                # Título
+                self._texto(surface, conq.titulo[:16], self.fonte_hud_bold, BRANCO if sel else (230, 235, 245),
+                            topleft=(r_box.x + 14, r_box.y + 3))
+                # Descrição curta
+                self._texto(surface, conq.descricao[:27], self.fonte_hud, (160, 180, 205),
+                            topleft=(r_box.x + 4, r_box.y + 16))
+                # Tag OK
+                self._texto(surface, "OK", self.fonte_hud_bold, VERDE, topright=(r_box.right - 3, r_box.y + 3))
+            else:
+                self._texto(surface, tag_med, self.fonte_hud, (70, 75, 90), topleft=(r_box.x + 4, r_box.y + 3))
+                self._texto(surface, "??? (Bloqueada)", self.fonte_hud_bold, (90, 100, 115),
+                            topleft=(r_box.x + 14, r_box.y + 3))
+                self._texto(surface, "Requisito confidencial.", self.fonte_hud, (65, 75, 90),
+                            topleft=(r_box.x + 4, r_box.y + 16))
+                self._texto(surface, "BLOQ", self.fonte_hud, (80, 85, 95), topright=(r_box.right - 3, r_box.y + 3))
+
+        # Rodapé
+        self._texto(surface, "Setas/WASD: Selecionar   •   ESC/Botão B: Voltar ao Menu",
+                    self.fonte_hud_bold, (110, 130, 160), center=(LARGURA // 2, 169))
 
     def desenhar_vitoria(
         self,

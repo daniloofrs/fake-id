@@ -142,12 +142,19 @@ def carregar_progresso() -> dict | None:
             "vibracao": bool(cfg_raw.get("vibracao", True)),
         }
 
+        conquistas_raw = dados.get("conquistas", [])
+        if isinstance(conquistas_raw, (list, set, tuple)):
+            conquistas = [str(x) for x in conquistas_raw if isinstance(x, str)]
+        else:
+            conquistas = []
+
         return {
             "versao": versao,
             "fase_atual": fase_atual,
             "fases_concluidas": fases_concluidas,
             "player": player_data,
             "configuracoes": configuracoes,
+            "conquistas": conquistas,
         }
     except Exception:
         return None
@@ -158,6 +165,7 @@ def salvar_progresso(
     fases_concluidas: set[int] | list[int],
     player: Any,
     configuracoes: dict | None = None,
+    conquistas: list[str] | set[str] | None = None,
 ) -> bool:
     """
     Serializa o progresso do jogo usando gravação atômica (.tmp + os.replace).
@@ -168,6 +176,7 @@ def salvar_progresso(
     - fases_concluidas: conjunto ou lista de fases já concluídas.
     - player: instância de Player ou dicionário com atributos persistentes.
     - configuracoes: dicionário opcional com opções do usuário (screenshake, tela_cheia, vibracao).
+    - conquistas: lista ou conjunto opcional de IDs de conquistas desbloqueadas.
 
     Retorna True se gravado com sucesso, ou False em caso de falha.
     """
@@ -199,6 +208,13 @@ def salvar_progresso(
             "vibracao": bool(configuracoes.get("vibracao", True)),
         }
 
+    # Preserva conquistas existentes se não foram fornecidas explicitamente
+    if conquistas is None:
+        save_anterior = carregar_progresso()
+        conquistas_final = save_anterior.get("conquistas", []) if save_anterior else []
+    else:
+        conquistas_final = sorted(list({str(c) for c in conquistas if isinstance(c, (str, int))}))
+
     dados = {
         "versao": 1,
         "fase_atual": int(fase_atual),
@@ -213,6 +229,7 @@ def salvar_progresso(
             "mascotes": mascotes,
         },
         "configuracoes": cfg_final,
+        "conquistas": conquistas_final,
     }
 
     caminho = caminho_save()

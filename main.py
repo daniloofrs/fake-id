@@ -30,6 +30,8 @@ from mascote import Mascote, ProjetilMascote
 from recursos import carregar_fundo
 from audio import get_audio
 from efeitos import GerenciadorEfeitos, ProjetilInimigo, CardFase, FendaDimensional
+from conquistas import GerenciadorConquistas
+import codice
 import save
 
 
@@ -48,6 +50,8 @@ ESTADO_GAMEOVER = "game_over"
 ESTADO_CENA_FINAL = "cena_final"
 ESTADO_SELECAO_FASES = "selecao_fases"
 ESTADO_CONFIGURACOES = "configuracoes"
+ESTADO_CODICE = "codice"
+ESTADO_CONQUISTAS = "conquistas"
 
 # --- Diálogos da Cena Final (conforme README.md e roteiro acadêmico) ---
 FALAS_CENA_FINAL = [
@@ -282,6 +286,16 @@ class Jogo:
         # Cena Final
         self.indice_fala_final = 0
 
+        # Sistema de Conquistas e Códice Multiversal
+        self.conquistas: GerenciadorConquistas = GerenciadorConquistas()
+        if self.dados_save:
+            self.conquistas.carregar_do_save(self.dados_save.get("conquistas", []))
+        self.codice_aba: int = 0
+        self.codice_item: int = 0
+        self.conquista_selecionada: int = 0
+        self.blocos_destruidos_total: int = 0
+        self.dano_sofrido_fase_atual: int = 0
+
         self.estado = ESTADO_MENU
         self.rodando = True
         self.tick_contador = 0
@@ -297,6 +311,7 @@ class Jogo:
             fc = self.dados_save.get("fases_concluidas", [])
             if fc:
                 self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, min(11, max(fc) + 1))
+            self.conquistas.carregar_do_save(self.dados_save.get("conquistas", []))
 
     def iniciar_nova_campanha(self) -> None:
         """Reinicia a campanha do zero."""
@@ -317,6 +332,7 @@ class Jogo:
         self.projeteis_inimigos.clear()
         self.hazards = self.level_data.get("hazards", [])
         self.cooldown_hazard_jogador = 0
+        self.dano_sofrido_fase_atual = 0
         self.audio.tocar_bgm(f"fase_{numero_fase:02d}", loop=True)
         self.iluminacao_data = self.level_data.get("iluminacao")
         self.efeitos.afterimages.limpar()
@@ -476,15 +492,15 @@ class Jogo:
                     self.alternar_tela_cheia()
 
                 elif self.estado == ESTADO_MENU:
-                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True]
+                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True]
                     if evento.key in (pygame.K_UP, pygame.K_w):
-                        for _ in range(5):
-                            self.menu_opcao = (self.menu_opcao - 1) % 5
+                        for _ in range(7):
+                            self.menu_opcao = (self.menu_opcao - 1) % 7
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
-                        for _ in range(5):
-                            self.menu_opcao = (self.menu_opcao + 1) % 5
+                        for _ in range(7):
+                            self.menu_opcao = (self.menu_opcao + 1) % 7
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
                     elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
@@ -496,12 +512,52 @@ class Jogo:
                             self.fase_selecionada = self.maior_fase_desbloqueada
                             self.estado = ESTADO_SELECAO_FASES
                         elif self.menu_opcao == 3:
+                            self.codice_aba = 0
+                            self.codice_item = 0
+                            self.estado = ESTADO_CODICE
+                        elif self.menu_opcao == 4:
+                            self.conquista_selecionada = 0
+                            self.estado = ESTADO_CONQUISTAS
+                        elif self.menu_opcao == 5:
                             self.config_opcao = 0
                             self.estado = ESTADO_CONFIGURACOES
-                        elif self.menu_opcao == 4:
+                        elif self.menu_opcao == 6:
                             self.rodando = False
                     elif evento.key == pygame.K_ESCAPE:
                         self.rodando = False
+
+                elif self.estado == ESTADO_CODICE:
+                    total_itens_aba = len(codice.BESTIARIO if self.codice_aba == 0 else (codice.DIMENSOES if self.codice_aba == 1 else codice.ARSENAL_E_MASCOTES))
+                    if evento.key == pygame.K_ESCAPE:
+                        self.atualizar_status_save()
+                        self.audio.tocar_bgm("menu", loop=True)
+                        self.estado = ESTADO_MENU
+                    elif evento.key in (pygame.K_q, pygame.K_LEFT):
+                        self.codice_aba = (self.codice_aba - 1) % 3
+                        self.codice_item = 0
+                    elif evento.key in (pygame.K_e, pygame.K_RIGHT):
+                        self.codice_aba = (self.codice_aba + 1) % 3
+                        self.codice_item = 0
+                    elif evento.key in (pygame.K_UP, pygame.K_w):
+                        self.codice_item = (self.codice_item - 1) % max(1, total_itens_aba)
+                    elif evento.key in (pygame.K_DOWN, pygame.K_s):
+                        self.codice_item = (self.codice_item + 1) % max(1, total_itens_aba)
+
+                elif self.estado == ESTADO_CONQUISTAS:
+                    if evento.key == pygame.K_ESCAPE:
+                        self.atualizar_status_save()
+                        self.audio.tocar_bgm("menu", loop=True)
+                        self.estado = ESTADO_MENU
+                    elif evento.key in (pygame.K_UP, pygame.K_w):
+                        self.conquista_selecionada = (self.conquista_selecionada - 2) % 8
+                    elif evento.key in (pygame.K_DOWN, pygame.K_s):
+                        self.conquista_selecionada = (self.conquista_selecionada + 2) % 8
+                    elif evento.key in (pygame.K_LEFT, pygame.K_a):
+                        if self.conquista_selecionada % 2 == 1:
+                            self.conquista_selecionada -= 1
+                    elif evento.key in (pygame.K_RIGHT, pygame.K_d):
+                        if self.conquista_selecionada % 2 == 0 and self.conquista_selecionada < 7:
+                            self.conquista_selecionada += 1
 
                 elif self.estado == ESTADO_SELECAO_FASES:
                     if evento.key == pygame.K_ESCAPE:
@@ -541,6 +597,7 @@ class Jogo:
                                     self.fases_concluidas,
                                     self.player,
                                     self.obter_configuracoes(),
+                                    conquistas=self.conquistas.obter_desbloqueadas(),
                                 )
                         elif self.config_opcao == 1:
                             self.vibracao_habilitada = not self.vibracao_habilitada
@@ -552,6 +609,7 @@ class Jogo:
                                     self.fases_concluidas,
                                     self.player,
                                     self.obter_configuracoes(),
+                                    conquistas=self.conquistas.obter_desbloqueadas(),
                                 )
                         elif self.config_opcao == 2:
                             self.alternar_tela_cheia()
@@ -565,6 +623,7 @@ class Jogo:
                         self.estado = ESTADO_PAUSA
                     elif evento.key == pygame.K_e and "Teia do Homem-Aranha" in self.player.itens:
                         self.player.usar_teia(self.pontos_teia, self.paredes)
+                        self.conquistas.desbloquear("heroi_do_bairro")
 
                 elif self.estado == ESTADO_PAUSA:
                     if evento.key == pygame.K_ESCAPE:
@@ -624,9 +683,16 @@ class Jogo:
                             self.fase_selecionada = self.maior_fase_desbloqueada
                             self.estado = ESTADO_SELECAO_FASES
                         elif self.menu_opcao == 3:
+                            self.codice_aba = 0
+                            self.codice_item = 0
+                            self.estado = ESTADO_CODICE
+                        elif self.menu_opcao == 4:
+                            self.conquista_selecionada = 0
+                            self.estado = ESTADO_CONQUISTAS
+                        elif self.menu_opcao == 5:
                             self.config_opcao = 0
                             self.estado = ESTADO_CONFIGURACOES
-                        elif self.menu_opcao == 4:
+                        elif self.menu_opcao == 6:
                             self.rodando = False
                     elif self.estado == ESTADO_SELECAO_FASES:
                         if self.fase_selecionada <= self.maior_fase_desbloqueada:
@@ -650,6 +716,7 @@ class Jogo:
                                 self.fases_concluidas,
                                 self.player,
                                 self.obter_configuracoes(),
+                                conquistas=self.conquistas.obter_desbloqueadas(),
                             )
                     elif self.estado == ESTADO_VITORIA:
                         proxima = self.fase_atual + 1
@@ -672,7 +739,7 @@ class Jogo:
 
                 # Botão Leste (1: B / Círculo) - Cancelar / Voltar / Teia
                 elif btn == 1:
-                    if self.estado in (ESTADO_SELECAO_FASES, ESTADO_CONFIGURACOES):
+                    if self.estado in (ESTADO_SELECAO_FASES, ESTADO_CONFIGURACOES, ESTADO_CODICE, ESTADO_CONQUISTAS):
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
@@ -685,6 +752,14 @@ class Jogo:
                     elif self.estado == ESTADO_FASE and "Teia do Homem-Aranha" in self.player.itens:
                         self.player.usar_teia(self.pontos_teia, self.paredes)
 
+                # Bumpers (4: LB / 5: RB) - Trocar abas no Códice
+                elif btn in (4, 5) and self.estado == ESTADO_CODICE:
+                    if btn == 4:
+                        self.codice_aba = (self.codice_aba - 1) % 3
+                    else:
+                        self.codice_aba = (self.codice_aba + 1) % 3
+                    self.codice_item = 0
+
                 # Botão Start / Menu (6, 7 ou 8) - Pausar
                 elif btn in (6, 7, 8):
                     if self.estado == ESTADO_FASE:
@@ -696,17 +771,38 @@ class Jogo:
             elif evento.type == pygame.JOYHATMOTION:
                 hx, hy = evento.value
                 if self.estado == ESTADO_MENU:
-                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True]
+                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True]
                     if hy == 1:
-                        for _ in range(5):
-                            self.menu_opcao = (self.menu_opcao - 1) % 5
+                        for _ in range(7):
+                            self.menu_opcao = (self.menu_opcao - 1) % 7
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
                     elif hy == -1:
-                        for _ in range(5):
-                            self.menu_opcao = (self.menu_opcao + 1) % 5
+                        for _ in range(7):
+                            self.menu_opcao = (self.menu_opcao + 1) % 7
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
+                elif self.estado == ESTADO_CODICE:
+                    total_itens_aba = len(codice.BESTIARIO if self.codice_aba == 0 else (codice.DIMENSOES if self.codice_aba == 1 else codice.ARSENAL_E_MASCOTES))
+                    if hy == 1:
+                        self.codice_item = (self.codice_item - 1) % max(1, total_itens_aba)
+                    elif hy == -1:
+                        self.codice_item = (self.codice_item + 1) % max(1, total_itens_aba)
+                    elif hx == -1:
+                        self.codice_aba = (self.codice_aba - 1) % 3
+                        self.codice_item = 0
+                    elif hx == 1:
+                        self.codice_aba = (self.codice_aba + 1) % 3
+                        self.codice_item = 0
+                elif self.estado == ESTADO_CONQUISTAS:
+                    if hy == 1:
+                        self.conquista_selecionada = (self.conquista_selecionada - 2) % 8
+                    elif hy == -1:
+                        self.conquista_selecionada = (self.conquista_selecionada + 2) % 8
+                    elif hx == -1 and self.conquista_selecionada % 2 == 1:
+                        self.conquista_selecionada -= 1
+                    elif hx == 1 and self.conquista_selecionada % 2 == 0 and self.conquista_selecionada < 7:
+                        self.conquista_selecionada += 1
                 elif self.estado == ESTADO_SELECAO_FASES:
                     if hy == 1 and self.fase_selecionada > 1:
                         self.fase_selecionada -= 1
@@ -842,6 +938,7 @@ class Jogo:
                     self.player.tomar_dano(inimigo.dano, (kx, ky))
                     dano_sofrido = vida_antes - self.player.vida
                     if dano_sofrido > 0:
+                        self.dano_sofrido_fase_atual += dano_sofrido
                         self.audio.tocar("dano_jogador")
                         self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
                         self.disparar_rumble(0.6, 0.8, 180)
@@ -855,6 +952,9 @@ class Jogo:
                         self.paredes_destrutiveis.remove(p)
                         if p in self.paredes:
                             self.paredes.remove(p)
+                        self.blocos_destruidos_total += 1
+                        if self.blocos_destruidos_total >= 5:
+                            self.conquistas.desbloquear("arquiteto_destrutivo")
                         self.audio.tocar("quebrar_bloco")
                         self.efeitos.criar_estilhacos_bloco(p.x, p.y, p.width, p.height, qtd=8)
                         self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
@@ -909,6 +1009,7 @@ class Jogo:
                     self.player.tomar_dano(proj.dano, (kx, ky))
                     dano_sofrido = vida_antes - self.player.vida
                     if dano_sofrido > 0:
+                        self.dano_sofrido_fase_atual += dano_sofrido
                         self.audio.tocar("dano_jogador")
                         self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
                         self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 70, 70))
@@ -931,6 +1032,7 @@ class Jogo:
                     if efeito in ("dano_imediato", "dano_continuo") and dano > 0 and self.cooldown_hazard_jogador <= 0:
                         dano_sofrido = self.player.tomar_dano(dano)
                         if dano_sofrido > 0:
+                            self.dano_sofrido_fase_atual += dano_sofrido
                             self.audio.tocar("hazard")
                             self.efeitos.screenshake.tremer(intensidade=1.8, duracao=4)
                             self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 120, 50))
@@ -957,6 +1059,10 @@ class Jogo:
                 self.efeitos.resetar_hitstop()
                 self.fenda.iniciar()
                 self.audio.tocar_bgm("vitoria", loop=False)
+                self.conquistas.desbloquear("mclovin_supremo")
+                self.conquistas.desbloquear("quero_arma_de_fogo")
+                if self.dano_sofrido_fase_atual == 0:
+                    self.conquistas.desbloquear("esquiva_havaiana")
                 if self.fase_atual not in self.fases_concluidas:
                     self.fases_concluidas.add(self.fase_atual)
                     self.audio.tocar("fragmento")
@@ -965,6 +1071,7 @@ class Jogo:
                         self.fases_concluidas,
                         self.player,
                         self.obter_configuracoes(),
+                        conquistas=self.conquistas.obter_desbloqueadas(),
                     )
                 self.estado = ESTADO_CENA_FINAL
                 self.indice_fala_final = 0
@@ -976,12 +1083,20 @@ class Jogo:
                 self.fragmento_coletado = True
                 self.audio.tocar("fragmento")
                 self.audio.tocar_bgm("vitoria", loop=False)
+                if self.fase_atual == 1:
+                    self.conquistas.desbloquear("identidade_aprovada")
+                if self.dano_sofrido_fase_atual == 0:
+                    self.conquistas.desbloquear("esquiva_havaiana")
+                if getattr(self, "iluminacao_data", None) and self.iluminacao_data.get("escura"):
+                    self.conquistas.desbloquear("luz_no_escuro")
                 # Aplica recompensa permanente da fase apenas se concluída pela primeira vez
                 if self.fase_atual not in self.fases_concluidas:
                     self.player.aplicar_recompensa(self.level_data.get("recompensa", {}))
                     self.fases_concluidas.add(self.fase_atual)
                     self.recompensa_fase_aplicada = True
                     self.sincronizar_mascotes()
+                    if len(self.player.mascotes) >= 4:
+                        self.conquistas.desbloquear("zoologico_multiversal")
                     proxima_fase = min(11, self.fase_atual + 1)
                     self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, proxima_fase)
                     save.salvar_progresso(
@@ -989,6 +1104,7 @@ class Jogo:
                         self.fases_concluidas,
                         self.player,
                         self.obter_configuracoes(),
+                        conquistas=self.conquistas.obter_desbloqueadas(),
                     )
                 else:
                     self.recompensa_fase_aplicada = False
@@ -1004,6 +1120,13 @@ class Jogo:
         self.efeitos.atualizar()
         if self.player.andando:
             self.efeitos.criar_poeira_passos(self.player.rect.centerx, self.player.rect.bottom - 1)
+
+        # 10. Atualização do gerenciador de conquistas e disparo sonoro/hápitco
+        self.conquistas.atualizar()
+        if self.conquistas.som_pendente:
+            self.audio.tocar("conquista")
+            self.disparar_rumble(0.6, 0.8, 200)
+            self.conquistas.som_pendente = False
 
     def desenhar_cenario_e_entidades(self) -> None:
         # Fundo (imagem ou cor)
@@ -1175,6 +1298,26 @@ class Jogo:
                 len(FALAS_CENA_FINAL),
                 self.tick_contador,
             )
+
+        elif self.estado == ESTADO_CODICE:
+            self.ui.desenhar_codice(
+                self.tela_virtual,
+                self.codice_aba,
+                self.codice_item,
+                self.maior_fase_desbloqueada,
+                tick=self.tick_contador,
+            )
+
+        elif self.estado == ESTADO_CONQUISTAS:
+            self.ui.desenhar_conquistas(
+                self.tela_virtual,
+                self.conquistas.obter_desbloqueadas(),
+                self.conquista_selecionada,
+                tick=self.tick_contador,
+            )
+
+        # Notificação Toast de Conquista flutuante retrô por cima de qualquer tela
+        self.conquistas.desenhar_toast(self.tela_virtual, self.ui.fonte_hud, self.ui.fonte_hud_bold)
 
         # Renderização escalada na janela com screenshake sutil
         win_w, win_h = self.janela.get_size()

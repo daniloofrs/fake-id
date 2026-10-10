@@ -190,6 +190,21 @@ class AudioManager:
         if som:
             self.sons["hazard"] = som
 
+        # 8. Fanfarra de Conquista Desbloqueada (Arpejo ascendente C5 - E5 - G5 - C6)
+        notas_conq = [(523.25, 0.07), (659.25, 0.07), (783.99, 0.08), (1046.50, 0.22)]
+        amostras_conq = []
+        for freq, dur in notas_conq:
+            n_n = int(SAMPLE_RATE * dur)
+            for j in range(n_n):
+                t = j / SAMPLE_RATE
+                prog = j / n_n
+                onda = 1.0 if math.sin(2.0 * math.pi * freq * t) > 0 else -1.0
+                envelope = 1.0 - (prog * 0.75)
+                amostras_conq.append(onda * envelope * 0.35)
+        som_conq = self._criar_som_buffer(amostras_conq, volume=0.6)
+        if som_conq:
+            self.sons["conquista"] = som_conq
+
     def _gerar_bgm(self) -> None:
         """Gera pequenas composições chiptune temáticas em loop para as fases e menu."""
         # Tema do Menu: Arpejo cósmico (C - E - G - B - C)
