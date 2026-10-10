@@ -449,7 +449,9 @@ class TestContinuarCampanhaAndGameplay(BasePersistenceTestCase):
         self.assertEqual(jogo.fase_atual, 1)
         self.assertEqual(jogo.maior_fase_desbloqueada, 1)
 
-        # 1. Coleta fragmento da Fase 1
+        # 1. Coleta fragmento da Fase 1 (desbloqueado após horda)
+        jogo.inimigos_derrotados_fase = jogo.total_inimigos_fase
+        jogo.fragmento_bloqueado = False
         jogo.player.rect.center = jogo.fragmento_rect.center
         jogo.atualizar()
 
@@ -470,6 +472,8 @@ class TestContinuarCampanhaAndGameplay(BasePersistenceTestCase):
         jogo.iniciar_fase(1)
         self.assertEqual(jogo.fase_atual, 1)
         # Coleta o fragmento novamente
+        jogo.inimigos_derrotados_fase = jogo.total_inimigos_fase
+        jogo.fragmento_bloqueado = False
         jogo.player.rect.center = jogo.fragmento_rect.center
         jogo.atualizar()
 

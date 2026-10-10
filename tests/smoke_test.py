@@ -97,6 +97,13 @@ def testar_fases(max_fase: int = 11) -> None:
         else:
             # Fases 1 a 10: Coleta do fragmento
             assert jogo.fragmento_rect.width > 0, f"Fase {f}: fragmento_rect deve existir"
+            # Simula a derrota dos 15 inimigos para destravar a barreira protetora do fragmento
+            jogo.inimigos_derrotados_fase = jogo.total_inimigos_fase
+            jogo.fragmento_bloqueado = False
+            for ini in jogo.inimigos:
+                ini.ativo = False
+                ini.vida = 0
+            jogo.fila_spawn_inimigos.clear()
             jogo.player.rect.center = jogo.fragmento_rect.center
             jogo.atualizar()
             assert jogo.estado == main.ESTADO_VITORIA, (

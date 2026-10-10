@@ -74,12 +74,12 @@ class UI:
         - fonte_grande: títulos de telas e vitória
         - fonte_titulo: logo retrô de abertura
         """
-        self.fonte_hud = _fonte("tahoma,consolas,verdana,arial", 9, True)
-        self.fonte_hud_bold = _fonte("tahoma,consolas,verdana,arial", 9, True)
-        self.fonte_pequena = _fonte("tahoma,verdana,trebuchetms,arial", 10, True)
-        self.fonte_media = _fonte("tahoma,verdana,trebuchetms,arial", 11, True)
-        self.fonte_grande = _fonte("tahoma,verdana,segoeui,arial", 14, True)
-        self.fonte_titulo = _fonte("tahoma,verdana,segoeui,arial", 22, True)
+        self.fonte_hud = _fonte("arial,verdana,consolas", 9, True)
+        self.fonte_hud_bold = _fonte("arial,verdana,consolas", 9, True)
+        self.fonte_pequena = _fonte("arial,verdana,segoeui", 10, True)
+        self.fonte_media = _fonte("arial,verdana,segoeui", 11, True)
+        self.fonte_grande = _fonte("arial,verdana,segoeui", 13, True)
+        self.fonte_titulo = _fonte("arial,verdana,segoeui", 18, True)
 
         # Paleta de acessibilidade para daltônicos
         self.modo_daltonico: str = "padrao"
@@ -105,15 +105,15 @@ class UI:
         fonte: pygame.font.Font,
         cor: tuple[int, int, int],
         sombra: bool = True,
-        antialias: bool = True,
-        cor_sombra: tuple[int, int, int] = SOMBRA,
+        antialias: bool = False,
+        cor_sombra: tuple[int, int, int] = (6, 8, 14),
         **posicao: Any,
     ) -> pygame.Rect:
-        """Renderiza texto com alta nitidez e contraste."""
-        img = fonte.render(texto, antialias, cor)
+        """Renderiza texto com alta nitidez pixel-art sem antialias na resolução lógica."""
+        img = fonte.render(texto, False, cor)
         rect = img.get_rect(**posicao)
         if sombra:
-            img_sombra = fonte.render(texto, antialias, cor_sombra)
+            img_sombra = fonte.render(texto, False, cor_sombra)
             surface.blit(img_sombra, rect.move(1, 1))
         surface.blit(img, rect)
         return rect
@@ -127,7 +127,7 @@ class UI:
         rect_limite: pygame.Rect,
         espacamento: int = 2,
         sombra: bool = True,
-        antialias: bool = True,
+        antialias: bool = False,
     ) -> list[pygame.Rect]:
         """
         Renderiza texto com quebra de linha automática (word-wrap)
@@ -295,19 +295,18 @@ class UI:
 
         # 4. Título Principal estilizado
         flutua = 1 if (tick // 24) % 2 else 0
-        y_logo = 20 + flutua
+        y_logo = 16 + flutua
 
-        self._texto(surface, "* McLOVIN EM: *", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, y_logo - 10))
-        # Sombra dupla projetada para efeito 3D
-        self._texto(surface, "FAKE ID", self.fonte_titulo, (6, 8, 14), center=(LARGURA // 2 + 2, y_logo + 2), sombra=False)
-        self._texto(surface, "FAKE ID", self.fonte_titulo, (16, 24, 45), center=(LARGURA // 2 + 1, y_logo + 1), sombra=False)
-        self._texto(surface, "FAKE ID", self.fonte_titulo, AMARELO, center=(LARGURA // 2, y_logo))
+        self._texto(surface, "* McLOVIN EM: *", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, y_logo - 9), sombra=False)
+        # Sombra sólida de 1 pixel projetada para contraste perfeito
+        self._texto(surface, "FAKE ID", self.fonte_titulo, (6, 8, 14), center=(LARGURA // 2 + 1, y_logo + 2), sombra=False)
+        self._texto(surface, "FAKE ID", self.fonte_titulo, AMARELO, center=(LARGURA // 2, y_logo + 1), sombra=False)
 
         # Subtítulo neon com barras delimitadoras
-        self._texto(surface, "== MULTIVERSO 8-BIT ==", self.fonte_media, CIANO, center=(LARGURA // 2, y_logo + 18))
+        self._texto(surface, "== MULTIVERSO 8-BIT ==", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, y_logo + 13), sombra=False)
 
         # Badge comemorativa no canto direito
-        badge = pygame.Rect(LARGURA - 66, 8, 58, 10)
+        badge = pygame.Rect(LARGURA - 66, 6, 58, 10)
         pygame.draw.rect(surface, (180, 30, 45), badge)
         pygame.draw.rect(surface, (255, 180, 180), badge, 1)
         self._texto(surface, "DOC. 616", self.fonte_hud_bold, BRANCO, center=badge.center, sombra=False)
@@ -315,7 +314,7 @@ class UI:
         # ------------------------------------------------------------------
         # 5. Ilustração Autêntica da Carteira Falsa do Havaí (Hawaii Fake ID)
         # ------------------------------------------------------------------
-        id_rect = pygame.Rect(12, 48, 68, 92)
+        id_rect = pygame.Rect(10, 36, 72, 98)
         # Sombra da carteira
         pygame.draw.rect(surface, (4, 6, 12), id_rect.move(2, 2))
         # Fundo plástico da carteira
@@ -382,7 +381,7 @@ class UI:
         # ------------------------------------------------------------------
         # 6. Painel de Opções do Menu
         # ------------------------------------------------------------------
-        painel_menu = pygame.Rect(90, 39, 218, 114)
+        painel_menu = pygame.Rect(88, 36, 222, 120)
         pygame.draw.rect(surface, (14, 18, 30), painel_menu)
         pygame.draw.rect(surface, (35, 52, 85), painel_menu, 1)
 
@@ -397,8 +396,8 @@ class UI:
             ("SAIR", True),
         ]
 
-        y_base = 45
-        espaco_opcoes = 11
+        y_base = 42
+        espaco_opcoes = 12
 
         for idx, (nome, habilitada) in enumerate(opcoes):
             y_item = y_base + idx * espaco_opcoes
@@ -413,9 +412,9 @@ class UI:
 
             # Efeito de seleção com cursor arcade pulsante
             if selecionado:
-                faixa_sel = pygame.Surface((182, 10), pygame.SRCALPHA)
+                faixa_sel = pygame.Surface((186, 11), pygame.SRCALPHA)
                 faixa_sel.fill((0, 230, 255, 45))
-                pygame.draw.rect(faixa_sel, CIANO, (0, 0, 182, 10), 1)
+                pygame.draw.rect(faixa_sel, CIANO, (0, 0, 186, 11), 1)
                 surface.blit(faixa_sel, (painel_menu.x + 18, y_item - 5))
 
                 # Cursor triangular neon
@@ -424,7 +423,7 @@ class UI:
                 pygame.draw.polygon(surface, AMARELO, [(x_cur, y_item - 3), (x_cur + 5, y_item), (x_cur, y_item + 3)])
 
             self._texto(surface, nome, self.fonte_pequena, cor_item,
-                        center=(painel_menu.centerx + 4, y_item))
+                        center=(painel_menu.centerx + 4, y_item), sombra=False)
 
         # Status do progresso salvo no rodapé do painel
         badge_save = pygame.Rect(painel_menu.x + 6, painel_menu.bottom - 13, painel_menu.width - 12, 10)
@@ -1113,69 +1112,74 @@ class UI:
         pygame.draw.rect(surface, CIANO, painel, 1)
 
         if quadro == 0:
-            # Quadro 0: A Identidade Havaiana
-            self._texto(surface, "PRÓLOGO: HONOLULU, HAVAÍ", self.fonte_hud_bold, AMARELO, center=(LARGURA // 2, 22))
+            # Quadro 0: A Identidade Proibida
+            self._texto(surface, "ATO 1: A IDENTIDADE FALSA DO HAVAÍ", self.fonte_hud_bold, AMARELO, center=(LARGURA // 2, 22), sombra=False)
             doc = pygame.Rect(LARGURA // 2 - 45, 34, 90, 56)
             pygame.draw.rect(surface, (235, 238, 245), doc)
             pygame.draw.rect(surface, (30, 70, 140), doc, 2)
             pygame.draw.rect(surface, (40, 90, 180), (doc.x, doc.y, doc.width, 10))
-            self._texto(surface, "HAWAII DRIVER LICENSE", self.fonte_hud, BRANCO, center=(doc.centerx, doc.y + 5))
+            self._texto(surface, "HAWAII DRIVER LICENSE", self.fonte_hud, BRANCO, center=(doc.centerx, doc.y + 5), sombra=False)
             foto = pygame.Rect(doc.x + 6, doc.y + 14, 26, 32)
             pygame.draw.rect(surface, (180, 205, 230), foto)
             pygame.draw.rect(surface, (36, 112, 130), (foto.x + 4, foto.y + 16, 18, 16))
             pygame.draw.circle(surface, (240, 210, 175), (foto.centerx, foto.y + 10), 6)
-            self._texto(surface, "NAME: McLOVIN", self.fonte_hud_bold, (20, 30, 50), topleft=(doc.x + 36, doc.y + 16))
-            self._texto(surface, "AGE: 21", self.fonte_hud_bold, (20, 30, 50), topleft=(doc.x + 36, doc.y + 28))
-            self._texto(surface, "EXP: 06/16", self.fonte_hud, (80, 90, 110), topleft=(doc.x + 36, doc.y + 38))
-            texto_legenda = "Fogell finalmente adquire sua lendária identidade falsa no Havaí: McLovin, 21 anos. O passaporte definitivo para a maior festa da sua vida."
+            self._texto(surface, "NAME: McLOVIN", self.fonte_hud_bold, (20, 30, 50), topleft=(doc.x + 36, doc.y + 16), sombra=False)
+            self._texto(surface, "MAGO INTERDIMENSIONAL", self.fonte_hud, (180, 30, 45), topleft=(doc.x + 36, doc.y + 27), sombra=False)
+            self._texto(surface, "UNIV: TERRA-616", self.fonte_hud_bold, (30, 70, 140), topleft=(doc.x + 36, doc.y + 38), sombra=False)
+            texto_legenda = "Fogell cria uma identidade falsa para comprar bebidas: McLovin, 21 anos. Para parecer importante, ele afirma no documento ser um 'Doutor Especialista em Magia Interdimensional — Terra 616'!"
 
         elif quadro == 1:
-            # Quadro 1: A Ressonância Mística
-            self._texto(surface, "ANOMALIA DIMENSIONAL DETECTADA", self.fonte_hud_bold, (255, 120, 255), center=(LARGURA // 2, 22))
-            doc = pygame.Rect(LARGURA // 2 - 35, 40, 70, 44)
-            cor_brilho = (0, 230, 255) if (tick // 8) % 2 == 0 else (255, 100, 255)
-            for r_ext in (10, 20, 30):
-                raio = (r_ext + (tick * 2) % 30)
-                pygame.draw.circle(surface, (60, 120, 200), doc.center, raio, 1)
-            pygame.draw.rect(surface, cor_brilho, doc.inflate(6, 6), 1)
-            pygame.draw.rect(surface, (240, 245, 255), doc)
-            self._texto(surface, "DOC. 616", self.fonte_grande, (180, 30, 220), center=doc.center)
-            texto_legenda = "Mas o documento esconde um segredo! Um catalisador cósmico dormente desperta ao menor toque de Fogell, reagindo com o tecido do espaço-tempo."
+            # Quadro 1: A Intervenção do Doutor Estranho
+            self._texto(surface, "ATO 2: A IRA DO DOUTOR ESTRANHO", self.fonte_hud_bold, (255, 140, 40), center=(LARGURA // 2, 22), sombra=False)
+            cx, cy = LARGURA // 2, 60
+            # Círculos místicos giratórios de fogo arcano (Olho de Agamotto)
+            for ang in range(0, 360, 30):
+                rad = math.radians(ang + tick * 3)
+                r_arc = 26 + 3 * math.sin(tick * 0.1)
+                px = cx + math.cos(rad) * r_arc
+                py = cy + math.sin(rad) * r_arc
+                pygame.draw.rect(surface, (255, 160, 30), (px, py, 2, 2))
+            pygame.draw.circle(surface, (255, 100, 20), (cx, cy), 18, 1)
+            # Silhueta estilizada do Dr. Estranho
+            pygame.draw.polygon(surface, (200, 30, 40), [(cx - 16, cy + 18), (cx + 16, cy + 18), (cx, cy - 6)]) # Capa de levitação
+            pygame.draw.rect(surface, (30, 60, 140), (cx - 6, cy - 2, 12, 18)) # Túnica
+            pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 8), 5) # Cabeça
+            pygame.draw.circle(surface, (0, 230, 255), (cx, cy + 4), 3) # Olho de Agamotto
+            texto_legenda = "O documento profano chega às mãos do verdadeiro DOUTOR ESTRANHO! Indignado com a audácia do garoto, o Feiticeiro Supremo conjura magia arcana para anular a falsificação cósmica!"
 
         elif quadro == 2:
-            # Quadro 2: O Rasgo na Realidade
-            self._texto(surface, "A FENDA CÓSMICA SE ABRE!", self.fonte_grande, (255, 80, 80), center=(LARGURA // 2, 22))
+            # Quadro 2: O Rasgo no Tecido da Realidade
+            self._texto(surface, "ATO 3: A RUPTURA DO MULTIVERSO!", self.fonte_grande, (255, 60, 60), center=(LARGURA // 2, 22), sombra=False)
             cx = LARGURA // 2
-            w_fenda = int(14 + 8 * math.sin(tick * 0.2))
-            pygame.draw.polygon(surface, (0, 230, 255), [(cx - w_fenda, 28), (cx + w_fenda, 28), (cx + 2, 100), (cx - 2, 100)])
-            pygame.draw.polygon(surface, BRANCO, [(cx - w_fenda // 2, 32), (cx + w_fenda // 2, 32), (cx, 96)])
-            for _ in range(4):
-                rx1 = cx + random.randint(-40, 40)
-                ry1 = random.randint(35, 95)
-                pygame.draw.line(surface, (255, 220, 80), (cx, 60), (rx1, ry1), 1)
-            texto_legenda = "O continuum espaço-tempo se rompe! A loja de conveniência é dilacerada por um vórtice dimensional com 11 fendas convergindo em caos total!"
+            w_fenda = int(16 + 10 * math.sin(tick * 0.25))
+            pygame.draw.polygon(surface, (0, 230, 255), [(cx - w_fenda, 28), (cx + w_fenda, 28), (cx + 3, 102), (cx - 3, 102)])
+            pygame.draw.polygon(surface, BRANCO, [(cx - w_fenda // 2, 32), (cx + w_fenda // 2, 32), (cx, 98)])
+            for f_i in range(11):
+                rad_f = math.radians(f_i * 32.7 + tick * 2)
+                fx = cx + math.cos(rad_f) * (34 + (f_i * 3) % 15)
+                fy = 64 + math.sin(rad_f) * (18 + (f_i * 2) % 12)
+                pygame.draw.rect(surface, (0, 230, 255) if f_i % 2 == 0 else AMARELO, (fx, fy, 4, 4))
+            texto_legenda = "DESASTRE! O feitiço arcano ricocheteia no documento e ROMPE O TECIDO DA REALIDADE! Onze universos pop colidem e os 11 Fragmentos de Energia são espalhados pelo caos dimensional!"
 
         else:
-            # Quadro 3: Queda no Multiverso
-            self._texto(surface, "SUGADO PARA O MULTIVERSO!", self.fonte_grande, CIANO, center=(LARGURA // 2, 22))
-            cx, cy = LARGURA // 2, 62
-            for ang in range(0, 360, 45):
-                rad = math.radians(ang + tick * 4)
-                px = cx + math.cos(rad) * 32
-                py = cy + math.sin(rad) * 22
-                pygame.draw.rect(surface, (0, 230, 255), (px, py, 3, 3))
+            # Quadro 3: A Convocação e Queda no Multiverso
+            self._texto(surface, "ATO 4: A JORNADA PARA VOLTAR PARA CASA", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, 22), sombra=False)
+            cx, cy = LARGURA // 2, 60
+            # Vórtice de entrada para Dimensão 01 (verde The Last of Us)
+            for r_esp in (8, 16, 24, 32):
+                pygame.draw.circle(surface, (46, 160, 70) if r_esp % 16 == 0 else (0, 230, 255), (cx, cy), r_esp, 1)
             pygame.draw.rect(surface, (36, 112, 130), (cx - 6, cy - 4, 12, 16))
-            pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 8), 5)
-            self._texto(surface, "McLovin!", self.fonte_hud_bold, AMARELO, center=(cx, cy - 18))
-            texto_legenda = "Sugado para o multiverso! McLovin precisa atravessar 11 dimensões pop, recuperar os 11 Fragmentos e deter Shadow McLovin para voltar para casa!"
+            pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 9), 5)
+            self._texto(surface, "McLovin!", self.fonte_hud_bold, AMARELO, center=(cx, cy - 20), sombra=False)
+            texto_legenda = "Dr. Estranho decreta: 'Você causou isso, garoto! Atravesse as 11 dimensões, derrote as ameaças e recupere todos os 11 Fragmentos se quiser voltar para casa!' Queda na Dimensão 01!"
 
-        caixa_leg = pygame.Rect(16, 114, LARGURA - 32, 48)
+        caixa_leg = pygame.Rect(12, 108, LARGURA - 24, 55)
         self._moldura(surface, caixa_leg, (60, 80, 120))
-        self._texto_multilinha(surface, texto_legenda, self.fonte_pequena, BRANCO, caixa_leg.inflate(-10, -8), espacamento=2)
+        self._texto_multilinha(surface, texto_legenda, self.fonte_pequena, BRANCO, caixa_leg.inflate(-12, -8), espacamento=1)
 
         prompt = "[ESPAÇO / ENTER] Próximo   [ESC] Pular Prólogo" if quadro < 3 else "[ESPAÇO / ENTER] Iniciar Jornada!"
         cor_prompt = AMARELO if (tick // 18) % 2 == 0 else BRANCO
-        self._texto(surface, prompt, self.fonte_hud_bold, cor_prompt, center=(LARGURA // 2, 169))
+        self._texto(surface, prompt, self.fonte_hud_bold, cor_prompt, center=(LARGURA // 2, 171), sombra=False)
 
     def desenhar_hall_da_fama(
         self,

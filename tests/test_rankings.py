@@ -164,8 +164,10 @@ class TestRankings(unittest.TestCase):
         jogo.iniciar_fase(1)
         self.assertEqual(jogo.estado, ESTADO_FASE)
 
-        # Simula tempo decorrido
+        # Simula tempo decorrido e desbloqueio do fragmento após derrotar a horda
         jogo.tempo_fase_decorrido = 25.0
+        jogo.inimigos_derrotados_fase = jogo.total_inimigos_fase
+        jogo.fragmento_bloqueado = False
         jogo.player.rect.topleft = jogo.fragmento_rect.topleft
 
         jogo.atualizar()

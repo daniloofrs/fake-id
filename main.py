@@ -11,6 +11,8 @@ import ctypes
 import importlib
 import os
 import sys
+import math
+import random
 import pygame
 
 # DPI Awareness no Windows antes de inicializar o display
@@ -40,7 +42,7 @@ import idiomas
 # --- Configurações de Resolução e Escala ---
 LARGURA_LOGICA = 320
 ALTURA_LOGICA = 180
-ESCALA_PADRAO = 6  # Full HD 1920x1080
+ESCALA_PADRAO = 3  # Modo janela compacto 960x540 (3x 320x180)
 FPS = 60
 
 # --- Estados do Jogo ---
@@ -183,9 +185,9 @@ class Jogo:
             self.escala = max(1, escala)
         else:
             if driver == "dummy":
-                self.escala = 4
+                self.escala = 3
             else:
-                self.escala = 4  # Escala segura padrão (1280x720)
+                self.escala = 3  # Escala padrão compacta (960x540)
                 try:
                     # No Windows, usamos a resolução visual do desktop para a janela não cobrir a tela inteira
                     desk_w, desk_h = 1280, 720
@@ -197,12 +199,12 @@ class Jogo:
                         if desktop_sizes:
                             desk_w, desk_h = desktop_sizes[0]
 
-                    # Janela deve ocupar confortavelmente em torno de 70-75% da altura e largura da tela
-                    limite_w = desk_w * 0.78
-                    limite_h = (desk_h - 80) * 0.78
+                    # Janela deve ocupar confortavelmente em torno de 60-70% da altura e largura da tela
+                    limite_w = desk_w * 0.70
+                    limite_h = (desk_h - 80) * 0.70
                     fator = min(limite_w // LARGURA_LOGICA, limite_h // ALTURA_LOGICA)
-                    # Limita a escala entre 2x (640x360) e 4x (1280x720) em modo janela
-                    self.escala = max(2, min(int(fator), 4))
+                    # Limita a escala entre 2x (640x360) e 3x (960x540) em modo janela
+                    self.escala = max(2, min(int(fator), 3))
                 except Exception:
                     self.escala = 3
 
@@ -279,6 +281,11 @@ class Jogo:
         self.chefe: Enemy | None = None
         self.fragmento_rect: pygame.Rect = pygame.Rect(0, 0, 0, 0)
         self.fragmento_coletado = False
+        self.fragmento_bloqueado: bool = False
+        self.fila_spawn_inimigos: list[dict] = []
+        self.total_inimigos_fase: int = 15
+        self.inimigos_derrotados_fase: int = 0
+        self.spawn_timer: int = 0
         self.fundo_imagem: pygame.Surface | None = None
 
         # Mascotes ativos e projéteis
@@ -409,22 +416,72 @@ class Jogo:
             self.fragmento_rect = pygame.Rect(-100, -100, 0, 0)
             self.fragmento_coletado = True  # Em fases de boss puro (F11)
 
-        # Configura inimigos
+        # Configura inimigos e sistema de spawn progressivo com fendas dimensionais
         self.inimigos = []
         self.chefe = None
-        for e in self.level_data.get("inimigos", []):
-            inimigo = Enemy(
-                e["x"],
-                e["y"],
-                vida=e.get("vida", 20),
-                vel=e.get("vel", 0.7),
-                dano=e.get("dano", 10),
-                tipo=e.get("tipo", "infectado"),
-                sprite_path=e.get("sprite"),
-            )
-            if e.get("tipo") == "shadow_mclovin" or e.get("chefe", False):
-                self.chefe = inimigo
-            self.inimigos.append(inimigo)
+        self.fila_spawn_inimigos.clear()
+
+        if numero_fase == 11:
+            # Fase 11: Confronto direto contra o chefe final (Shadow McLovin)
+            self.total_inimigos_fase = 1
+            self.inimigos_derrotados_fase = 0
+            self.fragmento_bloqueado = False
+            for e in self.level_data.get("inimigos", []):
+                inimigo = Enemy(
+                    e["x"],
+                    e["y"],
+                    vida=e.get("vida", 20),
+                    vel=e.get("vel", 0.7),
+                    dano=e.get("dano", 10),
+                    tipo=e.get("tipo", "infectado"),
+                    sprite_path=e.get("sprite"),
+                )
+                if e.get("tipo") == "shadow_mclovin" or e.get("chefe", False):
+                    self.chefe = inimigo
+                self.inimigos.append(inimigo)
+        else:
+            # Fases 1 a 10: Fila de 15 inimigos que entram gradualmente na cena
+            self.total_inimigos_fase = 15
+            self.inimigos_derrotados_fase = 0
+            self.fragmento_bloqueado = True
+            self.spawn_timer = 70
+
+            modelos = self.level_data.get("inimigos", [])
+            if not modelos:
+                modelos = [{"tipo": "infectado", "x": 160, "y": 90, "vida": 20, "vel": 0.7, "dano": 10}]
+
+            # Pontos de fendas dimensionais distribuídos para aparição
+            pontos_fenda = []
+            for m in modelos:
+                pontos_fenda.append((float(m.get("x", 160)), float(m.get("y", 90))))
+            candidatos = [(65, 45), (255, 45), (255, 135), (65, 135), (160, 45), (160, 135)]
+            for cand in candidatos:
+                if cand not in pontos_fenda:
+                    pontos_fenda.append(cand)
+
+            # Preenche a fila de 15 inimigos ciclando os arquétipos da fase
+            for i in range(15):
+                base = modelos[i % len(modelos)].copy()
+                pt = pontos_fenda[i % len(pontos_fenda)]
+                base["x"] = pt[0]
+                base["y"] = pt[1]
+                self.fila_spawn_inimigos.append(base)
+
+            # Invoca os primeiros 3 inimigos imediatamente com portais dimensionais
+            qtd_inicial = min(3, len(self.fila_spawn_inimigos))
+            for _ in range(qtd_inicial):
+                e = self.fila_spawn_inimigos.pop(0)
+                inimigo = Enemy(
+                    e["x"],
+                    e["y"],
+                    vida=e.get("vida", 20),
+                    vel=e.get("vel", 0.7),
+                    dano=e.get("dano", 10),
+                    tipo=e.get("tipo", "infectado"),
+                    sprite_path=e.get("sprite"),
+                )
+                self.inimigos.append(inimigo)
+                self.efeitos.criar_portal_spawn(inimigo.rect.centerx, inimigo.rect.centery)
 
         # Fundo temático
         caminho_bg = self.level_data.get("background_image")
@@ -1157,6 +1214,7 @@ class Jogo:
         """Verifica se o inimigo morreu e aciona efeito de dissipação exatamente uma vez."""
         if (inimigo.vida <= 0 or not inimigo.ativo) and not getattr(inimigo, "dissipado", False):
             inimigo.dissipado = True
+            self.inimigos_derrotados_fase += 1
             self.efeitos.criar_dissipacao_inimigo(
                 inimigo.rect.centerx,
                 inimigo.rect.centery,
@@ -1164,6 +1222,18 @@ class Jogo:
                 w=inimigo.rect.width,
                 h=inimigo.rect.height,
             )
+            # Se derrotou todos os 15 inimigos nas fases 1 a 10, quebra a barreira protetora do fragmento!
+            if self.fase_atual <= 10 and self.inimigos_derrotados_fase >= self.total_inimigos_fase:
+                if self.fragmento_bloqueado:
+                    self.fragmento_bloqueado = False
+                    self.audio.tocar("coletar_item")
+                    self.efeitos.screenshake.tremer(intensidade=3.0, duracao=8)
+                    self.efeitos.criar_faíscas_impacto(
+                        self.fragmento_rect.centerx,
+                        self.fragmento_rect.centery,
+                        qtd=12,
+                        cor_base=(0, 230, 255),
+                    )
 
     def atualizar(self) -> None:
         self.tick_contador += 1
@@ -1226,6 +1296,32 @@ class Jogo:
                         decaimento=10,
                         cor_tint=(0, 220, 255),
                     )
+
+            # Spawn progressivo de novos inimigos a partir da fila dimensional
+            if self.spawn_timer > 0:
+                self.spawn_timer -= 1
+
+            if self.fase_atual <= 10 and self.fila_spawn_inimigos:
+                vivos = sum(1 for ini in self.inimigos if ini.ativo)
+                if vivos < 3 or (vivos < 4 and self.spawn_timer <= 0):
+                    e_data = self.fila_spawn_inimigos.pop(0)
+                    sx, sy = float(e_data["x"]), float(e_data["y"])
+                    dist_sq = (sx - self.player.x) ** 2 + (sy - self.player.y) ** 2
+                    if dist_sq < 2500:
+                        sx = 260.0 if self.player.x < 160 else 60.0
+                        sy = 135.0 if self.player.y < 90 else 45.0
+                    novo_inimigo = Enemy(
+                        sx,
+                        sy,
+                        vida=e_data.get("vida", 20),
+                        vel=e_data.get("vel", 0.7),
+                        dano=e_data.get("dano", 10),
+                        tipo=e_data.get("tipo", "infectado"),
+                        sprite_path=e_data.get("sprite"),
+                    )
+                    self.inimigos.append(novo_inimigo)
+                    self.efeitos.criar_portal_spawn(novo_inimigo.rect.centerx, novo_inimigo.rect.centery)
+                    self.spawn_timer = random.randint(80, 130)
 
             # Separação entre inimigos ativos (evita empilhamento)
             for i, ini in enumerate(self.inimigos):
@@ -1449,63 +1545,76 @@ class Jogo:
                     self.estado = ESTADO_CENA_FINAL
                     self.indice_fala_final = 0
         else:
-            # Fases 1 a 10: vitória ao coletar o fragmento
+            # Fases 1 a 10: interação e vitória ao coletar o fragmento
             if not self.fragmento_coletado and self.player.rect.colliderect(self.fragmento_rect):
-                self.efeitos.resetar_hitstop()
-                self.fenda.iniciar()
-                self.fragmento_coletado = True
-                self.audio.tocar("fragmento")
-                self.audio.tocar_bgm("vitoria", loop=False)
-                if self.fase_atual == 1:
-                    self.conquistas.desbloquear("identidade_aprovada")
-                if self.dano_sofrido_fase_atual == 0:
-                    self.conquistas.desbloquear("esquiva_havaiana")
-                if getattr(self, "iluminacao_data", None) and self.iluminacao_data.get("escura"):
-                    self.conquistas.desbloquear("luz_no_escuro")
-                ini_derrotados = sum(1 for i in self.inimigos if not i.ativo)
-                self.dados_rank_atual = rankings.calcular_rank(
-                    self.fase_atual,
-                    self.tempo_fase_decorrido,
-                    self.dano_sofrido_fase_atual,
-                    ini_derrotados,
-                    len(self.inimigos),
-                )
-                self.historico_ranks_run[self.fase_atual] = self.dados_rank_atual
-                # Aplica recompensa permanente da fase apenas se concluída pela primeira vez
-                if self.fase_atual not in self.fases_concluidas:
-                    self.player.aplicar_recompensa(self.level_data.get("recompensa", {}))
-                    self.fases_concluidas.add(self.fase_atual)
-                    self.recompensa_fase_aplicada = True
-                    self.sincronizar_mascotes()
-                    if len(self.player.mascotes) >= 4:
-                        self.conquistas.desbloquear("zoologico_multiversal")
-                    proxima_fase = min(11, self.fase_atual + 1)
-                    self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, proxima_fase)
-                    save.salvar_progresso(
-                        self.maior_fase_desbloqueada,
-                        self.fases_concluidas,
-                        self.player,
-                        self.obter_configuracoes(),
-                        conquistas=self.conquistas.obter_desbloqueadas(),
-                        ranks=self.historico_ranks_run,
+                if self.fragmento_bloqueado:
+                    # Barreira de energia protege o fragmento até os 15 inimigos serem derrotados
+                    kx = float(self.player.rect.centerx - self.fragmento_rect.centerx)
+                    ky = float(self.player.rect.centery - self.fragmento_rect.centery)
+                    if kx == 0 and ky == 0:
+                        kx = 1.0
+                    mag = max(0.1, math.hypot(kx, ky))
+                    self.player.kb_vx = (kx / mag) * 2.4
+                    self.player.kb_vy = (ky / mag) * 2.4
+                    self.audio.tocar("impacto")
+                    self.efeitos.screenshake.tremer(intensidade=1.2, duracao=3)
+                else:
+                    self.efeitos.resetar_hitstop()
+                    self.fenda.iniciar()
+                    self.fragmento_coletado = True
+                    self.audio.tocar("fragmento")
+                    self.audio.tocar_bgm("vitoria", loop=False)
+                    if self.fase_atual == 1:
+                        self.conquistas.desbloquear("identidade_aprovada")
+                    if self.dano_sofrido_fase_atual == 0:
+                        self.conquistas.desbloquear("esquiva_havaiana")
+                    if getattr(self, "iluminacao_data", None) and self.iluminacao_data.get("escura"):
+                        self.conquistas.desbloquear("luz_no_escuro")
+                    ini_derrotados = min(self.total_inimigos_fase, self.inimigos_derrotados_fase)
+                    self.dados_rank_atual = rankings.calcular_rank(
+                        self.fase_atual,
+                        self.tempo_fase_decorrido,
+                        self.dano_sofrido_fase_atual,
+                        ini_derrotados,
+                        self.total_inimigos_fase,
                     )
-                else:
-                    self.recompensa_fase_aplicada = False
-                    save.registrar_rank_fase(self.fase_atual, self.dados_rank_atual)
+                    self.historico_ranks_run[self.fase_atual] = self.dados_rank_atual
 
-                pts_fase = self.dados_rank_atual.get("pontuacao", 0) if self.dados_rank_atual else 0
-                if self.speedrun_ativo and save.eh_novo_recorde_arcade(self.fase_atual, pts_fase):
-                    self.arcade_iniciais = ["A", "A", "A"]
-                    self.arcade_cursor_pos = 0
-                    self.arcade_dados_pendentes = {
-                        "fase": self.fase_atual,
-                        "pontos": pts_fase,
-                        "tempo": self.dados_rank_atual.get("tempo_formatado", "--:--") if self.dados_rank_atual else "--:--",
-                        "rank": self.dados_rank_atual.get("rank", "C") if self.dados_rank_atual else "C",
-                    }
-                    self.estado = ESTADO_INICIAIS_ARCADE
-                else:
-                    self.estado = ESTADO_VITORIA
+                    # Aplica recompensa permanente da fase apenas se concluída pela primeira vez
+                    if self.fase_atual not in self.fases_concluidas:
+                        self.player.aplicar_recompensa(self.level_data.get("recompensa", {}))
+                        self.fases_concluidas.add(self.fase_atual)
+                        self.recompensa_fase_aplicada = True
+                        self.sincronizar_mascotes()
+                        if len(self.player.mascotes) >= 4:
+                            self.conquistas.desbloquear("zoologico_multiversal")
+                        proxima_fase = min(11, self.fase_atual + 1)
+                        self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, proxima_fase)
+                        save.salvar_progresso(
+                            self.maior_fase_desbloqueada,
+                            self.fases_concluidas,
+                            self.player,
+                            self.obter_configuracoes(),
+                            conquistas=self.conquistas.obter_desbloqueadas(),
+                            ranks=self.historico_ranks_run,
+                        )
+                    else:
+                        self.recompensa_fase_aplicada = False
+                        save.registrar_rank_fase(self.fase_atual, self.dados_rank_atual)
+
+                    pts_fase = self.dados_rank_atual.get("pontuacao", 0) if self.dados_rank_atual else 0
+                    if self.speedrun_ativo and save.eh_novo_recorde_arcade(self.fase_atual, pts_fase):
+                        self.arcade_iniciais = ["A", "A", "A"]
+                        self.arcade_cursor_pos = 0
+                        self.arcade_dados_pendentes = {
+                            "fase": self.fase_atual,
+                            "pontos": pts_fase,
+                            "tempo": self.dados_rank_atual.get("tempo_formatado", "--:--") if self.dados_rank_atual else "--:--",
+                            "rank": self.dados_rank_atual.get("rank", "C") if self.dados_rank_atual else "C",
+                        }
+                        self.estado = ESTADO_INICIAIS_ARCADE
+                    else:
+                        self.estado = ESTADO_VITORIA
 
         # 8. Condição de derrota (Game Over)
         if self.player.vida <= 0:
@@ -1581,6 +1690,14 @@ class Jogo:
             cx, cy = self.fragmento_rect.center
             pygame.draw.rect(self.tela_virtual, (255, 255, 255), (cx - 1, cy - 1, 2, 2))
 
+            # Barreira mística se o fragmento estiver bloqueado pelos 15 inimigos
+            if self.fragmento_bloqueado:
+                raio_barreira = int(10 + 2 * math.sin(self.tick_contador * 0.15))
+                cor_barreira = (255, 70, 90) if (self.tick_contador // 6) % 2 == 0 else (210, 30, 50)
+                pygame.draw.circle(self.tela_virtual, cor_barreira, (cx, cy), raio_barreira, 1)
+                pygame.draw.line(self.tela_virtual, (255, 210, 210), (cx - 3, cy - 3), (cx + 3, cy + 3), 1)
+                pygame.draw.line(self.tela_virtual, (255, 210, 210), (cx + 3, cy - 3), (cx - 3, cy + 3), 1)
+
         # Inimigos
         for ini in self.inimigos:
             ini.desenhar(self.tela_virtual)
@@ -1621,8 +1738,12 @@ class Jogo:
             self.card_fase.desenhar(self.tela_virtual, self.ui.fonte_hud, self.ui.fonte_hud_bold)
 
         # HUD superior
-        derrotados = sum(1 for i in self.inimigos if not i.ativo)
-        total_ini = len(self.inimigos)
+        if self.fase_atual <= 10:
+            derrotados = min(self.total_inimigos_fase, self.inimigos_derrotados_fase)
+            total_ini = self.total_inimigos_fase
+        else:
+            derrotados = 1 if (self.chefe and not self.chefe.ativo) else 0
+            total_ini = 1
         self.ui.desenhar_hud(
             self.tela_virtual,
             self.player,

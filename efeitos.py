@@ -254,6 +254,7 @@ class GerenciadorEfeitos:
         self.afterimages = GerenciadorAfterimages()
         self.camada_iluminacao = CamadaIluminacao()
         self.clima = SistemaClima()
+        self.portais_spawn: list[PortalSpawnInimigo] = []
 
     def aplicar_hitstop(self, frames: int = 3) -> None:
         """Aplica micro-freeze de impacto (hitstop) em frames lógicos."""
@@ -414,12 +415,20 @@ class GerenciadorEfeitos:
         py = y - 4
         self.numeros_dano.append(NumeroDano(px, py, valor, cor=cor))
 
+    def criar_portal_spawn(self, x: float, y: float, duracao: int = 24) -> None:
+        """Invoca uma fenda dimensional 8-bit onde o inimigo materializa."""
+        self.portais_spawn.append(PortalSpawnInimigo(x, y, duracao=duracao))
+
     def atualizar(self) -> None:
         self.screenshake.atualizar()
         self.afterimages.atualizar()
         for p in self.particulas:
             p.atualizar()
         self.particulas = [p for p in self.particulas if p.ativa]
+
+        for pt in self.portais_spawn:
+            pt.atualizar()
+        self.portais_spawn = [pt for pt in self.portais_spawn if pt.ativo]
 
         for nd in self.numeros_dano:
             nd.atualizar()
@@ -428,11 +437,42 @@ class GerenciadorEfeitos:
 
     def desenhar(self, surface: pygame.Surface, fonte: pygame.font.Font) -> None:
         self.clima.desenhar(surface)
+        for pt in self.portais_spawn:
+            pt.desenhar(surface)
         self.afterimages.desenhar(surface)
         for p in self.particulas:
             p.desenhar(surface)
         for nd in self.numeros_dano:
             nd.desenhar(surface, fonte)
+
+
+class PortalSpawnInimigo:
+    """Efeito retrô de vórtice dimensional por onde os inimigos entram na cena."""
+    def __init__(self, x: float, y: float, duracao: int = 24) -> None:
+        self.x = float(x)
+        self.y = float(y)
+        self.duracao = duracao
+        self.timer = duracao
+        self.ativo = True
+
+    def atualizar(self) -> None:
+        if self.timer > 0:
+            self.timer -= 1
+        else:
+            self.ativo = False
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativo:
+            return
+        prog = 1.0 - (self.timer / max(1, self.duracao))
+        w_fenda = max(2, int(4 + 8 * math.sin(prog * math.pi)))
+        h_fenda = max(4, int(8 + 18 * math.sin(prog * math.pi)))
+        cor_portal = (0, 230, 255) if (self.timer // 3) % 2 == 0 else (255, 80, 240)
+        ret_portal = pygame.Rect(round(self.x - w_fenda // 2), round(self.y - h_fenda // 2), w_fenda, h_fenda)
+        pygame.draw.ellipse(surface, cor_portal, ret_portal)
+        if w_fenda > 4 and h_fenda > 8:
+            ret_centro = pygame.Rect(round(self.x - w_fenda // 4), round(self.y - h_fenda // 4), max(2, w_fenda // 2), max(4, h_fenda // 2))
+            pygame.draw.ellipse(surface, (255, 255, 255), ret_centro)
 
 
 class ProjetilInimigo:
