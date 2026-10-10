@@ -46,7 +46,15 @@ class Particula:
     def desenhar(self, surface: pygame.Surface) -> None:
         if not self.ativa:
             return
-        tam = self.tamanho if self.tempo_vida > self.vida_max // 2 else max(1, self.tamanho - 1)
+        if self.tamanho >= 3:
+            if self.tempo_vida > (self.vida_max * 2) // 3:
+                tam = self.tamanho
+            elif self.tempo_vida > self.vida_max // 3:
+                tam = max(1, self.tamanho - 1)
+            else:
+                tam = max(1, self.tamanho - 2)
+        else:
+            tam = self.tamanho if self.tempo_vida > self.vida_max // 2 else max(1, self.tamanho - 1)
         rect = pygame.Rect(round(self.x) - tam // 2, round(self.y) - tam // 2, tam, tam)
         pygame.draw.rect(surface, self.cor, rect)
 
@@ -121,6 +129,24 @@ class GerenciadorEfeitos:
         self.particulas: list[Particula] = []
         self.numeros_dano: list[NumeroDano] = []
         self.screenshake = GerenciadorScreenshake()
+        self.hitstop_frames: int = 0
+
+    def aplicar_hitstop(self, frames: int = 3) -> None:
+        """Aplica micro-freeze de impacto (hitstop) em frames lógicos."""
+        self.hitstop_frames = max(self.hitstop_frames, frames)
+
+    def hitstop_ativo(self) -> bool:
+        """Retorna True se houver congelamento de hitstop ativo."""
+        return self.hitstop_frames > 0
+
+    def atualizar_hitstop(self) -> None:
+        """Consome 1 frame do contador de hitstop se ativo."""
+        if self.hitstop_frames > 0:
+            self.hitstop_frames -= 1
+
+    def resetar_hitstop(self) -> None:
+        """Zera qualquer hitstop pendente."""
+        self.hitstop_frames = 0
 
     def criar_faíscas_impacto(
         self,
@@ -192,6 +218,66 @@ class GerenciadorEfeitos:
                 )
             )
 
+    def criar_dissipacao_inimigo(
+        self,
+        x: float,
+        y: float,
+        tipo: str = "infectado",
+        w: int = 12,
+        h: int = 14,
+    ) -> None:
+        """
+        Gera explosão sutil de cinzas/fumaça/brasas pixel art ao derrotar um inimigo.
+        Utiliza gravidade negativa (-0.04) para efeito de dispersão ascendente.
+        """
+        qtd = random.randint(14, 18)
+        if tipo == "shadow_mclovin":
+            paleta = [
+                (40, 25, 50),     # fumaça profunda escura
+                (75, 40, 95),     # roxo abissal
+                (120, 60, 140),   # púrpura etéreo
+                (170, 80, 190),   # violeta vibrante
+                (220, 40, 80),    # centelha carmesim
+                (255, 60, 100),   # brasa carmesim brilhante
+                (180, 180, 190),  # cinza cinzelado
+            ]
+        else:
+            paleta = [
+                # Cinzas
+                (140, 140, 145),
+                (180, 180, 190),
+                (210, 210, 215),
+                # Fumaça escura
+                (55, 50, 60),
+                (90, 85, 100),
+                (110, 105, 120),
+                # Brasas alaranjadas
+                (255, 140, 30),
+                (255, 180, 50),
+                (255, 210, 80),
+            ]
+
+        for _ in range(qtd):
+            px = x + random.uniform(-w * 0.4, w * 0.4)
+            py = y + random.uniform(-h * 0.4, h * 0.4)
+            vx = random.uniform(-1.2, 1.2)
+            vy = random.uniform(-1.0, 0.4)
+            cor = random.choice(paleta)
+            tamanho = random.choice([2, 3])
+            tempo_vida = random.randint(18, 26)
+            self.particulas.append(
+                Particula(
+                    px,
+                    py,
+                    vx,
+                    vy,
+                    cor=cor,
+                    tamanho=tamanho,
+                    tempo_vida=tempo_vida,
+                    gravidade=-0.04,
+                )
+            )
+
     def adicionar_numero_dano(
         self,
         x: float,
@@ -219,3 +305,130 @@ class GerenciadorEfeitos:
             p.desenhar(surface)
         for nd in self.numeros_dano:
             nd.desenhar(surface, fonte)
+
+
+class ProjetilInimigo:
+    """Projétil disparado por inimigos atiradores ou pelo chefe."""
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        vx: float,
+        vy: float,
+        dano: int = 15,
+        cor: tuple[int, int, int] = (255, 60, 60),
+        raio: int = 3,
+        tempo_vida: int = 120,
+    ) -> None:
+        self.x = float(x)
+        self.y = float(y)
+        self.vx = float(vx)
+        self.vy = float(vy)
+        self.dano = dano
+        self.cor = cor
+        self.raio = raio
+        self.tempo_vida = tempo_vida
+        self.ativo = True
+        self.rect = pygame.Rect(round(x) - raio, round(y) - raio, raio * 2, raio * 2)
+
+    def atualizar(self, paredes: list[pygame.Rect]) -> None:
+        if not self.ativo:
+            return
+        self.x += self.vx
+        self.y += self.vy
+        self.rect.center = (round(self.x), round(self.y))
+        self.tempo_vida -= 1
+        if self.tempo_vida <= 0:
+            self.ativo = False
+            return
+
+        for p in paredes:
+            if self.rect.colliderect(p):
+                self.ativo = False
+                break
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativo:
+            return
+        pygame.draw.circle(surface, self.cor, (round(self.x), round(self.y)), self.raio)
+        pygame.draw.circle(surface, (255, 255, 255), (round(self.x), round(self.y)), max(1, self.raio - 2))
+
+
+class CardFase:
+    """Card retrô translúcido que surge nos primeiros 120 frames da fase anunciando a dimensão."""
+    def __init__(self, id_fase: int, nome_fase: str) -> None:
+        self.id_fase = id_fase
+        self.nome_fase = nome_fase
+        self.timer = 120  # ~2 segundos a 60 FPS
+
+    def atualizar(self) -> None:
+        if self.timer > 0:
+            self.timer -= 1
+
+    @property
+    def ativo(self) -> bool:
+        return self.timer > 0
+
+    def desenhar(self, surface: pygame.Surface, fonte_pequena: pygame.font.Font, fonte_bold: pygame.font.Font) -> None:
+        if not self.ativo:
+            return
+        # Animação de entrada e saída por opacidade ou deslocamento
+        alpha = min(220, self.timer * 4) if self.timer < 55 else min(220, (120 - self.timer) * 8)
+        if alpha <= 0:
+            return
+
+        w, h = 180, 24
+        x = (320 - w) // 2
+        y = 145
+
+        painel = pygame.Surface((w, h), pygame.SRCALPHA)
+        painel.fill((10, 14, 22, int(alpha)))
+        pygame.draw.rect(painel, (0, 230, 255, int(alpha)), (0, 0, w, h), 1)
+        surface.blit(painel, (x, y))
+
+        # Textos do card
+        txt_dim = f"DIMENSÃO {self.id_fase:02d}"
+        txt_nome = self.nome_fase.upper()
+
+        s_dim = fonte_pequena.render(txt_dim, False, (0, 230, 255))
+        s_nome = fonte_bold.render(txt_nome, False, (255, 255, 255))
+
+        surface.blit(s_dim, (x + (w - s_dim.get_width()) // 2, y + 3))
+        surface.blit(s_nome, (x + (w - s_nome.get_width()) // 2, y + 12))
+
+
+class FendaDimensional:
+    """Efeito de corte e distorção multiversal ciano ao avançar de dimensão."""
+    def __init__(self) -> None:
+        self.ativa = False
+        self.progresso = 0
+        self.duracao = 30  # frames (~0.5s)
+
+    def iniciar(self) -> None:
+        self.ativa = True
+        self.progresso = 0
+
+    def atualizar(self) -> None:
+        if self.ativa:
+            self.progresso += 1
+            if self.progresso >= self.duracao:
+                self.ativa = False
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativa:
+            return
+        t = self.progresso / self.duracao
+        largura_corte = int(320 * (1.0 - abs(t - 0.5) * 2))
+        h_metade = 90
+
+        fenda = pygame.Surface((320, 180), pygame.SRCALPHA)
+        # Linha horizontal de energia cósmica
+        y_centro = 90
+        espessura = max(2, int(18 * math.sin(t * math.pi)))
+        cor_feixe = (0, 230, 255, min(240, int(255 * math.sin(t * math.pi))))
+        cor_centro = (255, 255, 255, min(255, int(255 * math.sin(t * math.pi))))
+
+        pygame.draw.rect(fenda, cor_feixe, (160 - largura_corte // 2, y_centro - espessura // 2, largura_corte, espessura))
+        pygame.draw.rect(fenda, cor_centro, (160 - largura_corte // 2, y_centro - espessura // 4, largura_corte, max(1, espessura // 2)))
+        surface.blit(fenda, (0, 0))
+

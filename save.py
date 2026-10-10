@@ -1,0 +1,338 @@
+"""
+save.py — Sistema de Persistência e Salvamento Automático
+Projeto: McLovin: Multiverso 8-Bit (Fake ID)
+
+Gerencia salvamento atômico, leitura resiliente, verificação de integridade
+e reconstrução determinística de atributos para a seleção de fases.
+"""
+
+from __future__ import annotations
+
+import importlib
+import json
+import os
+from typing import Any
+
+# Resolução de caminho absoluto ancorado à raiz do projeto
+try:
+    from recursos import caminho_absoluto
+except ImportError:
+    _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+    def caminho_absoluto(rel: str) -> str:
+        return rel if os.path.isabs(rel) else os.path.join(_BASE_DIR, rel)
+
+
+NOME_ARQUIVO_SAVE = "save.json"
+
+# Recompensas canônicas de fallback (conforme README.md e levels/SCHEMA.md)
+RECOMPENSAS_CANONICAS: dict[int, dict] = {
+    1: {"atributos": {"vida_max": 20, "resistencia": 0.10}, "itens": [], "mascotes": []},
+    2: {"atributos": {"ataque": 10}, "itens": ["Lâmina do Caos"], "mascotes": []},
+    3: {"atributos": {"resistencia": 0.15}, "itens": ["Picareta de Diamante"], "mascotes": []},
+    4: {"atributos": {}, "itens": [], "mascotes": ["Mascote do Freddy"]},
+    5: {"atributos": {"vel": 0.5}, "itens": [], "mascotes": ["Mascote do Tails"]},
+    6: {"atributos": {"ataque": 10}, "itens": ["Teia do Homem-Aranha"], "mascotes": []},
+    7: {"atributos": {"vel": 0.3}, "itens": ["Faca do Michael Myers"], "mascotes": []},
+    8: {"atributos": {"ataque": 15}, "itens": [], "mascotes": []},
+    9: {"atributos": {"vida_max": 30}, "itens": [], "mascotes": ["Mascote do Woody"]},
+    10: {"atributos": {"resistencia": 0.15}, "itens": [], "mascotes": ["Mascote de Dinossauro"]},
+    11: {"atributos": {}, "itens": [], "mascotes": []},
+}
+
+
+def caminho_save() -> str:
+    """
+    Retorna o caminho do arquivo de save.
+    Utiliza a variável de ambiente FAKEID_SAVE_PATH se definida (para isolamento em testes),
+    caso contrário retorna o caminho absoluto padrão de save.json.
+    """
+    caminho_env = os.environ.get("FAKEID_SAVE_PATH")
+    if caminho_env:
+        return caminho_env
+    return caminho_absoluto(NOME_ARQUIVO_SAVE)
+
+
+def _obter_recompensa_fase(fase: int) -> dict:
+    """
+    Obtém os dados declarativos de recompensa da fase a partir de levels/level_XX.py,
+    com fallback seguro para a tabela canônica.
+    """
+    try:
+        nome_modulo = f"levels.level_{fase:02d}"
+        modulo = importlib.import_module(nome_modulo)
+        level_data = getattr(modulo, "LEVEL_DATA", {})
+        recompensa = level_data.get("recompensa")
+        if isinstance(recompensa, dict):
+            return recompensa
+    except Exception:
+        pass
+    return RECOMPENSAS_CANONICAS.get(fase, {})
+
+
+def existe_save() -> bool:
+    """
+    Retorna True se o arquivo existir e contiver JSON válido com a chave 'fase_atual'.
+    Retorna False para arquivos inexistentes, vazios ou corrompidos.
+    """
+    caminho = caminho_save()
+    if not os.path.isfile(caminho):
+        return False
+    try:
+        with open(caminho, "r", encoding="utf-8") as f:
+            dados = json.load(f)
+        return isinstance(dados, dict) and "fase_atual" in dados
+    except Exception:
+        return False
+
+
+def carregar_progresso() -> dict | None:
+    """
+    Lê e valida o arquivo de save de forma segura.
+    Retorna o dicionário com os dados estruturados e sanitizados,
+    ou None em caso de ausência, erro de I/O ou corrupção do arquivo.
+    """
+    caminho = caminho_save()
+    if not os.path.isfile(caminho):
+        return None
+
+    try:
+        with open(caminho, "r", encoding="utf-8") as f:
+            dados = json.load(f)
+
+        if not isinstance(dados, dict):
+            return None
+
+        if "fase_atual" not in dados:
+            return None
+
+        versao = int(dados.get("versao", 1))
+        fase_atual = int(dados.get("fase_atual", 1))
+        fase_atual = max(1, min(11, fase_atual))
+
+        fases_raw = dados.get("fases_concluidas", [])
+        if isinstance(fases_raw, (list, set, tuple)):
+            fases_concluidas = sorted(
+                list({int(x) for x in fases_raw if isinstance(x, (int, float, str)) and str(x).isdigit()})
+            )
+        else:
+            fases_concluidas = []
+
+        p_raw = dados.get("player", {})
+        if not isinstance(p_raw, dict):
+            p_raw = {}
+
+        player_data = {
+            "vida_max": int(p_raw.get("vida_max", 100)),
+            "resistencia": round(float(p_raw.get("resistencia", 0.0)), 4),
+            "ataque": int(p_raw.get("ataque", 15)),
+            "vel": round(float(p_raw.get("vel", 1.5)), 4),
+            "fragmentos": max(0, min(10, int(p_raw.get("fragmentos", 0)))),
+            "itens": [str(x) for x in p_raw.get("itens", []) if isinstance(x, (str, int))],
+            "mascotes": [str(x) for x in p_raw.get("mascotes", []) if isinstance(x, (str, int))],
+        }
+
+        cfg_raw = dados.get("configuracoes", {})
+        if not isinstance(cfg_raw, dict):
+            cfg_raw = {}
+
+        configuracoes = {
+            "screenshake": bool(cfg_raw.get("screenshake", True)),
+            "tela_cheia": bool(cfg_raw.get("tela_cheia", False)),
+        }
+
+        return {
+            "versao": versao,
+            "fase_atual": fase_atual,
+            "fases_concluidas": fases_concluidas,
+            "player": player_data,
+            "configuracoes": configuracoes,
+        }
+    except Exception:
+        return None
+
+
+def salvar_progresso(
+    fase_atual: int,
+    fases_concluidas: set[int] | list[int],
+    player: Any,
+    configuracoes: dict | None = None,
+) -> bool:
+    """
+    Serializa o progresso do jogo usando gravação atômica (.tmp + os.replace).
+    Garante que falhas súbitas ou travamentos não corrompam o save pré-existente.
+
+    Parâmetros:
+    - fase_atual: próximo número de fase desbloqueado para continuar (1 a 11).
+    - fases_concluidas: conjunto ou lista de fases já concluídas.
+    - player: instância de Player ou dicionário com atributos persistentes.
+    - configuracoes: dicionário opcional com opções do usuário (screenshake, tela_cheia).
+
+    Retorna True se gravado com sucesso, ou False em caso de falha.
+    """
+    if isinstance(player, dict):
+        vida_max = int(player.get("vida_max", 100))
+        resistencia = round(float(player.get("resistencia", 0.0)), 4)
+        ataque = int(player.get("ataque", 15))
+        vel = round(float(player.get("vel", 1.5)), 4)
+        fragmentos = int(player.get("fragmentos", 0))
+        itens = list(player.get("itens", []))
+        mascotes = list(player.get("mascotes", []))
+    else:
+        vida_max = int(getattr(player, "vida_max", 100))
+        resistencia = round(float(getattr(player, "resistencia", 0.0)), 4)
+        ataque = int(getattr(player, "ataque", 15))
+        vel = round(float(getattr(player, "vel", 1.5)), 4)
+        fragmentos = int(getattr(player, "fragmentos", 0))
+        itens = list(getattr(player, "itens", []))
+        mascotes = list(getattr(player, "mascotes", []))
+
+    fases_list = sorted(list({int(f) for f in fases_concluidas}))
+
+    if configuracoes is None:
+        cfg_final = {"screenshake": True, "tela_cheia": False}
+    else:
+        cfg_final = {
+            "screenshake": bool(configuracoes.get("screenshake", True)),
+            "tela_cheia": bool(configuracoes.get("tela_cheia", False)),
+        }
+
+    dados = {
+        "versao": 1,
+        "fase_atual": int(fase_atual),
+        "fases_concluidas": fases_list,
+        "player": {
+            "vida_max": vida_max,
+            "resistencia": resistencia,
+            "ataque": ataque,
+            "vel": vel,
+            "fragmentos": max(0, min(10, fragmentos)),
+            "itens": itens,
+            "mascotes": mascotes,
+        },
+        "configuracoes": cfg_final,
+    }
+
+    caminho = caminho_save()
+    caminho_tmp = caminho + ".tmp"
+    diretorio = os.path.dirname(caminho)
+    if diretorio:
+        os.makedirs(diretorio, exist_ok=True)
+
+    try:
+        with open(caminho_tmp, "w", encoding="utf-8") as f:
+            json.dump(dados, f, indent=2, ensure_ascii=False)
+            f.flush()
+            try:
+                os.fsync(f.fileno())
+            except OSError:
+                pass
+        os.replace(caminho_tmp, caminho)
+        return True
+    except Exception:
+        if os.path.exists(caminho_tmp):
+            try:
+                os.remove(caminho_tmp)
+            except OSError:
+                pass
+        return False
+
+
+def apagar_save() -> bool:
+    """
+    Remove save.json e eventuais resquícios de .tmp de forma segura.
+    Retorna True se o arquivo não existe mais no disco.
+    """
+    sucesso = True
+    caminho = caminho_save()
+    caminho_tmp = caminho + ".tmp"
+    for p in (caminho, caminho_tmp):
+        if os.path.exists(p):
+            try:
+                os.remove(p)
+            except OSError:
+                sucesso = False
+    return sucesso
+
+
+def reconstruir_atributos_para_fase(fase_desejada: int) -> dict:
+    """
+    Reconstrói de forma determinística os atributos acumulados canônicos para uma fase (1 a 11).
+    Aplica as recompensas de todas as fases anteriores (1 até fase_desejada - 1).
+
+    Retorna um dicionário compatível com o bloco 'player' de save.json:
+    {
+        'vida_max': int,
+        'resistencia': float,
+        'ataque': int,
+        'vel': float,
+        'fragmentos': int,
+        'itens': list[str],
+        'mascotes': list[str]
+    }
+    """
+    fase_alvo = max(1, min(11, int(fase_desejada)))
+
+    vida_max = 100
+    resistencia = 0.0
+    ataque = 15
+    vel = 1.5
+    fragmentos = 0
+    itens: list[str] = []
+    mascotes: list[str] = []
+
+    for f in range(1, fase_alvo):
+        recompensa = _obter_recompensa_fase(f)
+        atributos = recompensa.get("atributos", {})
+        if "vida_max" in atributos:
+            vida_max += int(atributos["vida_max"])
+        if "resistencia" in atributos:
+            resistencia = round(resistencia + float(atributos["resistencia"]), 4)
+        if "ataque" in atributos:
+            ataque += int(atributos["ataque"])
+        if "vel" in atributos:
+            vel = round(vel + float(atributos["vel"]), 4)
+
+        for item in recompensa.get("itens", []):
+            if item not in itens:
+                itens.append(item)
+
+        for mascote in recompensa.get("mascotes", []):
+            if mascote not in mascotes:
+                mascotes.append(mascote)
+
+        fragmentos = min(10, fragmentos + 1)
+
+    return {
+        "vida_max": vida_max,
+        "resistencia": round(resistencia, 4),
+        "ataque": ataque,
+        "vel": round(vel, 4),
+        "fragmentos": fragmentos,
+        "itens": itens,
+        "mascotes": mascotes,
+    }
+
+
+def aplicar_atributos_no_player(player: Any, atributos: dict) -> None:
+    """
+    Utilitário para aplicar um dicionário de atributos (proveniente de save ou reconstrução)
+    diretamente na instância de Player.
+    """
+    if not isinstance(atributos, dict):
+        return
+    if "vida_max" in atributos:
+        player.vida_max = int(atributos["vida_max"])
+        player.vida = player.vida_max
+    if "resistencia" in atributos:
+        player.resistencia = float(atributos["resistencia"])
+    if "ataque" in atributos:
+        player.ataque = int(atributos["ataque"])
+    if "vel" in atributos:
+        player.vel = float(atributos["vel"])
+    if "fragmentos" in atributos:
+        player.fragmentos = int(atributos["fragmentos"])
+    if "itens" in atributos:
+        player.itens = list(atributos["itens"])
+    if "mascotes" in atributos:
+        player.mascotes = list(atributos["mascotes"])

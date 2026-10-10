@@ -7,6 +7,7 @@ quando a tela é ampliada em escala inteira (6x em Full HD).
 
 from __future__ import annotations
 
+import math
 from typing import Any
 import pygame
 
@@ -145,38 +146,219 @@ class UI:
         fundo: pygame.Surface | None = None,
         tick: int = 0,
         player: Any = None,
+        opcao_selecionada: int = 0,
+        tem_save: bool = False,
+        dados_save: dict | None = None,
     ) -> None:
         """
-        Tela de menu: título, instrução piscando, controles e, se houver progresso,
-        os atributos acumulados do jogador.
+        Tela inicial caprichada com estética retrô 8-bit, estrelas flutuantes,
+        logo dimensional estilizada, opções com cursor navegável e status do save.
         """
-        if fundo is not None:
-            surface.blit(fundo, (0, 0))
-            self._overlay(surface, (8, 10, 18, 190))
-        else:
-            surface.fill((16, 18, 26))
+        surface.fill((10, 12, 20))
 
+        # Camada de estrelas com duas velocidades (efeito de profundidade e parallax)
+        for i in range(30):
+            vel_estrela = 2 if i % 3 == 0 else 1
+            sx = (i * 31 + (tick // (4 // vel_estrela)) * (1 if i % 2 == 0 else -1)) % LARGURA
+            sy = (i * 23 + tick // 5) % (ALTURA - 12)
+            brilho = 120 + int(90 * math.sin((tick + i * 13) * 0.08))
+            cor_est = (brilho, min(255, brilho + 30), 255) if vel_estrela == 2 else (brilho - 30, brilho - 30, brilho)
+            surface.set_at((sx, sy), cor_est)
+
+        # Grade cibernética retrô na base
+        for gy in range(130, ALTURA, 10):
+            pygame.draw.line(surface, (18, 25, 45), (0, gy), (LARGURA, gy), 1)
+
+        # Moldura estética externa com cantos de neon ciano
+        pygame.draw.rect(surface, (35, 50, 80), (5, 5, LARGURA - 10, ALTURA - 10), 1)
+        for cx, cy in [(6, 6), (LARGURA - 10, 6), (6, ALTURA - 10), (LARGURA - 10, ALTURA - 10)]:
+            pygame.draw.rect(surface, (0, 230, 255), (cx, cy, 4, 4))
+
+        # Título principal estilizado com flutuação dimensional e sombra
+        flutua = 1 if (tick // 25) % 2 else 0
+        y_logo = 26 + flutua
+
+        # Sombra projetada e texto principal neon
+        self._texto(surface, "FAKE ID", self.fonte_titulo, (12, 14, 24), center=(LARGURA // 2 + 2, y_logo + 2), sombra=False)
+        self._texto(surface, "FAKE ID", self.fonte_titulo, AMARELO, center=(LARGURA // 2, y_logo))
+        self._texto(surface, "MULTIVERSO 8-BIT", self.fonte_grande, CIANO, center=(LARGURA // 2, y_logo + 21))
+
+        # Badge decorativa "DOC. 616"
+        badge = pygame.Rect(LARGURA // 2 + 56, y_logo - 8, 42, 10)
+        pygame.draw.rect(surface, (210, 45, 45), badge)
+        pygame.draw.rect(surface, (255, 200, 200), badge, 1)
+        self._texto(surface, "DOC. 616", self.fonte_hud, BRANCO, center=badge.center, sombra=False)
+
+        # --- Ilustração Retrô da Carteira Falsa (Lado Esquerdo) ---
+        id_rect = pygame.Rect(14, 60, 56, 74)
+        pygame.draw.rect(surface, (25, 30, 48), id_rect)
+        pygame.draw.rect(surface, (0, 230, 255), id_rect, 1)
+        # Cabeçalho da licença
+        pygame.draw.rect(surface, (30, 80, 150), (id_rect.x + 1, id_rect.y + 1, id_rect.width - 2, 9))
+        self._texto(surface, "HAWAII", self.fonte_hud, BRANCO, center=(id_rect.centerx, id_rect.y + 5), sombra=False)
+
+        # Foto / Avatar do McLovin
+        foto_rect = pygame.Rect(id_rect.x + 14, id_rect.y + 13, 28, 34)
+        pygame.draw.rect(surface, (12, 16, 26), foto_rect)
+        pygame.draw.rect(surface, (60, 80, 120), foto_rect, 1)
+
+        # Renderiza sprite do McLovin no card com animação suave de respiração
+        if player and getattr(player, "sprite", None):
+            spr = player.sprite
+            bob = 1 if (tick // 30) % 2 else 0
+            spr_pos = (foto_rect.centerx - spr.get_width() // 2, foto_rect.bottom - spr.get_height() - 2 + bob)
+            surface.blit(spr, spr_pos)
+        else:
+            # Silhueta estilizada caso sprite não esteja disponível
+            pygame.draw.circle(surface, (241, 196, 15), (foto_rect.centerx, foto_rect.y + 10), 6)
+            pygame.draw.rect(surface, (241, 196, 15), (foto_rect.centerx - 8, foto_rect.y + 17, 16, 14))
+
+        # Texto do documento
+        self._texto(surface, "McLOVIN", self.fonte_hud_bold, AMARELO, center=(id_rect.centerx, id_rect.y + 52), sombra=False)
+        self._texto(surface, "06/03/1981", self.fonte_hud, (180, 190, 210), center=(id_rect.centerx, id_rect.y + 61), sombra=False)
+        self._texto(surface, "LIC: 01-47", self.fonte_hud, (120, 140, 165), center=(id_rect.centerx, id_rect.y + 69), sombra=False)
+
+        # Opções do Menu com cursor navegável centralizado
+        opcoes = [
+            ("NOVO JOGO", True),
+            ("CONTINUAR", tem_save),
+            ("SELEÇÃO DE FASES", tem_save),
+            ("CONFIGURAÇÕES", True),
+            ("SAIR", True),
+        ]
+
+        y_base = 65
+        espaco_opcoes = 14
+
+        for idx, (nome, habilitada) in enumerate(opcoes):
+            y_item = y_base + idx * espaco_opcoes
+            selecionado = (idx == opcao_selecionada)
+
+            if not habilitada:
+                cor_item = (70, 75, 85)
+            elif selecionado:
+                cor_item = BRANCO
+            else:
+                cor_item = (170, 175, 190)
+
+            # Cursor animado piscante com glow de fundo
+            if selecionado:
+                cursor_pulso = 2 if (tick // 15) % 2 == 0 else 0
+                x_cursor = LARGURA // 2 - 58 - cursor_pulso
+                pygame.draw.polygon(surface, CIANO, [(x_cursor, y_item - 3), (x_cursor + 5, y_item), (x_cursor, y_item + 3)])
+                faixa_sel = pygame.Surface((114, 11), pygame.SRCALPHA)
+                faixa_sel.fill((0, 230, 255, 35))
+                surface.blit(faixa_sel, (LARGURA // 2 - 54, y_item - 5))
+
+            self._texto(surface, nome, self.fonte_pequena if selecionado else self.fonte_hud_bold, cor_item, center=(LARGURA // 2 + 3, y_item))
+
+        # Detalhes do save ativo se existir
+        if tem_save and dados_save:
+            fase_salva = dados_save.get("fase_atual", 1)
+            frags = dados_save.get("player", {}).get("fragmentos", 0)
+            resumo_save = f"Progresso: Fase {fase_salva}  |  Fragmentos: {frags}/10"
+            self._texto(surface, resumo_save, self.fonte_hud, (80, 220, 140), center=(LARGURA // 2, 145))
+        else:
+            self._texto(surface, "Um documento falso. Onze dimensões.", self.fonte_hud, CINZA, center=(LARGURA // 2, 145))
+
+        # Rodapé de instruções
+        self._texto(surface, "W/S ou Setas: Navegar   ENTER/ESPAÇO: Escolher   F11: Tela Cheia",
+                    self.fonte_hud, (100, 110, 130), center=(LARGURA // 2, 168))
+
+    def desenhar_selecao_fases(
+        self,
+        surface: pygame.Surface,
+        maior_fase_desbloqueada: int,
+        fase_selecionada: int,
+        tick: int = 0,
+    ) -> None:
+        """Tela de seleção de fases em grade elegante 8-bit."""
+        surface.fill((12, 15, 24))
+        pygame.draw.rect(surface, (0, 230, 255), (6, 6, LARGURA - 12, ALTURA - 12), 1)
+
+        self._texto(surface, "SELEÇÃO DE DIMENSÕES", self.fonte_grande, CIANO, center=(LARGURA // 2, 16))
+        self._texto(surface, "Escolha uma dimensão desbloqueada", self.fonte_hud, CINZA, center=(LARGURA // 2, 28))
+
+        nomes_fases = {
+            1: "The Last of Us",
+            2: "God of War",
+            3: "Minecraft",
+            4: "FNAF",
+            5: "Sonic",
+            6: "Vingadores",
+            7: "Slasher",
+            8: "Clube da Luta",
+            9: "Toy Story",
+            10: "Jurassic Park",
+            11: "Street Fighter (Boss)",
+        }
+
+        # Grade em 2 colunas
+        col1_x = 24
+        col2_x = 168
+        y_ini = 38
+        h_item = 18
+
+        for f in range(1, 12):
+            col = col1_x if f <= 6 else col2_x
+            row = (f - 1) if f <= 6 else (f - 7)
+            y_item = y_ini + row * h_item
+
+            desbloqueada = f <= maior_fase_desbloqueada
+            selecionada = (f == fase_selecionada)
+
+            caixa = pygame.Rect(col, y_item, 128, 16)
+            if selecionada:
+                pygame.draw.rect(surface, (30, 70, 110), caixa)
+                pygame.draw.rect(surface, AMARELO, caixa, 1)
+            else:
+                pygame.draw.rect(surface, (18, 22, 34), caixa)
+                pygame.draw.rect(surface, (40, 50, 70), caixa, 1)
+
+            if desbloqueada:
+                cor_txt = BRANCO if selecionada else (200, 205, 215)
+                texto = f"{f:02d}. {nomes_fases.get(f, '')}"
+            else:
+                cor_txt = (80, 85, 95)
+                texto = f"{f:02d}. [Bloqueada]"
+
+            self._texto(surface, texto, self.fonte_hud, cor_txt, midleft=(caixa.x + 4, caixa.centery))
+
+        self._texto(surface, "Setas/WASD: Selecionar   ENTER: Iniciar   ESC: Voltar ao Menu",
+                    self.fonte_hud, (120, 130, 150), center=(LARGURA // 2, 168))
+
+    def desenhar_configuracoes(
+        self,
+        surface: pygame.Surface,
+        screenshake_ativo: bool,
+        opcao_config: int = 0,
+        tick: int = 0,
+    ) -> None:
+        """Tela simples e elegante de configurações de acessibilidade."""
+        surface.fill((12, 14, 22))
         pygame.draw.rect(surface, (60, 80, 120), (6, 6, LARGURA - 12, ALTURA - 12), 1)
 
-        # Título com leve flutuação
-        flutua = 1 if (tick // 30) % 2 else 0
-        self._texto(surface, "FAKE ID", self.fonte_titulo, AMARELO, center=(LARGURA // 2, 34 + flutua))
-        self._texto(surface, "McLovin: Multiverso 8-Bit", self.fonte_grande, CIANO, center=(LARGURA // 2, 58 + flutua))
-        self._texto(surface, "Um documento falso. Um multiverso destruído.", self.fonte_pequena, CINZA,
-                    center=(LARGURA // 2, 78))
+        self._texto(surface, "CONFIGURAÇÕES", self.fonte_grande, AMARELO, center=(LARGURA // 2, 26))
 
-        if (tick // 30) % 2 == 0:
-            self._texto(surface, "Pressione ENTER ou ESPAÇO", self.fonte_media, BRANCO,
-                        center=(LARGURA // 2, 108))
+        itens = [
+            ("SCREENSHAKE (TREMOR)", "LIGADO" if screenshake_ativo else "DESLIGADO"),
+            ("TELA CHEIA", "F11 no Teclado"),
+            ("VOLTAR", ""),
+        ]
 
-        # Progresso acumulado
-        if player is not None and getattr(player, "fragmentos", 0) > 0:
-            resumo = (f"Vida máx {player.vida_max}  |  Resist. {round(min(player.resistencia, 0.6) * 100)}%"
-                      f"  |  Fragmentos {player.fragmentos}/10")
-            self._texto(surface, resumo, self.fonte_pequena, VERDE, center=(LARGURA // 2, 128))
+        for idx, (titulo, val) in enumerate(itens):
+            y = 65 + idx * 24
+            sel = (idx == opcao_config)
+            cor = BRANCO if sel else (170, 180, 195)
+            if sel:
+                self._texto(surface, ">", self.fonte_pequena, CIANO, midright=(LARGURA // 2 - 60, y))
+            self._texto(surface, titulo, self.fonte_pequena, cor, midleft=(LARGURA // 2 - 50, y))
+            if val:
+                cor_val = VERDE if val == "LIGADO" else (220, 100, 100) if val == "DESLIGADO" else CIANO
+                self._texto(surface, val, self.fonte_pequena, cor_val, midright=(LARGURA // 2 + 75, y))
 
-        self._texto(surface, "WASD mover   ESPAÇO atacar   ESC pausar   F11 tela cheia",
-                    self.fonte_pequena, (120, 130, 150), center=(LARGURA // 2, 156))
+        self._texto(surface, "W/S para mover   ESPAÇO/ENTER para alternar   ESC voltar",
+                    self.fonte_hud, (120, 130, 150), center=(LARGURA // 2, 162))
 
     def desenhar_vitoria(
         self,

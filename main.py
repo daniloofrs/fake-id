@@ -29,7 +29,8 @@ from ui import UI
 from mascote import Mascote, ProjetilMascote
 from recursos import carregar_fundo
 from audio import get_audio
-from efeitos import GerenciadorEfeitos
+from efeitos import GerenciadorEfeitos, ProjetilInimigo, CardFase, FendaDimensional
+import save
 
 
 # --- Configurações de Resolução e Escala ---
@@ -45,6 +46,8 @@ ESTADO_PAUSA = "pausa"
 ESTADO_VITORIA = "vitoria"
 ESTADO_GAMEOVER = "game_over"
 ESTADO_CENA_FINAL = "cena_final"
+ESTADO_SELECAO_FASES = "selecao_fases"
+ESTADO_CONFIGURACOES = "configuracoes"
 
 # --- Diálogos da Cena Final (conforme README.md) ---
 FALAS_CENA_FINAL = [
@@ -193,8 +196,35 @@ class Jogo:
         # Progresso persistente do jogador
         self.player = Player(40, 90)
         self.fase_atual = 1
+        self.maior_fase_desbloqueada: int = 1
         self.fases_concluidas: set[int] = set()
         self.recompensa_fase_aplicada = False
+        self.screenshake_habilitado: bool = True
+
+        # Navegação no Menu Inicial, Seleção de Fases e Configurações
+        self.dados_save: dict | None = save.carregar_progresso()
+        self.tem_save: bool = self.dados_save is not None
+        self.menu_opcao: int = 0
+        self.fase_selecionada: int = 1
+        self.config_opcao: int = 0
+        if self.dados_save:
+            self.fases_concluidas = set(self.dados_save.get("fases_concluidas", []))
+            f_salva = int(self.dados_save.get("fase_atual", 1))
+            self.maior_fase_desbloqueada = max(1, min(11, f_salva))
+            if self.fases_concluidas:
+                self.maior_fase_desbloqueada = max(
+                    self.maior_fase_desbloqueada,
+                    min(11, max(self.fases_concluidas) + 1),
+                )
+            self.fase_selecionada = self.maior_fase_desbloqueada
+            cfg = self.dados_save.get("configuracoes", {})
+            if "screenshake" in cfg:
+                self.screenshake_habilitado = bool(cfg["screenshake"])
+
+        # Projéteis de inimigos, apresentação e transições
+        self.projeteis_inimigos: list[ProjetilInimigo] = []
+        self.card_fase: CardFase | None = None
+        self.fenda: FendaDimensional = FendaDimensional()
 
         # Entidades da fase
         self.level_data: dict = {}
@@ -218,19 +248,34 @@ class Jogo:
         self.rodando = True
         self.tick_contador = 0
 
+    def atualizar_status_save(self) -> None:
+        """Atualiza informações do save ao retornar ao menu principal."""
+        self.dados_save = save.carregar_progresso()
+        self.tem_save = self.dados_save is not None
+        if self.dados_save:
+            f_salva = int(self.dados_save.get("fase_atual", 1))
+            self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, max(1, min(11, f_salva)))
+            fc = self.dados_save.get("fases_concluidas", [])
+            if fc:
+                self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, min(11, max(fc) + 1))
+
     def iniciar_nova_campanha(self) -> None:
         """Reinicia a campanha do zero."""
         self.player = Player(40, 90)
         self.fase_atual = 1
+        self.maior_fase_desbloqueada = 1
         self.fases_concluidas.clear()
         self.mascotes_ativos.clear()
         self.iniciar_fase(1)
 
     def iniciar_fase(self, numero_fase: int) -> None:
         """Carrega e inicia a fase informada (1 a 11)."""
+        self.efeitos.resetar_hitstop()
         self.fase_atual = numero_fase
         self.level_data = carregar_dados_fase(numero_fase)
         self.recompensa_fase_aplicada = False
+        self.card_fase = CardFase(numero_fase, self.level_data.get("nome", ""))
+        self.projeteis_inimigos.clear()
 
         # Configura paredes
         self.paredes = [pygame.Rect(*p) for p in self.level_data.get("paredes", [])]
@@ -296,6 +341,55 @@ class Jogo:
         """Reinicia a fase atual mantendo atributos/itens/mascotes de fases concluídas."""
         self.iniciar_fase(self.fase_atual)
 
+    def obter_configuracoes(self) -> dict:
+        """Retorna as configurações ativas para serialização no save."""
+        return {
+            "screenshake": getattr(self, "screenshake_habilitado", True),
+            "tela_cheia": getattr(self, "tela_cheia", False),
+        }
+
+    def continuar_campanha(self) -> bool:
+        """
+        Carrega os dados salvos em save.json e retoma a campanha na fase desbloqueada.
+        Restaura atributos do jogador, itens, mascotes e fases concluídas.
+        Retorna True se carregou com sucesso, False caso contrário.
+        """
+        dados = save.carregar_progresso()
+        if not dados:
+            return False
+
+        self.fases_concluidas = set(dados.get("fases_concluidas", []))
+        fase_salva = int(dados.get("fase_atual", 1))
+        fase_salva = max(1, min(11, fase_salva))
+        self.maior_fase_desbloqueada = fase_salva
+        if self.fases_concluidas:
+            self.maior_fase_desbloqueada = max(
+                self.maior_fase_desbloqueada,
+                min(11, max(self.fases_concluidas) + 1),
+            )
+
+        p_dados = dados.get("player", {})
+        self.player = Player(40, 90)
+        save.aplicar_atributos_no_player(self.player, p_dados)
+
+        cfg = dados.get("configuracoes", {})
+        if "screenshake" in cfg:
+            self.screenshake_habilitado = bool(cfg["screenshake"])
+        if "tela_cheia" in cfg and bool(cfg["tela_cheia"]) != self.tela_cheia:
+            if os.environ.get("SDL_VIDEODRIVER") != "dummy":
+                self.alternar_tela_cheia()
+
+        self.sincronizar_mascotes()
+        self.iniciar_fase(self.maior_fase_desbloqueada)
+        return True
+
+    def iniciar_fase_selecionada(self, numero_fase: int) -> None:
+        """Inicia uma fase selecionada aplicando os atributos canônicos correspondentes."""
+        stats = save.reconstruir_atributos_para_fase(numero_fase)
+        self.player = Player(40, 90)
+        save.aplicar_atributos_no_player(self.player, stats)
+        self.iniciar_fase(numero_fase)
+
     def alternar_tela_cheia(self) -> None:
         """Alterna entre modo janela e tela cheia (F11)."""
         self.tela_cheia = not self.tela_cheia
@@ -324,10 +418,76 @@ class Jogo:
                     self.alternar_tela_cheia()
 
                 elif self.estado == ESTADO_MENU:
-                    if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
-                        self.iniciar_nova_campanha()
+                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True]
+                    if evento.key in (pygame.K_UP, pygame.K_w):
+                        for _ in range(5):
+                            self.menu_opcao = (self.menu_opcao - 1) % 5
+                            if opcoes_habilitadas[self.menu_opcao]:
+                                break
+                    elif evento.key in (pygame.K_DOWN, pygame.K_s):
+                        for _ in range(5):
+                            self.menu_opcao = (self.menu_opcao + 1) % 5
+                            if opcoes_habilitadas[self.menu_opcao]:
+                                break
+                    elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        if self.menu_opcao == 0:
+                            self.iniciar_nova_campanha()
+                        elif self.menu_opcao == 1 and self.tem_save:
+                            self.continuar_campanha()
+                        elif self.menu_opcao == 2 and self.tem_save:
+                            self.fase_selecionada = self.maior_fase_desbloqueada
+                            self.estado = ESTADO_SELECAO_FASES
+                        elif self.menu_opcao == 3:
+                            self.config_opcao = 0
+                            self.estado = ESTADO_CONFIGURACOES
+                        elif self.menu_opcao == 4:
+                            self.rodando = False
                     elif evento.key == pygame.K_ESCAPE:
                         self.rodando = False
+
+                elif self.estado == ESTADO_SELECAO_FASES:
+                    if evento.key == pygame.K_ESCAPE:
+                        self.atualizar_status_save()
+                        self.estado = ESTADO_MENU
+                    elif evento.key in (pygame.K_UP, pygame.K_w):
+                        if self.fase_selecionada > 1:
+                            self.fase_selecionada -= 1
+                    elif evento.key in (pygame.K_DOWN, pygame.K_s):
+                        if self.fase_selecionada < 11:
+                            self.fase_selecionada += 1
+                    elif evento.key in (pygame.K_LEFT, pygame.K_a):
+                        if self.fase_selecionada > 6:
+                            self.fase_selecionada -= 6
+                    elif evento.key in (pygame.K_RIGHT, pygame.K_d):
+                        if self.fase_selecionada <= 5:
+                            self.fase_selecionada += 6
+                    elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        if self.fase_selecionada <= self.maior_fase_desbloqueada:
+                            self.iniciar_fase_selecionada(self.fase_selecionada)
+
+                elif self.estado == ESTADO_CONFIGURACOES:
+                    if evento.key == pygame.K_ESCAPE:
+                        self.atualizar_status_save()
+                        self.estado = ESTADO_MENU
+                    elif evento.key in (pygame.K_UP, pygame.K_w):
+                        self.config_opcao = (self.config_opcao - 1) % 3
+                    elif evento.key in (pygame.K_DOWN, pygame.K_s):
+                        self.config_opcao = (self.config_opcao + 1) % 3
+                    elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        if self.config_opcao == 0:
+                            self.screenshake_habilitado = not self.screenshake_habilitado
+                            if self.tem_save:
+                                save.salvar_progresso(
+                                    self.maior_fase_desbloqueada,
+                                    self.fases_concluidas,
+                                    self.player,
+                                    self.obter_configuracoes(),
+                                )
+                        elif self.config_opcao == 1:
+                            self.alternar_tela_cheia()
+                        elif self.config_opcao == 2:
+                            self.atualizar_status_save()
+                            self.estado = ESTADO_MENU
 
                 elif self.estado == ESTADO_FASE:
                     if evento.key == pygame.K_ESCAPE:
@@ -339,12 +499,14 @@ class Jogo:
                     if evento.key == pygame.K_ESCAPE:
                         self.estado = ESTADO_FASE
                     elif evento.key == pygame.K_q:
+                        self.atualizar_status_save()
                         self.estado = ESTADO_MENU
 
                 elif self.estado == ESTADO_GAMEOVER:
                     if evento.key == pygame.K_r:
                         self.reiniciar_fase_apos_morte()
                     elif evento.key == pygame.K_ESCAPE:
+                        self.atualizar_status_save()
                         self.estado = ESTADO_MENU
 
                 elif self.estado == ESTADO_VITORIA:
@@ -360,113 +522,182 @@ class Jogo:
                     if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
                         self.indice_fala_final += 1
                         if self.indice_fala_final >= len(FALAS_CENA_FINAL):
+                            self.atualizar_status_save()
                             self.estado = ESTADO_MENU
+
+    def _verificar_morte_inimigo(self, inimigo: Enemy) -> None:
+        """Verifica se o inimigo morreu e aciona efeito de dissipação exatamente uma vez."""
+        if (inimigo.vida <= 0 or not inimigo.ativo) and not getattr(inimigo, "dissipado", False):
+            inimigo.dissipado = True
+            self.efeitos.criar_dissipacao_inimigo(
+                inimigo.rect.centerx,
+                inimigo.rect.centery,
+                tipo=inimigo.tipo,
+                w=inimigo.rect.width,
+                h=inimigo.rect.height,
+            )
 
     def atualizar(self) -> None:
         self.tick_contador += 1
         if self.estado != ESTADO_FASE:
             return
 
-        teclas = pygame.key.get_pressed()
-        self.player.processar_input(teclas, self.paredes)
-        self.player.atualizar()
+        hitstop = self.efeitos.hitstop_ativo()
+        if hitstop:
+            self.efeitos.atualizar_hitstop()
+        else:
+            teclas = pygame.key.get_pressed()
+            self.player.processar_input(teclas, self.paredes)
+            self.player.atualizar()
 
-        # Separação entre inimigos ativos (evita empilhamento)
-        for i, ini in enumerate(self.inimigos):
-            if ini.ativo:
-                ini.separar(self.inimigos, self.paredes)
+            # Separação entre inimigos ativos (evita empilhamento)
+            for i, ini in enumerate(self.inimigos):
+                if ini.ativo:
+                    ini.separar(self.inimigos, self.paredes)
 
-        # Atualização de combate de cada inimigo
-        for inimigo in self.inimigos:
-            if not inimigo.ativo:
-                continue
+            # Atualização de combate de cada inimigo
+            for inimigo in self.inimigos:
+                if not inimigo.ativo:
+                    continue
 
-            # 1. Jogador atinge o inimigo com ataque corpo a corpo (cobre alcance e queima-roupa)
-            acertou = self.player.atacando and (
-                self.player.hitbox_ataque.colliderect(inimigo.rect)
-                or self.player.rect.colliderect(inimigo.rect)
-            )
-            if acertou:
-                if self.player.registrar_acerto(inimigo):
-                    kx = float(inimigo.rect.centerx - self.player.rect.centerx)
-                    ky = float(inimigo.rect.centery - self.player.rect.centery)
-                    if kx == 0 and ky == 0:
-                        kx, ky = self.player.olhando_direcao
-                    inimigo.tomar_dano(self.player.ataque, (kx, ky), self.paredes)
+                # 1. Jogador atinge o inimigo com ataque corpo a corpo (cobre alcance e queima-roupa)
+                acertou = self.player.atacando and (
+                    self.player.hitbox_ataque.colliderect(inimigo.rect)
+                    or self.player.rect.colliderect(inimigo.rect)
+                )
+                if acertou:
+                    if self.player.registrar_acerto(inimigo):
+                        self.efeitos.aplicar_hitstop(4 if inimigo.vida <= self.player.ataque else 2)
+                        kx = float(inimigo.rect.centerx - self.player.rect.centerx)
+                        ky = float(inimigo.rect.centery - self.player.rect.centery)
+                        if kx == 0 and ky == 0:
+                            kx, ky = self.player.olhando_direcao
+                        inimigo.tomar_dano(self.player.ataque, (kx, ky), self.paredes)
 
-                    # Feedback audiovisual de acerto
-                    self.audio.tocar("impacto")
-                    cor_faísca = (255, 120, 30) if "Lâmina do Caos" in self.player.itens else (255, 220, 80)
-                    self.efeitos.criar_faíscas_impacto(inimigo.rect.centerx, inimigo.rect.centery, qtd=5, cor_base=cor_faísca)
-                    self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, self.player.ataque, cor=(255, 235, 100))
+                        # Feedback audiovisual de acerto
+                        self.audio.tocar("impacto")
+                        cor_faísca = (255, 120, 30) if "Lâmina do Caos" in self.player.itens else (255, 220, 80)
+                        self.efeitos.criar_faíscas_impacto(inimigo.rect.centerx, inimigo.rect.centery, qtd=5, cor_base=cor_faísca)
+                        self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, self.player.ataque, cor=(255, 235, 100))
+                        self._verificar_morte_inimigo(inimigo)
 
-            # 2. Inimigo persegue o jogador
-            inimigo.atualizar(self.player.rect, self.paredes)
+                # 2. Inimigo persegue o jogador
+                inimigo.atualizar(self.player.rect, self.paredes)
 
-            # 3. Dano por contato contra o jogador (com knockback no jogador)
-            if inimigo.checar_colisao_jogador(self.player.rect):
-                kx = float(self.player.rect.centerx - inimigo.rect.centerx)
-                ky = float(self.player.rect.centery - inimigo.rect.centery)
-                vida_antes = self.player.vida
-                self.player.tomar_dano(inimigo.dano, (kx, ky))
-                dano_sofrido = vida_antes - self.player.vida
-                if dano_sofrido > 0:
-                    self.audio.tocar("dano_jogador")
-                    self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
-                    self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 70, 70))
+                # 3. Dano por contato contra o jogador (com knockback no jogador)
+                if inimigo.checar_colisao_jogador(self.player.rect):
+                    kx = float(self.player.rect.centerx - inimigo.rect.centerx)
+                    ky = float(self.player.rect.centery - inimigo.rect.centery)
+                    vida_antes = self.player.vida
+                    self.player.tomar_dano(inimigo.dano, (kx, ky))
+                    dano_sofrido = vida_antes - self.player.vida
+                    if dano_sofrido > 0:
+                        self.audio.tocar("dano_jogador")
+                        self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
+                        self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 70, 70))
+                        self.efeitos.aplicar_hitstop(3)
 
-        # 4. Picareta de Diamante: quebra obstáculos marcados ao atacar
-        if self.player.atacando and "Picareta de Diamante" in self.player.itens and self.paredes_destrutiveis:
-            for p in self.paredes_destrutiveis[:]:
-                if self.player.hitbox_ataque.colliderect(p):
-                    self.paredes_destrutiveis.remove(p)
-                    if p in self.paredes:
-                        self.paredes.remove(p)
-                    self.audio.tocar("quebrar_bloco")
-                    self.efeitos.criar_estilhacos_bloco(p.x, p.y, p.width, p.height, qtd=8)
-                    self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
+            # 4. Picareta de Diamante: quebra obstáculos marcados ao atacar
+            if self.player.atacando and "Picareta de Diamante" in self.player.itens and self.paredes_destrutiveis:
+                for p in self.paredes_destrutiveis[:]:
+                    if self.player.hitbox_ataque.colliderect(p):
+                        self.paredes_destrutiveis.remove(p)
+                        if p in self.paredes:
+                            self.paredes.remove(p)
+                        self.audio.tocar("quebrar_bloco")
+                        self.efeitos.criar_estilhacos_bloco(p.x, p.y, p.width, p.height, qtd=8)
+                        self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
 
-        # 5. Atualização dos mascotes ativos
-        total_mascotes = len(self.mascotes_ativos)
-        for idx, mascote in enumerate(self.mascotes_ativos):
-            novos = mascote.atualizar(
-                self.player.x,
-                self.player.y,
-                idx,
-                total_mascotes,
-                self.inimigos,
-                self.player,
-                self.paredes,
-            )
-            self.projeteis_mascotes.extend(novos)
+            # 5. Atualização dos mascotes ativos
+            total_mascotes = len(self.mascotes_ativos)
+            for idx, mascote in enumerate(self.mascotes_ativos):
+                novos = mascote.atualizar(
+                    self.player.x,
+                    self.player.y,
+                    idx,
+                    total_mascotes,
+                    self.inimigos,
+                    self.player,
+                    self.paredes,
+                )
+                self.projeteis_mascotes.extend(novos)
 
-        # 6. Atualização de projéteis dos mascotes
-        for proj in self.projeteis_mascotes:
-            proj.atualizar(self.paredes)
-            if not proj.ativo:
-                continue
+            # 6. Atualização de projéteis dos mascotes
+            for proj in self.projeteis_mascotes:
+                proj.atualizar(self.paredes)
+                if not proj.ativo:
+                    continue
+                for ini in self.inimigos:
+                    if ini.ativo and proj.rect.colliderect(ini.rect):
+                        self.efeitos.aplicar_hitstop(4 if ini.vida <= proj.dano else 2)
+                        ini.tomar_dano(proj.dano, (proj.vx, proj.vy), self.paredes)
+                        self.audio.tocar("impacto")
+                        self.efeitos.criar_faíscas_impacto(ini.rect.centerx, ini.rect.centery, qtd=3, cor_base=(255, 200, 50))
+                        self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, proj.dano, cor=(255, 200, 50))
+                        self._verificar_morte_inimigo(ini)
+                        proj.ativo = False
+                        break
+            self.projeteis_mascotes = [p for p in self.projeteis_mascotes if p.ativo]
+
+            # Coleta projéteis novos disparados por inimigos
             for ini in self.inimigos:
-                if ini.ativo and proj.rect.colliderect(ini.rect):
-                    ini.tomar_dano(proj.dano, (proj.vx, proj.vy), self.paredes)
-                    self.audio.tocar("impacto")
-                    self.efeitos.criar_faíscas_impacto(ini.rect.centerx, ini.rect.centery, qtd=3, cor_base=(255, 200, 50))
-                    self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, proj.dano, cor=(255, 200, 50))
+                if getattr(ini, "novos_projeteis", None):
+                    self.projeteis_inimigos.extend(ini.novos_projeteis)
+                    ini.novos_projeteis.clear()
+
+            # Atualização dos projéteis inimigos contra paredes e jogador
+            for proj in self.projeteis_inimigos:
+                proj.atualizar(self.paredes)
+                if not proj.ativo:
+                    continue
+                if proj.rect.colliderect(self.player.rect):
                     proj.ativo = False
-                    break
-        self.projeteis_mascotes = [p for p in self.projeteis_mascotes if p.ativo]
+                    kx = float(self.player.rect.centerx - proj.x)
+                    ky = float(self.player.rect.centery - proj.y)
+                    vida_antes = self.player.vida
+                    self.player.tomar_dano(proj.dano, (kx, ky))
+                    dano_sofrido = vida_antes - self.player.vida
+                    if dano_sofrido > 0:
+                        self.audio.tocar("dano_jogador")
+                        self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
+                        self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 70, 70))
+                        self.efeitos.aplicar_hitstop(3)
+            self.projeteis_inimigos = [p for p in self.projeteis_inimigos if p.ativo]
+
+            # Varredura de dissipação ao final das atualizações de inimigos
+            for ini in self.inimigos:
+                self._verificar_morte_inimigo(ini)
+
+            if self.player.andando:
+                self.efeitos.criar_poeira_passos(self.player.rect.centerx, self.player.rect.bottom - 1)
+
+        # Atualização do card de anúncio da dimensão e efeito de fenda
+        if self.card_fase:
+            self.card_fase.atualizar()
+        self.fenda.atualizar()
 
         # 7. Condição de vitória / avanço de fase
         # Fase 11 (Chefe Final): vitória ao derrotar Shadow McLovin
         if self.chefe is not None:
             if not self.chefe.ativo:
+                self.efeitos.resetar_hitstop()
+                self.fenda.iniciar()
                 if self.fase_atual not in self.fases_concluidas:
                     self.fases_concluidas.add(self.fase_atual)
                     self.audio.tocar("fragmento")
+                    save.salvar_progresso(
+                        11,
+                        self.fases_concluidas,
+                        self.player,
+                        self.obter_configuracoes(),
+                    )
                 self.estado = ESTADO_CENA_FINAL
                 self.indice_fala_final = 0
         else:
             # Fases 1 a 10: vitória ao coletar o fragmento
             if not self.fragmento_coletado and self.player.rect.colliderect(self.fragmento_rect):
+                self.efeitos.resetar_hitstop()
+                self.fenda.iniciar()
                 self.fragmento_coletado = True
                 self.audio.tocar("fragmento")
                 # Aplica recompensa permanente da fase apenas se concluída pela primeira vez
@@ -475,12 +706,21 @@ class Jogo:
                     self.fases_concluidas.add(self.fase_atual)
                     self.recompensa_fase_aplicada = True
                     self.sincronizar_mascotes()
+                    proxima_fase = min(11, self.fase_atual + 1)
+                    self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, proxima_fase)
+                    save.salvar_progresso(
+                        self.maior_fase_desbloqueada,
+                        self.fases_concluidas,
+                        self.player,
+                        self.obter_configuracoes(),
+                    )
                 else:
                     self.recompensa_fase_aplicada = False
                 self.estado = ESTADO_VITORIA
 
         # 8. Condição de derrota (Game Over)
         if self.player.vida <= 0:
+            self.efeitos.resetar_hitstop()
             self.estado = ESTADO_GAMEOVER
 
         # 9. Atualização de efeitos visuais e screenshake
@@ -526,6 +766,10 @@ class Jogo:
         for ini in self.inimigos:
             ini.desenhar(self.tela_virtual)
 
+        # Projéteis de inimigos
+        for proj in self.projeteis_inimigos:
+            proj.desenhar(self.tela_virtual)
+
         # Projéteis dos mascotes
         for proj in self.projeteis_mascotes:
             proj.desenhar(self.tela_virtual)
@@ -539,6 +783,13 @@ class Jogo:
 
         # Partículas e números de dano flutuantes
         self.efeitos.desenhar(self.tela_virtual, self.ui.fonte_hud)
+
+        # Efeito de Fenda Dimensional (transição cósmica)
+        self.fenda.desenhar(self.tela_virtual)
+
+        # Card retrô de anúncio da dimensão
+        if self.card_fase and self.card_fase.ativo:
+            self.card_fase.desenhar(self.tela_virtual, self.ui.fonte_hud, self.ui.fonte_hud_bold)
 
         # HUD superior
         derrotados = sum(1 for i in self.inimigos if not i.ativo)
@@ -558,7 +809,31 @@ class Jogo:
 
     def desenhar(self) -> None:
         if self.estado == ESTADO_MENU:
-            self.ui.desenhar_menu(self.tela_virtual, fundo=self.fundo_imagem, tick=self.tick_contador, player=self.player)
+            self.ui.desenhar_menu(
+                self.tela_virtual,
+                fundo=self.fundo_imagem,
+                tick=self.tick_contador,
+                player=self.player,
+                opcao_selecionada=self.menu_opcao,
+                tem_save=self.tem_save,
+                dados_save=self.dados_save,
+            )
+
+        elif self.estado == ESTADO_SELECAO_FASES:
+            self.ui.desenhar_selecao_fases(
+                self.tela_virtual,
+                self.maior_fase_desbloqueada,
+                self.fase_selecionada,
+                tick=self.tick_contador,
+            )
+
+        elif self.estado == ESTADO_CONFIGURACOES:
+            self.ui.desenhar_configuracoes(
+                self.tela_virtual,
+                self.screenshake_habilitado,
+                opcao_config=self.config_opcao,
+                tick=self.tick_contador,
+            )
 
         elif self.estado == ESTADO_FASE:
             self.desenhar_cenario_e_entidades()
@@ -598,8 +873,9 @@ class Jogo:
         scaled_h = ALTURA_LOGICA * fator
         tela_escalada = pygame.transform.scale(self.tela_virtual, (scaled_w, scaled_h))
 
-        sh_x = self.efeitos.screenshake.offset_x * fator if self.estado == ESTADO_FASE else 0
-        sh_y = self.efeitos.screenshake.offset_y * fator if self.estado == ESTADO_FASE else 0
+        usar_shake = self.estado == ESTADO_FASE and getattr(self, "screenshake_habilitado", True)
+        sh_x = self.efeitos.screenshake.offset_x * fator if usar_shake else 0
+        sh_y = self.efeitos.screenshake.offset_y * fator if usar_shake else 0
 
         pos_x = (win_w - scaled_w) // 2 + sh_x
         pos_y = (win_h - scaled_h) // 2 + sh_y

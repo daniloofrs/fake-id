@@ -42,6 +42,7 @@ class Enemy:
         self.dano: int = dano
         self.tipo: str = tipo
         self.ativo: bool = True
+        self.dissipado: bool = False
         self.tempo_hit: int = 0
         self.olhando_direita: bool = True
 
@@ -52,6 +53,13 @@ class Enemy:
         self._anim_timer: int = 0
         self._sombra = pygame.Surface((12, 4), pygame.SRCALPHA)
         pygame.draw.ellipse(self._sombra, (0, 0, 0, 110), self._sombra.get_rect())
+
+        # IA Tática Avançada (Rushers, Shooters e Boss)
+        self.cooldown_especial: int = 40
+        self.estado_ia: str = "normal"  # 'normal', 'telegrafando', 'dash'
+        self.timer_ia: int = 0
+        self.vetor_dash: tuple[float, float] = (0.0, 0.0)
+        self.novos_projeteis: list[Any] = []
 
     def _mover_e_colidir(self, dx: float, dy: float, paredes: list[pygame.Rect]) -> None:
         """
@@ -81,8 +89,8 @@ class Enemy:
 
     def atualizar(self, alvo_rect: pygame.Rect, paredes: list[pygame.Rect]) -> None:
         """
-        Persegue alvo_rect.center com colisão nas paredes. Enquanto tempo_hit > 0
-        o inimigo fica atordoado (parado) e o timer é decrementado.
+        Persegue alvo_rect.center com suporte a IA tática (investida telegrafada e tiros).
+        Enquanto tempo_hit > 0 o inimigo fica atordoado (parado).
         """
         if not self.ativo:
             return
@@ -94,9 +102,71 @@ class Enemy:
         dx = alvo_rect.centerx - self.pos_x
         dy = alvo_rect.centery - self.pos_y
         dist = math.hypot(dx, dy)
+        if abs(dx) > 0.5:
+            self.olhando_direita = dx > 0
+
+        # Identificação de Arquétipos
+        eh_rusher = self.tipo in ("velociraptor", "dilofossauro", "carnotauro_jovem", "robo_pilhas", "stalker_noturno")
+        eh_shooter = self.tipo in ("soldado_plastico",)
+        eh_boss = self.tipo == "shadow_mclovin"
+
+        # 1. Comportamento: Rusher / Charger (Investida Telegrafada)
+        if eh_rusher or (eh_boss and self.vida <= self.vida_max * 0.5):
+            if self.estado_ia == "dash":
+                vx, vy = self.vetor_dash
+                self._mover_e_colidir(vx, vy, paredes)
+                self.timer_ia -= 1
+                if self.timer_ia <= 0:
+                    self.estado_ia = "normal"
+                    self.cooldown_especial = 90
+                return
+
+            elif self.estado_ia == "telegrafando":
+                self.timer_ia -= 1
+                if self.timer_ia <= 0:
+                    self.estado_ia = "dash"
+                    self.timer_ia = 14  # Duração da investida
+                    vel_dash = self.vel * 2.8
+                    if dist > 0:
+                        self.vetor_dash = (dx / dist * vel_dash, dy / dist * vel_dash)
+                    else:
+                        self.vetor_dash = (vel_dash, 0.0)
+                return
+
+            else:
+                self.cooldown_especial -= 1
+                # Se estiver a média distância (40 a 110 px), inicia telegrafia de investida
+                if self.cooldown_especial <= 0 and 35.0 < dist < 120.0:
+                    self.estado_ia = "telegrafando"
+                    self.timer_ia = 15  # Telegrafa por 15 frames (~0.25s)
+                    return
+
+        # 2. Comportamento: Shooter (Disparo de projétil esquivável)
+        if eh_shooter:
+            self.cooldown_especial -= 1
+            if self.cooldown_especial <= 0 and dist < 140.0:
+                self.cooldown_especial = 110
+                if dist > 0:
+                    from efeitos import ProjetilInimigo
+                    v_proj = 1.6
+                    self.novos_projeteis.append(
+                        ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=14, cor=(80, 220, 80))
+                    )
+
+        # 3. Shadow McLovin (Fase 2: Modo Fúria com Hadouken sombrio)
+        if eh_boss and self.vida <= self.vida_max * 0.5:
+            self.cooldown_especial -= 1
+            if self.cooldown_especial <= 0:
+                self.cooldown_especial = 130
+                if dist > 0:
+                    from efeitos import ProjetilInimigo
+                    v_proj = 1.8
+                    self.novos_projeteis.append(
+                        ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=20, cor=(180, 30, 220), raio=4)
+                    )
+
+        # Movimentação padrão de perseguição
         if dist > 0:
-            if abs(dx) > 0.5:
-                self.olhando_direita = dx > 0
             self._mover_e_colidir(dx / dist * self.vel, dy / dist * self.vel, paredes)
             self._anim_timer += 1
 
@@ -159,6 +229,8 @@ class Enemy:
             img = self.sprite if self.olhando_direita else self._sprite_esq
             if self.tempo_hit > 0:
                 img = silhueta(img, (255, 255, 255))
+            elif self.estado_ia == "telegrafando" and (self.timer_ia // 3) % 2 == 0:
+                img = silhueta(img, (255, 50, 50))  # Flash vermelho de telegrafia
             balanco = 1 if (self._anim_timer // 9) % 2 else 0
             destino = img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1 - balanco))
             surface.blit(img, destino)
@@ -166,6 +238,15 @@ class Enemy:
         else:
             self._desenhar_placeholder(surface)
             topo = self.rect.top
+
+        # Aura de fúria no Shadow McLovin quando HP <= 50%
+        if self.tipo == "shadow_mclovin" and self.vida <= self.vida_max * 0.5:
+            raio_aura = 10 + (self._anim_timer % 4)
+            pygame.draw.circle(surface, (150, 30, 200), self.rect.center, raio_aura, 1)
+
+        # Indicador de telegrafia em placeholder
+        if self.estado_ia == "telegrafando" and self.sprite is None:
+            pygame.draw.rect(surface, (255, 50, 50), self.rect, 1)
 
         if self.vida < self.vida_max:
             largura = 12
