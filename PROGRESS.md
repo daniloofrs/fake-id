@@ -16,7 +16,7 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
 | **06** | Vingadores | 🕸️ +10 Ataque + Teia do Homem-Aranha | Mobilidade: puxão com teia em âncoras | **Concluída** |
 | **07** | Slasher | 🏃 +0.3 Vel. + Faca do Michael Myers | Ataque ágil com cooldown reduzido | **Concluída** |
 | **08** | Clube da Luta | 👊 +15 Ataque | Combate intenso corpo a corpo | **Concluída** |
-| **09** | Toy Story | ❤️ +30 Vida Máx. + Mascote do Woody | Suporte passivo: regeneração de HP | Pendente |
+| **09** | Toy Story | ❤️ +30 Vida Máx. + Mascote do Woody | Suporte passivo: regeneração de HP | **Concluída** |
 | **10** | Jurassic Park | 🦖 +15% Resistência + Mascote de Dinossauro | Suporte passivo: mordida de curto alcance | Pendente |
 | **11** | Street Fighter | 🥊 Batalha Final (Restaurar Multiverso) | Chefe Shadow McLovin + Cena Final | Pendente |
 
@@ -103,3 +103,11 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
   - `tests/smoke_test.py --max-fase 8`: progressão sequencial F1->F8, carregamento de `level_08.py`, 30 frames de simulação, coleta de fragmento e incremento de ataque para 50.
 - **O que NÃO foi testado:**
   - Tempo médio de combate (TTK) com socos de 50 dano contra inimigos pesados (65 HP) sem uso de armas brancas.
+
+### Fase 09: Toy Story
+- **Mecânica:** Mascote do Woody concedido como recompensa permanente junto a +30 de Vida Máxima (elevando HP total para 150). O Mascote do Woody fornece suporte passivo de regeneração de vida (cura periódica de HP).
+- **O que foi testado:**
+  - `tests/smoke_test.py --max-fase 9`: avanço encadeado da fase 1 até a 9, carregamento de `level_09.py`, 30 frames de simulação, coleta de fragmento, verificação do novo teto de 150 HP e adição do `Mascote do Woody`.
+- **O que NÃO foi testado:**
+  - Eficácia da taxa de cura passiva em combate sustentado contra 5 inimigos simultâneos.
+
