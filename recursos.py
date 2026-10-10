@@ -8,16 +8,27 @@ display inicializado; quem chama desenha o placeholder retangular nesse caso.
 from __future__ import annotations
 
 import os
+import sys
 import pygame
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+def obter_base_dir() -> str:
+    """Retorna o diretório base resiliente para execução padrão ou embutida no PyInstaller."""
+    if hasattr(sys, "_MEIPASS"):
+        return getattr(sys, "_MEIPASS")
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+BASE_DIR = obter_base_dir()
 
 _cache: dict[tuple, pygame.Surface | None] = {}
 
 
 def caminho_absoluto(rel: str) -> str:
-    """Resolve caminhos relativos à pasta do projeto."""
-    return rel if os.path.isabs(rel) else os.path.join(BASE_DIR, rel)
+    """Resolve caminhos relativos à pasta do projeto com suporte a standalone."""
+    if os.path.isabs(rel):
+        return rel
+    return os.path.join(obter_base_dir(), rel)
 
 
 def _carregar_imagem(caminho: str, alpha: bool) -> pygame.Surface | None:

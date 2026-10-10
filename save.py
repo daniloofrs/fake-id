@@ -139,15 +139,32 @@ def carregar_progresso() -> dict | None:
         configuracoes = {
             "screenshake": bool(cfg_raw.get("screenshake", True)),
             "tela_cheia": bool(cfg_raw.get("tela_cheia", False)),
-            "vibracao": bool(cfg_raw.get("vibracao", True)),
-            "speedrun": bool(cfg_raw.get("speedrun", False)),
-            "idioma": str(cfg_raw.get("idioma", "pt")),
-            "daltonismo": str(cfg_raw.get("daltonismo", "padrao")),
-            "assist": str(cfg_raw.get("assist", "desligado")),
-            "volume_geral": round(float(cfg_raw.get("volume_geral", 1.0)), 2),
-            "volume_bgm": round(float(cfg_raw.get("volume_bgm", 0.16)), 2),
-            "volume_sfx": round(float(cfg_raw.get("volume_sfx", 0.20)), 2),
         }
+        if "vibracao" in cfg_raw:
+            configuracoes["vibracao"] = bool(cfg_raw["vibracao"])
+        if "speedrun" in cfg_raw:
+            configuracoes["speedrun"] = bool(cfg_raw["speedrun"])
+        if "idioma" in cfg_raw:
+            configuracoes["idioma"] = str(cfg_raw["idioma"])
+        if "daltonismo" in cfg_raw:
+            configuracoes["daltonismo"] = str(cfg_raw["daltonismo"])
+        if "assist" in cfg_raw:
+            configuracoes["assist"] = str(cfg_raw["assist"])
+        if "volume_geral" in cfg_raw:
+            try:
+                configuracoes["volume_geral"] = round(float(cfg_raw["volume_geral"]), 2)
+            except Exception:
+                configuracoes["volume_geral"] = 1.0
+        if "volume_bgm" in cfg_raw:
+            try:
+                configuracoes["volume_bgm"] = round(float(cfg_raw["volume_bgm"]), 2)
+            except Exception:
+                configuracoes["volume_bgm"] = 0.16
+        if "volume_sfx" in cfg_raw:
+            try:
+                configuracoes["volume_sfx"] = round(float(cfg_raw["volume_sfx"]), 2)
+            except Exception:
+                configuracoes["volume_sfx"] = 0.20
 
         conquistas_raw = dados.get("conquistas", [])
         if isinstance(conquistas_raw, (list, set, tuple)):
@@ -226,18 +243,7 @@ def salvar_progresso(
             "volume_sfx": 0.20,
         }
     else:
-        cfg_final = {
-            "screenshake": bool(configuracoes.get("screenshake", True)),
-            "tela_cheia": bool(configuracoes.get("tela_cheia", False)),
-            "vibracao": bool(configuracoes.get("vibracao", True)),
-            "speedrun": bool(configuracoes.get("speedrun", False)),
-            "idioma": str(configuracoes.get("idioma", "pt")),
-            "daltonismo": str(configuracoes.get("daltonismo", "padrao")),
-            "assist": str(configuracoes.get("assist", "desligado")),
-            "volume_geral": round(float(configuracoes.get("volume_geral", 1.0)), 2),
-            "volume_bgm": round(float(configuracoes.get("volume_bgm", 0.16)), 2),
-            "volume_sfx": round(float(configuracoes.get("volume_sfx", 0.20)), 2),
-        }
+        cfg_final = dict(configuracoes)
 
     save_anterior = None
     if conquistas is None or ranks is None:
