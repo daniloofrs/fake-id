@@ -46,12 +46,12 @@ class UI:
         - fonte_grande: títulos de telas e vitória
         - fonte_titulo: logo retrô de abertura
         """
-        self.fonte_hud = _fonte("consolas,segoeui,tahoma,arial", 9, False)
-        self.fonte_hud_bold = _fonte("consolas,segoeui,tahoma,arial", 9, True)
-        self.fonte_pequena = _fonte("segoeui,tahoma,arial,consolas", 10, False)
-        self.fonte_media = _fonte("segoeui,tahoma,arial,consolas", 11, True)
-        self.fonte_grande = _fonte("segoeui,tahoma,arial", 15, True)
-        self.fonte_titulo = _fonte("segoeui,tahoma,arial", 22, True)
+        self.fonte_hud = _fonte("tahoma,consolas,verdana,arial", 9, True)
+        self.fonte_hud_bold = _fonte("tahoma,consolas,verdana,arial", 9, True)
+        self.fonte_pequena = _fonte("tahoma,verdana,trebuchetms,arial", 10, True)
+        self.fonte_media = _fonte("tahoma,verdana,trebuchetms,arial", 11, True)
+        self.fonte_grande = _fonte("tahoma,verdana,segoeui,arial", 14, True)
+        self.fonte_titulo = _fonte("tahoma,verdana,segoeui,arial", 22, True)
 
     # ------------------------------------------------------------------ utilitários
     def _texto(
@@ -244,14 +244,14 @@ class UI:
         flutua = 1 if (tick // 24) % 2 else 0
         y_logo = 20 + flutua
 
-        self._texto(surface, "★ McLOVIN EM: ★", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, y_logo - 10))
+        self._texto(surface, "* McLOVIN EM: *", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, y_logo - 10))
         # Sombra dupla projetada para efeito 3D
         self._texto(surface, "FAKE ID", self.fonte_titulo, (6, 8, 14), center=(LARGURA // 2 + 2, y_logo + 2), sombra=False)
         self._texto(surface, "FAKE ID", self.fonte_titulo, (16, 24, 45), center=(LARGURA // 2 + 1, y_logo + 1), sombra=False)
         self._texto(surface, "FAKE ID", self.fonte_titulo, AMARELO, center=(LARGURA // 2, y_logo))
 
         # Subtítulo neon com barras delimitadoras
-        self._texto(surface, "── MULTIVERSO 8-BIT ──", self.fonte_media, CIANO, center=(LARGURA // 2, y_logo + 18))
+        self._texto(surface, "== MULTIVERSO 8-BIT ==", self.fonte_media, CIANO, center=(LARGURA // 2, y_logo + 18))
 
         # Badge comemorativa no canto direito
         badge = pygame.Rect(LARGURA - 66, 8, 58, 10)
@@ -296,8 +296,8 @@ class UI:
         # Campos de texto da carteira oficial
         tx_x = id_rect.x + 33
         self._texto(surface, "McLOVIN", self.fonte_hud_bold, AMARELO, topleft=(tx_x, id_rect.y + 18), sombra=False)
-        self._texto(surface, "06/03/81", self.fonte_hud, (210, 225, 245), topleft=(tx_x, id_rect.y + 28), sombra=False)
-        self._texto(surface, "SEX: M", self.fonte_hud, (160, 180, 210), topleft=(tx_x, id_rect.y + 38), sombra=False)
+        self._texto(surface, "06/03/81", self.fonte_hud_bold, (230, 240, 255), topleft=(tx_x, id_rect.y + 28), sombra=False)
+        self._texto(surface, "SEX: M", self.fonte_hud_bold, (190, 215, 245), topleft=(tx_x, id_rect.y + 38), sombra=False)
 
         # Faixa inferior de autenticidade (Organ Donor + Código de barras)
         pygame.draw.rect(surface, (20, 26, 42), (id_rect.x + 3, id_rect.y + 52, id_rect.width - 6, 20))
@@ -306,7 +306,7 @@ class UI:
         # Ícone de coração e doador
         pygame.draw.rect(surface, (230, 50, 70), (id_rect.x + 6, id_rect.y + 56, 4, 4))
         self._texto(surface, "DONOR: YES", self.fonte_hud_bold, (255, 220, 220), topleft=(id_rect.x + 13, id_rect.y + 54), sombra=False)
-        self._texto(surface, "LIC: 01-47-89", self.fonte_hud, (140, 165, 200), topleft=(id_rect.x + 6, id_rect.y + 63), sombra=False)
+        self._texto(surface, "LIC: 01-47-89", self.fonte_hud_bold, (170, 195, 235), topleft=(id_rect.x + 6, id_rect.y + 63), sombra=False)
 
         # Código de barras 8-bit na base da carteira
         for bx in range(id_rect.x + 4, id_rect.right - 4, 3):
@@ -329,7 +329,7 @@ class UI:
         # ------------------------------------------------------------------
         # 6. Painel de Opções do Menu
         # ------------------------------------------------------------------
-        painel_menu = pygame.Rect(92, 42, 216, 106)
+        painel_menu = pygame.Rect(90, 39, 218, 114)
         pygame.draw.rect(surface, (14, 18, 30), painel_menu)
         pygame.draw.rect(surface, (35, 52, 85), painel_menu, 1)
 
@@ -343,26 +343,26 @@ class UI:
             ("SAIR", True),
         ]
 
-        y_base = 48
-        espaco_opcoes = 12
+        y_base = 47
+        espaco_opcoes = 13
 
         for idx, (nome, habilitada) in enumerate(opcoes):
             y_item = y_base + idx * espaco_opcoes
             selecionado = (idx == opcao_selecionada)
 
             if not habilitada:
-                cor_item = (70, 78, 92)
+                cor_item = (85, 95, 115)
             elif selecionado:
                 cor_item = BRANCO
             else:
-                cor_item = (185, 195, 215)
+                cor_item = (215, 225, 240)
 
             # Efeito de seleção com cursor arcade pulsante
             if selecionado:
-                faixa_sel = pygame.Surface((180, 11), pygame.SRCALPHA)
+                faixa_sel = pygame.Surface((182, 12), pygame.SRCALPHA)
                 faixa_sel.fill((0, 230, 255, 45))
-                pygame.draw.rect(faixa_sel, CIANO, (0, 0, 180, 11), 1)
-                surface.blit(faixa_sel, (painel_menu.x + 18, y_item - 5))
+                pygame.draw.rect(faixa_sel, CIANO, (0, 0, 182, 12), 1)
+                surface.blit(faixa_sel, (painel_menu.x + 18, y_item - 6))
 
                 # Cursor triangular neon
                 cursor_pulso = 2 if (tick // 14) % 2 == 0 else 0
@@ -380,17 +380,17 @@ class UI:
         if tem_save and dados_save:
             fase_salva = dados_save.get("fase_atual", 1)
             frags = dados_save.get("player", {}).get("fragmentos", 0)
-            txt_prog = f"★ DIMENSÃO {fase_salva:02d}/11  |  FRAGS: {frags}/10"
+            txt_prog = f"DIMENSÃO {fase_salva:02d}/11  |  FRAGS: {frags}/10"
             self._texto(surface, txt_prog, self.fonte_hud_bold, VERDE, center=badge_save.center)
         else:
-            self._texto(surface, "11 DIMENSÕES  •  1 DESTINO  •  SEM PERMADEATH",
-                        self.fonte_hud_bold, (130, 155, 185), center=badge_save.center)
+            self._texto(surface, "11 DIMENSÕES  |  1 DESTINO  |  SEM PERMADEATH",
+                        self.fonte_hud_bold, (135, 160, 190), center=badge_save.center)
 
         # ------------------------------------------------------------------
-        # 7. Rodapé de Instruções e Controles
+        # 7. Rodapé de Instruções e Controles (com margem segura em 320x180)
         # ------------------------------------------------------------------
-        self._texto(surface, "[W/S / SETAS] Navegar   •   [ENTER / ESPAÇO] Selecionar   •   [F11] Tela Cheia",
-                    self.fonte_hud_bold, (110, 130, 160), center=(LARGURA // 2, 169))
+        self._texto(surface, "[W/S] Navegar   [ENTER] Selecionar   [F11] Tela Cheia",
+                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
 
     def desenhar_selecao_fases(
         self,
@@ -452,7 +452,7 @@ class UI:
             self._texto(surface, texto, self.fonte_hud, cor_txt, midleft=(caixa.x + 4, caixa.centery))
 
         self._texto(surface, "Setas/WASD: Selecionar   ENTER: Iniciar   ESC: Voltar ao Menu",
-                    self.fonte_hud, (120, 130, 150), center=(LARGURA // 2, 168))
+                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
 
     def desenhar_configuracoes(
         self,
@@ -486,8 +486,8 @@ class UI:
                 cor_val = VERDE if val == "LIGADO" else (220, 100, 100) if val == "DESLIGADO" else CIANO
                 self._texto(surface, val, self.fonte_pequena, cor_val, midright=(LARGURA // 2 + 80, y))
 
-        self._texto(surface, "W/S ou D-Pad: Mover   ESPAÇO/Botão A: Alternar   ESC/Botão B: Voltar",
-                    self.fonte_hud_bold, (120, 130, 150), center=(LARGURA // 2, 164))
+        self._texto(surface, "W/S: Mover   ESPAÇO: Alternar   ESC: Voltar",
+                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
 
     def desenhar_codice(
         self,
@@ -628,8 +628,8 @@ class UI:
                 self._texto_multilinha(surface, item_atual.lore, self.fonte_hud, (215, 225, 240), r_desc, espacamento=2)
 
         # Rodapé de Instruções
-        self._texto(surface, "Q/E ou LB/RB: Abas   •   W/S: Navegar   •   ESC/Botão B: Voltar",
-                    self.fonte_hud_bold, (110, 130, 160), center=(LARGURA // 2, 169))
+        self._texto(surface, "Q/E: Abas   W/S: Navegar   ESC: Voltar",
+                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
 
     def desenhar_conquistas(
         self,
@@ -674,13 +674,13 @@ class UI:
             # Cor temática da borda e medalha
             if conq.grau == "ouro":
                 cor_med = (255, 215, 0)
-                tag_med = "★"
+                tag_med = "*"
             elif conq.grau == "prata":
-                cor_med = (205, 215, 230)
-                tag_med = "◆"
+                cor_med = (210, 220, 235)
+                tag_med = "+"
             else:
-                cor_med = (205, 130, 60)
-                tag_med = "●"
+                cor_med = (215, 140, 70)
+                tag_med = "-"
 
             if sel:
                 pygame.draw.rect(surface, (25, 45, 80), r_box)
@@ -709,8 +709,8 @@ class UI:
                 self._texto(surface, "BLOQ", self.fonte_hud, (80, 85, 95), topright=(r_box.right - 3, r_box.y + 3))
 
         # Rodapé
-        self._texto(surface, "Setas/WASD: Selecionar   •   ESC/Botão B: Voltar ao Menu",
-                    self.fonte_hud_bold, (110, 130, 160), center=(LARGURA // 2, 169))
+        self._texto(surface, "Setas/WASD: Selecionar   ESC: Voltar ao Menu",
+                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
 
     def desenhar_vitoria(
         self,
@@ -823,7 +823,7 @@ class UI:
         pygame.draw.rect(surface, (120, 130, 145), quadro, 1)
         self._texto(surface, "PROJETO: FAKE ID 8-BIT (PYGAME CE)", self.fonte_hud_bold, (30, 45, 80),
                     center=(quadro.centerx, quadro.y + 7), sombra=False)
-        self._texto(surface, "STATUS: 11 FASES OK  •  SEM MEMORY LEAKS", self.fonte_hud, (50, 120, 70),
+        self._texto(surface, "STATUS: 11 FASES OK  |  SEM MEMORY LEAKS", self.fonte_hud, (50, 120, 70),
                     center=(quadro.centerx, quadro.y + 18), sombra=False)
 
         # Piso de madeira / carpete

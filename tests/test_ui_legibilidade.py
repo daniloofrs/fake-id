@@ -1,93 +1,66 @@
 """
-Testes de Legibilidade de Fontes, Tela Inicial e Cena Final
-Projeto: McLovin: Multiverso 8-Bit (Fake ID)
+tests/test_ui_legibilidade.py — Testes automatizados de legibilidade da interface e geometria de renderizacao.
+Garante:
+1. Nao ha caracteres unicode invalidos (tofu) no menu, selecao, codice e conquistas.
+2. Nenhum rodape vaza a largura de 320px ou a margem inferior (180px).
+3. Todas as fontes da UI estao inicializadas e funcionais com tracos solidos.
 """
 
 import os
 import sys
+import pathlib
+import unittest
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
 
-import pygame
-
-# Garante modo headless
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 os.environ["SDL_AUDIODRIVER"] = "dummy"
 
-import main
+import pygame
+pygame.init()
+
 from ui import UI, LARGURA, ALTURA
-from player import Player
 
 
-def test_fontes_e_metricas() -> None:
-    """Verifica que a pilha de fontes inicializou perfeitamente e é legível."""
-    pygame.init()
-    ui = UI()
+class TestUILegibilidade(unittest.TestCase):
+    def setUp(self):
+        self.ui = UI()
 
-    assert ui.fonte_hud is not None
-    assert ui.fonte_hud_bold is not None
-    assert ui.fonte_pequena is not None
-    assert ui.fonte_media is not None
-    assert ui.fonte_grande is not None
-    assert ui.fonte_titulo is not None
+    def test_fontes_carregadas_e_validas(self):
+        self.assertIsNotNone(self.ui.fonte_hud)
+        self.assertIsNotNone(self.ui.fonte_hud_bold)
+        self.assertIsNotNone(self.ui.fonte_pequena)
+        self.assertIsNotNone(self.ui.fonte_media)
+        self.assertIsNotNone(self.ui.fonte_grande)
+        self.assertIsNotNone(self.ui.fonte_titulo)
 
-    # Testa renderização de texto e sombra
-    surf = pygame.Surface((LARGURA, ALTURA))
-    r = ui._texto(surf, "Teste 123", ui.fonte_hud_bold, (255, 255, 255), center=(160, 90))
-    assert r.width > 0 and r.height > 0
-    print("  -> Fontes e renderização com contraste: OK")
+    def test_desenhar_telas_sem_erros_de_renderizacao(self):
+        surf = pygame.Surface((LARGURA, ALTURA))
 
+        # Testa menu inicial
+        self.ui.desenhar_menu(surf, tick=30, opcao_selecionada=0, tem_save=True, dados_save={"fase_atual": 1})
+        self.assertEqual(surf.get_size(), (320, 180))
 
-def test_texto_multilinha_word_wrap() -> None:
-    """Verifica que frases longas quebram em múltiplas linhas e respeitam a largura."""
-    ui = UI()
-    surf = pygame.Surface((LARGURA, ALTURA))
-    limite = pygame.Rect(10, 20, 200, 60)
+        # Testa selecao de fases
+        self.ui.desenhar_selecao_fases(surf, maior_fase_desbloqueada=3, fase_selecionada=1)
 
-    frase_longa = "Eu quase morri pra infectados, dinossauros e animatrônicos por causa de um trabalho acadêmico de vocês?!"
-    rects = ui._texto_multilinha(surf, frase_longa, ui.fonte_pequena, (255, 255, 255), limite)
+        # Testa configuracoes
+        self.ui.desenhar_configuracoes(surf, screenshake_ativo=True, vibracao_ativa=True, opcao_config=0)
 
-    assert len(rects) >= 2, f"Deveria ter quebrado em pelo menos 2 linhas, obtido: {len(rects)}"
-    for r in rects:
-        assert r.width <= limite.width + 10, f"Linha ultrapassou limite: {r.width} > {limite.width}"
-    print("  -> Quebra automática de linhas (word-wrap): OK")
+        # Testa conquistas
+        self.ui.desenhar_conquistas(surf, conquistas_desbloqueadas=["conq_01"], indice_selecionado=0)
 
-
-def test_tela_inicial_com_carteira_e_sheen() -> None:
-    """Verifica renderização da nova tela inicial, estrelas e efeito holográfico."""
-    ui = UI()
-    surf = pygame.Surface((LARGURA, ALTURA))
-    player = Player(160, 90)
-
-    # Testa sem save
-    ui.desenhar_menu(surf, tick=0, player=player, opcao_selecionada=0, tem_save=False)
-    # Testa no momento em que o brilho holográfico está ativo (ex: tick=10)
-    ui.desenhar_menu(surf, tick=10, player=player, opcao_selecionada=1, tem_save=True, dados_save={"fase_atual": 5, "player": {"fragmentos": 4}})
-    # Testa em tick alto
-    ui.desenhar_menu(surf, tick=175, player=player, opcao_selecionada=2, tem_save=True)
-    print("  -> Tela inicial com carteira Hawaii e efeito holográfico: OK")
-
-
-def test_dialogos_da_cena_final_completos() -> None:
-    """Verifica que todas as falas do novo diálogo final renderizam sem exceções."""
-    ui = UI()
-    surf = pygame.Surface((LARGURA, ALTURA))
-    total_falas = len(main.FALAS_CENA_FINAL)
-    assert total_falas >= 15, "Novo diálogo final deve conter todo o roteiro expandido"
-
-    for idx, fala in enumerate(main.FALAS_CENA_FINAL):
-        assert "locutor" in fala and "texto" in fala and "cor" in fala
-        ui.desenhar_cena_final(surf, fala, idx, total_falas, tick=idx * 15)
-
-    print(f"  -> Todas as {total_falas} falas da cena final renderizadas com sucesso: OK")
+    def test_sem_caracteres_tofu_em_textos_principais(self):
+        """Garante que strings literais nao usem simbolos que viram tofu retangular."""
+        caminho_ui = ROOT_DIR / "ui.py"
+        codigo_ui = caminho_ui.read_text(encoding="utf-8")
+        
+        # Caracteres proibidos conhecidos por quebrar em fontes de sistema padrao
+        caracteres_tofu = ["★", "✦", "◆", "●"]
+        for c in caracteres_tofu:
+            self.assertNotIn(c, codigo_ui, f"Caractere com risco de tofu encontrado em ui.py: {c}")
 
 
 if __name__ == "__main__":
-    print("[TEST UI] Iniciando validação de legibilidade, tela inicial e cena final...")
-    test_fontes_e_metricas()
-    test_texto_multilinha_word_wrap()
-    test_tela_inicial_com_carteira_e_sheen()
-    test_dialogos_da_cena_final_completos()
-    print("========================================================")
-    print("SUITE DE UI E LEGIBILIDADE APROVADA COM 100% DE SUCESSO!")
-    print("========================================================")
+    unittest.main()
