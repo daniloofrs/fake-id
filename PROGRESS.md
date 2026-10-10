@@ -9,7 +9,7 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
 | Fase | Universo | Recompensa Canônica | Mecânica Introduzida | Status |
 |:---:|---|---|---|:---:|
 | **01** | The Last of Us | ❤️ +20 Vida Máx., +10% Resistência | Motor base, WASD, combate básico | **Concluída** |
-| **02** | God of War | ⚔️ +10 Ataque + Lâmina do Caos | Ataque com alcance estendido | Pendente |
+| **02** | God of War | ⚔️ +10 Ataque + Lâmina do Caos | Ataque com alcance estendido | **Concluída** |
 | **03** | Minecraft | 🛡️ +15% Resistência + Picareta de Diamante | Destruição de obstáculos marcados | Pendente |
 | **04** | Five Nights at Freddy's | 🐻 Mascote do Freddy | Suporte passivo: disparo à distância | Pendente |
 | **05** | Sonic | ⚡ +0.5 Vel. + Mascote do Tails | Suporte passivo: bônus de velocidade | Pendente |
@@ -49,3 +49,11 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
   - Execução gráfica em janela real a 60 FPS estáveis.
 - **O que NÃO foi testado:**
   - Ajuste fino da cadência de spawn manual e percepção visual de dificuldade em partidas prolongadas.
+
+### Fase 02: God of War
+- **Mecânica:** Lâmina do Caos concedida como item de recompensa permanente. Ao equipar, a hitbox de ataque expande de 14x14 para 24x24 px e o arco visual ganha efeito e raio de fogo nórdico (20 px).
+- **O que foi testado:**
+  - `tests/smoke_test.py --max-fase 2`: avanço da Fase 1 para Fase 2, carregamento de `level_02.py`, simulação de frames, coleta do fragmento, acúmulo de bônus (`+10 ataque` totalizando 25 de ataque e adição de `Lâmina do Caos` ao inventário).
+  - Teste unitário confirmando a expansão da hitbox de 14px para 24px com o item no inventário.
+- **O que NÃO foi testado:**
+  - Sensação tátil e ritmo do golpe de fogo com controle de teclado em tempo real.
