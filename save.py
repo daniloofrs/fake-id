@@ -159,12 +159,12 @@ def carregar_progresso() -> dict | None:
             try:
                 configuracoes["volume_bgm"] = round(float(cfg_raw["volume_bgm"]), 2)
             except Exception:
-                configuracoes["volume_bgm"] = 0.16
+                configuracoes["volume_bgm"] = 1.0
         if "volume_sfx" in cfg_raw:
             try:
                 configuracoes["volume_sfx"] = round(float(cfg_raw["volume_sfx"]), 2)
             except Exception:
-                configuracoes["volume_sfx"] = 0.20
+                configuracoes["volume_sfx"] = 1.0
 
         conquistas_raw = dados.get("conquistas", [])
         if isinstance(conquistas_raw, (list, set, tuple)):
@@ -245,8 +245,8 @@ def salvar_progresso(
             "daltonismo": "padrao",
             "assist": "desligado",
             "volume_geral": 1.0,
-            "volume_bgm": 0.16,
-            "volume_sfx": 0.20,
+            "volume_bgm": 1.0,
+            "volume_sfx": 1.0,
         }
     else:
         cfg_final = dict(configuracoes)

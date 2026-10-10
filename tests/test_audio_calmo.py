@@ -29,9 +29,10 @@ class TestAudioCalmo(unittest.TestCase):
         self.audio = AudioManager()
 
     def test_volumes_calmos_e_seguros(self):
-        # Garante que o volume não opere nos patamares agressivos anteriores (0.35/0.55)
-        self.assertLessEqual(self.audio.volume_bgm, 0.20)
-        self.assertLessEqual(self.audio.volume_sfx, 0.25)
+        # Valida que o volume nativo padrão opera em 100% (1.0) dentro dos limites válidos [0.0, 1.0]
+        self.assertEqual(self.audio.volume_geral, 1.0)
+        self.assertEqual(self.audio.volume_bgm, 1.0)
+        self.assertEqual(self.audio.volume_sfx, 1.0)
 
     def test_todos_efeitos_gerados_com_sucesso(self):
         efeitos_esperados = [

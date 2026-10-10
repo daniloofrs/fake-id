@@ -23,9 +23,9 @@ class AudioManager:
         self.bgm_trilhas: dict[str, pygame.mixer.Sound] = {}
         self.canal_bgm: pygame.mixer.Channel | None = None
         self.bgm_atual: str | None = None
-        self.volume_geral: float = 1.0  # Multiplicador Master
-        self.volume_bgm: float = 0.16   # Volume sereno, suave e calmo
-        self.volume_sfx: float = 0.20   # Efeitos sonoros sutis e discretos
+        self.volume_geral: float = 1.0  # Multiplicador Master (100%)
+        self.volume_bgm: float = 1.0    # Volume BGM nativo 100%
+        self.volume_sfx: float = 1.0    # Volume SFX nativo 100%
 
         try:
             if not pygame.mixer.get_init():
@@ -38,8 +38,8 @@ class AudioManager:
         except Exception:
             self.disponivel = False
 
-    def _criar_som_buffer(self, amostras: list[float], volume: float = 0.3) -> pygame.mixer.Sound | None:
-        """Converte lista de floats [-1.0, 1.0] em pygame.mixer.Sound de 16-bit mono com ganho aveludado."""
+    def _criar_som_buffer(self, amostras: list[float], volume: float = 1.0) -> pygame.mixer.Sound | None:
+        """Converte lista de floats [-1.0, 1.0] em pygame.mixer.Sound de 16-bit mono em volume nativo 100%."""
         if not self.disponivel:
             return None
         raw = bytearray()
@@ -88,8 +88,8 @@ class AudioManager:
                     val = self._onda(tipo, t, freq) * env
                 else:
                     val = 0.0  # Silêncio relaxante
-                amostras.append(val * 0.22)
-        return self._criar_som_buffer(amostras, volume=self.volume_bgm)
+                amostras.append(val * 0.65)
+        return self._criar_som_buffer(amostras, volume=1.0)
 
     def _gerar_sons(self) -> None:
         # 1. Golpe / Ataque (deslocamento de ar suave e aveludado: 220Hz -> 110Hz)
@@ -102,8 +102,8 @@ class AudioManager:
             freq = 220.0 - 110.0 * prog
             onda = math.sin(2.0 * math.pi * freq * t)
             envelope = math.exp(-14.0 * prog)
-            amostras_golpe.append(onda * envelope * 0.20)
-        som = self._criar_som_buffer(amostras_golpe, volume=0.25)
+            amostras_golpe.append(onda * envelope * 0.65)
+        som = self._criar_som_buffer(amostras_golpe, volume=1.0)
         if som:
             self.sons["golpe"] = som
 
@@ -115,10 +115,10 @@ class AudioManager:
             t = i / SAMPLE_RATE
             prog = i / n_impacto
             onda_grave = math.sin(2.0 * math.pi * 110.0 * (1.0 - prog * 0.6) * t)
-            ruido = (random.random() * 2.0 - 1.0) * 0.15
+            ruido = (random.random() * 2.0 - 1.0) * 0.20
             envelope = math.exp(-18.0 * prog)
-            amostras_impacto.append((onda_grave * 0.6 + ruido) * envelope * 0.25)
-        som = self._criar_som_buffer(amostras_impacto, volume=0.28)
+            amostras_impacto.append((onda_grave * 0.65 + ruido) * envelope * 0.70)
+        som = self._criar_som_buffer(amostras_impacto, volume=1.0)
         if som:
             self.sons["impacto"] = som
 
@@ -132,8 +132,8 @@ class AudioManager:
             freq = 90.0 - 45.0 * prog
             onda = math.sin(2.0 * math.pi * freq * t)
             envelope = math.exp(-10.0 * prog)
-            amostras_dano.append(onda * envelope * 0.22)
-        som = self._criar_som_buffer(amostras_dano, volume=0.25)
+            amostras_dano.append(onda * envelope * 0.65)
+        som = self._criar_som_buffer(amostras_dano, volume=1.0)
         if som:
             self.sons["dano_jogador"] = som
 
@@ -143,10 +143,10 @@ class AudioManager:
         amostras_quebra = []
         for i in range(n_quebra):
             prog = i / n_quebra
-            ruido = (random.random() * 2.0 - 1.0) * 0.25
+            ruido = (random.random() * 2.0 - 1.0) * 0.40
             envelope = math.exp(-15.0 * prog)
-            amostras_quebra.append(ruido * envelope)
-        som = self._criar_som_buffer(amostras_quebra, volume=0.25)
+            amostras_quebra.append(ruido * envelope * 0.70)
+        som = self._criar_som_buffer(amostras_quebra, volume=1.0)
         if som:
             self.sons["quebrar_bloco"] = som
 
@@ -161,8 +161,8 @@ class AudioManager:
                 prog = i / n_nota
                 onda = math.sin(2.0 * math.pi * freq * t) * 0.85 + math.sin(4.0 * math.pi * freq * t) * 0.15
                 envelope = math.exp(-6.0 * prog)
-                amostras_frag.append(onda * envelope * 0.22)
-        som = self._criar_som_buffer(amostras_frag, volume=0.25)
+                amostras_frag.append(onda * envelope * 0.65)
+        som = self._criar_som_buffer(amostras_frag, volume=1.0)
         if som:
             self.sons["fragmento"] = som
 
@@ -176,8 +176,8 @@ class AudioManager:
             freq = 240.0 + 380.0 * prog
             onda = math.sin(2.0 * math.pi * freq * t)
             envelope = math.exp(-12.0 * prog)
-            amostras_teia.append(onda * envelope * 0.18)
-        som = self._criar_som_buffer(amostras_teia, volume=0.25)
+            amostras_teia.append(onda * envelope * 0.60)
+        som = self._criar_som_buffer(amostras_teia, volume=1.0)
         if som:
             self.sons["teia"] = som
 
@@ -189,10 +189,10 @@ class AudioManager:
             t = i / SAMPLE_RATE
             prog = i / n_hazard
             onda = math.sin(2.0 * math.pi * 120.0 * t) * 0.4
-            ruido = (random.random() * 2.0 - 1.0) * 0.18
+            ruido = (random.random() * 2.0 - 1.0) * 0.25
             envelope = math.exp(-14.0 * prog)
-            amostras_haz.append((ruido + onda) * envelope * 0.22)
-        som = self._criar_som_buffer(amostras_haz, volume=0.25)
+            amostras_haz.append((ruido + onda) * envelope * 0.65)
+        som = self._criar_som_buffer(amostras_haz, volume=1.0)
         if som:
             self.sons["hazard"] = som
 
@@ -206,8 +206,8 @@ class AudioManager:
                 prog = j / n_n
                 onda = math.sin(2.0 * math.pi * freq * t) * 0.88 + math.sin(4.0 * math.pi * freq * t) * 0.12
                 envelope = math.exp(-5.0 * prog)
-                amostras_conq.append(onda * envelope * 0.24)
-        som_conq = self._criar_som_buffer(amostras_conq, volume=0.25)
+                amostras_conq.append(onda * envelope * 0.70)
+        som_conq = self._criar_som_buffer(amostras_conq, volume=1.0)
         if som_conq:
             self.sons["conquista"] = som_conq
 
@@ -221,8 +221,8 @@ class AudioManager:
             freq = 340.0 - 160.0 * prog
             onda = math.sin(2.0 * math.pi * freq * t) * 0.6 + (random.random() * 2.0 - 1.0) * 0.4
             envelope = math.exp(-12.0 * prog)
-            amostras_dash.append(onda * envelope * 0.22)
-        som_dash = self._criar_som_buffer(amostras_dash, volume=0.25)
+            amostras_dash.append(onda * envelope * 0.65)
+        som_dash = self._criar_som_buffer(amostras_dash, volume=1.0)
         if som_dash:
             self.sons["dash"] = som_dash
 
@@ -236,8 +236,8 @@ class AudioManager:
             freq = 160.0 + 120.0 * math.sin(prog * math.pi)
             onda = math.sin(2.0 * math.pi * freq * t) * 0.8 + math.sin(4.0 * math.pi * freq * t) * 0.2
             envelope = math.sin(prog * math.pi) * 0.85
-            amostras_fenda.append(onda * envelope * 0.18)
-        som_fenda = self._criar_som_buffer(amostras_fenda, volume=0.22)
+            amostras_fenda.append(onda * envelope * 0.60)
+        som_fenda = self._criar_som_buffer(amostras_fenda, volume=1.0)
         if som_fenda:
             self.sons["fenda"] = som_fenda
 

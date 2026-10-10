@@ -348,8 +348,8 @@ class Jogo:
         self.modo_daltonico: str = "padrao"
         self.assist_mode: str = "desligado"
         self.volume_geral: float = 1.0
-        self.volume_bgm: float = 0.16
-        self.volume_sfx: float = 0.20
+        self.volume_bgm: float = 1.0
+        self.volume_sfx: float = 1.0
 
         if self.dados_save:
             cfg = self.dados_save.get("configuracoes", {})
@@ -358,8 +358,8 @@ class Jogo:
             self.modo_daltonico = str(cfg.get("daltonismo", "padrao"))
             self.assist_mode = str(cfg.get("assist", "desligado"))
             self.volume_geral = float(cfg.get("volume_geral", 1.0))
-            self.volume_bgm = float(cfg.get("volume_bgm", 0.16))
-            self.volume_sfx = float(cfg.get("volume_sfx", 0.20))
+            self.volume_bgm = float(cfg.get("volume_bgm", 1.0))
+            self.volume_sfx = float(cfg.get("volume_sfx", 1.0))
 
         idiomas.definir_idioma(self.idioma)
         self.ui.definir_modo_daltonico(self.modo_daltonico)
@@ -590,8 +590,8 @@ class Jogo:
             "daltonismo": getattr(self, "modo_daltonico", "padrao"),
             "assist": getattr(self, "assist_mode", "desligado"),
             "volume_geral": getattr(self, "volume_geral", 1.0),
-            "volume_bgm": getattr(self, "volume_bgm", 0.16),
-            "volume_sfx": getattr(self, "volume_sfx", 0.20),
+            "volume_bgm": getattr(self, "volume_bgm", 1.0),
+            "volume_sfx": getattr(self, "volume_sfx", 1.0),
         }
 
     def continuar_campanha(self) -> bool:
