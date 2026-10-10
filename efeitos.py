@@ -17,7 +17,7 @@ class Particula:
         y: float,
         vx: float,
         vy: float,
-        cor: tuple[int, int, int],
+        cor: tuple[int, int, int] | tuple[int, int, int, int],
         tamanho: int = 2,
         tempo_vida: int = 15,
         gravidade: float = 0.05,
@@ -26,7 +26,11 @@ class Particula:
         self.y = float(y)
         self.vx = float(vx)
         self.vy = float(vy)
-        self.cor = cor
+        # Garante que a cor seja estritamente inteiros no intervalo válido [0, 255]
+        if isinstance(cor, (tuple, list)):
+            self.cor = tuple(max(0, min(255, int(round(c)))) for c in cor[:4])
+        else:
+            self.cor = cor
         self.tamanho = tamanho
         self.tempo_vida = tempo_vida
         self.vida_max = tempo_vida
@@ -56,7 +60,8 @@ class Particula:
         else:
             tam = self.tamanho if self.tempo_vida > self.vida_max // 2 else max(1, self.tamanho - 1)
         rect = pygame.Rect(round(self.x) - tam // 2, round(self.y) - tam // 2, tam, tam)
-        pygame.draw.rect(surface, self.cor, rect)
+        cor_valida = tuple(max(0, min(255, int(round(c)))) for c in self.cor[:4]) if isinstance(self.cor, (tuple, list)) else self.cor
+        pygame.draw.rect(surface, cor_valida, rect)
 
 
 class NumeroDano:
@@ -71,7 +76,10 @@ class NumeroDano:
         self.x = float(x)
         self.y = float(y)
         self.valor = valor
-        self.cor = cor
+        if isinstance(cor, (tuple, list)):
+            self.cor = tuple(max(0, min(255, int(round(c)))) for c in cor[:4])
+        else:
+            self.cor = cor
         self.tempo_vida = tempo_vida
         self.vida_max = tempo_vida
         self.vy = -0.55  # Sobe suavemente
@@ -93,7 +101,8 @@ class NumeroDano:
         sombra = fonte.render(texto, False, (10, 10, 15))
         surface.blit(sombra, (round(self.x) + 1, round(self.y) + 1))
         # Texto principal
-        img = fonte.render(texto, False, self.cor)
+        cor_valida = tuple(max(0, min(255, int(round(c)))) for c in self.cor[:4]) if isinstance(self.cor, (tuple, list)) else self.cor
+        img = fonte.render(texto, False, cor_valida)
         surface.blit(img, (round(self.x), round(self.y)))
 
 
@@ -287,9 +296,9 @@ class GerenciadorEfeitos:
             vx = math.cos(angulo) * vel
             vy = math.sin(angulo) * vel - 0.4
             variacao_cor = (
-                min(255, cor_base[0] + random.randint(-20, 20)),
-                min(255, max(0, cor_base[1] + random.randint(-30, 20))),
-                min(255, max(0, cor_base[2] + random.randint(-40, 20))),
+                max(0, min(255, cor_base[0] + random.randint(-20, 20))),
+                max(0, min(255, cor_base[1] + random.randint(-30, 20))),
+                max(0, min(255, cor_base[2] + random.randint(-40, 20))),
             )
             self.particulas.append(
                 Particula(
@@ -493,7 +502,10 @@ class ProjetilInimigo:
         self.vx = float(vx)
         self.vy = float(vy)
         self.dano = dano
-        self.cor = cor
+        if isinstance(cor, (tuple, list)):
+            self.cor = tuple(max(0, min(255, int(round(c)))) for c in cor[:4])
+        else:
+            self.cor = cor
         self.raio = raio
         self.tempo_vida = tempo_vida
         self.ativo = True
@@ -518,7 +530,8 @@ class ProjetilInimigo:
     def desenhar(self, surface: pygame.Surface) -> None:
         if not self.ativo:
             return
-        pygame.draw.circle(surface, self.cor, (round(self.x), round(self.y)), self.raio)
+        cor_valida = tuple(max(0, min(255, int(round(c)))) for c in self.cor[:4]) if isinstance(self.cor, (tuple, list)) else self.cor
+        pygame.draw.circle(surface, cor_valida, (round(self.x), round(self.y)), self.raio)
         pygame.draw.circle(surface, (255, 255, 255), (round(self.x), round(self.y)), max(1, self.raio - 2))
 
 
@@ -593,8 +606,10 @@ class FendaDimensional:
         # Linha horizontal de energia cósmica
         y_centro = 90
         espessura = max(2, int(18 * math.sin(t * math.pi)))
-        cor_feixe = (0, 230, 255, min(240, int(255 * math.sin(t * math.pi))))
-        cor_centro = (255, 255, 255, min(255, int(255 * math.sin(t * math.pi))))
+        alfa_feixe = max(0, min(240, int(255 * math.sin(t * math.pi))))
+        alfa_centro = max(0, min(255, int(255 * math.sin(t * math.pi))))
+        cor_feixe = (0, 230, 255, alfa_feixe)
+        cor_centro = (255, 255, 255, alfa_centro)
 
         pygame.draw.rect(fenda, cor_feixe, (160 - largura_corte // 2, y_centro - espessura // 2, largura_corte, espessura))
         pygame.draw.rect(fenda, cor_centro, (160 - largura_corte // 2, y_centro - espessura // 4, largura_corte, max(1, espessura // 2)))
@@ -692,12 +707,13 @@ class ParticulaClima:
     def desenhar(self, surface: pygame.Surface) -> None:
         rx = round(self.x)
         ry = round(self.y)
+        cor_valida = tuple(max(0, min(255, int(round(c)))) for c in self.cor[:4]) if isinstance(self.cor, (tuple, list)) else self.cor
         if self.tipo == "chuva":
-            pygame.draw.line(surface, self.cor, (rx, ry), (rx - 1, ry - self.tam), 1)
+            pygame.draw.line(surface, cor_valida, (rx, ry), (rx - 1, ry - self.tam), 1)
         elif self.tipo == "vento":
-            pygame.draw.line(surface, self.cor, (rx, ry), (rx - self.tam, ry), 1)
+            pygame.draw.line(surface, cor_valida, (rx, ry), (rx - self.tam, ry), 1)
         else:
-            pygame.draw.rect(surface, self.cor, (rx, ry, self.tam, self.tam))
+            pygame.draw.rect(surface, cor_valida, (rx, ry, self.tam, self.tam))
 
 
 class SistemaClima:
