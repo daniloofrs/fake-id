@@ -12,7 +12,7 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
 | **02** | God of War | ⚔️ +10 Ataque + Lâmina do Caos | Ataque com alcance estendido | **Concluída** |
 | **03** | Minecraft | 🛡️ +15% Resistência + Picareta de Diamante | Destruição de obstáculos marcados | **Concluída** |
 | **04** | Five Nights at Freddy's | 🐻 Mascote do Freddy | Suporte passivo: disparo à distância | **Concluída** |
-| **05** | Sonic | ⚡ +0.5 Vel. + Mascote do Tails | Suporte passivo: bônus de velocidade | Pendente |
+| **05** | Sonic | ⚡ +0.5 Vel. + Mascote do Tails | Suporte passivo: bônus de velocidade | **Concluída** |
 | **06** | Vingadores | 🕸️ +10 Ataque + Teia do Homem-Aranha | Mobilidade: puxão com teia em âncoras | Pendente |
 | **07** | Slasher | 🏃 +0.3 Vel. + Faca do Michael Myers | Ataque ágil com cooldown reduzido | Pendente |
 | **08** | Clube da Luta | 👊 +15 Ataque | Combate intenso corpo a corpo | Pendente |
@@ -73,3 +73,10 @@ Este documento registra o avanço linear de implementação das 11 fases de **"M
   - Teste unitário confirmando disparo de projéteis do mascote em direção aos inimigos.
 - **O que NÃO foi testado:**
   - Desempenho e comportamento de mira do mascote com 10+ projéteis e múltiplos alvos em tela cheia.
+
+### Fase 05: Sonic
+- **Mecânica:** Mascote do Tails concedido junto com bônus de velocidade máxima (+0.5 vel no jogador, totalizando velocidade base 2.0). O Mascote do Tails orbita o jogador com suporte passivo de agilidade.
+- **O que foi testado:**
+  - `tests/smoke_test.py --max-fase 5`: progressão encadeada da fase 1 até 5, carregamento de `level_05.py`, 30 frames de simulação, coleta de fragmento, incremento de vel e adição do `Mascote do Tails`.
+- **O que NÃO foi testado:**
+  - Deslize ou overshoot em curvas estreitas com velocidade aumentada de 2.0 em hardware com taxas variáveis de atualização de tela.
