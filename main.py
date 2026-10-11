@@ -83,6 +83,7 @@ FAIXAS_SOUND_TEST = [
     ("sfx_bonus", "sfx"),
     ("sfx_boss_ko", "sfx"),
     ("sfx_boss_colapso", "sfx"),
+    ("sfx_inimigo_derrotado", "sfx"),
 ]
 
 # --- 20 HORDAS DA MARATONA MULTIVERSAL (com múltiplos inimigos variados e escalonamento) ---
@@ -586,6 +587,7 @@ class Jogo:
         self.card_fase: CardFase | None = None
         self.fenda: FendaDimensional = FendaDimensional()
         self.timer_fala_fase: int = 0
+        self.dialogo_fase_ativo: bool = False
 
         # Entidades da fase
         self.level_data: dict = {}
@@ -644,9 +646,9 @@ class Jogo:
         self.idioma: str = "pt"
         self.modo_daltonico: str = "padrao"
         self.assist_mode: str = "desligado"
-        self.volume_geral: float = 1.0
-        self.volume_bgm: float = 1.0
-        self.volume_sfx: float = 1.0
+        self.volume_geral: float = 0.7
+        self.volume_bgm: float = 0.7
+        self.volume_sfx: float = 0.7
 
         if self.dados_save:
             cfg = self.dados_save.get("configuracoes", {})
@@ -654,9 +656,9 @@ class Jogo:
             self.idioma = str(cfg.get("idioma", "pt"))
             self.modo_daltonico = str(cfg.get("daltonismo", "padrao"))
             self.assist_mode = str(cfg.get("assist", "desligado"))
-            self.volume_geral = float(cfg.get("volume_geral", 1.0))
-            self.volume_bgm = float(cfg.get("volume_bgm", 1.0))
-            self.volume_sfx = float(cfg.get("volume_sfx", 1.0))
+            self.volume_geral = float(cfg.get("volume_geral", 0.7))
+            self.volume_bgm = float(cfg.get("volume_bgm", 0.7))
+            self.volume_sfx = float(cfg.get("volume_sfx", 0.7))
 
         idiomas.definir_idioma(self.idioma)
         self.ui.definir_modo_daltonico(self.modo_daltonico)
@@ -718,7 +720,12 @@ class Jogo:
         self.recompensa_fase_aplicada = False
         self.card_fase = CardFase(numero_fase, self.level_data.get("nome", ""))
         self.fenda.iniciar()
-        self.timer_fala_fase = 220
+        if numero_fase in FALAS_MCLOVIN_FASES:
+            self.dialogo_fase_ativo = True
+            self.timer_fala_fase = 9999
+        else:
+            self.dialogo_fase_ativo = False
+            self.timer_fala_fase = 0
         self.projeteis_inimigos.clear()
         self.hazards = self.level_data.get("hazards", [])
         self.cooldown_hazard_jogador = 0
@@ -874,6 +881,20 @@ class Jogo:
         else:
             self.iniciar_fase(self.fase_atual)
 
+    def _dispensar_dialogo_fase(self) -> None:
+        """Dispensa o diálogo inicial da dimensão e inicia o combate contra as criaturas."""
+        if not getattr(self, "dialogo_fase_ativo", False):
+            return
+        self.dialogo_fase_ativo = False
+        self.timer_fala_fase = 0
+        self.audio.tocar("fenda")
+        self.efeitos.criar_faíscas_impacto(
+            self.player.rect.centerx,
+            self.player.rect.centery,
+            qtd=8,
+            cor_base=(0, 240, 255),
+        )
+
     def iniciar_maratona(self) -> None:
         """Inicia o modo arcade Maratona Multiversal (20 ondas contínuas de hordas variadas)."""
         self.modo_maratona = True
@@ -969,9 +990,9 @@ class Jogo:
             "idioma": getattr(self, "idioma", "pt"),
             "daltonismo": getattr(self, "modo_daltonico", "padrao"),
             "assist": getattr(self, "assist_mode", "desligado"),
-            "volume_geral": getattr(self, "volume_geral", 1.0),
-            "volume_bgm": getattr(self, "volume_bgm", 1.0),
-            "volume_sfx": getattr(self, "volume_sfx", 1.0),
+            "volume_geral": getattr(self, "volume_geral", 0.7),
+            "volume_bgm": getattr(self, "volume_bgm", 0.7),
+            "volume_sfx": getattr(self, "volume_sfx", 0.7),
         }
 
     def continuar_campanha(self) -> bool:
@@ -1295,9 +1316,13 @@ class Jogo:
                         self.pausa_opcao_selecionada = 0
                         self.audio.tocar("menu_selecionar")
                         self.estado = ESTADO_PAUSA
-                    elif evento.key == pygame.K_e and "Teia do Homem-Aranha" in self.player.itens:
-                        self.player.usar_teia(self.pontos_teia, self.paredes)
-                        self.conquistas.desbloquear("heroi_do_bairro")
+                    elif getattr(self, "dialogo_fase_ativo", False):
+                        if evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_z, pygame.K_j):
+                            self._dispensar_dialogo_fase()
+                    else:
+                        if evento.key == pygame.K_e and "Teia do Homem-Aranha" in self.player.itens:
+                            self.player.usar_teia(self.pontos_teia, self.paredes)
+                            self.conquistas.desbloquear("heroi_do_bairro")
 
                 elif self.estado == ESTADO_PAUSA:
                     if evento.key in (pygame.K_UP, pygame.K_w):
@@ -1510,6 +1535,9 @@ class Jogo:
                             else:
                                 nome_sfx = chave.replace("sfx_", "")
                                 self.audio.tocar(nome_sfx)
+                    elif self.estado == ESTADO_FASE:
+                        if getattr(self, "dialogo_fase_ativo", False):
+                            self._dispensar_dialogo_fase()
                     elif self.estado == ESTADO_SELECAO_FASES:
                         if self.fase_selecionada <= self.maior_fase_desbloqueada:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
@@ -1832,6 +1860,7 @@ class Jogo:
 
             inimigo.dissipado = True
             self.inimigos_derrotados_fase += 1
+            self.audio.tocar("inimigo_derrotado")
             self.efeitos.criar_dissipacao_inimigo(
                 inimigo.rect.centerx,
                 inimigo.rect.centery,
@@ -1931,33 +1960,38 @@ class Jogo:
                         cor_tint=(0, 220, 255),
                     )
 
-            # Spawn progressivo de novos inimigos a partir da fila dimensional
-            if self.spawn_timer > 0:
-                self.spawn_timer -= 1
+            # Se o jogador atacar durante o diálogo seguro, dispensa o diálogo e inicia o combate
+            if self.player.atacando and getattr(self, "dialogo_fase_ativo", False):
+                self._dispensar_dialogo_fase()
 
-            if self.fase_atual <= 10 and self.fila_spawn_inimigos:
-                vivos = sum(1 for ini in self.inimigos if ini.ativo)
-                if vivos < 3 or (vivos < 4 and self.spawn_timer <= 0):
-                    e_data = self.fila_spawn_inimigos.pop(0)
-                    sx, sy = float(e_data["x"]), float(e_data["y"])
-                    dist_sq = (sx - self.player.x) ** 2 + (sy - self.player.y) ** 2
-                    if dist_sq < 2500:
-                        sx = 260.0 if self.player.x < 160 else 60.0
-                        sy = 135.0 if self.player.y < 90 else 45.0
-                    novo_inimigo = Enemy(
-                        sx,
-                        sy,
-                        vida=e_data.get("vida", 20),
-                        vel=e_data.get("vel", 0.7),
-                        dano=e_data.get("dano", 10),
-                        tipo=e_data.get("tipo", "infectado"),
-                        sprite_path=e_data.get("sprite"),
-                    )
-                    self._ajustar_posicao_fora_de_paredes(novo_inimigo)
-                    self.inimigos.append(novo_inimigo)
-                    self.efeitos.criar_portal_spawn(novo_inimigo.rect.centerx, novo_inimigo.rect.centery)
-                    self.audio.tocar("fenda")
-                    self.spawn_timer = random.randint(80, 130)
+            # Spawn progressivo de novos inimigos a partir da fila dimensional
+            if not getattr(self, "dialogo_fase_ativo", False):
+                if self.spawn_timer > 0:
+                    self.spawn_timer -= 1
+
+                if self.fase_atual <= 10 and self.fila_spawn_inimigos:
+                    vivos = sum(1 for ini in self.inimigos if ini.ativo)
+                    if vivos < 3 or (vivos < 4 and self.spawn_timer <= 0):
+                        e_data = self.fila_spawn_inimigos.pop(0)
+                        sx, sy = float(e_data["x"]), float(e_data["y"])
+                        dist_sq = (sx - self.player.x) ** 2 + (sy - self.player.y) ** 2
+                        if dist_sq < 2500:
+                            sx = 260.0 if self.player.x < 160 else 60.0
+                            sy = 135.0 if self.player.y < 90 else 45.0
+                        novo_inimigo = Enemy(
+                            sx,
+                            sy,
+                            vida=e_data.get("vida", 20),
+                            vel=e_data.get("vel", 0.7),
+                            dano=e_data.get("dano", 10),
+                            tipo=e_data.get("tipo", "infectado"),
+                            sprite_path=e_data.get("sprite"),
+                        )
+                        self._ajustar_posicao_fora_de_paredes(novo_inimigo)
+                        self.inimigos.append(novo_inimigo)
+                        self.efeitos.criar_portal_spawn(novo_inimigo.rect.centerx, novo_inimigo.rect.centery)
+                        self.audio.tocar("fenda")
+                        self.spawn_timer = random.randint(80, 130)
 
             # Separação entre inimigos ativos (evita empilhamento)
             for i, ini in enumerate(self.inimigos):
@@ -1987,6 +2021,8 @@ class Jogo:
                     or self.player.rect.colliderect(inimigo.rect)
                 )
                 if acertou:
+                    if getattr(self, "dialogo_fase_ativo", False):
+                        self._dispensar_dialogo_fase()
                     if self.player.registrar_acerto(inimigo):
                         self.efeitos.aplicar_hitstop(4 if inimigo.vida <= self.player.ataque else 2)
                         kx = float(inimigo.rect.centerx - self.player.rect.centerx)
@@ -2006,30 +2042,31 @@ class Jogo:
                         self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, self.player.ataque, cor=cor_dano)
                         self._verificar_morte_inimigo(inimigo)
 
-                # 2. Inimigo persegue o jogador
-                inimigo.atualizar(self.player.rect, self.paredes)
+                # 2. Inimigo persegue o jogador e causa dano por contato (apenas quando não houver diálogo ativo)
+                if not getattr(self, "dialogo_fase_ativo", False):
+                    inimigo.atualizar(self.player.rect, self.paredes)
 
-                # 3. Dano por contato contra o jogador (com knockback no jogador)
-                if inimigo.checar_colisao_jogador(self.player.rect):
-                    kx = float(self.player.rect.centerx - inimigo.rect.centerx)
-                    ky = float(self.player.rect.centery - inimigo.rect.centery)
-                    vida_antes = self.player.vida
-                    dano_calc = self._calcular_dano_jogador(inimigo.dano)
-                    retorno_dano = self.player.tomar_dano(dano_calc, (kx, ky))
-                    dano_sofrido = vida_antes - self.player.vida
-                    if retorno_dano == -1:
-                        # Bloqueio total pelo escudo havaiano
-                        self.audio.tocar("bonus")
-                        self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, 0, cor=(0, 230, 255), texto="BLOQUEADO!")
-                        self.efeitos.criar_faíscas_impacto(self.player.rect.centerx, self.player.rect.centery, qtd=8, cor_base=(0, 230, 255))
-                        self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
-                    elif dano_sofrido > 0:
-                        self.dano_sofrido_fase_atual += dano_sofrido
-                        self.audio.tocar("dano_jogador")
-                        self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
-                        self.disparar_rumble(0.6, 0.8, 180)
-                        self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 70, 70))
-                        self.efeitos.aplicar_hitstop(3)
+                    # 3. Dano por contato contra o jogador (com knockback no jogador)
+                    if inimigo.checar_colisao_jogador(self.player.rect):
+                        kx = float(self.player.rect.centerx - inimigo.rect.centerx)
+                        ky = float(self.player.rect.centery - inimigo.rect.centery)
+                        vida_antes = self.player.vida
+                        dano_calc = self._calcular_dano_jogador(inimigo.dano)
+                        retorno_dano = self.player.tomar_dano(dano_calc, (kx, ky))
+                        dano_sofrido = vida_antes - self.player.vida
+                        if retorno_dano == -1:
+                            # Bloqueio total pelo escudo havaiano
+                            self.audio.tocar("bonus")
+                            self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, 0, cor=(0, 230, 255), texto="BLOQUEADO!")
+                            self.efeitos.criar_faíscas_impacto(self.player.rect.centerx, self.player.rect.centery, qtd=8, cor_base=(0, 230, 255))
+                            self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
+                        elif dano_sofrido > 0:
+                            self.dano_sofrido_fase_atual += dano_sofrido
+                            self.audio.tocar("dano_jogador")
+                            self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
+                            self.disparar_rumble(0.6, 0.8, 180)
+                            self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 70, 70))
+                            self.efeitos.aplicar_hitstop(3)
 
             # 4. Picareta de Diamante: quebra obstáculos marcados ao atacar
             if self.player.atacando and "Picareta de Diamante" in self.player.itens and self.paredes_destrutiveis:
@@ -2076,73 +2113,74 @@ class Jogo:
                         break
             self.projeteis_mascotes = [p for p in self.projeteis_mascotes if p.ativo]
 
-            # Coleta projéteis novos disparados por inimigos
-            for ini in self.inimigos:
-                if getattr(ini, "novos_projeteis", None):
-                    self.projeteis_inimigos.extend(ini.novos_projeteis)
-                    ini.novos_projeteis.clear()
+            # Coleta e atualização dos projéteis inimigos contra paredes e jogador (apenas se combate ativo)
+            if not getattr(self, "dialogo_fase_ativo", False):
+                for ini in self.inimigos:
+                    if getattr(ini, "novos_projeteis", None):
+                        self.projeteis_inimigos.extend(ini.novos_projeteis)
+                        ini.novos_projeteis.clear()
 
-            # Atualização dos projéteis inimigos contra paredes e jogador
-            for proj in self.projeteis_inimigos:
-                proj.atualizar(self.paredes)
-                if not proj.ativo:
-                    continue
-                if proj.rect.colliderect(self.player.rect):
-                    proj.ativo = False
-                    kx = float(self.player.rect.centerx - proj.x)
-                    ky = float(self.player.rect.centery - proj.y)
-                    vida_antes = self.player.vida
-                    dano_calc = self._calcular_dano_jogador(proj.dano)
-                    retorno_dano = self.player.tomar_dano(dano_calc, (kx, ky))
-                    dano_sofrido = vida_antes - self.player.vida
-                    if retorno_dano == -1:
-                        # Bloqueio total pelo escudo
-                        self.audio.tocar("bonus")
-                        self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, 0, cor=(0, 230, 255), texto="BLOQUEADO!")
-                        self.efeitos.criar_faíscas_impacto(self.player.rect.centerx, self.player.rect.centery, qtd=8, cor_base=(0, 230, 255))
-                        self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
-                    elif dano_sofrido > 0:
-                        self.dano_sofrido_fase_atual += dano_sofrido
-                        self.audio.tocar("dano_jogador")
-                        self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
-                        self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 70, 70))
-                        self.efeitos.aplicar_hitstop(3)
-            self.projeteis_inimigos = [p for p in self.projeteis_inimigos if p.ativo]
+                for proj in self.projeteis_inimigos:
+                    proj.atualizar(self.paredes)
+                    if not proj.ativo:
+                        continue
+                    if proj.rect.colliderect(self.player.rect):
+                        proj.ativo = False
+                        kx = float(self.player.rect.centerx - proj.x)
+                        ky = float(self.player.rect.centery - proj.y)
+                        vida_antes = self.player.vida
+                        dano_calc = self._calcular_dano_jogador(proj.dano)
+                        retorno_dano = self.player.tomar_dano(dano_calc, (kx, ky))
+                        dano_sofrido = vida_antes - self.player.vida
+                        if retorno_dano == -1:
+                            # Bloqueio total pelo escudo
+                            self.audio.tocar("bonus")
+                            self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, 0, cor=(0, 230, 255), texto="BLOQUEADO!")
+                            self.efeitos.criar_faíscas_impacto(self.player.rect.centerx, self.player.rect.centery, qtd=8, cor_base=(0, 230, 255))
+                            self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
+                        elif dano_sofrido > 0:
+                            self.dano_sofrido_fase_atual += dano_sofrido
+                            self.audio.tocar("dano_jogador")
+                            self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
+                            self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 70, 70))
+                            self.efeitos.aplicar_hitstop(3)
+                self.projeteis_inimigos = [p for p in self.projeteis_inimigos if p.ativo]
 
             # Varredura de dissipação ao final das atualizações de inimigos
             for ini in self.inimigos:
                 self._verificar_morte_inimigo(ini)
 
             # 6.5 Interação e colisão com perigos de cenário (hazards)
-            if self.cooldown_hazard_jogador > 0:
-                self.cooldown_hazard_jogador -= 1
+            if not getattr(self, "dialogo_fase_ativo", False):
+                if self.cooldown_hazard_jogador > 0:
+                    self.cooldown_hazard_jogador -= 1
 
-            for haz in self.hazards:
-                hr = pygame.Rect(haz["x"], haz["y"], haz.get("largura", 16), haz.get("altura", 16))
-                if hr.colliderect(self.player.rect):
-                    efeito = haz.get("efeito", "dano_imediato")
-                    dano = haz.get("dano", 5)
-                    if efeito in ("dano_imediato", "dano_continuo") and dano > 0 and self.cooldown_hazard_jogador <= 0:
-                        dano_calc = self._calcular_dano_jogador(dano)
-                        retorno_dano = self.player.tomar_dano(dano_calc)
-                        dano_sofrido = dano_calc if retorno_dano > 0 else 0
-                        if retorno_dano == -1:
-                            self.audio.tocar("bonus")
-                            self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, 0, cor=(0, 230, 255), texto="BLOQUEADO!")
-                            self.efeitos.criar_faíscas_impacto(self.player.rect.centerx, self.player.rect.centery, qtd=6, cor_base=(0, 230, 255))
-                            self.cooldown_hazard_jogador = 40
-                        elif dano_sofrido > 0:
-                            self.dano_sofrido_fase_atual += dano_sofrido
-                            self.audio.tocar("hazard")
-                            self.efeitos.screenshake.tremer(intensidade=1.8, duracao=4)
-                            self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 120, 50))
-                            self.cooldown_hazard_jogador = 35 if efeito == "dano_continuo" else 50
-                    elif efeito == "impulso":
-                        self.player.kb_vx = haz.get("impulso_x", 4.0)
-                        self.player.kb_vy = haz.get("impulso_y", -2.0)
-                        self.player.aplicar_squash_stretch(0.72, 1.38)
-                        self.disparar_rumble(0.4, 0.4, 120)
-                        self.audio.tocar("teia")
+                for haz in self.hazards:
+                    hr = pygame.Rect(haz["x"], haz["y"], haz.get("largura", 16), haz.get("altura", 16))
+                    if hr.colliderect(self.player.rect):
+                        efeito = haz.get("efeito", "dano_imediato")
+                        dano = haz.get("dano", 5)
+                        if efeito in ("dano_imediato", "dano_continuo") and dano > 0 and self.cooldown_hazard_jogador <= 0:
+                            dano_calc = self._calcular_dano_jogador(dano)
+                            retorno_dano = self.player.tomar_dano(dano_calc)
+                            dano_sofrido = dano_calc if retorno_dano > 0 else 0
+                            if retorno_dano == -1:
+                                self.audio.tocar("bonus")
+                                self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, 0, cor=(0, 230, 255), texto="BLOQUEADO!")
+                                self.efeitos.criar_faíscas_impacto(self.player.rect.centerx, self.player.rect.centery, qtd=6, cor_base=(0, 230, 255))
+                                self.cooldown_hazard_jogador = 40
+                            elif dano_sofrido > 0:
+                                self.dano_sofrido_fase_atual += dano_sofrido
+                                self.audio.tocar("hazard")
+                                self.efeitos.screenshake.tremer(intensidade=1.8, duracao=4)
+                                self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 120, 50))
+                                self.cooldown_hazard_jogador = 35 if efeito == "dano_continuo" else 50
+                        elif efeito == "impulso":
+                            self.player.kb_vx = haz.get("impulso_x", 4.0)
+                            self.player.kb_vy = haz.get("impulso_y", -2.0)
+                            self.player.aplicar_squash_stretch(0.72, 1.38)
+                            self.disparar_rumble(0.4, 0.4, 120)
+                            self.audio.tocar("teia")
 
             # 6.6 Coleta de drops de combate em tempo real (Opção 2: Loot 8-Bit)
             for drop in self.efeitos.drops:
@@ -2204,7 +2242,7 @@ class Jogo:
         if self.card_fase:
             self.card_fase.atualizar()
         self.fenda.atualizar()
-        if self.timer_fala_fase > 0:
+        if not getattr(self, "dialogo_fase_ativo", False) and self.timer_fala_fase > 0:
             self.timer_fala_fase -= 1
 
         # 7. Condição de vitória / avanço de fase

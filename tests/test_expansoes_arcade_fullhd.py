@@ -176,6 +176,52 @@ class TestExpansoesArcadeFullHD(unittest.TestCase):
             self.assertIn(chave, trilhas, f"Trilha BGM '{chave}' deve existir no AudioManager!")
             self.assertIsNotNone(self.audio.bgm_trilhas[chave])
 
+    # 8. Teste de Volume Padrão Calibrado em 70%
+    def test_volume_padrao_setenta_porcento(self) -> None:
+        self.assertAlmostEqual(self.audio.volume_geral, 0.7, places=2)
+        self.assertAlmostEqual(self.audio.volume_bgm, 0.7, places=2)
+        self.assertAlmostEqual(self.audio.volume_sfx, 0.7, places=2)
+        self.assertAlmostEqual(self.jogo.volume_geral, 0.7, places=2)
+        self.assertAlmostEqual(self.jogo.volume_bgm, 0.7, places=2)
+        self.assertAlmostEqual(self.jogo.volume_sfx, 0.7, places=2)
+
+    # 9. Teste do Novo SFX de Inimigo Derrotado
+    def test_sfx_inimigo_derrotado_ao_abater(self) -> None:
+        self.assertIn("inimigo_derrotado", self.audio.sons)
+        self.assertIsNotNone(self.audio.sons["inimigo_derrotado"])
+
+        from enemy import Enemy
+        self.jogo.iniciar_fase(1)
+        ini = Enemy(100, 100, vida=10)
+        ini.ativo = True
+        ini.tomar_dano(20, (0, 0), self.jogo.paredes)
+        self.jogo._verificar_morte_inimigo(ini)
+        self.assertFalse(ini.ativo)
+
+    # 10. Teste de Diálogo Seguro (Tempo Ilimitado de Leitura sem Perseguição/Dano)
+    def test_dialogo_fase_sem_pressa_e_dispensa(self) -> None:
+        self.jogo.iniciar_fase(1)
+        self.assertTrue(self.jogo.dialogo_fase_ativo)
+        self.assertGreater(self.jogo.timer_fala_fase, 1000)
+
+        # Salva posições iniciais dos inimigos
+        posicoes_iniciais = [(ini.rect.x, ini.rect.y) for ini in self.jogo.inimigos]
+        vida_jogador_antes = self.jogo.player.vida
+
+        # Atualiza múltiplos quadros: nenhum inimigo deve se mover ou ferir o jogador
+        for _ in range(5):
+            self.jogo.atualizar()
+
+        for idx, ini in enumerate(self.jogo.inimigos):
+            self.assertEqual((ini.rect.x, ini.rect.y), posicoes_iniciais[idx])
+        self.assertEqual(self.jogo.player.vida, vida_jogador_antes)
+
+        # Pressionar ESPAÇO dispensa o diálogo e inicia o combate com segurança
+        evento_espaco = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
+        pygame.event.post(evento_espaco)
+        self.jogo.processar_eventos()
+        self.assertFalse(self.jogo.dialogo_fase_ativo)
+
 
 if __name__ == "__main__":
     unittest.main()

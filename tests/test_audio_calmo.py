@@ -29,10 +29,10 @@ class TestAudioCalmo(unittest.TestCase):
         self.audio = AudioManager()
 
     def test_volumes_calmos_e_seguros(self):
-        # Valida que o volume nativo padrão opera em 100% (1.0) dentro dos limites válidos [0.0, 1.0]
-        self.assertEqual(self.audio.volume_geral, 1.0)
-        self.assertEqual(self.audio.volume_bgm, 1.0)
-        self.assertEqual(self.audio.volume_sfx, 1.0)
+        # Valida que o volume nativo padrão opera em 70% (0.7) conforme especificação do jogo
+        self.assertAlmostEqual(self.audio.volume_geral, 0.7, places=2)
+        self.assertAlmostEqual(self.audio.volume_bgm, 0.7, places=2)
+        self.assertAlmostEqual(self.audio.volume_sfx, 0.7, places=2)
 
     def test_todos_efeitos_gerados_com_sucesso(self):
         efeitos_esperados = [
@@ -44,6 +44,7 @@ class TestAudioCalmo(unittest.TestCase):
             "teia",
             "hazard",
             "conquista",
+            "inimigo_derrotado",
         ]
         for nome in efeitos_esperados:
             self.assertIn(nome, self.audio.sons)
@@ -53,7 +54,7 @@ class TestAudioCalmo(unittest.TestCase):
             self.audio.tocar(nome)
 
     def test_todas_trilhas_bgm_geradas(self):
-        trilhas_esperadas = ["menu", "fase_01", "fase_02", "fase_03", "fase_05", "fase_11", "vitoria"]
+        trilhas_esperadas = ["menu", "vitoria"] + [f"fase_{i:02d}" for i in range(1, 12)]
         for nome in trilhas_esperadas:
             self.assertIn(nome, self.audio.bgm_trilhas)
             trilha = self.audio.bgm_trilhas[nome]

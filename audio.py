@@ -23,9 +23,9 @@ class AudioManager:
         self.bgm_trilhas: dict[str, pygame.mixer.Sound] = {}
         self.canal_bgm: pygame.mixer.Channel | None = None
         self.bgm_atual: str | None = None
-        self.volume_geral: float = 1.0  # Multiplicador Master (100%)
-        self.volume_bgm: float = 1.0    # Volume BGM nativo 100%
-        self.volume_sfx: float = 1.0    # Volume SFX nativo 100%
+        self.volume_geral: float = 0.7  # Multiplicador Master padrão (70%)
+        self.volume_bgm: float = 0.7    # Volume BGM nativo padrão (70%)
+        self.volume_sfx: float = 0.7    # Volume SFX nativo padrão (70%)
 
         try:
             if not pygame.mixer.get_init():
@@ -340,6 +340,22 @@ class AudioManager:
         s_col = self._criar_som_buffer(amostras_col, volume=1.0)
         if s_col:
             self.sons["boss_colapso"] = s_col
+
+        # 17. Inimigo Derrotado (som simples, positivo e gratificante de sucesso 8-bit)
+        # Duas notas ascendentes rápidas e suaves: Lá4 (440.0Hz) -> Mi5 (659.25Hz)
+        amostras_derrota = []
+        notas_derrota = [(440.0, 0.045), (659.25, 0.065)]
+        for f_nota, dur_n in notas_derrota:
+            n_samples = int(SAMPLE_RATE * dur_n)
+            for s in range(n_samples):
+                t_s = s / SAMPLE_RATE
+                p_s = s / n_samples
+                onda = math.sin(2.0 * math.pi * f_nota * t_s) * 0.82 + math.sin(4.0 * math.pi * f_nota * t_s) * 0.18
+                env = math.exp(-6.5 * p_s)
+                amostras_derrota.append(onda * env * 0.55)
+        s_derrota = self._criar_som_buffer(amostras_derrota, volume=1.0)
+        if s_derrota:
+            self.sons["inimigo_derrotado"] = s_derrota
 
     def _gerar_bgm(self) -> None:
         """Gera composições temáticas autênticas em chiptune retrô para as 11 dimensões."""

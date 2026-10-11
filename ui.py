@@ -421,7 +421,7 @@ class UI:
         alfa = max(10, min(235, int(230 * max(0.0, min(1.0, fator_fade)))))
 
         # Caixa de diálogo com proporção calculada para resolução 320x180
-        caixa = pygame.Rect(10, 140, LARGURA - 20, 36)
+        caixa = pygame.Rect(8, 136, LARGURA - 16, 40)
 
         # Superfície com canal alfa
         fundo_balao = pygame.Surface((caixa.width, caixa.height), pygame.SRCALPHA)
@@ -437,13 +437,13 @@ class UI:
         badge = pygame.Rect(caixa.x + 6, caixa.y - 7, 104, 11)
         pygame.draw.rect(surface, (15, 22, 38), badge)
         pygame.draw.rect(surface, AMARELO, badge, 1)
-        self._texto(surface, "[ McLOVIN: 25 ANOS ]", self.fonte_hud_bold, AMARELO, center=badge.center, sombra=False)
+        self._texto(surface, "[ McLOVIN: 25 ANOS ]", self.fonte_hud_bold, AMARELO, center=badge.center, sombra=False, antialias=True)
 
         # Micro ícone da carteira no badge
         pygame.draw.rect(surface, (50, 150, 240), (badge.x + 2, badge.y + 2, 5, 7))
 
         # Texto multilinha com quebra segura de palavras
-        rect_texto = pygame.Rect(caixa.x + 8, caixa.y + 6, caixa.width - 16, 26)
+        rect_texto = pygame.Rect(caixa.x + 8, caixa.y + 5, caixa.width - 16, 24)
         self._texto_multilinha(
             surface,
             texto,
@@ -452,8 +452,21 @@ class UI:
             rect_texto,
             espacamento=1,
             sombra=True,
-            antialias=False,
+            antialias=True,
         )
+
+        # Prompt interativo piscante de avanço para a luta
+        if (tick // 18) % 2 == 0:
+            prompt_texto = "[ ESPAÇO / ENTER ] Lutar >>"
+            self._texto(
+                surface,
+                prompt_texto,
+                self.fonte_hud,
+                (255, 220, 70),
+                sombra=True,
+                antialias=True,
+                bottomright=(caixa.right - 6, caixa.bottom - 2),
+            )
 
     # ------------------------------------------------------------------ telas
     def desenhar_menu(

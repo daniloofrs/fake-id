@@ -154,17 +154,17 @@ def carregar_progresso() -> dict | None:
             try:
                 configuracoes["volume_geral"] = round(float(cfg_raw["volume_geral"]), 2)
             except Exception:
-                configuracoes["volume_geral"] = 1.0
+                configuracoes["volume_geral"] = 0.7
         if "volume_bgm" in cfg_raw:
             try:
                 configuracoes["volume_bgm"] = round(float(cfg_raw["volume_bgm"]), 2)
             except Exception:
-                configuracoes["volume_bgm"] = 1.0
+                configuracoes["volume_bgm"] = 0.7
         if "volume_sfx" in cfg_raw:
             try:
                 configuracoes["volume_sfx"] = round(float(cfg_raw["volume_sfx"]), 2)
             except Exception:
-                configuracoes["volume_sfx"] = 1.0
+                configuracoes["volume_sfx"] = 0.7
 
         conquistas_raw = dados.get("conquistas", [])
         if isinstance(conquistas_raw, (list, set, tuple)):
