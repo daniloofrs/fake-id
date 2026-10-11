@@ -1181,7 +1181,7 @@ class Jogo:
                     )
 
             elif evento.type == pygame.KEYDOWN:
-                if evento.key == pygame.K_F11:
+                if evento.key == pygame.K_F11 or (evento.key == pygame.K_RETURN and (getattr(evento, "mod", 0) & pygame.KMOD_ALT)):
                     self.alternar_tela_cheia()
 
                 elif self.estado == ESTADO_MENU:

@@ -126,6 +126,18 @@ class UI:
         self.cor_vermelho: tuple[int, int, int] = VERMELHO
         self.cor_ciano: tuple[int, int, int] = CIANO
 
+        # Assets customizados do Danilo (Criador)
+        self.sprite_danilo: pygame.Surface | None = None
+        self.retrato_danilo: pygame.Surface | None = None
+        try:
+            from recursos import carregar_sprite, _carregar_imagem
+            self.sprite_danilo = carregar_sprite("assets/Personagens/Danilo.png", altura=22, contorno=False)
+            self.retrato_danilo = _carregar_imagem("assets/Personagens/Danilo_Portrait.png", alpha=True)
+            if self.retrato_danilo and self.retrato_danilo.get_size() != (30, 30):
+                self.retrato_danilo = pygame.transform.scale(self.retrato_danilo, (30, 30))
+        except Exception:
+            pass
+
     def definir_modo_daltonico(self, modo: str) -> None:
         """Ajusta as cores primárias do jogo para o modo de daltonismo informado."""
         self.modo_daltonico = modo.lower() if modo.lower() in PALETAS_DALTONISMO else "padrao"
@@ -1390,9 +1402,12 @@ class UI:
             pygame.draw.rect(surface, (200, 50, 50), (cx + 12, 77, 5, 6))
 
             # Desenvolvedor (pixel art com cabelo e postura)
-            pygame.draw.rect(surface, cor_camisa, (cx - 8, 66, 16, 20))
-            pygame.draw.rect(surface, (240, 205, 175), (cx - 6, 56, 12, 11))
-            pygame.draw.rect(surface, (50, 35, 25), (cx - 7, 54, 14, 5))  # Cabelo
+            if nome == "DANILO" and getattr(self, "sprite_danilo", None) is not None:
+                surface.blit(self.sprite_danilo, (cx - self.sprite_danilo.get_width() // 2, 60))
+            else:
+                pygame.draw.rect(surface, cor_camisa, (cx - 8, 66, 16, 20))
+                pygame.draw.rect(surface, (240, 205, 175), (cx - 6, 56, 12, 11))
+                pygame.draw.rect(surface, (50, 35, 25), (cx - 7, 54, 14, 5))  # Cabelo
 
             # Plaquinha com nome do criador
             self._texto(surface, nome, self.fonte_hud_bold, (240, 240, 250), center=(cx, 46))
@@ -1431,8 +1446,18 @@ class UI:
         pygame.draw.rect(surface, cor_locutor, badge_loc, 1)
         self._texto(surface, locutor.upper(), self.fonte_hud_bold, cor_locutor, center=badge_loc.center)
 
+        # Se Danilo for o locutor, exibe o retrato com moldura retrô 8-bit
+        tem_retrato_danilo = (locutor.lower() == "danilo" and getattr(self, "retrato_danilo", None) is not None)
+        if tem_retrato_danilo:
+            mold_ret = pygame.Rect(caixa.x + 6, caixa.y + 19, 34, 34)
+            pygame.draw.rect(surface, (14, 20, 32), mold_ret)
+            pygame.draw.rect(surface, (255, 160, 80), mold_ret, 1)
+            surface.blit(self.retrato_danilo, (mold_ret.x + 2, mold_ret.y + 2))
+            rect_texto = pygame.Rect(caixa.x + 44, caixa.y + 19, caixa.width - 50, 38)
+        else:
+            rect_texto = pygame.Rect(caixa.x + 8, caixa.y + 19, caixa.width - 16, 38)
+
         # Texto com quebra de linha automática (word-wrap garantido)
-        rect_texto = pygame.Rect(caixa.x + 8, caixa.y + 19, caixa.width - 16, 38)
         self._texto_multilinha(
             surface,
             texto,
@@ -1831,10 +1856,18 @@ class UI:
             ("AGRADECIMENTOS ESPECIAIS", "Professores, Monitores e Colegas de Curso"),
         ]
 
+        # Retrato do Danilo no painel de créditos
+        if getattr(self, "retrato_danilo", None) is not None:
+            mold_danilo = pygame.Rect(painel.x + 8, painel.y + 10, 34, 34)
+            pygame.draw.rect(surface, (14, 20, 32), mold_danilo)
+            pygame.draw.rect(surface, (255, 160, 80), mold_danilo, 1)
+            surface.blit(self.retrato_danilo, (mold_danilo.x + 2, mold_danilo.y + 2))
+            self._texto(surface, "DANILO", self.fonte_hud_bold, (255, 160, 80), center=(mold_danilo.centerx, mold_danilo.bottom + 6))
+
         y_item = painel.y + 6
         for categoria, nome in itens:
-            self._texto(surface, categoria, self.fonte_hud_bold, AMARELO, center=(LARGURA // 2, y_item))
-            self._texto(surface, nome, self.fonte_pequena, BRANCO, center=(LARGURA // 2, y_item + 10))
+            self._texto(surface, categoria, self.fonte_hud_bold, AMARELO, center=(LARGURA // 2 + 10, y_item))
+            self._texto(surface, nome, self.fonte_pequena, BRANCO, center=(LARGURA // 2 + 10, y_item + 10))
             y_item += 20
 
         # Mensagem final comemorativa

@@ -34,11 +34,14 @@ def caminho_absoluto(rel: str) -> str:
 def _carregar_imagem(caminho: str, alpha: bool) -> pygame.Surface | None:
     try:
         img = pygame.image.load(caminho_absoluto(caminho))
-        return img.convert_alpha() if alpha else img.convert()
+        try:
+            return img.convert_alpha() if alpha else img.convert()
+        except pygame.error:
+            # Sem display ainda (convert falha em testes ou headless), retorna a imagem bruta
+            return img
     except FileNotFoundError:
         print(f"[recursos] arquivo não encontrado: {caminho} (usando placeholder)")
     except pygame.error as erro:
-        # Sem display ainda (convert falha) ou arquivo inválido
         print(f"[recursos] não foi possível carregar {caminho}: {erro}")
     return None
 

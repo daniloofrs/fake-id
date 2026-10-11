@@ -65,31 +65,75 @@ class Enemy:
         self.vetor_dash: tuple[float, float] = (0.0, 0.0)
         self.novos_projeteis: list[Any] = []
 
-    def _mover_e_colidir(self, dx: float, dy: float, paredes: list[pygame.Rect]) -> None:
+        # Navegação Inteligente e Desvio Contínuo de Obstáculos
+        self.ponto_escape: tuple[float, float] | None = None
+        self.timer_escape: int = 0
+
+    def _mover_e_colidir(
+        self,
+        dx: float,
+        dy: float,
+        paredes: list[pygame.Rect],
+        alvo_rect: pygame.Rect | None = None,
+    ) -> None:
         """
         Desloca o inimigo resolvendo colisões com paredes separadamente nos eixos X e Y.
+        Quando bloqueado por um obstáculo, calcula automaticamente o ponto de escape da quina
+        para contornar suavemente em direção ao jogador sem ficar preso.
         """
+        colidiu_x = False
+        obstaculo_x: pygame.Rect | None = None
         if dx != 0:
             self.pos_x += dx
             self.rect.centerx = round(self.pos_x)
             for p in paredes:
                 if self.rect.colliderect(p):
+                    colidiu_x = True
+                    obstaculo_x = p
                     if dx > 0:
                         self.rect.right = p.left
                     else:
                         self.rect.left = p.right
                     self.pos_x = float(self.rect.centerx)
 
+        colidiu_y = False
+        obstaculo_y: pygame.Rect | None = None
         if dy != 0:
             self.pos_y += dy
             self.rect.centery = round(self.pos_y)
             for p in paredes:
                 if self.rect.colliderect(p):
+                    colidiu_y = True
+                    obstaculo_y = p
                     if dy > 0:
                         self.rect.bottom = p.top
                     else:
                         self.rect.top = p.bottom
                     self.pos_y = float(self.rect.centery)
+
+        # Se colidiu e não há waypoint de contorno ativo, gera o waypoint de quina mais próximo
+        if alvo_rect is not None and self.ponto_escape is None:
+            if colidiu_y and obstaculo_y:
+                p = obstaculo_y
+                dist_esq = abs(self.rect.centerx - p.left)
+                dist_dir = abs(self.rect.centerx - p.right)
+                cand_x = (p.left - 10) if dist_esq < dist_dir else (p.right + 10)
+                cand_y = (p.bottom + 10) if alvo_rect.centery > p.centery else (p.top - 10)
+                cand_x = max(16.0, min(304.0, float(cand_x)))
+                cand_y = max(24.0, min(164.0, float(cand_y)))
+                self.ponto_escape = (cand_x, cand_y)
+                self.timer_escape = 50
+
+            elif colidiu_x and obstaculo_x:
+                p = obstaculo_x
+                dist_topo = abs(self.rect.centery - p.top)
+                dist_base = abs(self.rect.centery - p.bottom)
+                cand_y = (p.top - 10) if dist_topo < dist_base else (p.bottom + 10)
+                cand_x = (p.right + 10) if alvo_rect.centerx > p.centerx else (p.left - 10)
+                cand_x = max(16.0, min(304.0, float(cand_x)))
+                cand_y = max(24.0, min(164.0, float(cand_y)))
+                self.ponto_escape = (cand_x, cand_y)
+                self.timer_escape = 50
 
     def atualizar(self, alvo_rect: pygame.Rect, paredes: list[pygame.Rect]) -> None:
         """
@@ -176,8 +220,19 @@ class Enemy:
                     )
 
         # Movimentação padrão de perseguição
-        if dist > 0:
-            self._mover_e_colidir(dx / dist * self.vel, dy / dist * self.vel, paredes)
+        if self.ponto_escape is not None:
+            self.timer_escape -= 1
+            edx = self.ponto_escape[0] - self.pos_x
+            edy = self.ponto_escape[1] - self.pos_y
+            edist = math.hypot(edx, edy)
+            if edist < 4.0 or self.timer_escape <= 0:
+                self.ponto_escape = None
+                if dist > 0:
+                    self._mover_e_colidir(dx / dist * self.vel, dy / dist * self.vel, paredes, alvo_rect)
+            else:
+                self._mover_e_colidir(edx / edist * self.vel, edy / edist * self.vel, paredes, alvo_rect)
+        elif dist > 0:
+            self._mover_e_colidir(dx / dist * self.vel, dy / dist * self.vel, paredes, alvo_rect)
             self._anim_timer += 1
 
         # Atualização do motor de animação
