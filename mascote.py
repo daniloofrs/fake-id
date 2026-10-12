@@ -161,8 +161,14 @@ class Mascote:
         return melhor
 
     def desenhar(self, surface: pygame.Surface) -> None:
+        # Sombra suave projetada no solo logo abaixo do mascote (efeito 2.5D)
+        sombra = pygame.Surface((8, 3), pygame.SRCALPHA)
+        pygame.draw.ellipse(sombra, (0, 0, 0, 95), sombra.get_rect())
+        surface.blit(sombra, (round(self.x) - 4, round(self.y) + 5))
+
         rect = pygame.Rect(round(self.x) - 3, round(self.y) - 3, 6, 6)
         pygame.draw.rect(surface, self.config["cor"], rect)
         pygame.draw.rect(surface, (0, 0, 0), rect, 1)
         # Detalhe central (olho ou acessório 2x2)
         pygame.draw.rect(surface, self.config["cor_detalhe"], (rect.x + 2, rect.y + 1, 2, 2))
+

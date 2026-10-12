@@ -724,6 +724,7 @@ class Jogo:
         if numero_fase in FALAS_MCLOVIN_FASES:
             self.dialogo_fase_ativo = True
             self.timer_fala_fase = 9999
+            self.audio.tocar_voz_dialogo("McLovin")
         else:
             self.dialogo_fase_ativo = False
             self.timer_fala_fase = 0
@@ -850,6 +851,7 @@ class Jogo:
         # Reseta o jogador para o spawn da fase, restaurando vida = vida_max (com bônus acumulados)
         spawn = self.level_data.get("spawn_jogador", (40, 90))
         self.player.reset_fase(spawn)
+        self.efeitos.iniciar_transicao(direcao="abrir", modo="iris", centro=spawn)
         self.estado = ESTADO_FASE
 
     def disparar_rumble(self, fraca: float = 0.5, forte: float = 0.5, duracao_ms: int = 150) -> None:
@@ -1419,11 +1421,15 @@ class Jogo:
                         else:
                             self.estado = ESTADO_CENA_FINAL
                             self.indice_fala_final = 0
+                            self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
 
                 elif self.estado == ESTADO_CENA_FINAL:
                     if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
                         self.indice_fala_final += 1
-                        if self.indice_fala_final >= len(FALAS_CENA_FINAL):
+                        if self.indice_fala_final < len(FALAS_CENA_FINAL):
+                            fala_atual = FALAS_CENA_FINAL[self.indice_fala_final]
+                            self.audio.tocar_voz_dialogo(fala_atual.get("locutor", "Narrador"))
+                        else:
                             self.atualizar_status_save()
                             self.audio.tocar_bgm("vitoria", loop=True)
                             self.estado = ESTADO_CREDITOS
@@ -1437,7 +1443,10 @@ class Jogo:
                 elif self.estado == ESTADO_INTRO:
                     if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
                         self.intro_quadro += 1
-                        if self.intro_quadro >= 4:
+                        if self.intro_quadro < 4:
+                            loc_intro = "Dr. Estranho" if self.intro_quadro in (1, 3) else "Narrador"
+                            self.audio.tocar_voz_dialogo(loc_intro)
+                        else:
                             self.iniciar_fase(1)
                     elif evento.key == pygame.K_ESCAPE:
                         self.iniciar_fase(1)
@@ -1616,11 +1625,15 @@ class Jogo:
                         else:
                             self.estado = ESTADO_CENA_FINAL
                             self.indice_fala_final = 0
+                            self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
                     elif self.estado == ESTADO_GAMEOVER:
                         self.reiniciar_fase_apos_morte()
                     elif self.estado == ESTADO_CENA_FINAL:
                         self.indice_fala_final += 1
-                        if self.indice_fala_final >= len(FALAS_CENA_FINAL):
+                        if self.indice_fala_final < len(FALAS_CENA_FINAL):
+                            fala_atual = FALAS_CENA_FINAL[self.indice_fala_final]
+                            self.audio.tocar_voz_dialogo(fala_atual.get("locutor", "Narrador"))
+                        else:
                             self.atualizar_status_save()
                             self.audio.tocar_bgm("vitoria", loop=True)
                             self.estado = ESTADO_CREDITOS
@@ -2768,6 +2781,7 @@ class Jogo:
                 self.level_data.get("recompensa", {}),
                 recompensa_aplicada=self.recompensa_fase_aplicada,
                 dados_rank=self.dados_rank_atual,
+                tick=self.tick_contador,
             )
 
         elif self.estado == ESTADO_GAMEOVER:

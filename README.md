@@ -1,11 +1,16 @@
-# 🎮 McLovin: Multiverso 8-Bit (Fake ID)
+<div align="center">
+  <img src="assets/banner_mclovin_8bit.png" alt="McLovin: Multiverso 8-Bit" width="100%">
 
-> **Um simples documento falso. Um multiverso destruído. Onze fases para voltar para casa.**
+  # 🎮 McLovin: Multiverso 8-Bit (Fake ID)
 
-[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
-[![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
-[![Build Standalone](https://img.shields.io/badge/PyInstaller-Standalone%20Build-orange)](build.py)
-[![Test Suite](https://img.shields.io/badge/Tests-107%20Passing-brightgreen)](tests/)
+  > **Um simples documento falso. Um multiverso destruído. Onze fases para voltar para casa.**
+
+  [![Release](https://img.shields.io/badge/Release-v1.2.0-blueviolet?logo=github)](https://github.com/daniloofrs/Fake-id/releases/tag/v1.2.0)
+  [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
+  [![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
+  [![Build Standalone](https://img.shields.io/badge/Windows-Standalone%20EXE-orange)](https://github.com/daniloofrs/Fake-id/releases)
+  [![Test Suite](https://img.shields.io/badge/Tests-122%20Passing-brightgreen)](tests/)
+</div>
 
 ---
 

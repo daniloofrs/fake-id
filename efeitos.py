@@ -429,6 +429,17 @@ class GerenciadorEfeitos:
         self.portais_spawn: list[PortalSpawnInimigo] = []
         self.ondas_choque: list[OndaChoque] = []
         self.flash_ko_alpha: float = 0.0
+        self.transicao = TransicaoRetro()
+
+    def iniciar_transicao(
+        self,
+        direcao: str = "abrir",
+        modo: str = "iris",
+        centro: tuple[int, int] = (160, 90),
+        velocidade: float = 0.055,
+    ) -> None:
+        """Inicia transição retrô (íris ou fade) entre telas ou fases."""
+        self.transicao.iniciar(direcao=direcao, modo=modo, centro=centro, velocidade=velocidade)
 
     def aplicar_hitstop(self, frames: int = 3) -> None:
         """Aplica micro-freeze de impacto (hitstop) em frames lógicos."""
@@ -694,6 +705,7 @@ class GerenciadorEfeitos:
             nd.atualizar()
         self.numeros_dano = [nd for nd in self.numeros_dano if nd.ativa]
         self.clima.atualizar()
+        self.transicao.atualizar()
 
     def desenhar_pegadas(self, surface: pygame.Surface) -> None:
         """Desenha marcas de terreno no chão (abaixo dos personagens)."""
@@ -717,6 +729,7 @@ class GerenciadorEfeitos:
             flash_surf = pygame.Surface((320, 180), pygame.SRCALPHA)
             flash_surf.fill((255, 255, 255, int(min(255, self.flash_ko_alpha))))
             surface.blit(flash_surf, (0, 0))
+        self.transicao.desenhar(surface)
 
 
 class PortalSpawnInimigo:
@@ -1117,4 +1130,66 @@ class SistemaClima:
             flash = pygame.Surface((320, 180), pygame.SRCALPHA)
             flash.fill((255, 255, 255, 60))
             surface.blit(flash, (0, 0))
+
+
+class TransicaoRetro:
+    """
+    Sistema de transição de tela clássico estilo 8-bit / 16-bit (Game Boy / NES):
+    - Modo 'iris': Círculo fechando ou abrindo focado no protagonista (ou centro da tela).
+    - Modo 'fade': Esmaecimento suave em preto.
+    """
+    def __init__(self) -> None:
+        self.ativa: bool = False
+        self.modo: str = "iris"
+        self.direcao: str = "abrir"
+        self.progresso: float = 1.0
+        self.velocidade: float = 0.05
+        self.centro: tuple[int, int] = (160, 90)
+
+    def iniciar(
+        self,
+        direcao: str = "abrir",
+        modo: str = "iris",
+        centro: tuple[int, int] = (160, 90),
+        velocidade: float = 0.055,
+    ) -> None:
+        self.ativa = True
+        self.direcao = direcao
+        self.modo = modo
+        self.centro = centro
+        self.velocidade = max(0.01, velocidade)
+        self.progresso = 0.0
+
+    def atualizar(self) -> None:
+        if not self.ativa:
+            return
+        self.progresso += self.velocidade
+        if self.progresso >= 1.0:
+            self.progresso = 1.0
+            if self.direcao == "abrir":
+                self.ativa = False
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativa:
+            return
+        w, h = surface.get_size()
+        if self.modo == "iris":
+            raio_max = math.hypot(max(self.centro[0], w - self.centro[0]), max(self.centro[1], h - self.centro[1]))
+            if self.direcao == "abrir":
+                raio = raio_max * min(1.0, max(0.0, self.progresso))
+            else:
+                raio = raio_max * (1.0 - min(1.0, max(0.0, self.progresso)))
+
+            mascara = pygame.Surface((w, h), pygame.SRCALPHA)
+            mascara.fill((0, 0, 0, 255))
+            if raio > 0:
+                pygame.draw.circle(mascara, (0, 0, 0, 0), self.centro, round(raio))
+            surface.blit(mascara, (0, 0))
+        elif self.modo == "fade":
+            alpha = int(255 * (1.0 - self.progresso if self.direcao == "abrir" else self.progresso))
+            if alpha > 0:
+                overlay = pygame.Surface((w, h), pygame.SRCALPHA)
+                overlay.fill((0, 0, 0, min(255, max(0, alpha))))
+                surface.blit(overlay, (0, 0))
+
 

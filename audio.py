@@ -357,6 +357,28 @@ class AudioManager:
         if s_derrota:
             self.sons["inimigo_derrotado"] = s_derrota
 
+        # 18. Vozes Procedurais Retrô de Diálogos (Estilo Undertale / Animal Crossing)
+        vozes_config = [
+            ("voz_mclovin", 523.25, 0.045, "quadrada", 0.45),   # Agudo e animado
+            ("voz_estranho", 146.83, 0.065, "senoidal", 0.60),  # Grave e místico
+            ("voz_danilo", 329.63, 0.045, "triangular", 0.50),  # Tech sintetizado
+            ("voz_gabriel", 392.00, 0.045, "triangular", 0.50), # Tech brilhante
+            ("voz_joao", 293.66, 0.045, "senoidal", 0.50),     # Tech harmônico
+            ("voz_narrador", 220.00, 0.050, "senoidal", 0.40),  # Calmo e neutro
+        ]
+        for nome_voz, f_tom, dur_v, t_onda, vol_v in vozes_config:
+            n_s = int(SAMPLE_RATE * dur_v)
+            amostras_v = []
+            for s in range(n_s):
+                t_s = s / SAMPLE_RATE
+                p_s = s / n_s
+                onda = self._onda(t_onda, t_s, f_tom)
+                env = math.exp(-7.0 * p_s)
+                amostras_v.append(onda * env * vol_v)
+            s_voz = self._criar_som_buffer(amostras_v, volume=1.0)
+            if s_voz:
+                self.sons[nome_voz] = s_voz
+
     def _gerar_bgm(self) -> None:
         """Gera composições temáticas autênticas em chiptune retrô para as 11 dimensões."""
         # Tema do Menu: Arpejo cósmico tranquilo estilo Lofi / Caixinha de Música (Dó Maior sereno)
@@ -505,6 +527,22 @@ class AudioManager:
                 som.play()
             except Exception:
                 pass
+
+    def tocar_voz_dialogo(self, locutor: str) -> None:
+        """Toca efeito sonoro procedural característico (estilo Undertale/Animal Crossing) por personagem."""
+        loc = locutor.lower().strip()
+        if "mclovin" in loc or "fogell" in loc:
+            self.tocar("voz_mclovin")
+        elif "estranho" in loc or "strange" in loc or "doutor" in loc:
+            self.tocar("voz_estranho")
+        elif "danilo" in loc:
+            self.tocar("voz_danilo")
+        elif "gabriel" in loc:
+            self.tocar("voz_gabriel")
+        elif "joao" in loc or "joão" in loc:
+            self.tocar("voz_joao")
+        else:
+            self.tocar("voz_narrador")
 
     def tocar_bgm(self, nome: str, loop: bool = True) -> None:
         """Toca música de fundo temática no canal dedicado 0 em loop contínuo."""

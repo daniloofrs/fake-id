@@ -1148,24 +1148,72 @@ class UI:
         recompensa: dict,
         recompensa_aplicada: bool = True,
         dados_rank: dict | None = None,
+        tick: int = 0,
     ) -> None:
         """
         Tela de vitória: título, fragmento recuperado, avaliação de rank
-        e recompensas recebidas.
+        e recompensas recebidas com pose de celebração 8-bit do McLovin erguendo o fragmento.
         """
         self._overlay(surface, (6, 18, 12, 175))
         painel = pygame.Rect(20, 16, LARGURA - 40, ALTURA - 32)
         self._moldura(surface, painel, VERDE)
 
-        self._texto(surface, "FASE CONCLUÍDA!", self.fonte_grande, VERDE, center=(LARGURA // 2, 30))
+        # -------------------------------------------------------------
+        # Celebração 8-Bit: McLovin erguendo o Fragmento Dimensional (Estilo Zelda)
+        # -------------------------------------------------------------
+        mc_x = painel.x + 28
+        mc_y = painel.y + 70
+
+        # Sombra no chão
+        sombra = pygame.Surface((14, 4), pygame.SRCALPHA)
+        pygame.draw.ellipse(sombra, (0, 0, 0, 110), sombra.get_rect())
+        surface.blit(sombra, (mc_x - 7, mc_y + 24))
+
+        # Feixe místico de luz descendo do topo
+        feixe = pygame.Surface((24, 45), pygame.SRCALPHA)
+        pygame.draw.polygon(feixe, (0, 240, 255, 35), [(7, 0), (17, 0), (24, 45), (0, 45)])
+        surface.blit(feixe, (mc_x - 12, mc_y - 28))
+
+        # McLovin (corpo de frente com braços erguidos)
+        pygame.draw.rect(surface, (35, 45, 60), (mc_x - 5, mc_y + 12, 10, 12))   # Calça
+        pygame.draw.rect(surface, (36, 112, 130), (mc_x - 6, mc_y + 2, 12, 11))  # Camiseta polo
+        pygame.draw.rect(surface, (240, 210, 175), (mc_x - 5, mc_y - 8, 10, 10)) # Cabeça
+        pygame.draw.rect(surface, (60, 40, 25), (mc_x - 5, mc_y - 10, 10, 4))    # Cabelo
+        pygame.draw.rect(surface, (20, 20, 20), (mc_x - 4, mc_y - 5, 3, 2))      # Óculos
+        pygame.draw.rect(surface, (20, 20, 20), (mc_x + 1, mc_y - 5, 3, 2))
+        # Braços erguidos para o alto
+        pygame.draw.rect(surface, (36, 112, 130), (mc_x - 8, mc_y - 7, 3, 11))
+        pygame.draw.rect(surface, (36, 112, 130), (mc_x + 5, mc_y - 7, 3, 11))
+        pygame.draw.rect(surface, (240, 210, 175), (mc_x - 8, mc_y - 10, 3, 3))  # Mão esq
+        pygame.draw.rect(surface, (240, 210, 175), (mc_x + 5, mc_y - 10, 3, 3))  # Mão dir
+
+        # Fragmento Cósmico reluzente pulsando entre as mãos erguidas
+        pulso_frag = 1.0 + 0.15 * math.sin(tick * 0.25)
+        fx, fy = mc_x, mc_y - 16
+        pts_frag = [
+            (fx, fy - 6 * pulso_frag),
+            (fx + 5 * pulso_frag, fy),
+            (fx, fy + 6 * pulso_frag),
+            (fx - 5 * pulso_frag, fy),
+        ]
+        pygame.draw.polygon(surface, (0, 240, 255), pts_frag)
+        pygame.draw.polygon(surface, BRANCO, [(fx, fy - 3), (fx + 2, fy), (fx, fy + 3), (fx - 2, fy)])
+        # Faíscas em cruz
+        for ang in (0, 90, 180, 270):
+            rad = math.radians(ang + tick * 4)
+            dist_f = 9 + 2 * math.sin(tick * 0.3)
+            surface.set_at((round(fx + math.cos(rad) * dist_f), round(fy + math.sin(rad) * dist_f)), AMARELO)
+
+        centro_texto_x = LARGURA // 2 + 12
+        self._texto(surface, "FASE CONCLUÍDA!", self.fonte_grande, VERDE, center=(centro_texto_x, 30))
         self._texto(surface, f"Fase {id_fase}: {nome_fase}", self.fonte_hud_bold, (190, 225, 205),
-                    center=(LARGURA // 2, 45))
+                    center=(centro_texto_x, 45))
 
         # Selo e métricas de Rank
         if dados_rank:
             rank_str = str(dados_rank.get("rank", "A"))
             cor_rank = (255, 215, 0) if rank_str == "S" else VERDE if rank_str == "A" else AMARELO if rank_str == "B" else VERMELHO
-            selo = pygame.Rect(painel.right - 40, painel.y + 10, 28, 18)
+            selo = pygame.Rect(painel.right - 38, painel.y + 10, 28, 18)
             pygame.draw.rect(surface, (14, 20, 32), selo)
             pygame.draw.rect(surface, cor_rank, selo, 1)
             self._texto(surface, f"[{rank_str}]", self.fonte_hud_bold, cor_rank, center=selo.center, sombra=False)
@@ -1175,10 +1223,10 @@ class UI:
             dano = dados_rank.get("dano_sofrido", 0)
             bonus_tag = "  *NO-DAMAGE*" if dados_rank.get("no_damage") else ""
             self._texto(surface, f"Tempo: {t_str} | Pts: {pts} | Dano: {dano}{bonus_tag}",
-                        self.fonte_hud_bold, CIANO, center=(LARGURA // 2, 60))
+                        self.fonte_hud_bold, CIANO, center=(centro_texto_x, 60))
 
         self._texto(surface, "Fragmento Dimensional Recuperado!", self.fonte_pequena, (200, 230, 255),
-                    center=(LARGURA // 2, 75))
+                    center=(centro_texto_x, 75))
 
         if recompensa_aplicada:
             partes = []
@@ -1196,15 +1244,15 @@ class UI:
             partes += [str(i) for i in recompensa.get("itens", [])]
             partes += [str(m) for m in recompensa.get("mascotes", [])]
 
-            self._texto(surface, "Recompensa:", self.fonte_pequena, AMARELO, center=(LARGURA // 2, 92))
+            self._texto(surface, "Recompensa:", self.fonte_pequena, AMARELO, center=(centro_texto_x, 92))
             self._texto(surface, ", ".join(partes) if partes else "Nenhuma", self.fonte_hud_bold, BRANCO,
-                        center=(LARGURA // 2, 107))
+                        center=(centro_texto_x, 107))
         else:
             self._texto(surface, "Recompensa já obtida anteriormente.", self.fonte_pequena, CINZA,
-                        center=(LARGURA // 2, 100))
+                        center=(centro_texto_x, 100))
 
         self._texto(surface, "ENTER ou ESPAÇO para continuar", self.fonte_hud_bold, (210, 225, 240),
-                    center=(LARGURA // 2, 134))
+                    center=(centro_texto_x, 134))
 
     def desenhar_scorecard(
         self,

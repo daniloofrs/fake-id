@@ -161,7 +161,62 @@ class TestMelhoriasMclovinETelas(unittest.TestCase):
         # Renderização da Tela de Créditos com os 3 criadores
         ui.desenhar_creditos(self.tela, tick=90)
 
+    def test_vozes_dialogo_procedurais(self):
+        """Verifica se os efeitos sonoros de voz retrô procedurais estão sintetizados e tocam sem erro."""
+        from audio import AudioManager
+        audio = AudioManager()
+        vozes_esperadas = ["voz_mclovin", "voz_estranho", "voz_danilo", "voz_gabriel", "voz_joao", "voz_narrador"]
+        for v in vozes_esperadas:
+            self.assertIn(v, audio.sons, f"Efeito sonoro {v} deve existir em audio.sons!")
+
+        # Testa chamadas por personagem
+        for pers in ["McLovin", "Dr. Estranho", "Danilo", "Gabriel", "João", "Narrador"]:
+            audio.tocar_voz_dialogo(pers)
+
+    def test_transicao_retro_iris(self):
+        """Verifica o ciclo de abertura e fechamento da transição retrô de íris."""
+        from efeitos import TransicaoRetro, GerenciadorEfeitos
+        trans = TransicaoRetro()
+        self.assertFalse(trans.ativa)
+
+        # Inicia transição de abertura
+        trans.iniciar(direcao="abrir", modo="iris", centro=(160, 90), velocidade=0.5)
+        self.assertTrue(trans.ativa)
+        self.assertEqual(trans.progresso, 0.0)
+
+        # Atualiza até concluir
+        trans.atualizar()
+        trans.atualizar()
+        self.assertFalse(trans.ativa)  # Ao abrir 100%, desativa-se automaticamente
+
+        # Testa renderização no GerenciadorEfeitos
+        ger = GerenciadorEfeitos()
+        ger.iniciar_transicao(direcao="fechar", modo="iris", centro=(160, 90))
+        ger.atualizar()
+        ger.desenhar(self.tela, fonte=UI().fonte_hud)
+
+    def test_tela_vitoria_pose_mclovin_com_fragmento(self):
+        """Verifica se a tela de vitória renderiza a pose do McLovin com fragmento sem erros."""
+        ui = UI()
+        recompensa = {"atributos": {"vida_max": 20}, "itens": ["Lâmina do Caos"], "mascotes": []}
+        ui.desenhar_vitoria(
+            self.tela,
+            id_fase=1,
+            nome_fase="The Last of Us",
+            recompensa=recompensa,
+            recompensa_aplicada=True,
+            dados_rank={"rank": "S", "tempo_formatado": "01:23.45", "pontos": 1500, "dano_sofrido": 0, "no_damage": True},
+            tick=60,
+        )
+
+    def test_sombra_mascote_2_5d(self):
+        """Verifica se o mascote projeta sombra 2.5D no chão e renderiza perfeitamente."""
+        from mascote import Mascote
+        pet = Mascote("Mascote do Freddy", 100, 100)
+        pet.desenhar(self.tela)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
