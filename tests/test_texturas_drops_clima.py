@@ -51,6 +51,24 @@ class TestTexturasDropsClima(unittest.TestCase):
             self.assertEqual(len(cor_parede), 3)
             self.assertEqual(len(cor_borda), 3)
 
+    def test_texturas_obstaculos_das_11_fases_e_bloco_destrutivel(self):
+        """Verifica se 100% das 11 fases possuem textura_obstaculo válida de 24x24 e bloco destrutível."""
+        for num_fase in range(1, 12):
+            dados = carregar_dados_fase(num_fase)
+            caminho_obs = dados.get("textura_obstaculo")
+            self.assertIsNotNone(caminho_obs, f"Fase {num_fase} não possui textura_obstaculo definida")
+            self.assertTrue(os.path.exists(caminho_obs), f"Textura de obstáculo da Fase {num_fase} não existe: {caminho_obs}")
+            surf = carregar_textura_obstaculo(caminho_obs)
+            self.assertIsNotNone(surf, f"Falha ao carregar textura de obstáculo da Fase {num_fase}")
+            self.assertEqual(surf.get_size(), (24, 24), f"Textura de obstáculo da Fase {num_fase} não possui tamanho 24x24")
+
+        # Validação do bloco destrutível
+        caminho_bloco = "assets/obstaculos/bloco_destrutivel.png"
+        self.assertTrue(os.path.exists(caminho_bloco), "Bloco destrutível não existe no disco")
+        surf_bloco = carregar_textura_obstaculo(caminho_bloco)
+        self.assertIsNotNone(surf_bloco, "Falha ao carregar textura do bloco destrutível")
+        self.assertEqual(surf_bloco.get_size(), (24, 24))
+
     def test_sprites_dos_tres_drops_existem_e_carregam(self):
         """Verifica se os 3 drops (cerveja, energético, escudo) existem e carregam."""
         for tipo in ("cerveja", "energetico", "escudo"):

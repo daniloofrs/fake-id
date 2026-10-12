@@ -9,6 +9,7 @@ LEVEL_DATA = {
     "nome": "Slasher",
     "background_color": (32, 16, 20),  # Floresta sombria e nevoeiro sangrento
     "background_image": "assets/fases/FASE-7-SLASHER.jpg",
+    "textura_obstaculo": "assets/obstaculos/obs_fase_07.png",
     "cor_parede": (42, 28, 25),
     "cor_borda": (26, 16, 15),
     "paredes": [

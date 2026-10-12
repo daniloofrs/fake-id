@@ -9,6 +9,7 @@ LEVEL_DATA = {
     "nome": "Sonic",
     "background_color": (32, 75, 130),  # Azul vibrante / Green Hill Zone
     "background_image": "assets/fases/FASE-5-SONIC.jpg",
+    "textura_obstaculo": "assets/obstaculos/obs_fase_05.png",
     "cor_parede": (90, 50, 30),
     "cor_borda": (60, 30, 18),
     "paredes": [

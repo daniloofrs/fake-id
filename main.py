@@ -2790,7 +2790,7 @@ class Jogo:
                 self.tela_virtual,
                 fase_id=self.level_data.get("id", self.fase_atual),
                 fase_nome=self.level_data.get("nome", ""),
-                inimigos_derrotados=self.inimigos_derrotados,
+                inimigos_derrotados=self.inimigos_derrotados_fase,
                 tick=self.tick_contador,
             )
 

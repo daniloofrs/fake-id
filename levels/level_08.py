@@ -9,6 +9,7 @@ LEVEL_DATA = {
     "nome": "Clube da Luta",
     "background_color": (28, 22, 18),  # Porão escuro, piso de concreto sujo
     "background_image": "assets/fases/FASE-8-CLUBE-LUTA.jpg",
+    "textura_obstaculo": "assets/obstaculos/obs_fase_08.png",
     "cor_parede": (48, 44, 40),
     "cor_borda": (32, 28, 26),
     "paredes": [
