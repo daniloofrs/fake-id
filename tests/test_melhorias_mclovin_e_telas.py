@@ -235,6 +235,21 @@ class TestMelhoriasMclovinETelas(unittest.TestCase):
         fala_doc = {"locutor": "Dr. Estranho", "texto": "A pizza do Sanctum tá esfriando.", "cor": (255, 110, 110)}
         ui.desenhar_cena_final(self.tela, fala_doc, 2, 12, tick=45)
 
+    def test_renderizacao_game_over_apos_morte_do_jogador(self):
+        """Verifica se a tela de Game Over renderiza sem erros quando o jogador morre em jogo."""
+        jogo = Jogo()
+        jogo.iniciar_fase_selecionada(1)
+        jogo.inimigos_derrotados_fase = 4
+        # Simula a morte do jogador e transição para Game Over
+        jogo.estado = ESTADO_GAMEOVER
+        jogo.player.vida = 0
+        
+        # Executa desenhar() sem gerar AttributeError ou falhas
+        try:
+            jogo.desenhar()
+        except AttributeError as e:
+            self.fail(f"Erro ao renderizar tela de Game Over: {e}")
+
 
 if __name__ == "__main__":
     unittest.main()
