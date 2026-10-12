@@ -40,9 +40,9 @@ import idiomas
 
 
 # --- Configurações de Resolução e Escala ---
-LARGURA_LOGICA = 320
-ALTURA_LOGICA = 180
-ESCALA_PADRAO = 3  # Modo janela compacto 960x540 (3x 320x180)
+LARGURA_LOGICA = 640
+ALTURA_LOGICA = 360
+ESCALA_PADRAO = 3  # Modo nativo Full HD 1920x1080 (3x 640x360)
 FPS = 60
 
 # --- Estados do Jogo ---
@@ -404,7 +404,7 @@ FALAS_CENA_FINAL = [
     },
     {
         "locutor": "Danilo",
-        "texto": "60 FPS cravados em 320x180! O motor em Python + Pygame CE rodou liso as 11 dimensões!",
+        "texto": "60 FPS cravados em 640x360! O motor em Python + Pygame CE rodou liso as 11 dimensões!",
         "cor": (255, 160, 80),
     },
     {
@@ -488,7 +488,67 @@ FALAS_CENA_FINAL = [
 def carregar_dados_fase(numero_fase: int) -> dict:
     nome_modulo = f"levels.level_{numero_fase:02d}"
     modulo = importlib.import_module(nome_modulo)
-    return modulo.LEVEL_DATA
+    raw = modulo.LEVEL_DATA
+
+    # Escalonamento dinâmico para resolução lógica 640x360 (fator 2.0x preservando schema)
+    dados = dict(raw)
+
+    if "paredes" in raw:
+        dados["paredes"] = [(x * 2, y * 2, w * 2, h * 2) for (x, y, w, h) in raw["paredes"]]
+
+    if "paredes_destrutiveis" in raw:
+        dados["paredes_destrutiveis"] = [
+            (x * 2, y * 2, w * 2, h * 2) for (x, y, w, h) in raw["paredes_destrutiveis"]
+        ]
+
+    if "spawn_jogador" in raw:
+        sx, sy = raw["spawn_jogador"]
+        dados["spawn_jogador"] = (sx * 2, sy * 2)
+
+    if "objetivo" in raw:
+        obj = dict(raw["objetivo"])
+        obj["x"] = obj.get("x", 0) * 2
+        obj["y"] = obj.get("y", 0) * 2
+        obj["largura"] = obj.get("largura", 10) * 2
+        obj["altura"] = obj.get("altura", 10) * 2
+        dados["objetivo"] = obj
+
+    if "inimigos" in raw:
+        inimigos_escalados = []
+        for ini in raw["inimigos"]:
+            ini_c = dict(ini)
+            ini_c["x"] = ini.get("x", 0) * 2
+            ini_c["y"] = ini.get("y", 0) * 2
+            ini_c["vel"] = ini.get("vel", 0.7) * 2.0
+            inimigos_escalados.append(ini_c)
+        dados["inimigos"] = inimigos_escalados
+
+    if "hazards" in raw:
+        hazards_escalados = []
+        for hz in raw["hazards"]:
+            hz_c = dict(hz)
+            hz_c["x"] = hz.get("x", 0) * 2
+            hz_c["y"] = hz.get("y", 0) * 2
+            hz_c["largura"] = hz.get("largura", 16) * 2
+            hz_c["altura"] = hz.get("altura", 16) * 2
+            hazards_escalados.append(hz_c)
+        dados["hazards"] = hazards_escalados
+
+    if "pontos_teia" in raw:
+        dados["pontos_teia"] = [(tx * 2, ty * 2) for (tx, ty) in raw["pontos_teia"]]
+
+    if "iluminacao" in raw:
+        ilum = dict(raw["iluminacao"])
+        if "raio_player" in ilum:
+            ilum["raio_player"] = ilum["raio_player"] * 2
+        if "luzes" in ilum:
+            ilum["luzes"] = [
+                {"pos": (l["pos"][0] * 2, l["pos"][1] * 2), "raio": l["raio"] * 2}
+                for l in ilum["luzes"]
+            ]
+        dados["iluminacao"] = ilum
+
+    return dados
 
 
 class Jogo:
@@ -499,12 +559,12 @@ class Jogo:
         self.tela_cheia = False
         driver = os.environ.get("SDL_VIDEODRIVER", "")
 
-        # Cálculo de escala proporcional adaptada à tela do usuário (Padrão Nativo Full HD 1920x1080)
+        # Cálculo de escala proporcional adaptada à tela do usuário (Padrão Nativo Full HD 1920x1080 -> 3x)
         if escala is not None:
             self.escala = max(1, escala)
         else:
             if driver == "dummy":
-                self.escala = 6
+                self.escala = 3
             else:
                 try:
                     desk_w, desk_h = 1920, 1080
@@ -516,17 +576,17 @@ class Jogo:
                         if desktop_sizes:
                             desk_w, desk_h = desktop_sizes[0]
 
-                    # Prioriza Full HD nativo (1920x1080, escala 6x perfeita)
+                    # Prioriza Full HD nativo (1920x1080, escala 3x perfeita para 640x360)
                     if desk_w >= 1920 and desk_h >= 1080:
-                        self.escala = 6
+                        self.escala = 3
                     else:
                         # Em telas menores, calcula o maior múltiplo inteiro confortável
                         limite_w = desk_w - 40
                         limite_h = desk_h - 80
                         fator = min(limite_w // LARGURA_LOGICA, limite_h // ALTURA_LOGICA)
-                        self.escala = max(3, int(fator))
+                        self.escala = max(1, int(fator))
                 except Exception:
-                    self.escala = 6
+                    self.escala = 3
 
         self.largura_janela = LARGURA_LOGICA * self.escala
         self.altura_janela = ALTURA_LOGICA * self.escala
@@ -546,7 +606,7 @@ class Jogo:
         self.efeitos = GerenciadorEfeitos()
 
         # Progresso persistente do jogador
-        self.player = Player(40, 90)
+        self.player = Player(80, 180)
         self.fase_atual = 1
         self.maior_fase_desbloqueada: int = 1
         self.fases_concluidas: set[int] = set()
@@ -707,7 +767,7 @@ class Jogo:
 
     def iniciar_nova_campanha(self) -> None:
         """Reinicia a campanha do zero com a cutscene de abertura retrô estilo NES."""
-        self.player = Player(40, 90)
+        self.player = Player(80, 180)
         self.fase_atual = 1
         self.maior_fase_desbloqueada = 1
         self.fases_concluidas.clear()
@@ -809,8 +869,8 @@ class Jogo:
             # Pontos de fendas dimensionais distribuídos para aparição
             pontos_fenda = []
             for m in modelos:
-                pontos_fenda.append((float(m.get("x", 160)), float(m.get("y", 90))))
-            candidatos = [(65, 45), (255, 45), (255, 135), (65, 135), (160, 45), (160, 135)]
+                pontos_fenda.append((float(m.get("x", 320)), float(m.get("y", 180))))
+            candidatos = [(130, 90), (510, 90), (510, 270), (130, 270), (320, 90), (320, 270)]
             for cand in candidatos:
                 if cand not in pontos_fenda:
                     pontos_fenda.append(cand)
@@ -936,16 +996,16 @@ class Jogo:
         dados_horda = HORDAS_MARATONA[onda - 1]
         modelos = dados_horda.get("inimigos", [])
 
-        # Distribuição de pontos de spawn pela arena do Torneio
+        # Distribuição de pontos de spawn pela arena do Torneio (escalado para 640x360)
         posicoes_spawn = [
-            (240, 95), (220, 60), (220, 130), (180, 50), (180, 120),
-            (140, 60), (140, 125), (100, 55), (100, 135), (265, 65),
-            (265, 125), (200, 95), (130, 95), (85, 95), (160, 70)
+            (480, 190), (440, 120), (440, 260), (360, 100), (360, 240),
+            (280, 120), (280, 250), (200, 110), (200, 270), (530, 130),
+            (530, 250), (400, 190), (260, 190), (170, 190), (320, 140)
         ]
 
         # Se o jogador estiver muito à direita, espelha para dar espaço de reação
-        if self.player.x > 160:
-            posicoes_spawn = [(320 - px, py) for (px, py) in posicoes_spawn]
+        if self.player.x > 320:
+            posicoes_spawn = [(640 - px, py) for (px, py) in posicoes_spawn]
 
         novos_inimigos = []
         self.chefe = None
@@ -956,7 +1016,7 @@ class Jogo:
                 float(pt[0]),
                 float(pt[1]),
                 vida=dados["vida"],
-                vel=dados["vel"],
+                vel=dados["vel"] * 2.0,
                 dano=dados["dano"],
                 tipo=dados["tipo"],
                 sprite_path=dados["sprite"],
@@ -1064,7 +1124,7 @@ class Jogo:
     def iniciar_fase_selecionada(self, numero_fase: int) -> None:
         """Inicia uma fase selecionada aplicando os atributos canônicos correspondentes."""
         stats = save.reconstruir_atributos_para_fase(numero_fase)
-        self.player = Player(40, 90)
+        self.player = Player(80, 180)
         save.aplicar_atributos_no_player(self.player, stats)
         self.iniciar_fase(numero_fase)
 
@@ -2097,9 +2157,9 @@ class Jogo:
                         e_data = self.fila_spawn_inimigos.pop(0)
                         sx, sy = float(e_data["x"]), float(e_data["y"])
                         dist_sq = (sx - self.player.x) ** 2 + (sy - self.player.y) ** 2
-                        if dist_sq < 2500:
-                            sx = 260.0 if self.player.x < 160 else 60.0
-                            sy = 135.0 if self.player.y < 90 else 45.0
+                        if dist_sq < 10000:
+                            sx = 520.0 if self.player.x < 320 else 120.0
+                            sy = 270.0 if self.player.y < 180 else 90.0
                         novo_inimigo = Enemy(
                             sx,
                             sy,

@@ -40,7 +40,7 @@ class TestUILegibilidade(unittest.TestCase):
 
         # Testa menu inicial
         self.ui.desenhar_menu(surf, tick=30, opcao_selecionada=0, tem_save=True, dados_save={"fase_atual": 1})
-        self.assertEqual(surf.get_size(), (320, 180))
+        self.assertEqual(surf.get_size(), (LARGURA, ALTURA))
 
         # Testa selecao de fases
         self.ui.desenhar_selecao_fases(surf, maior_fase_desbloqueada=3, fase_selecionada=1)

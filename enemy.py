@@ -10,10 +10,10 @@ import pygame
 
 from recursos import carregar_sprite, silhueta
 
-ALTURA_SPRITE = 22
-DISTANCIA_SEPARACAO = 11.0
+ALTURA_SPRITE = 42
+DISTANCIA_SEPARACAO = 22.0
 FORCA_SEPARACAO = 0.6
-FORCA_KNOCKBACK = 8.0
+FORCA_KNOCKBACK = 16.0
 
 
 class Enemy:
@@ -28,10 +28,10 @@ class Enemy:
         sprite_path: str | None = None,
     ) -> None:
         """
-        Inicializa um inimigo com rect 12x14 centrado em (x, y) e parâmetros de combate.
+        Inicializa um inimigo com rect 24x28 centrado em (x, y) e parâmetros de combate.
         'sprite_path' é opcional; sem ele (ou se o arquivo faltar) desenha um placeholder.
         """
-        self.rect = pygame.Rect(0, 0, 12, 14)
+        self.rect = pygame.Rect(0, 0, 24, 28)
         self.rect.center = (round(x), round(y))
         self.pos_x: float = float(self.rect.centerx)
         self.pos_y: float = float(self.rect.centery)
@@ -46,7 +46,8 @@ class Enemy:
         self.tempo_hit: int = 0
         self.olhando_direita: bool = True
 
-        self.sprite: pygame.Surface | None = carregar_sprite(sprite_path, ALTURA_SPRITE)
+        alt_sp = 54 if tipo == "shadow_mclovin" else ALTURA_SPRITE
+        self.sprite: pygame.Surface | None = carregar_sprite(sprite_path, alt_sp)
         self._sprite_esq: pygame.Surface | None = (
             pygame.transform.flip(self.sprite, True, False) if self.sprite else None
         )
@@ -55,7 +56,7 @@ class Enemy:
         self._anim_timer: int = 0
         self.escala_x: float = 1.0
         self.escala_y: float = 1.0
-        self._sombra = pygame.Surface((12, 4), pygame.SRCALPHA)
+        self._sombra = pygame.Surface((24, 8), pygame.SRCALPHA)
         pygame.draw.ellipse(self._sombra, (0, 0, 0, 110), self._sombra.get_rect())
 
         # IA Tática Avançada (Rushers, Shooters e Boss)
@@ -120,10 +121,10 @@ class Enemy:
                 p = obstaculo_y
                 dist_esq = abs(self.rect.centerx - p.left)
                 dist_dir = abs(self.rect.centerx - p.right)
-                cand_x = (p.left - 10) if dist_esq < dist_dir else (p.right + 10)
-                cand_y = (p.bottom + 10) if alvo_rect.centery > p.centery else (p.top - 10)
-                cand_x = max(16.0, min(304.0, float(cand_x)))
-                cand_y = max(24.0, min(164.0, float(cand_y)))
+                cand_x = (p.left - 20) if dist_esq < dist_dir else (p.right + 20)
+                cand_y = (p.bottom + 20) if alvo_rect.centery > p.centery else (p.top - 20)
+                cand_x = max(32.0, min(608.0, float(cand_x)))
+                cand_y = max(48.0, min(328.0, float(cand_y)))
                 self.ponto_escape = (cand_x, cand_y)
                 self.timer_escape = 50
 
@@ -131,10 +132,10 @@ class Enemy:
                 p = obstaculo_x
                 dist_topo = abs(self.rect.centery - p.top)
                 dist_base = abs(self.rect.centery - p.bottom)
-                cand_y = (p.top - 10) if dist_topo < dist_base else (p.bottom + 10)
-                cand_x = (p.right + 10) if alvo_rect.centerx > p.centerx else (p.left - 10)
-                cand_x = max(16.0, min(304.0, float(cand_x)))
-                cand_y = max(24.0, min(164.0, float(cand_y)))
+                cand_y = (p.top - 20) if dist_topo < dist_base else (p.bottom + 20)
+                cand_x = (p.right + 20) if alvo_rect.centerx > p.centerx else (p.left - 20)
+                cand_x = max(32.0, min(608.0, float(cand_x)))
+                cand_y = max(48.0, min(328.0, float(cand_y)))
                 self.ponto_escape = (cand_x, cand_y)
                 self.timer_escape = 50
 
@@ -198,8 +199,8 @@ class Enemy:
 
             else:
                 self.cooldown_especial -= 1
-                # Se estiver a média distância (40 a 110 px), inicia telegrafia de investida
-                if self.cooldown_especial <= 0 and 35.0 < dist < 120.0:
+                # Se estiver a média distância (70 a 240 px), inicia telegrafia de investida
+                if self.cooldown_especial <= 0 and 70.0 < dist < 240.0:
                     self.estado_ia = "telegrafando"
                     self.timer_ia = 15  # Telegrafa por 15 frames (~0.25s)
                     return
@@ -207,11 +208,11 @@ class Enemy:
         # 2. Comportamento: Shooter (Disparo de projétil esquivável)
         if eh_shooter:
             self.cooldown_especial -= 1
-            if self.cooldown_especial <= 0 and dist < 140.0:
+            if self.cooldown_especial <= 0 and dist < 280.0:
                 self.cooldown_especial = 110
                 if dist > 0:
                     from efeitos import ProjetilInimigo
-                    v_proj = 1.6
+                    v_proj = 3.2
                     self.novos_projeteis.append(
                         ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=14, cor=(80, 220, 80))
                     )
@@ -223,9 +224,9 @@ class Enemy:
                 self.cooldown_especial = 130
                 if dist > 0:
                     from efeitos import ProjetilInimigo
-                    v_proj = 1.8
+                    v_proj = 3.6
                     self.novos_projeteis.append(
-                        ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=20, cor=(180, 30, 220), raio=4)
+                        ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=20, cor=(180, 30, 220), raio=8)
                     )
 
         # Movimentação padrão de perseguição
@@ -351,32 +352,32 @@ class Enemy:
 
         # Barreira Dimensional ativa no Chefe
         if getattr(self, "escudo_boss_ativo", False):
-            raio_escudo = 14 + (self._anim_timer % 3)
-            pygame.draw.circle(surface, (160, 40, 230), self.rect.center, raio_escudo, 1)
-            pygame.draw.circle(surface, (220, 110, 255), self.rect.center, raio_escudo - 2, 1)
-            pygame.draw.arc(surface, (255, 255, 255), (self.rect.centerx - raio_escudo, self.rect.centery - raio_escudo, raio_escudo * 2, raio_escudo * 2), (self._anim_timer * 0.1) % 6.28, ((self._anim_timer * 0.1) % 6.28) + 1.2, 1)
+            raio_escudo = 28 + (self._anim_timer % 6)
+            pygame.draw.circle(surface, (160, 40, 230), self.rect.center, raio_escudo, 2)
+            pygame.draw.circle(surface, (220, 110, 255), self.rect.center, raio_escudo - 3, 1)
+            pygame.draw.arc(surface, (255, 255, 255), (self.rect.centerx - raio_escudo, self.rect.centery - raio_escudo, raio_escudo * 2, raio_escudo * 2), (self._anim_timer * 0.1) % 6.28, ((self._anim_timer * 0.1) % 6.28) + 1.2, 2)
 
         # Efeito de atordoado / enfraquecido (estrelas orbitando)
         if getattr(self, "timer_enfraquecido", 0) > 0:
             ang = self._anim_timer * 0.18
             for delta, cor_star in [(0, (255, 235, 60)), (3.14, (60, 220, 255))]:
-                sx = round(self.rect.centerx + math.cos(ang + delta) * 9)
-                sy = round(topo - 4 + math.sin(ang + delta) * 3)
-                pygame.draw.circle(surface, cor_star, (sx, sy), 2)
+                sx = round(self.rect.centerx + math.cos(ang + delta) * 16)
+                sy = round(topo - 6 + math.sin(ang + delta) * 5)
+                pygame.draw.circle(surface, cor_star, (sx, sy), 3)
 
         # Aura de fúria no Shadow McLovin quando HP <= 50%
         if self.tipo == "shadow_mclovin" and self.vida <= self.vida_max * 0.5:
-            raio_aura = 10 + (self._anim_timer % 4)
+            raio_aura = 20 + (self._anim_timer % 6)
             pygame.draw.circle(surface, (150, 30, 200), self.rect.center, raio_aura, 1)
 
         # Indicador de telegrafia em placeholder
         if self.estado_ia == "telegrafando" and self.sprite is None:
-            pygame.draw.rect(surface, (255, 50, 50), self.rect, 1)
+            pygame.draw.rect(surface, (255, 50, 50), self.rect, 2)
 
         if self.vida < self.vida_max:
-            largura = 20 if self.tipo == "shadow_mclovin" else 14
-            altura = 2
-            topo_barra = topo - 4
+            largura = 40 if self.tipo == "shadow_mclovin" else 28
+            altura = 4
+            topo_barra = topo - 8
             bx = self.rect.centerx - largura // 2
             by = topo_barra
 

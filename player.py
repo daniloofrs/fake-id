@@ -11,9 +11,9 @@ import pygame
 from recursos import carregar_sprite
 
 SPRITE_PADRAO = "assets/Personagens/Mclovin - Imagem Base.png"
-ALTURA_SPRITE = 22          # px na resolução lógica 320x180
-TAMANHO_HITBOX_ATAQUE = 14
-FORCA_KNOCKBACK = 3.0       # px por passo no instante do impacto
+ALTURA_SPRITE = 44          # px na resolução lógica 640x360 (HD 16-bit)
+TAMANHO_HITBOX_ATAQUE = 28
+FORCA_KNOCKBACK = 6.0       # px por passo no instante do impacto
 ATRITO_KNOCKBACK = 0.78     # fator de decaimento por passo
 
 
@@ -23,7 +23,7 @@ class Player:
         Inicializa o jogador na posição informada.
 
         Atributos de Dimensão e Posição:
-        - rect: pygame.Rect (12x16 pixels, centrado em (x, y)) — hitbox do corpo
+        - rect: pygame.Rect (24x32 pixels, centrado em (x, y)) — hitbox do corpo
         - olhando_direcao: tuple[int, int] (inicia em (1, 0))
         - olhando_direita: bool (espelhamento do sprite)
 
@@ -32,7 +32,7 @@ class Player:
         - vida: int = 100
         - resistencia: float = 0.0  # Fração de redução de dano (teto aplicado: 0.60)
         - ataque: int = 15
-        - vel: float = 1.5          # Pixels por passo lógico (1/60 s)
+        - vel: float = 1.5          # Pixels por passo lógico canônico
         - fragmentos: int = 0       # Quantidade de fragmentos (0 a 10)
         - itens: list[str] = []
         - mascotes: list[str] = []
@@ -42,7 +42,7 @@ class Player:
         - inimigos_atingidos: set[int] (1 acerto por alvo a cada golpe)
         - kb_vx, kb_vy: float (knockback que decai a cada passo)
         """
-        self.rect: pygame.Rect = pygame.Rect(0, 0, 12, 16)
+        self.rect: pygame.Rect = pygame.Rect(0, 0, 24, 32)
         self.rect.center = (round(x), round(y))
         self.x: float = float(self.rect.centerx)
         self.y: float = float(self.rect.centery)
@@ -92,7 +92,7 @@ class Player:
         self.anim_timer: int = 0
         self.escala_x: float = 1.0
         self.escala_y: float = 1.0
-        self._sombra = pygame.Surface((12, 4), pygame.SRCALPHA)
+        self._sombra = pygame.Surface((24, 8), pygame.SRCALPHA)
         pygame.draw.ellipse(self._sombra, (0, 0, 0, 110), self._sombra.get_rect())
         self.fase_atual: int = 1
         self._sprites_armas: dict[str, pygame.Surface] = {}
@@ -200,7 +200,7 @@ class Player:
                 })
         else:
             fator_vel = 1.30 if self.boost_vel_timer > 0 else 1.0
-            vel_atual = self.vel * fator_vel
+            vel_atual = self.vel * 2.0 * fator_vel
             mov_x = dx * vel_atual + self.kb_vx
             mov_y = dy * vel_atual + self.kb_vy
 
@@ -226,7 +226,7 @@ class Player:
         """
         Executa uma esquiva rápida na direção do movimento (ou do olhar):
         - Imunidade a dano temporária (I-frames).
-        - Impulso veloz (3.8 px/frame) por 8 frames.
+        - Impulso veloz (7.6 px/frame) por 8 frames.
         - Cooldown de 40 frames (~0.66s).
         """
         if self.dash_cooldown > 0 or self.dash_timer > 0:
@@ -241,8 +241,8 @@ class Player:
         else:
             dir_x, dir_y = 1.0, 0.0
 
-        self.dash_vx = dir_x * 3.8
-        self.dash_vy = dir_y * 3.8
+        self.dash_vx = dir_x * 7.6
+        self.dash_vy = dir_y * 7.6
         self.dash_timer = 8
         self.dash_cooldown = self.dash_cooldown_max
         self.invulneravel_timer = max(self.invulneravel_timer, 12)
@@ -290,12 +290,12 @@ class Player:
 
     def _posicionar_hitbox(self) -> None:
         dir_x, dir_y = self.olhando_direcao
-        # Área de ataque ampliada: base 20x20 px (com Lâmina do Caos 28x28 px)
-        tamanho = 28 if "Lâmina do Caos" in self.itens else 20
+        # Área de ataque ampliada para 640x360: base 40x40 px (com Lâmina do Caos 56x56 px)
+        tamanho = 56 if "Lâmina do Caos" in self.itens else 40
         hitbox = pygame.Rect(0, 0, tamanho, tamanho)
 
         # Ancoragem com sobreposição: cobre a frente e a área de contato a queima-roupa
-        offset_dist = 7  # avanço suave na direção do golpe sem ponto cego
+        offset_dist = 14  # avanço suave na direção do golpe sem ponto cego
         centro_x = self.rect.centerx + dir_x * offset_dist
         centro_y = self.rect.centery + dir_y * offset_dist
 
@@ -310,7 +310,7 @@ class Player:
             return False
 
         melhor_ponto = None
-        menor_dist = 110.0  # alcance máximo da teia
+        menor_dist = 220.0  # alcance máximo da teia
         for px, py in pontos_teia:
             dist = math.hypot(px - self.x, py - self.y)
             if dist < menor_dist:
@@ -324,8 +324,8 @@ class Player:
             dy = py - self.y
             dist = math.hypot(dx, dy)
             if dist > 0:
-                self.kb_vx = (dx / dist) * 5.0
-                self.kb_vy = (dy / dist) * 5.0
+                self.kb_vx = (dx / dist) * 10.0
+                self.kb_vy = (dy / dist) * 10.0
                 self.rastro_teia = ((self.x, self.y), (px, py), 12)
                 try:
                     from audio import get_audio
@@ -634,6 +634,7 @@ class Player:
             pygame.draw.line(surf, (220, 230, 245), (4, 4), (6, 4))
             surf.set_at((1, 1), (255, 255, 240))
 
+        surf = pygame.transform.scale_by(surf, 2)
         self._sprites_armas[tipo] = surf
         return surf
 
@@ -644,9 +645,9 @@ class Player:
         progresso = 1.0 - self.tempo_ataque / 10.0  # 0 -> 1
         abertura = math.radians(25 + 55 * progresso)
         
-        # Se possuir Lâmina do Caos: raio maior e efeito de fogo
+        # Se possuir Lâmina do Caos: raio maior e efeito de fogo (escalado para 640x360)
         tem_lamina = "Lâmina do Caos" in self.itens
-        raio = 24 if tem_lamina else 16
+        raio = 48 if tem_lamina else 32
         area = pygame.Rect(0, 0, raio * 2, raio * 2)
         area.center = self.rect.center
 

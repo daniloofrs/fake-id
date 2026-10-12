@@ -12,8 +12,8 @@ import random
 from typing import Any
 import pygame
 
-LARGURA = 320
-ALTURA = 180
+LARGURA = 640
+ALTURA = 360
 
 BRANCO = (255, 255, 255)
 SOMBRA = (8, 8, 12)
@@ -105,19 +105,19 @@ def _fonte(nomes: str, tamanho: int, negrito: bool = False) -> pygame.font.Font:
 class UI:
     def __init__(self) -> None:
         """
-        Inicializa fontes calibradas para máxima legibilidade na resolução 320x180:
+        Inicializa fontes calibradas para máxima legibilidade na resolução 640x360:
         - fonte_hud: números e siglas do HUD com largura fixa e alta definição
         - fonte_pequena: textos secundários, cards e opções
         - fonte_media: subtítulos, nomes de locutores e cabeçalhos
         - fonte_grande: títulos de telas e vitória
         - fonte_titulo: logo retrô de abertura
         """
-        self.fonte_hud = _fonte("segoeui,trebuchetms,consolas,arial", 10, True)
-        self.fonte_hud_bold = _fonte("segoeui,trebuchetms,consolas,arial", 10, True)
+        self.fonte_hud = _fonte("segoeui,trebuchetms,consolas,arial", 11, True)
+        self.fonte_hud_bold = _fonte("segoeui,trebuchetms,consolas,arial", 11, True)
         self.fonte_pequena = _fonte("segoeui,trebuchetms,verdana,arial", 10, True)
-        self.fonte_media = _fonte("segoeui,trebuchetms,verdana,arial", 11, True)
-        self.fonte_grande = _fonte("segoeui,trebuchetms,verdana,arial", 13, True)
-        self.fonte_titulo = _fonte("segoeui,trebuchetms,verdana,arial", 18, True)
+        self.fonte_media = _fonte("segoeui,trebuchetms,verdana,arial", 14, True)
+        self.fonte_grande = _fonte("segoeui,trebuchetms,verdana,arial", 18, True)
+        self.fonte_titulo = _fonte("segoeui,trebuchetms,verdana,arial", 24, True)
 
         # Paleta de acessibilidade para daltônicos
         self.modo_daltonico: str = "padrao"
@@ -349,8 +349,8 @@ class UI:
             rosto.set_at((1, 4), (0, 220, 255))
             rosto.set_at((10, 3), (0, 220, 255))
 
-        surface.blit(rosto, (x, y))
-        pygame.draw.rect(surface, (70, 80, 105), (x, y, 12, 12), 1)
+        surface.blit(pygame.transform.scale_by(rosto, 2), (x, y))
+        pygame.draw.rect(surface, (70, 80, 105), (x, y, 24, 24), 1)
 
     # ------------------------------------------------------------------ HUD
     def desenhar_hud(
@@ -364,20 +364,20 @@ class UI:
         tempo_speedrun: str | None = None,
     ) -> None:
         """
-        Desenha o HUD superior (faixa compacta de 14px):
-        - Retrato dinâmico do McLovin estilo Doomguy (12x12 px)
-        - Barra de vida sutil (34x6 px) + 'HP v/max'
+        Desenha o HUD superior (faixa compacta de 28px na resolução 640x360):
+        - Retrato dinâmico do McLovin estilo Doomguy (24x24 px)
+        - Barra de vida sutil (70x12 px) + 'HP v/max'
         - 'Fase N: Nome' no centro
         - 'Inim D/T' e 'Frag X/10' à direita com fonte reduzida
         - Cronômetro de speedrun (se ativado)
         """
-        faixa = pygame.Surface((LARGURA, 14), pygame.SRCALPHA)
+        faixa = pygame.Surface((LARGURA, 28), pygame.SRCALPHA)
         faixa.fill((10, 12, 16, 210))
         surface.blit(faixa, (0, 0))
-        pygame.draw.line(surface, (45, 48, 58), (0, 14), (LARGURA - 1, 14))
+        pygame.draw.line(surface, (45, 48, 58), (0, 28), (LARGURA - 1, 28))
 
         # 1. Retrato expressivo do McLovin no HUD
-        self._desenhar_retrato_mclovin(surface, player, x=2, y=1)
+        self._desenhar_retrato_mclovin(surface, player, x=4, y=2)
 
         # 2. Barra de vida compacta
         vida = max(0, int(getattr(player, "vida", 0)))
@@ -385,7 +385,7 @@ class UI:
         proporcao = max(0.0, min(1.0, vida / vida_max))
         cor_vida = self.cor_verde if proporcao > 0.5 else self.cor_amarelo if proporcao > 0.25 else self.cor_vermelho
 
-        barra = pygame.Rect(17, 4, 34, 6)
+        barra = pygame.Rect(34, 8, 70, 12)
         pygame.draw.rect(surface, (30, 32, 38), barra)
         preenchido = round((barra.width - 2) * proporcao)
         if preenchido > 0:
@@ -393,49 +393,49 @@ class UI:
         pygame.draw.rect(surface, (180, 185, 200), barra, 1)
 
         rect_hp = self._texto(surface, f"HP {vida}/{vida_max}", self.fonte_hud_bold, BRANCO,
-                              midleft=(barra.right + 3, 7))
+                              midleft=(barra.right + 6, 14))
 
         # Indicadores de status ativos (Escudo e Boost de Velocidade)
-        cursor_x = rect_hp.right + 4
+        cursor_x = rect_hp.right + 6
         if getattr(player, "escudo_ativo", False):
-            r_esc = self._texto(surface, "[ESC]", self.fonte_hud_bold, (255, 215, 0), midleft=(cursor_x, 7))
-            cursor_x = r_esc.right + 3
+            r_esc = self._texto(surface, "[ESC]", self.fonte_hud_bold, (255, 215, 0), midleft=(cursor_x, 14))
+            cursor_x = r_esc.right + 4
         if getattr(player, "boost_vel_timer", 0) > 0:
-            r_vel = self._texto(surface, "[+VEL]", self.fonte_hud_bold, (0, 240, 255), midleft=(cursor_x, 7))
-            cursor_x = r_vel.right + 3
+            r_vel = self._texto(surface, "[+VEL]", self.fonte_hud_bold, (0, 240, 255), midleft=(cursor_x, 14))
+            cursor_x = r_vel.right + 4
 
         # 2. Lado direito e centro (Campanha vs Maratona)
         if id_fase == 99:
             total_ondas = inimigos_total if inimigos_total > 0 else 20
             texto_onda = f"ONDA {inimigos_derrotados + 1}/{total_ondas}"
-            rect_onda = self._texto(surface, texto_onda, self.fonte_hud_bold, (255, 215, 0), midright=(LARGURA - 6, 7))
+            rect_onda = self._texto(surface, texto_onda, self.fonte_hud_bold, (255, 215, 0), midright=(LARGURA - 12, 14))
             limite_direito = rect_onda.left
 
-            espaco_esq, espaco_dir = cursor_x + 6, limite_direito - 6
+            espaco_esq, espaco_dir = cursor_x + 8, limite_direito - 8
             texto_fase = "MARATONA MULTIVERSAL"
             if self.fonte_hud_bold.size(texto_fase)[0] > espaco_dir - espaco_esq:
                 texto_fase = "MARATONA"
             self._texto(surface, texto_fase, self.fonte_hud_bold, (0, 230, 255),
-                        center=((espaco_esq + espaco_dir) // 2, 7))
+                        center=((espaco_esq + espaco_dir) // 2, 14))
         else:
             rect_frag = self._texto(surface, f"Frag {getattr(player, 'fragmentos', 0)}/10",
-                                    self.fonte_hud_bold, self.cor_ciano, midright=(LARGURA - 4, 7))
+                                    self.fonte_hud_bold, self.cor_ciano, midright=(LARGURA - 8, 14))
             limite_direito = rect_frag.left
             if inimigos_total > 0:
                 rect_ini = self._texto(surface, f"Inim {inimigos_derrotados}/{inimigos_total}",
-                                       self.fonte_hud_bold, (255, 120, 110), midright=(rect_frag.left - 8, 7))
+                                       self.fonte_hud_bold, (255, 120, 110), midright=(rect_frag.left - 12, 14))
                 limite_direito = rect_ini.left
 
-            espaco_esq, espaco_dir = cursor_x + 6, limite_direito - 6
+            espaco_esq, espaco_dir = cursor_x + 8, limite_direito - 8
             texto_fase = f"Fase {id_fase}: {nome_fase}"
             if self.fonte_hud_bold.size(texto_fase)[0] > espaco_dir - espaco_esq:
                 texto_fase = f"Fase {id_fase}"
             self._texto(surface, texto_fase, self.fonte_hud_bold, (235, 240, 245),
-                        center=((espaco_esq + espaco_dir) // 2, 7))
+                        center=((espaco_esq + espaco_dir) // 2, 14))
 
         # 4. Cronômetro de Speedrun no canto inferior esquerdo do HUD
         if tempo_speedrun:
-            r_timer = pygame.Rect(4, 16, 54, 10)
+            r_timer = pygame.Rect(8, 32, 90, 18)
             pygame.draw.rect(surface, (10, 14, 24, 210), r_timer)
             pygame.draw.rect(surface, (45, 65, 95), r_timer, 1)
             self._texto(surface, tempo_speedrun, self.fonte_hud_bold, AMARELO, center=r_timer.center, sombra=False)

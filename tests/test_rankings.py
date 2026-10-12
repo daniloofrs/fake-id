@@ -157,7 +157,7 @@ class TestRankings(unittest.TestCase):
             "pontos_total": 25400,
         }
         ui.desenhar_scorecard(surf, historico, rank_geral)
-        self.assertEqual(surf.get_size(), (320, 180))
+        self.assertEqual(surf.get_size(), (LARGURA, ALTURA))
 
     def test_jogo_coleta_fragmento_gera_rank(self):
         jogo = Jogo()

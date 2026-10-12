@@ -120,7 +120,7 @@ def silhueta(sprite: pygame.Surface, cor: tuple[int, int, int]) -> pygame.Surfac
 
 def carregar_fundo(
     caminho: str | None,
-    tamanho: tuple[int, int] = (320, 180),
+    tamanho: tuple[int, int] = (640, 360),
     escurecer: int = 0,
 ) -> pygame.Surface | None:
     """Carrega uma imagem cobrindo 'tamanho' (mantém proporção, corta o centro)."""

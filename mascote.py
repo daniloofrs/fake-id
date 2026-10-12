@@ -45,7 +45,7 @@ class ProjetilMascote:
         self.dano = dano
         self.ativo = True
         self.tempo_vida = 60  # frames de duração (~1 segundo)
-        self.rect = pygame.Rect(round(x) - 2, round(y) - 2, 4, 4)
+        self.rect = pygame.Rect(round(x) - 4, round(y) - 4, 8, 8)
 
     def atualizar(self, paredes: list[pygame.Rect]) -> None:
         if not self.ativo:
@@ -65,7 +65,7 @@ class ProjetilMascote:
     def desenhar(self, surface: pygame.Surface) -> None:
         if self.ativo:
             pygame.draw.rect(surface, (255, 215, 0), self.rect)
-            pygame.draw.rect(surface, (255, 255, 255), self.rect.inflate(-2, -2))
+            pygame.draw.rect(surface, (255, 255, 255), self.rect.inflate(-4, -4))
 
 
 class Mascote:
@@ -79,14 +79,14 @@ class Mascote:
         self.x = float(x)
         self.y = float(y)
         self.timer_acao = 0
-        self.raio_orbita = 16.0
+        self.raio_orbita = 32.0
         self.angulo = 0.0
         self.sprite = None
         caminho_sprite = self.config.get("sprite")
         if caminho_sprite:
             try:
                 from recursos import carregar_sprite
-                self.sprite = carregar_sprite(caminho_sprite, altura=12, contorno=True)
+                self.sprite = carregar_sprite(caminho_sprite, altura=24, contorno=True)
             except Exception:
                 self.sprite = None
 
@@ -109,13 +109,13 @@ class Mascote:
         # 1. Freddy: Disparo periódico de notas/projéteis em direção ao inimigo mais próximo
         if tipo == "ataque_distancia" and self.timer_acao >= 90:
             self.timer_acao = 0
-            inimigo_proximo = self._obter_inimigo_proximo(inimigos, raio_max=120)
+            inimigo_proximo = self._obter_inimigo_proximo(inimigos, raio_max=240)
             if inimigo_proximo:
                 dx = inimigo_proximo.rect.centerx - self.x
                 dy = inimigo_proximo.rect.centery - self.y
                 dist = math.hypot(dx, dy)
                 if dist > 0:
-                    vel_proj = 2.5
+                    vel_proj = 5.0
                     vx = (dx / dist) * vel_proj
                     vy = (dy / dist) * vel_proj
                     novos_projeteis.append(ProjetilMascote(self.x, self.y, vx, vy, dano=8))
@@ -146,10 +146,10 @@ class Mascote:
                 except Exception:
                     pass
 
-        # 4. Dinossauro: Mordida curta em inimigos muito próximos (raio 32 px) a cada 90 frames
+        # 4. Dinossauro: Mordida curta em inimigos muito próximos (raio 64 px) a cada 90 frames
         elif tipo == "mordida" and self.timer_acao >= 90:
             self.timer_acao = 0
-            inimigo_proximo = self._obter_inimigo_proximo(inimigos, raio_max=32)
+            inimigo_proximo = self._obter_inimigo_proximo(inimigos, raio_max=64)
             if inimigo_proximo:
                 inimigo_proximo.tomar_dano(12, (inimigo_proximo.rect.centerx - self.x, inimigo_proximo.rect.centery - self.y), paredes)
                 try:
@@ -174,17 +174,17 @@ class Mascote:
 
     def desenhar(self, surface: pygame.Surface) -> None:
         # Sombra suave projetada no solo logo abaixo do mascote (efeito 2.5D)
-        sombra = pygame.Surface((8, 3), pygame.SRCALPHA)
+        sombra = pygame.Surface((16, 6), pygame.SRCALPHA)
         pygame.draw.ellipse(sombra, (0, 0, 0, 95), sombra.get_rect())
-        surface.blit(sombra, (round(self.x) - 4, round(self.y) + 5))
+        surface.blit(sombra, (round(self.x) - 8, round(self.y) + 10))
 
         if self.sprite is not None:
             r_sp = self.sprite.get_rect(center=(round(self.x), round(self.y)))
             surface.blit(self.sprite, r_sp)
         else:
-            rect = pygame.Rect(round(self.x) - 3, round(self.y) - 3, 6, 6)
+            rect = pygame.Rect(round(self.x) - 6, round(self.y) - 6, 12, 12)
             pygame.draw.rect(surface, self.config["cor"], rect)
             pygame.draw.rect(surface, (0, 0, 0), rect, 1)
-            # Detalhe central (olho ou acessório 2x2)
-            pygame.draw.rect(surface, self.config["cor_detalhe"], (rect.x + 2, rect.y + 1, 2, 2))
+            # Detalhe central (olho ou acessório)
+            pygame.draw.rect(surface, self.config["cor_detalhe"], (rect.x + 4, rect.y + 2, 4, 4))
 

@@ -243,6 +243,9 @@ class CamadaIluminacao:
         cor_escuridao: tuple[int, int, int, int] = (10, 12, 22, 230),
     ) -> None:
         """Aplica a escuridão ambiente e projeta os focos de luz."""
+        if self.mascara.get_size() != surface.get_size():
+            self.largura, self.altura = surface.get_size()
+            self.mascara = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
         self.mascara.fill(cor_escuridao)
 
         if pos_player is not None and raio_player > 0:
@@ -726,7 +729,7 @@ class GerenciadorEfeitos:
         for nd in self.numeros_dano:
             nd.desenhar(surface, fonte)
         if self.flash_ko_alpha > 0:
-            flash_surf = pygame.Surface((320, 180), pygame.SRCALPHA)
+            flash_surf = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
             flash_surf.fill((255, 255, 255, int(min(255, self.flash_ko_alpha))))
             surface.blit(flash_surf, (0, 0))
         self.transicao.desenhar(surface)
@@ -835,9 +838,9 @@ class CardFase:
         if alpha <= 0:
             return
 
-        w, h = 180, 24
-        x = (320 - w) // 2
-        y = 22
+        w, h = (280, 32) if surface.get_width() >= 640 else (180, 24)
+        x = (surface.get_width() - w) // 2
+        y = 32 if surface.get_height() >= 360 else 22
 
         painel = pygame.Surface((w, h), pygame.SRCALPHA)
         painel.fill((10, 14, 22, int(alpha)))
@@ -852,7 +855,7 @@ class CardFase:
         s_nome = fonte_bold.render(txt_nome, False, (255, 255, 255))
 
         surface.blit(s_dim, (x + (w - s_dim.get_width()) // 2, y + 3))
-        surface.blit(s_nome, (x + (w - s_nome.get_width()) // 2, y + 12))
+        surface.blit(s_nome, (x + (w - s_nome.get_width()) // 2, y + 14))
 
 
 class FendaDimensional:
@@ -878,11 +881,12 @@ class FendaDimensional:
         t = self.progresso / float(self.duracao)
         envelope = math.sin(t * math.pi)  # 0.0 -> 1.0 -> 0.0
 
-        fenda = pygame.Surface((320, 180), pygame.SRCALPHA)
-        cx, cy = 160, 90
+        sw, sh = surface.get_size()
+        fenda = pygame.Surface((sw, sh), pygame.SRCALPHA)
+        cx, cy = sw // 2, sh // 2
 
         # 1. Anéis concêntricos do vórtice cósmico (expansão e contração de íris)
-        r_max = int(120 * envelope)
+        r_max = int(min(cx, cy) * 0.75 * envelope)
         if r_max > 4:
             alfa_anel = max(10, min(180, int(190 * envelope)))
             # Anel externo violeta
@@ -904,18 +908,18 @@ class FendaDimensional:
         for b in range(num_bracos):
             ang_base = rot + b * (math.pi * 2.0 / num_bracos)
             for p in range(1, passos_braco + 1):
-                dist = p * (18.0 * envelope)
+                dist = p * ((min(sw, sh) * 0.1) * envelope)
                 ang_curva = ang_base + p * 0.38
                 px = round(cx + math.cos(ang_curva) * dist)
                 py = round(cy + math.sin(ang_curva) * dist)
-                if 0 <= px < 320 and 0 <= py < 180:
+                if 0 <= px < sw and 0 <= py < sh:
                     cor_p = (0, 240, 255, alfa_centelha) if p % 2 == 0 else (255, 220, 100, alfa_centelha)
                     fenda.set_at((px, py), cor_p)
                     if p >= 3:
-                        fenda.set_at((min(319, px + 1), py), cor_p)
+                        fenda.set_at((min(sw - 1, px + 1), py), cor_p)
 
         # 3. Feixe horizontal de abertura multiversal (fenda laser)
-        largura_corte = max(4, min(320, int(320 * (1.0 - abs(t - 0.5) * 1.6))))
+        largura_corte = max(4, min(sw, int(sw * (1.0 - abs(t - 0.5) * 1.6))))
         espessura = max(2, int(20 * envelope))
         alfa_feixe = max(0, min(220, int(230 * envelope)))
         alfa_centro = max(0, min(255, int(255 * envelope)))
@@ -1014,54 +1018,55 @@ class ParticulaClima:
 
     def atualizar(self) -> None:
         self.fase_seno += 0.05
+        max_w, max_h = 640, 360
         if self.tipo in ("esporos", "redstone", "chitauri", "fumaca"):
             self.x += self.vx + math.sin(self.fase_seno) * 0.25
             self.y += self.vy
             if self.y < -5:
-                self.y = 185
-                self.x = random.uniform(0, 320)
+                self.y = max_h + 5
+                self.x = random.uniform(0, max_w)
         elif self.tipo == "neve":
             self.x += self.vx + math.sin(self.fase_seno) * 0.3
             self.y += self.vy
-            if self.y > 185:
+            if self.y > max_h + 5:
                 self.y = -5
-                self.x = random.uniform(0, 320)
+                self.x = random.uniform(0, max_w)
         elif self.tipo == "estatica":
             self.x += self.vx
             self.y += self.vy
-            if self.x < 0 or self.x > 320 or self.y < 0 or self.y > 180:
-                self.x = random.uniform(0, 320)
-                self.y = random.uniform(0, 180)
+            if self.x < 0 or self.x > max_w or self.y < 0 or self.y > max_h:
+                self.x = random.uniform(0, max_w)
+                self.y = random.uniform(0, max_h)
         elif self.tipo == "vento":
             self.x += self.vx
             self.y += self.vy
-            if self.x > 330:
+            if self.x > max_w + 10:
                 self.x = -20
-                self.y = random.uniform(0, 180)
+                self.y = random.uniform(0, max_h)
         elif self.tipo in ("chuva", "chuva_slasher", "selva"):
             self.x += self.vx
             self.y += self.vy
-            if self.y > 185 or self.x > 325:
+            if self.y > max_h + 5 or self.x > max_w + 5:
                 self.y = random.uniform(-20, -5)
-                self.x = random.uniform(-20, 310)
+                self.x = random.uniform(-20, max_w - 10)
         elif self.tipo == "brinquedos":
             self.x += self.vx + math.sin(self.fase_seno) * 0.4
             self.y += self.vy
-            if self.y > 185:
+            if self.y > max_h + 5:
                 self.y = -5
-                self.x = random.uniform(0, 320)
+                self.x = random.uniform(0, max_w)
         elif self.tipo == "cosmico":
             self.x += self.vx + math.sin(self.fase_seno) * 0.35
             self.y += self.vy
             if self.y < -5:
-                self.y = 185
-                self.x = random.uniform(0, 320)
+                self.y = max_h + 5
+                self.x = random.uniform(0, max_w)
         else:
             self.x += self.vx
             self.y += self.vy
-            if self.y < 0 or self.y > 180 or self.x < 0 or self.x > 320:
-                self.x = random.uniform(0, 320)
-                self.y = random.uniform(0, 180)
+            if self.y < 0 or self.y > max_h or self.x < 0 or self.x > max_w:
+                self.x = random.uniform(0, max_w)
+                self.y = random.uniform(0, max_h)
 
     def desenhar(self, surface: pygame.Surface) -> None:
         rx = round(self.x)
@@ -1086,25 +1091,25 @@ class SistemaClima:
     def tipo_clima(self) -> str:
         return self.tipo_atual
 
-    def configurar_para_fase(self, id_fase: int) -> None:
+    def configurar_para_fase(self, id_fase: int, largura: int = 640, altura: int = 360) -> None:
         mapa_fase = {
-            1: ("esporos", 26),        # The Last of Us
-            2: ("neve", 28),           # God of War
-            3: ("redstone", 22),       # Minecraft
-            4: ("estatica", 20),       # Five Nights at Freddy's
-            5: ("vento", 16),          # Sonic
-            6: ("chitauri", 24),       # Vingadores
-            7: ("chuva_slasher", 38),  # Pânico / Halloween
-            8: ("fumaca", 22),         # Clube da Luta
-            9: ("brinquedos", 24),     # Toy Story
-            10: ("chuva", 38),         # Jurassic Park (chuva tropical com relâmpago)
-            11: ("cosmico", 32),       # Final Boss / Multiverso
+            1: ("esporos", 36),        # The Last of Us
+            2: ("neve", 40),           # God of War
+            3: ("redstone", 30),       # Minecraft
+            4: ("estatica", 28),       # Five Nights at Freddy's
+            5: ("vento", 24),          # Sonic
+            6: ("chitauri", 32),       # Vingadores
+            7: ("chuva_slasher", 50),  # Pânico / Halloween
+            8: ("fumaca", 30),         # Clube da Luta
+            9: ("brinquedos", 32),     # Toy Story
+            10: ("chuva", 50),         # Jurassic Park (chuva tropical com relâmpago)
+            11: ("cosmico", 42),       # Final Boss / Multiverso
         }
         config = mapa_fase.get(id_fase)
         if config:
             tipo, qtd = config
             self.tipo_atual = tipo
-            self.particulas = [ParticulaClima(random.uniform(0, 320), random.uniform(0, 180), tipo) for _ in range(qtd)]
+            self.particulas = [ParticulaClima(random.uniform(0, largura), random.uniform(0, altura), tipo) for _ in range(qtd)]
         else:
             self.tipo_atual = "nenhum"
             self.particulas.clear()
@@ -1127,7 +1132,7 @@ class SistemaClima:
         for p in self.particulas:
             p.desenhar(surface)
         if self.relampago_timer > 0:
-            flash = pygame.Surface((320, 180), pygame.SRCALPHA)
+            flash = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
             flash.fill((255, 255, 255, 60))
             surface.blit(flash, (0, 0))
 

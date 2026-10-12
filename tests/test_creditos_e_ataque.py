@@ -23,27 +23,27 @@ class TestAtaqueEHeroi(unittest.TestCase):
         pass
 
     def test_area_ataque_base_ampliada(self):
-        """Verifica se a área base de ataque foi expandida para 20x20 pixels."""
+        """Verifica se a área base de ataque foi expandida para 40x40 pixels (escala 640x360)."""
         # Virado para a direita (dx=1.0, dy=0.0)
         self.player.olhando_direcao = (1.0, 0.0)
         self.player.iniciar_ataque()
         rect = self.player.hitbox_ataque
         self.assertIsNotNone(rect)
-        self.assertEqual(rect.width, 20)
-        self.assertEqual(rect.height, 20)
-        # Centro avançado em 7px em relação ao centro do player
-        self.assertEqual(rect.centerx, self.player.rect.centerx + 7)
+        self.assertEqual(rect.width, 40)
+        self.assertEqual(rect.height, 40)
+        # Centro avançado em 14px em relação ao centro do player
+        self.assertEqual(rect.centerx, self.player.rect.centerx + 14)
 
     def test_area_ataque_com_lamina_do_caos(self):
-        """Verifica se a Lâmina do Caos amplia a área de ataque para 28x28 pixels."""
+        """Verifica se a Lâmina do Caos amplia a área de ataque para 56x56 pixels (escala 640x360)."""
         self.player.itens.append("Lâmina do Caos")
         self.player.olhando_direcao = (0.0, -1.0)  # Cima
         self.player.iniciar_ataque()
         rect = self.player.hitbox_ataque
         self.assertIsNotNone(rect)
-        self.assertEqual(rect.width, 28)
-        self.assertEqual(rect.height, 28)
-        self.assertEqual(rect.centery, self.player.rect.centery - 7)
+        self.assertEqual(rect.width, 56)
+        self.assertEqual(rect.height, 56)
+        self.assertEqual(rect.centery, self.player.rect.centery - 14)
 
 
 class TestMenuECreditos(unittest.TestCase):

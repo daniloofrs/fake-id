@@ -29,7 +29,7 @@ import save
 
 class TestExpansoesArcadeFullHD(unittest.TestCase):
     def setUp(self) -> None:
-        self.jogo = Jogo(escala=6)
+        self.jogo = Jogo(escala=3)
         self.ui = UI()
         self.audio = get_audio()
 
@@ -38,10 +38,10 @@ class TestExpansoesArcadeFullHD(unittest.TestCase):
 
     # 1. Teste de Resolução Nativa Full HD 1920x1080
     def test_resolucao_full_hd_nativa(self) -> None:
-        self.assertEqual(self.jogo.escala, 6)
+        self.assertEqual(self.jogo.escala, 3)
         self.assertEqual(self.jogo.largura_janela, 1920)
         self.assertEqual(self.jogo.altura_janela, 1080)
-        self.assertEqual(self.jogo.tela_virtual.get_size(), (320, 180))
+        self.assertEqual(self.jogo.tela_virtual.get_size(), (640, 360))
 
     # 2. Teste dos 4 Novos SFX Procedurais dos Mascotes
     def test_sfx_mascotes_presentes_e_disparaveis(self) -> None:

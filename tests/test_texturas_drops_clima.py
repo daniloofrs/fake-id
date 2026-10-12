@@ -30,7 +30,7 @@ class TestTexturasDropsClima(unittest.TestCase):
                 self.assertGreater(surf.get_height(), 0)
 
     def test_texturas_chao_das_11_fases_existem_e_carregam(self):
-        """Verifica se 100% das 11 fases possuem background_image válido e cobrem 320x180."""
+        """Verifica se 100% das 11 fases possuem background_image válido e cobrem 640x360."""
         for num_fase in range(1, 12):
             dados = carregar_dados_fase(num_fase)
             caminho_bg = dados.get("background_image")
@@ -38,7 +38,7 @@ class TestTexturasDropsClima(unittest.TestCase):
             self.assertTrue(os.path.exists(caminho_bg), f"Textura de chão não encontrada para Fase {num_fase}: {caminho_bg}")
             surf = carregar_fundo(caminho_bg)
             self.assertIsNotNone(surf, f"Falha ao carregar textura de chão da Fase {num_fase}")
-            self.assertEqual(surf.get_size(), (320, 180), f"Textura da Fase {num_fase} não possui resolução 320x180")
+            self.assertEqual(surf.get_size(), (640, 360), f"Textura da Fase {num_fase} não possui resolução 640x360")
 
     def test_paredes_e_bordas_harmonizadas_das_11_fases(self):
         """Verifica se todas as fases possuem cor_parede e cor_borda válidas no schema."""
@@ -116,8 +116,8 @@ class TestTexturasDropsClima(unittest.TestCase):
 
         teclas = {pygame.K_d: True}
         p.processar_input(teclas, [])
-        # Deslocamento deve ter sido 1.5 * 1.30 = 1.95 px
-        self.assertAlmostEqual(p.x, 100 + vel_base * 1.30, places=1)
+        # Deslocamento deve ter sido 1.5 * 1.30 * 2.0 = 3.9 px (escala 640x360)
+        self.assertAlmostEqual(p.x, 100 + vel_base * 1.30 * 2.0, places=1)
 
         # Decremento no atualizar
         p.atualizar()
@@ -214,7 +214,7 @@ class TestTexturasDropsClima(unittest.TestCase):
         jogo.textura_obstaculo = tex_teste
         jogo.textura_destrutivel = tex_teste
         jogo.desenhar_cenario_e_entidades()
-        self.assertEqual(jogo.tela_virtual.get_size(), (320, 180))
+        self.assertEqual(jogo.tela_virtual.get_size(), (640, 360))
 
 
 if __name__ == "__main__":
