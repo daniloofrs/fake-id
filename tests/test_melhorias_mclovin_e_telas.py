@@ -136,6 +136,32 @@ class TestMelhoriasMclovinETelas(unittest.TestCase):
         fala = {"locutor": "Danilo", "texto": "Tudo compilado e ajustado perfeitamente!"}
         ui.desenhar_cena_final(self.tela, fala, 1, 5, tick=60)
 
+    def test_criadores_gabriel_e_joao_carregamento_e_renderizacao(self):
+        """Verifica se os assets pixel art dos criadores Gabriel e João carregam e renderizam perfeitamente."""
+        ui = UI()
+        # Gabriel
+        self.assertIsNotNone(ui.sprite_gabriel, "Sprite de Gabriel deve estar carregado!")
+        self.assertIsNotNone(ui.retrato_gabriel, "Retrato de Gabriel deve estar carregado!")
+        self.assertEqual(ui.sprite_gabriel.get_height(), 22, "Sprite de Gabriel deve ter altura 22px!")
+        self.assertEqual(ui.retrato_gabriel.get_size(), (30, 30), "Retrato de Gabriel deve ser 30x30px!")
+
+        # João
+        self.assertIsNotNone(ui.sprite_joao, "Sprite de João deve estar carregado!")
+        self.assertIsNotNone(ui.retrato_joao, "Retrato de João deve estar carregado!")
+        self.assertEqual(ui.sprite_joao.get_height(), 22, "Sprite de João deve ter altura 22px!")
+        self.assertEqual(ui.retrato_joao.get_size(), (30, 30), "Retrato de João deve ser 30x30px!")
+
+        # Renderização da Cena Final com falas de Gabriel e João
+        fala_gabriel = {"locutor": "Gabriel", "texto": "60 FPS cravados!", "cor": (100, 190, 255)}
+        ui.desenhar_cena_final(self.tela, fala_gabriel, 4, 12, tick=30)
+
+        fala_joao = {"locutor": "João", "texto": "Nota 10 no projeto!", "cor": (120, 230, 130)}
+        ui.desenhar_cena_final(self.tela, fala_joao, 6, 12, tick=45)
+
+        # Renderização da Tela de Créditos com os 3 criadores
+        ui.desenhar_creditos(self.tela, tick=90)
+
 
 if __name__ == "__main__":
     unittest.main()
+

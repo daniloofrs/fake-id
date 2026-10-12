@@ -126,9 +126,13 @@ class UI:
         self.cor_vermelho: tuple[int, int, int] = VERMELHO
         self.cor_ciano: tuple[int, int, int] = CIANO
 
-        # Assets customizados do Danilo (Criador) e McLovin Derrotado
+        # Assets customizados dos Criadores (Danilo, Gabriel, João) e McLovin Derrotado
         self.sprite_danilo: pygame.Surface | None = None
         self.retrato_danilo: pygame.Surface | None = None
+        self.sprite_gabriel: pygame.Surface | None = None
+        self.retrato_gabriel: pygame.Surface | None = None
+        self.sprite_joao: pygame.Surface | None = None
+        self.retrato_joao: pygame.Surface | None = None
         self.sprite_mclovin_derrotado: pygame.Surface | None = None
         try:
             from recursos import carregar_sprite, _carregar_imagem
@@ -136,6 +140,17 @@ class UI:
             self.retrato_danilo = _carregar_imagem("assets/Personagens/Danilo_Portrait.png", alpha=True)
             if self.retrato_danilo and self.retrato_danilo.get_size() != (30, 30):
                 self.retrato_danilo = pygame.transform.scale(self.retrato_danilo, (30, 30))
+
+            self.sprite_gabriel = carregar_sprite("assets/Personagens/Gabriel.png", altura=22, contorno=False)
+            self.retrato_gabriel = _carregar_imagem("assets/Personagens/Gabriel_Portrait.png", alpha=True)
+            if self.retrato_gabriel and self.retrato_gabriel.get_size() != (30, 30):
+                self.retrato_gabriel = pygame.transform.scale(self.retrato_gabriel, (30, 30))
+
+            self.sprite_joao = carregar_sprite("assets/Personagens/Joao.png", altura=22, contorno=False)
+            self.retrato_joao = _carregar_imagem("assets/Personagens/Joao_Portrait.png", alpha=True)
+            if self.retrato_joao and self.retrato_joao.get_size() != (30, 30):
+                self.retrato_joao = pygame.transform.scale(self.retrato_joao, (30, 30))
+
             self.sprite_mclovin_derrotado = _carregar_imagem("assets/Personagens/mclovin_derrotado.png", alpha=True)
         except Exception:
             pass
@@ -1474,9 +1489,13 @@ class UI:
             pygame.draw.rect(surface, (40, 45, 55), (cx - 10, 78, 20, 4))
             pygame.draw.rect(surface, (200, 50, 50), (cx + 12, 77, 5, 6))
 
-            # Desenvolvedor (pixel art com cabelo e postura)
+            # Desenvolvedor (pixel art autêntico dos criadores)
             if nome == "DANILO" and getattr(self, "sprite_danilo", None) is not None:
                 surface.blit(self.sprite_danilo, (cx - self.sprite_danilo.get_width() // 2, 60))
+            elif nome == "GABRIEL" and getattr(self, "sprite_gabriel", None) is not None:
+                surface.blit(self.sprite_gabriel, (cx - self.sprite_gabriel.get_width() // 2, 60))
+            elif nome == "JOÃO" and getattr(self, "sprite_joao", None) is not None:
+                surface.blit(self.sprite_joao, (cx - self.sprite_joao.get_width() // 2, 60))
             else:
                 pygame.draw.rect(surface, cor_camisa, (cx - 8, 66, 16, 20))
                 pygame.draw.rect(surface, (240, 205, 175), (cx - 6, 56, 12, 11))
@@ -1519,13 +1538,25 @@ class UI:
         pygame.draw.rect(surface, cor_locutor, badge_loc, 1)
         self._texto(surface, locutor.upper(), self.fonte_hud_bold, cor_locutor, center=badge_loc.center)
 
-        # Se Danilo for o locutor, exibe o retrato com moldura retrô 8-bit
-        tem_retrato_danilo = (locutor.lower() == "danilo" and getattr(self, "retrato_danilo", None) is not None)
-        if tem_retrato_danilo:
+        # Se algum dos criadores for o locutor, exibe o retrato com moldura temática retrô 8-bit
+        loc_low = locutor.lower()
+        retrato_atual = None
+        cor_moldura_ret = (255, 160, 80)
+        if loc_low == "danilo" and getattr(self, "retrato_danilo", None) is not None:
+            retrato_atual = self.retrato_danilo
+            cor_moldura_ret = (255, 160, 80)
+        elif loc_low == "gabriel" and getattr(self, "retrato_gabriel", None) is not None:
+            retrato_atual = self.retrato_gabriel
+            cor_moldura_ret = (45, 115, 215)
+        elif loc_low in ("joão", "joao") and getattr(self, "retrato_joao", None) is not None:
+            retrato_atual = self.retrato_joao
+            cor_moldura_ret = (50, 175, 90)
+
+        if retrato_atual is not None:
             mold_ret = pygame.Rect(caixa.x + 6, caixa.y + 19, 34, 34)
             pygame.draw.rect(surface, (14, 20, 32), mold_ret)
-            pygame.draw.rect(surface, (255, 160, 80), mold_ret, 1)
-            surface.blit(self.retrato_danilo, (mold_ret.x + 2, mold_ret.y + 2))
+            pygame.draw.rect(surface, cor_moldura_ret, mold_ret, 1)
+            surface.blit(retrato_atual, (mold_ret.x + 2, mold_ret.y + 2))
             rect_texto = pygame.Rect(caixa.x + 44, caixa.y + 19, caixa.width - 50, 38)
         else:
             rect_texto = pygame.Rect(caixa.x + 8, caixa.y + 19, caixa.width - 16, 38)
@@ -1929,23 +1960,34 @@ class UI:
             ("AGRADECIMENTOS ESPECIAIS", "Professores, Monitores e Colegas de Curso"),
         ]
 
-        # Retrato do Danilo no painel de créditos
-        if getattr(self, "retrato_danilo", None) is not None:
-            mold_danilo = pygame.Rect(painel.x + 8, painel.y + 10, 34, 34)
-            pygame.draw.rect(surface, (14, 20, 32), mold_danilo)
-            pygame.draw.rect(surface, (255, 160, 80), mold_danilo, 1)
-            surface.blit(self.retrato_danilo, (mold_danilo.x + 2, mold_danilo.y + 2))
-            self._texto(surface, "DANILO", self.fonte_hud_bold, (255, 160, 80), center=(mold_danilo.centerx, mold_danilo.bottom + 6))
+        # Retratos dos 3 Criadores no painel de créditos
+        criadores_creditos = [
+            ("GABRIEL", getattr(self, "retrato_gabriel", None), (45, 115, 215), (100, 190, 255)),
+            ("DANILO", getattr(self, "retrato_danilo", None), (255, 160, 80), (255, 180, 100)),
+            ("JOÃO", getattr(self, "retrato_joao", None), (50, 175, 90), (120, 230, 130)),
+        ]
+
+        y_criad = painel.y + 6
+        for nome_c, ret_c, cor_m, cor_txt in criadores_creditos:
+            mold_c = pygame.Rect(painel.x + 6, y_criad, 26, 26)
+            pygame.draw.rect(surface, (14, 20, 32), mold_c)
+            pygame.draw.rect(surface, cor_m, mold_c, 1)
+            if ret_c is not None:
+                ret_scaled = pygame.transform.scale(ret_c, (24, 24)) if ret_c.get_size() != (24, 24) else ret_c
+                surface.blit(ret_scaled, (mold_c.x + 1, mold_c.y + 1))
+            self._texto(surface, nome_c, self.fonte_hud_bold, cor_txt, center=(mold_c.centerx, mold_c.bottom + 5))
+            y_criad += 36
 
         y_item = painel.y + 6
+        centro_conteudo_x = (painel.x + 40 + painel.right) // 2
         for categoria, nome in itens:
-            self._texto(surface, categoria, self.fonte_hud_bold, AMARELO, center=(LARGURA // 2 + 10, y_item))
-            self._texto(surface, nome, self.fonte_pequena, BRANCO, center=(LARGURA // 2 + 10, y_item + 10))
+            self._texto(surface, categoria, self.fonte_hud_bold, AMARELO, center=(centro_conteudo_x, y_item))
+            self._texto(surface, nome, self.fonte_pequena, BRANCO, center=(centro_conteudo_x, y_item + 10))
             y_item += 19
 
         # Mensagem final comemorativa
         msg_final = "* OBRIGADO POR JOGAR E VALIDAR O FAKE ID! *"
-        self._texto(surface, msg_final, self.fonte_hud_bold, (60, 240, 140), center=(LARGURA // 2, painel.bottom - 8))
+        self._texto(surface, msg_final, self.fonte_hud_bold, (60, 240, 140), center=(centro_conteudo_x, painel.bottom - 8))
 
         # Rodapé com instruções
         self._texto(surface, "[ENTER / ESPAÇO / ESC] Voltar ao Menu Principal", self.fonte_pequena, (140, 160, 190), center=(LARGURA // 2, 164))
