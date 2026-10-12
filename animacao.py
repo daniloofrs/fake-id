@@ -100,6 +100,40 @@ def gerar_frames_caminhada(sprite_base: pygame.Surface) -> list[pygame.Surface]:
     return quadros
 
 
+def gerar_frames_caminhada_diagonal(sprite_base: pygame.Surface) -> list[pygame.Surface]:
+    """
+    Gera proceduralmente um ciclo de caminhada em ângulo 3/4 diagonal de 4 quadros (8-bit)
+    a partir de um sprite base, aplicando leve inclinação e passada em profundidade.
+    """
+    w, h = sprite_base.get_size()
+    quadros: list[pygame.Surface] = []
+    rodape_rect = pygame.Rect(0, h - 5, w, 5)
+
+    # Frame 0: Postura diagonal neutra (leve passada)
+    f0 = pygame.Surface((w, h), pygame.SRCALPHA)
+    f0.blit(sprite_base, (0, 0))
+    quadros.append(f0)
+
+    # Frame 1: Avanço da passada dianteira (+1px x, -1px y, pés deslocados em profundidade)
+    f1 = pygame.Surface((w, h), pygame.SRCALPHA)
+    f1.blit(sprite_base, (1, -1))
+    f1.blit(sprite_base, (2, 0), rodape_rect)
+    quadros.append(f1)
+
+    # Frame 2: Passo de transição com sutil oscilação vertical
+    f2 = pygame.Surface((w, h), pygame.SRCALPHA)
+    f2.blit(sprite_base, (0, 1))
+    quadros.append(f2)
+
+    # Frame 3: Avanço da passada traseira (-1px x, -1px y)
+    f3 = pygame.Surface((w, h), pygame.SRCALPHA)
+    f3.blit(sprite_base, (-1, -1))
+    f3.blit(sprite_base, (-1, 0), rodape_rect)
+    quadros.append(f3)
+
+    return quadros
+
+
 def gerar_frames_ataque(sprite_base: pygame.Surface) -> list[pygame.Surface]:
     """Gera 3 frames de postura de ataque (preparação, estocada e recuperação)."""
     w, h = sprite_base.get_size()
@@ -173,6 +207,11 @@ def criar_animador_entidade(sprite_base: pygame.Surface | None, tipo: str = "com
 
     anim_walk = Animacao(frames_walk, ticks_por_quadro=7, loop=True)
     animador.adicionar_animacao("walk", anim_walk)
+
+    # Animação Walk Diagonal (caminhada em ângulo 3/4)
+    frames_walk_diag = gerar_frames_caminhada_diagonal(sprite_base)
+    anim_walk_diag = Animacao(frames_walk_diag, ticks_por_quadro=7, loop=True)
+    animador.adicionar_animacao("walk_diagonal", anim_walk_diag)
 
     # Animação Attack (3 frames)
     frames_atk = gerar_frames_ataque(sprite_base)

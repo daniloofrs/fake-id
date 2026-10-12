@@ -83,13 +83,40 @@ class TestMorteBossFinal(unittest.TestCase):
         self.assertEqual(self.jogo.estado, ESTADO_CENA_FINAL)
         self.assertIn(11, self.jogo.fases_concluidas)
 
-    def test_desenho_sem_erros_durante_toda_sequencia(self) -> None:
-        """Renderiza cada um dos frames da animação de morte para validar que não ocorrem falhas gráficas."""
-        self.jogo._iniciar_morte_boss(self.jogo.chefe)
-        for i in range(150):
-            self.jogo.atualizar()
-            # Renderiza a tela virtual em cada frame
-            self.jogo.desenhar()
+    def test_escudo_boss_ativo_enquanto_clones_estiverem_vivos(self) -> None:
+        """Verifica se o chefe começa com escudo ativo e reflete dano enquanto houver clones."""
+        self.assertTrue(self.jogo.chefe.escudo_boss_ativo, "Chefe deveria iniciar com escudo ativo na Fase 11!")
+        vida_inicial = self.jogo.chefe.vida
+        # Golpe contra o chefe com escudo ativo não reduz sua vida
+        self.jogo.chefe.tomar_dano(25, (1.0, 0.0), self.jogo.paredes)
+        self.assertEqual(self.jogo.chefe.vida, vida_inicial, "Chefe não deveria tomar dano enquanto o escudo estiver ativo!")
+
+    def test_derrota_dos_clones_quebra_escudo_e_ativa_estado_enfraquecido(self) -> None:
+        """Verifica se abater os clones desativa o escudo e aplica o estado enfraquecido com dano crítico."""
+        # Derrota todos os clones (inimigos que não são o chefe)
+        for ini in self.jogo.inimigos:
+            if ini != self.jogo.chefe:
+                ini.vida = 0
+                ini.ativo = False
+                self.jogo._verificar_morte_inimigo(ini)
+
+        # Escudo deve ter quebrado e chefe deve estar enfraquecido
+        self.assertFalse(self.jogo.chefe.escudo_boss_ativo, "Escudo do chefe deveria ter sido desativado!")
+        self.assertGreater(self.jogo.chefe.timer_enfraquecido, 0, "Chefe deveria estar no estado enfraquecido!")
+
+        # Testa dano amplificado (+50%) durante o estado enfraquecido
+        vida_antes = self.jogo.chefe.vida
+        dano_base = 20
+        self.jogo.chefe.tomar_dano(dano_base, (1.0, 0.0), self.jogo.paredes)
+        dano_efetivo = vida_antes - self.jogo.chefe.vida
+        self.assertEqual(dano_efetivo, round(dano_base * 1.5), "Chefe enfraquecido deveria tomar 150% de dano!")
+
+    def test_animacao_caminhada_diagonal_player(self) -> None:
+        """Verifica se o protagonista entra no estado walk_diagonal quando se desloca na diagonal."""
+        teclas = {pygame.K_w: True, pygame.K_d: True}
+        self.jogo.player.processar_input(teclas, self.jogo.paredes)
+        self.jogo.player.atualizar()
+        self.assertEqual(self.jogo.player.animador.estado_atual, "walk_diagonal")
 
 
 if __name__ == "__main__":

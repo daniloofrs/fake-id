@@ -394,7 +394,10 @@ class Player:
         elif self.atacando:
             self.animador.definir_estado("attack")
         elif self.andando:
-            self.animador.definir_estado("walk")
+            if self.olhando_direcao[0] != 0 and self.olhando_direcao[1] != 0:
+                self.animador.definir_estado("walk_diagonal")
+            else:
+                self.animador.definir_estado("walk")
         else:
             self.animador.definir_estado("idle")
         self.animador.olhando_direita = self.olhando_direita

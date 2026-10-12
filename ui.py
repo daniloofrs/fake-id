@@ -1479,16 +1479,31 @@ class UI:
         vida_max = max(1, int(getattr(boss, "vida_max", 1)))
         proporcao = min(1.0, max(0.0, vida / vida_max))
 
-        # Fundo e preenchimento roxo/carmesim
+        # Fundo e preenchimento roxo/carmesim ou dourado/vulnerável
+        enfraquecido = getattr(boss, "timer_enfraquecido", 0) > 0
+        escudo_ativo = getattr(boss, "escudo_boss_ativo", False)
+        cor_fill = (255, 215, 0) if enfraquecido else (148, 0, 211)
+        cor_linha = (255, 255, 160) if enfraquecido else (218, 112, 214)
+
         pygame.draw.rect(surface, (30, 10, 30), (x, y, largura_barra, altura_barra))
         preenchido = round(largura_barra * proporcao)
         if preenchido > 0:
-            pygame.draw.rect(surface, (148, 0, 211), (x, y, preenchido, altura_barra))
-            pygame.draw.line(surface, (218, 112, 214), (x, y), (x + preenchido, y))
+            pygame.draw.rect(surface, cor_fill, (x, y, preenchido, altura_barra))
+            pygame.draw.line(surface, cor_linha, (x, y), (x + preenchido, y))
         pygame.draw.rect(surface, (255, 255, 255), (x, y, largura_barra, altura_barra), 1)
 
         nome = getattr(boss, "tipo", "CHEFE").replace("_", " ").upper()
-        self._texto(surface, f"{nome} - {vida}/{vida_max}", self.fonte_pequena, (240, 200, 255),
+        if escudo_ativo:
+            texto_status = " [BARREIRA ATIVA]"
+            cor_txt = (0, 230, 255)
+        elif enfraquecido:
+            texto_status = " [ENFRAQUECIDO! ATAQUE AGORA!]"
+            cor_txt = (255, 235, 60)
+        else:
+            texto_status = ""
+            cor_txt = (240, 200, 255)
+
+        self._texto(surface, f"{nome} - {vida}/{vida_max}{texto_status}", self.fonte_pequena, cor_txt,
                     center=(LARGURA // 2, y - 6))
 
     def desenhar_cena_final(self, surface: pygame.Surface, fala: dict, indice: int, total: int, tick: int) -> None:

@@ -65,9 +65,12 @@ class Enemy:
         self.vetor_dash: tuple[float, float] = (0.0, 0.0)
         self.novos_projeteis: list[Any] = []
 
-        # Navegação Inteligente e Desvio Contínuo de Obstáculos
         self.ponto_escape: tuple[float, float] | None = None
         self.timer_escape: int = 0
+
+        # Mecânica de Batalha Final (Escudo Dimensional & Estado Enfraquecido)
+        self.escudo_boss_ativo: bool = False
+        self.timer_enfraquecido: int = 0
 
     def _mover_e_colidir(
         self,
@@ -146,6 +149,12 @@ class Enemy:
         # Recuperação elástica de squash & stretch
         self.escala_x += (1.0 - self.escala_x) * 0.22
         self.escala_y += (1.0 - self.escala_y) * 0.22
+
+        if self.timer_enfraquecido > 0:
+            self.timer_enfraquecido -= 1
+            self.animador.definir_estado("idle")
+            self.animador.atualizar()
+            return
 
         if self.tempo_hit > 0:
             self.tempo_hit -= 1
@@ -275,6 +284,17 @@ class Enemy:
         Aplica dano ao inimigo, ativa o flash/atordoamento e aplica deslocamento de
         knockback com verificação de colisão com paredes.
         """
+        if getattr(self, "escudo_boss_ativo", False):
+            # Barreira Dimensional ativa: reflete ataque sem sofrer dano
+            self.tempo_hit = 3
+            self.escala_x = 1.15
+            self.escala_y = 0.90
+            return
+
+        if getattr(self, "timer_enfraquecido", 0) > 0:
+            # Estado enfraquecido: dano crítico amplificado (+50%)
+            qtd = round(qtd * 1.5)
+
         self.vida = max(0, self.vida - qtd)
         self.tempo_hit = 6
         self.escala_x = 0.80  # Squash de impacto
@@ -328,6 +348,21 @@ class Enemy:
             pygame.draw.rect(surface, (235, 35, 35), self.rect.inflate(2, 2), 1)
             self._desenhar_placeholder(surface)
             topo = self.rect.top
+
+        # Barreira Dimensional ativa no Chefe
+        if getattr(self, "escudo_boss_ativo", False):
+            raio_escudo = 14 + (self._anim_timer % 3)
+            pygame.draw.circle(surface, (160, 40, 230), self.rect.center, raio_escudo, 1)
+            pygame.draw.circle(surface, (220, 110, 255), self.rect.center, raio_escudo - 2, 1)
+            pygame.draw.arc(surface, (255, 255, 255), (self.rect.centerx - raio_escudo, self.rect.centery - raio_escudo, raio_escudo * 2, raio_escudo * 2), (self._anim_timer * 0.1) % 6.28, ((self._anim_timer * 0.1) % 6.28) + 1.2, 1)
+
+        # Efeito de atordoado / enfraquecido (estrelas orbitando)
+        if getattr(self, "timer_enfraquecido", 0) > 0:
+            ang = self._anim_timer * 0.18
+            for delta, cor_star in [(0, (255, 235, 60)), (3.14, (60, 220, 255))]:
+                sx = round(self.rect.centerx + math.cos(ang + delta) * 9)
+                sy = round(topo - 4 + math.sin(ang + delta) * 3)
+                pygame.draw.circle(surface, cor_star, (sx, sy), 2)
 
         # Aura de fúria no Shadow McLovin quando HP <= 50%
         if self.tipo == "shadow_mclovin" and self.vida <= self.vida_max * 0.5:

@@ -771,8 +771,8 @@ class Jogo:
         self.fila_spawn_inimigos.clear()
 
         if numero_fase == 11:
-            # Fase 11: Confronto direto contra o chefe final (Shadow McLovin)
-            self.total_inimigos_fase = 1
+            # Fase 11: Confronto contra o chefe final (Shadow McLovin) e seus Clones Sombrios
+            self.total_inimigos_fase = len(self.level_data.get("inimigos", []))
             self.inimigos_derrotados_fase = 0
             self.fragmento_bloqueado = False
             for e in self.level_data.get("inimigos", []):
@@ -788,6 +788,8 @@ class Jogo:
                 if e.get("tipo") == "shadow_mclovin" or e.get("chefe", False):
                     self.chefe = inimigo
                 self.inimigos.append(inimigo)
+            if self.chefe and len(self.inimigos) > 1:
+                self.chefe.escudo_boss_ativo = True
         else:
             # Fases 1 a 10: Fila de 15 inimigos que entram gradualmente na cena
             self.total_inimigos_fase = 15
@@ -1806,6 +1808,12 @@ class Jogo:
         inimigo.ativo = True  # Mantém ativo em cena para o glitch e tremor
         self.projeteis_inimigos.clear()
         self.projeteis_mascotes.clear()
+        # Dissipa clones sombrios restantes imediatamente com a queda do chefe
+        for outro in self.inimigos:
+            if outro != inimigo and outro.ativo:
+                outro.ativo = False
+                outro.dissipado = True
+                self.efeitos.criar_dissipacao_inimigo(outro.rect.centerx, outro.rect.centery, tipo=outro.tipo)
         self.audio.parar_bgm()
         self.audio.tocar("boss_ko")
         self.efeitos.disparar_flash_ko(255.0)
@@ -1957,6 +1965,24 @@ class Jogo:
                 else:
                     tipo_drop = "escudo"        # 20% chance: Distintivo Havaiano (Escudo 1 hit)
                 self.efeitos.criar_drop(inimigo.rect.centerx, inimigo.rect.centery, tipo_drop)
+
+            # Fase 11: Ao abater um clone sombrio, se todos os clones morrerem, quebra a Barreira do Boss!
+            if self.fase_atual == 11 and inimigo != self.chefe and self.chefe and self.chefe.ativo:
+                clones_vivos = [
+                    i for i in self.inimigos
+                    if i != self.chefe and i.ativo and not getattr(i, "dissipado", False)
+                ]
+                if len(clones_vivos) == 0 and getattr(self.chefe, "escudo_boss_ativo", False):
+                    self.chefe.escudo_boss_ativo = False
+                    self.chefe.timer_enfraquecido = 300  # 5 segundos a 60 FPS
+                    self.audio.tocar("critico")
+                    self.efeitos.screenshake.tremer(intensidade=5.0, duracao=12)
+                    self.efeitos.criar_faíscas_impacto(
+                        self.chefe.rect.centerx,
+                        self.chefe.rect.centery,
+                        qtd=22,
+                        cor_base=(220, 110, 255),
+                    )
 
             # Se derrotou todos os 15 inimigos nas fases 1 a 10, quebra a barreira protetora do fragmento!
             if self.fase_atual <= 10 and self.inimigos_derrotados_fase >= self.total_inimigos_fase:
@@ -2119,15 +2145,22 @@ class Jogo:
                         inimigo.tomar_dano(self.player.ataque, (kx, ky), self.paredes)
 
                         # Feedback audiovisual e tátil de acerto
-                        self.audio.tocar("impacto")
-                        if inimigo.tipo == "shadow_mclovin":
-                            self.disparar_rumble(0.7, 0.9, 180)
-                        cor_faísca = (255, 120, 30) if "Lâmina do Caos" in self.player.itens else (255, 220, 80)
-                        self.efeitos.criar_faíscas_impacto(inimigo.rect.centerx, inimigo.rect.centery, qtd=5, cor_base=cor_faísca)
-                        eh_critico = ("Lâmina do Caos" in self.player.itens or self.player.ataque >= 25)
-                        cor_dano = (255, 110, 30) if eh_critico else (255, 235, 100)
-                        self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, self.player.ataque, cor=cor_dano)
-                        self._verificar_morte_inimigo(inimigo)
+                        if getattr(inimigo, "escudo_boss_ativo", False):
+                            # Golpe defletido pela Barreira Dimensional
+                            self.audio.tocar("bonus")
+                            self.efeitos.criar_faíscas_impacto(inimigo.rect.centerx, inimigo.rect.centery, qtd=8, cor_base=(160, 40, 230))
+                            self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, 0, cor=(180, 80, 255), texto="BLOQUEADO!")
+                        else:
+                            eh_vulneravel = getattr(inimigo, "timer_enfraquecido", 0) > 0
+                            self.audio.tocar("critico" if eh_vulneravel else "impacto")
+                            if inimigo.tipo == "shadow_mclovin":
+                                self.disparar_rumble(0.7, 0.9, 180)
+                            dano_causado = round(self.player.ataque * 1.5) if eh_vulneravel else self.player.ataque
+                            cor_faísca = (255, 235, 60) if eh_vulneravel else ((255, 120, 30) if "Lâmina do Caos" in self.player.itens else (255, 220, 80))
+                            self.efeitos.criar_faíscas_impacto(inimigo.rect.centerx, inimigo.rect.centery, qtd=8 if eh_vulneravel else 5, cor_base=cor_faísca)
+                            cor_dano = (255, 230, 40) if eh_vulneravel else ((255, 110, 30) if ("Lâmina do Caos" in self.player.itens or self.player.ataque >= 25) else (255, 235, 100))
+                            self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, dano_causado, cor=cor_dano)
+                            self._verificar_morte_inimigo(inimigo)
 
                 # 2. Inimigo persegue o jogador e causa dano por contato (apenas quando não houver diálogo ativo)
                 if not getattr(self, "dialogo_fase_ativo", False):
@@ -2168,6 +2201,23 @@ class Jogo:
                         self.audio.tocar("quebrar_bloco")
                         self.efeitos.criar_estilhacos_bloco(p.x, p.y, p.width, p.height, qtd=8)
                         self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
+
+            # Despertar com shockwave do Chefe após expirar o atordoamento
+            if self.chefe and self.chefe.ativo and getattr(self.chefe, "timer_enfraquecido", 0) == 1:
+                self.efeitos.screenshake.tremer(intensidade=6.0, duracao=14)
+                self.audio.tocar("explosao")
+                self.efeitos.criar_faíscas_impacto(
+                    self.chefe.rect.centerx,
+                    self.chefe.rect.centery,
+                    qtd=24,
+                    cor_base=(220, 40, 80),
+                )
+                pdx = float(self.player.rect.centerx - self.chefe.rect.centerx)
+                pdy = float(self.player.rect.centery - self.chefe.rect.centery)
+                pdist = math.hypot(pdx, pdy)
+                if 0 < pdist < 70.0:
+                    self.player.kb_vx = pdx / pdist * 4.5
+                    self.player.kb_vy = pdy / pdist * 4.5
 
             # 5. Atualização dos mascotes ativos
             total_mascotes = len(self.mascotes_ativos)
