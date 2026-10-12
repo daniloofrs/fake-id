@@ -126,15 +126,17 @@ class UI:
         self.cor_vermelho: tuple[int, int, int] = VERMELHO
         self.cor_ciano: tuple[int, int, int] = CIANO
 
-        # Assets customizados do Danilo (Criador)
+        # Assets customizados do Danilo (Criador) e McLovin Derrotado
         self.sprite_danilo: pygame.Surface | None = None
         self.retrato_danilo: pygame.Surface | None = None
+        self.sprite_mclovin_derrotado: pygame.Surface | None = None
         try:
             from recursos import carregar_sprite, _carregar_imagem
             self.sprite_danilo = carregar_sprite("assets/Personagens/Danilo.png", altura=22, contorno=False)
             self.retrato_danilo = _carregar_imagem("assets/Personagens/Danilo_Portrait.png", alpha=True)
             if self.retrato_danilo and self.retrato_danilo.get_size() != (30, 30):
                 self.retrato_danilo = pygame.transform.scale(self.retrato_danilo, (30, 30))
+            self.sprite_mclovin_derrotado = _carregar_imagem("assets/Personagens/mclovin_derrotado.png", alpha=True)
         except Exception:
             pass
 
@@ -1232,17 +1234,82 @@ class UI:
 
         self._texto(surface, "[ENTER / ESPAÇO] Continuar", self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
 
-    def desenhar_game_over(self, surface: pygame.Surface) -> None:
-        """Tela de Game Over com instrução para reiniciar a fase."""
-        self._overlay(surface, (40, 4, 4, 175))
-        painel = pygame.Rect(40, 40, LARGURA - 80, ALTURA - 80)
-        self._moldura(surface, painel, (192, 57, 43))
+    def desenhar_game_over(
+        self,
+        surface: pygame.Surface,
+        fase_id: int = 1,
+        fase_nome: str = "",
+        inimigos_derrotados: int = 0,
+        tick: int = 0,
+    ) -> None:
+        """Tela de Game Over refinada com arte 8-bit do McLovin derrotado e detalhes da run."""
+        # 1. Overlay dramático com vinheta carmesim
+        self._overlay(surface, (36, 4, 8, 205))
 
-        self._texto(surface, "VOCÊ MORREU", self.fonte_grande, VERMELHO, center=(LARGURA // 2, 66))
-        self._texto(surface, "Pressione R para reiniciar a fase", self.fonte_media, BRANCO,
-                    center=(LARGURA // 2, 92))
-        self._texto(surface, "Seus atributos conquistados foram mantidos.", self.fonte_pequena,
-                    (190, 150, 150), center=(LARGURA // 2, 114))
+        # Scanlines sutis de estática retrô
+        for sy in range(0, ALTURA, 4):
+            pygame.draw.line(surface, (0, 0, 0), (0, sy), (LARGURA, sy), 1)
+
+        # 2. Painel central com borda dupla
+        w, h = 240, 154
+        x = (LARGURA - w) // 2
+        y = (ALTURA - h) // 2
+        painel = pygame.Rect(x, y, w, h)
+
+        pygame.draw.rect(surface, (14, 12, 18), painel)
+        pygame.draw.rect(surface, (180, 32, 42), painel, 2)
+        pygame.draw.rect(surface, (255, 90, 100), painel, 1)
+
+        # Cantos decorativos
+        for cx, cy in [(x, y), (x + w - 4, y), (x, y + h - 4), (x + w - 4, y + h - 4)]:
+            pygame.draw.rect(surface, (255, 60, 70), (cx, cy, 4, 4))
+            pygame.draw.rect(surface, (255, 230, 230), (cx + 1, cy + 1, 2, 2))
+
+        # Faixa superior de cabeçalho
+        faixa = pygame.Rect(x + 2, y + 2, w - 4, 20)
+        pygame.draw.rect(surface, (28, 12, 18), faixa)
+        pygame.draw.line(surface, (120, 25, 35), (x + 2, y + 22), (x + w - 2, y + 22), 1)
+
+        # Título pulsante
+        pulso = 200 + int(55 * math.sin(tick * 0.15))
+        cor_titulo = (255, max(40, pulso // 4), max(40, pulso // 4))
+        self._texto(surface, "VOCÊ MORREU", self.fonte_grande, cor_titulo, center=(LARGURA // 2, y + 12))
+
+        # 3. Ilustração do McLovin Derrotado gerada pelo Nano Banana
+        if getattr(self, "sprite_mclovin_derrotado", None) is not None:
+            spr = self.sprite_mclovin_derrotado
+            surface.blit(spr, (LARGURA // 2 - spr.get_width() // 2, y + 26))
+        else:
+            lapide = pygame.Rect(LARGURA // 2 - 25, y + 28, 50, 42)
+            pygame.draw.rect(surface, (70, 70, 80), lapide)
+            pygame.draw.rect(surface, (120, 120, 130), lapide, 1)
+            self._texto(surface, "R.I.P.", self.fonte_hud_bold, (230, 230, 230), center=(lapide.centerx, lapide.y + 12))
+            self._texto(surface, "McLOVIN", self.fonte_hud, AMARELO, center=(lapide.centerx, lapide.y + 26))
+
+        # 4. Dados e mensagem da run
+        y_info = y + 78
+        txt_dim = f"DIMENSÃO {fase_id:02d}: {fase_nome.upper()}" if fase_nome else f"DIMENSÃO {fase_id:02d}"
+        self._texto(surface, txt_dim, self.fonte_hud_bold, (240, 210, 110), center=(LARGURA // 2, y_info))
+
+        txt_stats = f"Inimigos Eliminados: {inimigos_derrotados}  |  Fragmentos Salvos"
+        self._texto(surface, txt_stats, self.fonte_pequena, (200, 210, 230), center=(LARGURA // 2, y_info + 13))
+
+        self._texto(surface, "Seus atributos adquiridos continuam preservados!", self.fonte_pequena, (180, 150, 160), center=(LARGURA // 2, y_info + 25))
+
+        # 5. Botões de ação destacados
+        btn_reiniciar = pygame.Rect(x + 12, y + h - 26, 120, 18)
+        btn_menu = pygame.Rect(x + 138, y + h - 26, 90, 18)
+
+        # Botão Reiniciar com iluminação pulsante
+        b_pulso = 180 + int(70 * math.sin(tick * 0.18))
+        pygame.draw.rect(surface, (45, 18, 25), btn_reiniciar)
+        pygame.draw.rect(surface, (b_pulso, 40, 50), btn_reiniciar, 1)
+        self._texto(surface, "[ENTER/R] REINICIAR", self.fonte_hud_bold, (255, 230, 120), center=btn_reiniciar.center)
+
+        # Botão Menu
+        pygame.draw.rect(surface, (20, 22, 30), btn_menu)
+        pygame.draw.rect(surface, (60, 70, 90), btn_menu, 1)
+        self._texto(surface, "[ESC] MENU", self.fonte_hud_bold, (180, 190, 210), center=btn_menu.center)
 
     def desenhar_pausa(
         self,
@@ -1258,7 +1325,7 @@ class UI:
         """Menu de pausa retrô 8-bit interativo com status da dimensão e botões selecionáveis."""
         self._overlay(surface, (6, 10, 18, 175))
 
-        w, h = 210, 138
+        w, h = 224, 144
         x = (LARGURA - w) // 2
         y = (ALTURA - h) // 2
         painel = pygame.Rect(x, y, w, h)
@@ -1280,28 +1347,28 @@ class UI:
 
         # Identificação da fase atual
         txt_fase = f"DIMENSÃO {fase_id:02d}: {fase_nome.upper()}" if fase_nome else f"DIMENSÃO {fase_id:02d}"
-        self._texto(surface, txt_fase, self.fonte_media, BRANCO, center=(LARGURA // 2, y + 29))
+        self._texto(surface, txt_fase, self.fonte_media, BRANCO, center=(LARGURA // 2, y + 28))
 
         # Status rápido da fase (Inimigos restantes e estado da barreira)
-        pygame.draw.line(surface, (30, 45, 70), (x + 12, y + 38), (x + w - 12, y + 38), 1)
+        pygame.draw.line(surface, (30, 45, 70), (x + 12, y + 37), (x + w - 12, y + 37), 1)
         txt_inim = f"Inimigos: {inimigos_derrotados}/{total_inimigos}"
-        self._texto(surface, txt_inim, self.fonte_pequena, (200, 215, 235), topleft=(x + 14, y + 43))
+        self._texto(surface, txt_inim, self.fonte_pequena, (200, 215, 235), topleft=(x + 14, y + 41))
 
         if fragmento_bloqueado:
-            self._texto(surface, "Barreira: SELADA", self.fonte_pequena, (255, 90, 90), topright=(x + w - 14, y + 43))
+            self._texto(surface, "Barreira: SELADA", self.fonte_pequena, (255, 90, 90), topright=(x + w - 14, y + 41))
         else:
-            self._texto(surface, "Barreira: ROMPIDA!", self.fonte_pequena, (60, 240, 140), topright=(x + w - 14, y + 43))
+            self._texto(surface, "Barreira: ROMPIDA!", self.fonte_pequena, (60, 240, 140), topright=(x + w - 14, y + 41))
 
-        pygame.draw.line(surface, (30, 45, 70), (x + 12, y + 54), (x + w - 12, y + 54), 1)
+        pygame.draw.line(surface, (30, 45, 70), (x + 12, y + 52), (x + w - 12, y + 52), 1)
 
         # Botões de opção selecionáveis
         opcoes = ["CONTINUAR", "REINICIAR FASE", "MENU PRINCIPAL"]
-        y_base = y + 60
+        y_base = y + 56
         for i, texto in enumerate(opcoes):
-            by = y_base + i * 20
+            by = y_base + i * 19
             bx = x + 16
             bw = w - 32
-            bh = 17
+            bh = 16
             btn_rect = pygame.Rect(bx, by, bw, bh)
 
             if i == opcao_sel:
@@ -1310,7 +1377,7 @@ class UI:
                 cor_borda = (pulso, pulso, min(255, pulso + 20))
                 pygame.draw.rect(surface, (25, 60, 110), btn_rect)
                 pygame.draw.rect(surface, cor_borda, btn_rect, 1)
-                self._texto(surface, ">", self.fonte_media, AMARELO, topleft=(bx + 6, by + 2))
+                self._texto(surface, ">", self.fonte_media, AMARELO, topleft=(bx + 6, by + 1))
                 self._texto(surface, texto, self.fonte_media, (255, 240, 110), center=(bx + bw // 2 + 4, by + bh // 2))
             else:
                 # Botão inativo
@@ -1318,8 +1385,9 @@ class UI:
                 pygame.draw.rect(surface, (30, 42, 60), btn_rect, 1)
                 self._texto(surface, texto, self.fonte_pequena, (160, 175, 195), center=(bx + bw // 2, by + bh // 2))
 
-        # Dica de atalhos no rodapé
-        self._texto(surface, "W/S: Mover   ENTER: OK   ESC: Voltar", self.fonte_hud, (120, 135, 160), center=(LARGURA // 2, y + h - 10))
+        # Linha divisória e guia de atalhos e comandos no rodapé
+        pygame.draw.line(surface, (25, 45, 75), (x + 12, y + 118), (x + w - 12, y + 118), 1)
+        self._texto(surface, "WASD: Mover • J: Atacar • F11: Tela Cheia", self.fonte_pequena, (130, 155, 185), center=(LARGURA // 2, y + 129))
 
     def desenhar_boss_hud(self, surface: pygame.Surface, boss: Any) -> None:
         """Barra de vida do Chefe Final (Shadow McLovin) no rodapé."""
@@ -1357,14 +1425,19 @@ class UI:
 
         # Parede do laboratório/quarto com quadro branco e pôster retrô
         pygame.draw.rect(surface, (28, 32, 46), (0, 0, LARGURA, 96))
-        # Quadro branco com anotações de arquitetura
-        quadro = pygame.Rect(70, 8, 180, 26)
+        # Quadro branco com anotações de arquitetura (dimensionado e centralizado sem vazamento)
+        quadro = pygame.Rect(40, 5, 240, 32)
         pygame.draw.rect(surface, (215, 220, 225), quadro)
         pygame.draw.rect(surface, (120, 130, 145), quadro, 1)
+        # Calha de alumínio com apagador e marcador
+        pygame.draw.rect(surface, (140, 150, 165), (quadro.centerx - 24, quadro.bottom - 2, 48, 3))
+        pygame.draw.rect(surface, (50, 80, 180), (quadro.centerx - 16, quadro.bottom - 3, 12, 3))
+        pygame.draw.rect(surface, (200, 40, 40), (quadro.centerx + 4, quadro.bottom - 3, 10, 2))
+
         self._texto(surface, "PROJETO: FAKE ID 8-BIT (PYGAME CE)", self.fonte_hud_bold, (30, 45, 80),
-                    center=(quadro.centerx, quadro.y + 7), sombra=False)
-        self._texto(surface, "STATUS: 11 FASES OK  |  SEM MEMORY LEAKS", self.fonte_hud, (50, 120, 70),
-                    center=(quadro.centerx, quadro.y + 18), sombra=False)
+                    center=(quadro.centerx, quadro.y + 9), sombra=False)
+        self._texto(surface, "STATUS: 11 FASES OK  |  SEM MEMORY LEAKS", self.fonte_pequena, (40, 125, 60),
+                    center=(quadro.centerx, quadro.y + 21), sombra=False)
 
         # Piso de madeira / carpete
         pygame.draw.rect(surface, (45, 40, 36), (0, 96, LARGURA, 84))

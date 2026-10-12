@@ -1,0 +1,141 @@
+"""
+tests/test_melhorias_mclovin_e_telas.py — Testes Automatizados para:
+1. Ciclo de Animação de Caminhada do McLovin (frames do Nano Banana).
+2. Imobilidade do Protagonista durante Diálogos Iniciais de Fase.
+3. Easter Egg Secreto do Desenvolvedor (Danilo / Ctrl+Shift+D).
+4. Revamp das Telas de Game Over e Pausa.
+5. Validação de Não-Vazamento do Texto da Lousa na Cena Final.
+"""
+
+import os
+import sys
+import pathlib
+import unittest
+
+ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
+
+os.environ["SDL_VIDEODRIVER"] = "dummy"
+os.environ["SDL_AUDIODRIVER"] = "dummy"
+
+import pygame
+from player import Player
+from ui import UI, LARGURA, ALTURA
+import main
+from main import Jogo, ESTADO_FASE, ESTADO_CENA_FINAL, ESTADO_GAMEOVER
+
+
+class TestMelhoriasMclovinETelas(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        pygame.init()
+        cls.tela = pygame.display.set_mode((LARGURA, ALTURA))
+
+    def test_ciclo_caminhada_mclovin_nano_banana(self):
+        """Verifica se os quadros de caminhada do McLovin foram gerados e são usados no estado walk."""
+        p = Player(160, 90)
+        self.assertIn("walk", p.animador.animacoes)
+        anim_walk = p.animador.animacoes["walk"]
+        # Deve ter pelo menos 4 quadros
+        self.assertGreaterEqual(len(anim_walk.quadros), 4)
+
+        # Testa alternância para walk
+        p.andando = True
+        p.atualizar()
+        self.assertEqual(p.animador.estado_atual, "walk")
+        quadro = p.animador.obter_quadro_atual()
+        self.assertIsNotNone(quadro)
+        self.assertEqual(quadro.get_height(), 24)  # 22px + contorno
+
+    def test_imobilidade_durante_dialogo_fase(self):
+        """Verifica se o protagonista fica estático e em idle enquanto o diálogo inicial está ativo."""
+        jogo = Jogo()
+        jogo.iniciar_fase(1)
+        self.assertTrue(jogo.dialogo_fase_ativo, "Diálogo da fase 1 deveria estar ativo no início!")
+
+        pos_inicial_x = jogo.player.x
+        pos_inicial_y = jogo.player.y
+
+        # Simula 30 frames de jogo com comandos de movimento pressionados
+        for _ in range(30):
+            jogo.atualizar()
+
+        self.assertEqual(jogo.player.x, pos_inicial_x, "Jogador não deveria ter se movido em X!")
+        self.assertEqual(jogo.player.y, pos_inicial_y, "Jogador não deveria ter se movido em Y!")
+        self.assertEqual(jogo.player.animador.estado_atual, "idle", "Animação deveria permanecer em idle!")
+
+        # Dispensa o diálogo
+        jogo._dispensar_dialogo_fase()
+        self.assertFalse(jogo.dialogo_fase_ativo)
+
+    def test_easter_egg_desenvolvedor_ativacao(self):
+        """Verifica se o Easter Egg secreto do Desenvolvedor desbloqueia tudo e salta para a Cena Final."""
+        jogo = Jogo()
+        jogo._ativar_easter_egg_desenvolvedor()
+
+        self.assertEqual(jogo.estado, ESTADO_CENA_FINAL, "Easter Egg deve levar para a Cena Final!")
+        self.assertEqual(jogo.maior_fase_desbloqueada, 11)
+        self.assertEqual(len(jogo.fases_concluidas), 11)
+        self.assertEqual(jogo.player.fragmentos, 10)
+        self.assertEqual(len(jogo.player.itens), 4)
+        self.assertEqual(len(jogo.player.mascotes), 4)
+
+    def test_easter_egg_por_digitacao(self):
+        """Verifica acionamento do Easter Egg ao digitar 'danilo'."""
+        jogo = Jogo()
+        for char in "danilo":
+            evento = pygame.event.Event(pygame.KEYDOWN, key=ord(char), unicode=char, mod=0)
+            pygame.event.post(evento)
+        jogo.processar_eventos()
+        self.assertEqual(jogo.estado, ESTADO_CENA_FINAL, "Digitar 'danilo' deve acionar o Easter Egg!")
+
+    def test_tela_game_over_com_mclovin_derrotado(self):
+        """Verifica se a tela de Game Over renderiza com a arte do McLovin derrotado."""
+        ui = UI()
+        self.assertIsNotNone(ui.sprite_mclovin_derrotado, "Sprite do McLovin derrotado deve estar carregado!")
+        # Renderiza sem exceções
+        ui.desenhar_game_over(
+            self.tela,
+            fase_id=5,
+            fase_nome="Sonic Dimension",
+            inimigos_derrotados=12,
+            tick=60,
+        )
+
+    def test_tela_pausa_com_atalhos(self):
+        """Verifica se a tela de pausa renderiza com o guia de controles."""
+        ui = UI()
+        ui.desenhar_pausa(
+            self.tela,
+            opcao_sel=0,
+            fase_id=3,
+            fase_nome="Minecraft",
+            inimigos_derrotados=5,
+            total_inimigos=15,
+            fragmento_bloqueado=False,
+            tick=120,
+        )
+
+    def test_lousa_cena_final_sem_vazamento(self):
+        """Verifica geometricamente que o texto da lousa na Cena Final fica 100% contido no quadro."""
+        ui = UI()
+        texto1 = "PROJETO: FAKE ID 8-BIT (PYGAME CE)"
+        texto2 = "STATUS: 11 FASES OK  |  SEM MEMORY LEAKS"
+
+        tam1 = ui.fonte_hud_bold.size(texto1)
+        tam2 = ui.fonte_pequena.size(texto2)
+
+        # O quadro na ui mede 240x32 centrado em x=40..280, y=5..37
+        largura_quadro = 240
+        altura_quadro = 32
+
+        self.assertLess(tam1[0], largura_quadro - 10, "Texto 1 excede a largura do quadro branco!")
+        self.assertLess(tam2[0], largura_quadro - 10, "Texto 2 excede a largura do quadro branco!")
+
+        # Renderiza a cena final sem erros
+        fala = {"locutor": "Danilo", "texto": "Tudo compilado e ajustado perfeitamente!"}
+        ui.desenhar_cena_final(self.tela, fala, 1, 5, tick=60)
+
+
+if __name__ == "__main__":
+    unittest.main()

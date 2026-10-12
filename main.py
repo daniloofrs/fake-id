@@ -681,6 +681,7 @@ class Jogo:
         self.pontos_maratona: int = 0
         self.tempo_maratona: int = 0
         self.timer_proxima_onda: int = 0
+        self.buffer_easter_egg: str = ""
 
         self.estado = ESTADO_MENU
         self.rodando = True
@@ -1167,6 +1168,57 @@ class Jogo:
                 (self.largura_janela, self.altura_janela), pygame.RESIZABLE
             )
 
+    def _ativar_easter_egg_desenvolvedor(self) -> None:
+        """
+        Easter Egg Secreto do Desenvolvedor:
+        Desbloqueia todo o multiverso e transporta Danilo diretamente
+        para a Cena Final dos Criadores e tela de Créditos.
+        """
+        print("[EASTER EGG ATIVADO] Modo Desenvolvedor: Danilo acessou o Final do Multiverso!")
+        try:
+            self.audio.tocar("levelup")
+            self.audio.tocar_bgm("vitoria", loop=True)
+        except Exception:
+            pass
+
+        # Atribui colecionáveis e stats finais canônicos
+        self.maior_fase_desbloqueada = 11
+        self.fases_concluidas = set(range(1, 12))
+        self.player.fragmentos = 10
+        self.player.vida = self.player.vida_max = 150
+        self.player.ataque = 50
+        self.player.resistencia = 0.40
+        self.player.vel = 2.3
+        self.player.itens = [
+            "Lâmina do Caos",
+            "Picareta de Diamante",
+            "Teia do Homem-Aranha",
+            "Faca do Michael Myers",
+        ]
+        self.player.mascotes = [
+            "Mascote do Freddy",
+            "Mascote do Tails",
+            "Mascote do Woody",
+            "Mascote de Dinossauro",
+        ]
+        self.sincronizar_mascotes()
+
+        if self.tem_save:
+            save.salvar_progresso(
+                self.maior_fase_desbloqueada,
+                self.fases_concluidas,
+                self.player,
+                self.obter_configuracoes(),
+                conquistas=self.conquistas.obter_desbloqueadas(),
+            )
+
+        # Transição instantânea para a Cena Final
+        self.dialogo_fase_ativo = False
+        self.timer_fala_fase = 0
+        self.indice_fala_final = 0
+        self.tick_cena_final = 0
+        self.estado = ESTADO_CENA_FINAL
+
     def processar_eventos(self) -> None:
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
@@ -1181,10 +1233,24 @@ class Jogo:
                     )
 
             elif evento.type == pygame.KEYDOWN:
-                if evento.key == pygame.K_F11 or (evento.key == pygame.K_RETURN and (getattr(evento, "mod", 0) & pygame.KMOD_ALT)):
+                mod = getattr(evento, "mod", 0)
+                if evento.key == pygame.K_F11 or (evento.key == pygame.K_RETURN and (mod & pygame.KMOD_ALT)):
                     self.alternar_tela_cheia()
 
-                elif self.estado == ESTADO_MENU:
+                # Easter Egg Secreto do Desenvolvedor: Ctrl + Shift + D ou Ctrl + Shift + F12
+                elif (mod & pygame.KMOD_CTRL) and (mod & pygame.KMOD_SHIFT) and (evento.key in (pygame.K_d, pygame.K_F12)):
+                    self._ativar_easter_egg_desenvolvedor()
+                    return
+
+                # Buffer de digitação secreta (digitar DANILO no teclado)
+                elif hasattr(evento, "unicode") and evento.unicode and evento.unicode.isalpha():
+                    self.buffer_easter_egg = (getattr(self, "buffer_easter_egg", "") + evento.unicode.lower())[-10:]
+                    if "danilo" in self.buffer_easter_egg:
+                        self.buffer_easter_egg = ""
+                        self._ativar_easter_egg_desenvolvedor()
+                        return
+
+                if self.estado == ESTADO_MENU:
                     opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True, True, True]
                     if evento.key in (pygame.K_UP, pygame.K_w):
                         for _ in range(9):
@@ -1338,7 +1404,7 @@ class Jogo:
                         self.estado = ESTADO_FASE
 
                 elif self.estado == ESTADO_GAMEOVER:
-                    if evento.key == pygame.K_r:
+                    if evento.key in (pygame.K_r, pygame.K_RETURN, pygame.K_SPACE):
                         self.reiniciar_fase_apos_morte()
                     elif evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
@@ -1945,8 +2011,16 @@ class Jogo:
             if gp_teia and "Teia do Homem-Aranha" in self.player.itens and self.player.rastro_teia is None:
                 self.player.usar_teia(self.pontos_teia, self.paredes)
 
-            self.player.processar_input(teclas, self.paredes, input_gamepad=(gp_dx, gp_dy, gp_atk, gp_dash))
-            self.player.atualizar()
+            if getattr(self, "dialogo_fase_ativo", False):
+                # Durante os diálogos da fase, o protagonista não se mexe para o jogador ler com calma
+                self.player.andando = False
+                self.player.animador.definir_estado("idle")
+                self.player.atualizar()
+                if gp_atk:
+                    self._dispensar_dialogo_fase()
+            else:
+                self.player.processar_input(teclas, self.paredes, input_gamepad=(gp_dx, gp_dy, gp_atk, gp_dash))
+                self.player.atualizar()
 
             # Afterimages do jogador em alta velocidade (Sonic, teia ou corrida rápida)
             if ((self.player.andando and self.player.vel >= 1.8) or self.player.rastro_teia is not None or abs(self.player.kb_vx) > 2.2) and self.player.sprite is not None:
@@ -2698,7 +2772,13 @@ class Jogo:
 
         elif self.estado == ESTADO_GAMEOVER:
             self.desenhar_cenario_e_entidades()
-            self.ui.desenhar_game_over(self.tela_virtual)
+            self.ui.desenhar_game_over(
+                self.tela_virtual,
+                fase_id=self.level_data.get("id", self.fase_atual),
+                fase_nome=self.level_data.get("nome", ""),
+                inimigos_derrotados=self.inimigos_derrotados,
+                tick=self.tick_contador,
+            )
 
         elif self.estado == ESTADO_CENA_FINAL:
             fala = FALAS_CENA_FINAL[min(self.indice_fala_final, len(FALAS_CENA_FINAL) - 1)]

@@ -154,7 +154,23 @@ def criar_animador_entidade(sprite_base: pygame.Surface | None, tipo: str = "com
     animador.adicionar_animacao("idle", anim_idle)
 
     # Animação Walk (4 frames)
-    frames_walk = gerar_frames_caminhada(sprite_base)
+    frames_walk = None
+    if tipo == "player":
+        try:
+            from recursos import carregar_sprite
+            fw = []
+            for i in range(4):
+                f = carregar_sprite(f"assets/Personagens/mclovin_walk_{i}.png", 22)
+                if f:
+                    fw.append(f)
+            if len(fw) == 4:
+                frames_walk = fw
+        except Exception:
+            pass
+
+    if not frames_walk:
+        frames_walk = gerar_frames_caminhada(sprite_base)
+
     anim_walk = Animacao(frames_walk, ticks_por_quadro=7, loop=True)
     animador.adicionar_animacao("walk", anim_walk)
 
