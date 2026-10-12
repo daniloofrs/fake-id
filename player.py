@@ -67,6 +67,7 @@ class Player:
         self.cooldown_ataque: int = 0
         self.hitbox_ataque: pygame.Rect = pygame.Rect(0, 0, 0, 0)
         self.invulneravel_timer: int = 0
+        self.hit_flash_timer: int = 0
         self.inimigos_atingidos: set[int] = set()
         self.kb_vx: float = 0.0
         self.kb_vy: float = 0.0
@@ -369,6 +370,9 @@ class Player:
         if self.invulneravel_timer > 0:
             self.invulneravel_timer -= 1
 
+        if self.hit_flash_timer > 0:
+            self.hit_flash_timer -= 1
+
         if self.dash_timer > 0:
             self.dash_timer -= 1
 
@@ -450,6 +454,7 @@ class Player:
         dano_final = max(1, round(dano_base * (1.0 - min(self.resistencia, 0.60))))
         self.vida = max(0, self.vida - dano_final)
         self.invulneravel_timer = 40
+        self.hit_flash_timer = 12  # Flash vermelho estilo Minecraft
         self.escala_x = 0.80  # Squash no impacto
         self.escala_y = 1.25
 
@@ -500,6 +505,7 @@ class Player:
         self.tempo_ataque = 0
         self.cooldown_ataque = 0
         self.invulneravel_timer = 0
+        self.hit_flash_timer = 0
         self.hitbox_ataque = pygame.Rect(0, 0, 0, 0)
         self.inimigos_atingidos.clear()
         self.kb_vx = 0.0
@@ -538,7 +544,17 @@ class Player:
                     nw = max(2, round(img.get_width() * self.escala_x))
                     nh = max(2, round(img.get_height() * self.escala_y))
                     img = pygame.transform.scale(img, (nw, nh))
-                surface.blit(img, img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1)))
+
+                # Efeito clássico de dano estilo Minecraft: silhueta vermelha translúcida
+                if self.hit_flash_timer > 0:
+                    mask = pygame.mask.from_surface(img)
+                    overlay_vermelho = mask.to_surface(setcolor=(255, 45, 45, 195), unsetcolor=(0, 0, 0, 0))
+                    img_final = img.copy()
+                    img_final.blit(overlay_vermelho, (0, 0))
+                else:
+                    img_final = img
+
+                surface.blit(img_final, img_final.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1)))
             else:
                 self._desenhar_placeholder(surface)
 
@@ -546,7 +562,8 @@ class Player:
             self._desenhar_golpe(surface)
 
     def _desenhar_placeholder(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, (36, 112, 130), self.rect)
+        cor_corpo = (220, 50, 50) if self.hit_flash_timer > 0 else (36, 112, 130)
+        pygame.draw.rect(surface, cor_corpo, self.rect)
         pygame.draw.rect(surface, (18, 48, 56), self.rect, 1)
         pygame.draw.rect(surface, (235, 215, 180), (self.rect.x + 2, self.rect.y + 2, 8, 6))
         dir_x, dir_y = self.olhando_direcao

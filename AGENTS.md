@@ -1,4 +1,4 @@
-Projeto: "McLovin: Multiverso 8-Bit" (acadêmico). Leia o README.md antes de qualquer tarefa.
+Projeto: "Fake ID" (acadêmico). Leia o README.md antes de qualquer tarefa.
 
 Regras fixas:
 - Python + Pygame. Visão top-down 2D, pixel art 8-bit.

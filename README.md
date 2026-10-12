@@ -1,22 +1,22 @@
 <div align="center">
-  <img src="assets/banner_mclovin_8bit.png" alt="McLovin: Multiverso 8-Bit" width="100%">
+  <img src="assets/banner_mclovin_8bit.png" alt="Fake ID" width="100%">
 
-  # 🎮 McLovin: Multiverso 8-Bit (Fake ID)
+  # 🎮 Fake ID
 
   > **Um simples documento falso. Um multiverso destruído. Onze fases para voltar para casa.**
 
-  [![Release](https://img.shields.io/badge/Release-v1.2.0-blueviolet?logo=github)](https://github.com/daniloofrs/Fake-id/releases/tag/v1.2.0)
+  [![Release](https://img.shields.io/badge/Release-v1.5.0-blueviolet?logo=github)](https://github.com/daniloofrs/Fake-id/releases)
   [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
   [![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
   [![Build Standalone](https://img.shields.io/badge/Windows-Standalone%20EXE-orange)](https://github.com/daniloofrs/Fake-id/releases)
-  [![Test Suite](https://img.shields.io/badge/Tests-122%20Passing-brightgreen)](tests/)
+  [![Test Suite](https://img.shields.io/badge/Tests-132%20Passing-brightgreen)](tests/)
 </div>
 
 ---
 
 ## 📖 Sobre o Jogo
 
-**McLovin: Multiverso 8-Bit** é um jogo de ação e aventura **top-down 2D em pixel art 8-bit retrô**, com **progressão linear por fases canônicas fixas**, desenvolvido como projeto acadêmico de Ciência da Computação / Game Design.
+**Fake ID** é um jogo de ação e aventura **top-down 2D em pixel art 8-bit retrô**, com **progressão linear por fases canônicas fixas**, desenvolvido como projeto acadêmico de Ciência da Computação / Game Design.
 
 O jogo acompanha **McLovin (Fogell)**, clássico personagem de *Superbad*, em uma odisseia dimensional através de universos icônicos de jogos e filmes da cultura pop.
 

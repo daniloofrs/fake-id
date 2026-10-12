@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-NOME_EXECUTAVEL = "FakeID_McLovin"
+NOME_EXECUTAVEL = "FakeID"
 ARQUIVO_PRINCIPAL = "main.py"
 
 
@@ -118,7 +118,7 @@ def main() -> int:
     args = parser.parse_args()
 
     print("==============================================================")
-    print("  McLovin: Multiverso 8-Bit — Suíte de Empacotamento Standalone")
+    print("  Fake ID — Suíte de Empacotamento Standalone")
     print("==============================================================\n")
 
     if not verificar_pre_requisitos():

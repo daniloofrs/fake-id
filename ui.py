@@ -555,17 +555,13 @@ class UI:
             pygame.draw.rect(surface, CIANO, (cx, cy, 4, 4))
             pygame.draw.rect(surface, BRANCO, (cx + 1, cy + 1, 2, 2))
 
-        # 4. Título Principal estilizado
+        # 4. Título Principal estilizado ("Fake ID")
         flutua = 1 if (tick // 24) % 2 else 0
-        y_logo = 16 + flutua
+        y_logo = 18 + flutua
 
-        self._texto(surface, "* McLOVIN EM: *", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, y_logo - 9), sombra=False)
         # Sombra sólida de 1 pixel projetada para contraste perfeito
         self._texto(surface, "FAKE ID", self.fonte_titulo, (6, 8, 14), center=(LARGURA // 2 + 1, y_logo + 2), sombra=False)
         self._texto(surface, "FAKE ID", self.fonte_titulo, AMARELO, center=(LARGURA // 2, y_logo + 1), sombra=False)
-
-        # Subtítulo neon com barras delimitadoras
-        self._texto(surface, "== MULTIVERSO 8-BIT ==", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, y_logo + 13), sombra=False)
 
         # Badge comemorativa no canto direito
         badge = pygame.Rect(LARGURA - 66, 6, 58, 10)
@@ -2036,7 +2032,7 @@ class UI:
         pulso = 210 + int(45 * math.sin(tick * 0.1))
         cor_tit = (pulso, pulso, min(255, pulso + 20))
         self._texto(surface, "CRÉDITOS & AGRADECIMENTOS", self.fonte_grande, cor_tit, center=(LARGURA // 2, 16))
-        self._texto(surface, "MCLOVIN: MULTIVERSO 8-BIT  •  PROJETO ACADÊMICO", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, 28))
+        self._texto(surface, "FAKE ID  •  PROJETO ACADÊMICO", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, 28))
 
         # Painel central translúcido
         painel = pygame.Rect(14, 34, LARGURA - 28, 116)

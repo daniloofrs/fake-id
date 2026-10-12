@@ -1,8 +1,8 @@
-# McLovin: Multiverso 8-Bit (Fake ID) — Manual Oficial do Jogador 🎮
+# Fake ID — Manual Oficial do Jogador 🎮
 
 > *"Um documento de identidade falso... Onze realidades em colapso... Um único destino."*
 
-Bem-vindo ao manual oficial de **McLovin: Multiverso 8-Bit**, um jogo de ação e aventura top-down em pixel art 8-bit com resolução nativa retrô de **320x180** (escalada com nitidez integer-ratio).
+Bem-vindo ao manual oficial de **Fake ID**, um jogo de ação e aventura top-down em pixel art 8-bit com resolução nativa retrô de **320x180** (escalada com nitidez integer-ratio).
 
 ---
 

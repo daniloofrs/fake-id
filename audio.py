@@ -8,12 +8,266 @@ Possui fallback gracioso silencioso caso o mixer não esteja disponível.
 
 from __future__ import annotations
 
+import array
 import math
 import random
 import struct
 import pygame
 
 SAMPLE_RATE = 22050
+
+# ==============================================================================
+# Catálogo Canônico de Partituras Chiptune (~28 a 30 Segundos por Dimensão)
+# ==============================================================================
+PARTITURAS_BGM: dict[str, tuple[str, list[tuple[float, float]]]] = {
+    # Menu Principal: Arpejo cósmico / Lofi relaxante em Dó Maior (~28.2s)
+    "menu": ("senoidal", [
+        (261.63, 0.50), (329.63, 0.50), (392.00, 0.55), (493.88, 0.50),
+        (440.00, 0.50), (392.00, 0.50), (329.63, 0.60), (261.63, 0.75), (0, 0.30),
+        (220.00, 0.50), (261.63, 0.50), (329.63, 0.55), (392.00, 0.70), (0, 0.30),
+        (329.63, 0.50), (392.00, 0.50), (440.00, 0.55), (523.25, 0.70),
+        (493.88, 0.50), (440.00, 0.50), (392.00, 0.60), (329.63, 0.75), (0, 0.30),
+        (293.66, 0.50), (329.63, 0.50), (392.00, 0.55), (440.00, 0.70), (0, 0.30),
+        (174.61, 0.50), (220.00, 0.50), (261.63, 0.55), (349.23, 0.65),
+        (329.63, 0.50), (261.63, 0.50), (220.00, 0.60), (196.00, 0.75), (0, 0.30),
+        (246.94, 0.50), (293.66, 0.50), (349.23, 0.55), (392.00, 0.70), (0, 0.30),
+        (261.63, 0.45), (293.66, 0.45), (329.63, 0.50), (392.00, 0.55),
+        (523.25, 0.80), (392.00, 0.55), (329.63, 0.60), (293.66, 0.65),
+        (261.63, 1.05), (0, 0.45),
+    ]),
+
+    # Fase 01: The Last of Us — Dedilhado solitário de violão em Mi menor (~28.6s)
+    "fase_01": ("senoidal", [
+        (164.81, 0.50), (196.00, 0.50), (220.00, 0.55), (246.94, 0.70),
+        (220.00, 0.45), (196.00, 0.45), (164.81, 0.65), (146.83, 0.55),
+        (123.47, 0.50), (130.81, 0.50), (146.83, 0.55), (164.81, 0.95), (0, 0.40),
+        (329.63, 0.50), (392.00, 0.50), (440.00, 0.55), (493.88, 0.70),
+        (440.00, 0.45), (392.00, 0.45), (329.63, 0.65), (293.66, 0.55),
+        (246.94, 0.50), (261.63, 0.50), (293.66, 0.55), (329.63, 0.95), (0, 0.40),
+        (130.81, 0.50), (164.81, 0.50), (196.00, 0.55), (246.94, 0.65),
+        (220.00, 0.45), (174.61, 0.50), (164.81, 0.60), (146.83, 0.55),
+        (123.47, 0.50), (146.83, 0.50), (164.81, 0.55), (196.00, 0.90), (0, 0.40),
+        (220.00, 0.50), (196.00, 0.50), (164.81, 0.55), (146.83, 0.60),
+        (130.81, 0.55), (123.47, 0.60), (110.00, 0.65), (123.47, 0.70),
+        (146.83, 0.60), (164.81, 1.25), (0, 0.45),
+    ]),
+
+    # Fase 02: God of War — Marcha nórdica épica em Ré menor (~28.2s)
+    "fase_02": ("triangular", [
+        (146.83, 0.40), (138.59, 0.40), (146.83, 0.50), (174.61, 0.65),
+        (164.81, 0.40), (146.83, 0.55), (110.00, 0.40), (146.83, 0.75),
+        (174.61, 0.40), (196.00, 0.40), (220.00, 0.65), (196.00, 0.40),
+        (174.61, 0.50), (146.83, 0.85), (0, 0.30),
+        (220.00, 0.40), (246.94, 0.40), (261.63, 0.50), (293.66, 0.65),
+        (261.63, 0.40), (246.94, 0.55), (220.00, 0.40), (261.63, 0.75),
+        (293.66, 0.40), (329.63, 0.40), (349.23, 0.65), (329.63, 0.40),
+        (293.66, 0.50), (261.63, 0.85), (0, 0.30),
+        (116.54, 0.45), (130.81, 0.45), (146.83, 0.55), (174.61, 0.65),
+        (164.81, 0.45), (146.83, 0.50), (130.81, 0.45), (116.54, 0.75),
+        (110.00, 0.45), (123.47, 0.45), (138.59, 0.55), (146.83, 0.85), (0, 0.35),
+        (174.61, 0.40), (196.00, 0.40), (220.00, 0.50), (261.63, 0.65),
+        (246.94, 0.45), (220.00, 0.50), (196.00, 0.55), (174.61, 0.65),
+        (164.81, 0.55), (146.83, 1.15), (0, 0.40),
+    ]),
+
+    # Fase 03: Minecraft — C418 Sweden meditativo e sereno (~28.2s)
+    "fase_03": ("senoidal", [
+        (369.99, 0.58), (440.00, 0.58), (493.88, 0.65), (587.33, 0.85),
+        (554.37, 0.58), (440.00, 0.58), (369.99, 0.70), (293.66, 0.65),
+        (329.63, 0.58), (369.99, 1.00), (0, 0.45),
+        (440.00, 0.58), (493.88, 0.58), (554.37, 0.65), (659.25, 0.85),
+        (587.33, 0.58), (493.88, 0.58), (440.00, 0.70), (369.99, 0.65),
+        (440.00, 0.58), (493.88, 1.00), (0, 0.45),
+        (293.66, 0.58), (369.99, 0.58), (440.00, 0.65), (554.37, 0.80),
+        (493.88, 0.58), (440.00, 0.58), (369.99, 0.70), (329.63, 0.65),
+        (293.66, 0.58), (246.94, 0.95), (0, 0.45),
+        (220.00, 0.58), (293.66, 0.58), (369.99, 0.65), (440.00, 0.80),
+        (369.99, 0.65), (329.63, 0.70), (293.66, 0.80), (369.99, 1.40), (0, 0.50),
+    ]),
+
+    # Fase 04: FNAF — Caixinha de música de corda Toreador Song (~28.4s)
+    "fase_04": ("senoidal", [
+        (349.23, 0.38), (349.23, 0.38), (392.00, 0.38), (349.23, 0.38),
+        (329.63, 0.38), (293.66, 0.38), (261.63, 0.60), (349.23, 0.48),
+        (440.00, 0.48), (523.25, 0.75), (466.16, 0.42), (440.00, 0.42),
+        (392.00, 0.85), (0, 0.35),
+        (293.66, 0.38), (293.66, 0.38), (329.63, 0.38), (293.66, 0.38),
+        (261.63, 0.38), (246.94, 0.38), (220.00, 0.60), (293.66, 0.48),
+        (369.99, 0.48), (440.00, 0.75), (392.00, 0.42), (349.23, 0.42),
+        (329.63, 0.85), (0, 0.35),
+        (261.63, 0.42), (329.63, 0.42), (392.00, 0.48), (523.25, 0.65),
+        (493.88, 0.48), (392.00, 0.48), (349.23, 0.52), (293.66, 0.70), (0, 0.30),
+        (261.63, 0.42), (293.66, 0.42), (349.23, 0.48), (440.00, 0.65),
+        (392.00, 0.52), (349.23, 0.65), (329.63, 0.75), (349.23, 1.05), (0, 0.40),
+        (349.23, 0.55), (329.63, 0.60), (293.66, 0.65), (261.63, 0.75),
+        (220.00, 0.95), (0, 0.50),
+    ]),
+
+    # Fase 05: Sonic the Hedgehog — Green Hill Zone veloz e alegre (~28.4s)
+    "fase_05": ("senoidal", [
+        (392.00, 0.28), (329.63, 0.28), (349.23, 0.28), (392.00, 0.35),
+        (523.25, 0.55), (493.88, 0.35), (392.00, 0.40), (329.63, 0.35),
+        (349.23, 0.35), (392.00, 0.48), (261.63, 0.68), (293.66, 0.32),
+        (329.63, 0.32), (349.23, 0.55), (0, 0.25),
+        (440.00, 0.32), (493.88, 0.32), (523.25, 0.38), (587.33, 0.55),
+        (523.25, 0.38), (440.00, 0.38), (392.00, 0.42), (329.63, 0.38),
+        (392.00, 0.38), (440.00, 0.50), (293.66, 0.68), (329.63, 0.32),
+        (349.23, 0.32), (392.00, 0.55), (0, 0.25),
+        (523.25, 0.35), (493.88, 0.35), (440.00, 0.40), (392.00, 0.50),
+        (349.23, 0.35), (329.63, 0.35), (293.66, 0.42), (261.63, 0.62),
+        (293.66, 0.32), (329.63, 0.32), (392.00, 0.42), (523.25, 0.68), (0, 0.25),
+        (392.00, 0.32), (440.00, 0.32), (493.88, 0.38), (523.25, 0.55),
+        (587.33, 0.42), (523.25, 0.50), (493.88, 0.55), (523.25, 1.00), (0, 0.40),
+        (523.25, 0.25), (587.33, 0.25), (659.25, 0.30), (698.46, 0.38),
+        (783.99, 0.52), (698.46, 0.35), (659.25, 0.35), (587.33, 0.45),
+        (523.25, 0.52), (440.00, 0.45), (392.00, 0.50), (329.63, 0.62),
+        (261.63, 0.80), (0, 0.35),
+    ]),
+
+    # Fase 06: Vingadores — Fanfarra heroica de Alan Silvestri (~28.8s)
+    "fase_06": ("triangular", [
+        (220.00, 0.42), (261.63, 0.42), (293.66, 0.48), (329.63, 0.85),
+        (293.66, 0.42), (261.63, 0.42), (196.00, 0.55), (220.00, 0.90),
+        (261.63, 0.48), (293.66, 0.48), (329.63, 0.60), (392.00, 0.90),
+        (329.63, 1.10), (0, 0.35),
+        (329.63, 0.42), (392.00, 0.42), (440.00, 0.48), (523.25, 0.90),
+        (440.00, 0.42), (392.00, 0.42), (329.63, 0.55), (392.00, 0.90),
+        (440.00, 0.48), (493.88, 0.48), (523.25, 0.60), (587.33, 0.90),
+        (523.25, 1.15), (0, 0.35),
+        (174.61, 0.48), (220.00, 0.48), (261.63, 0.55), (329.63, 0.80),
+        (293.66, 0.48), (261.63, 0.48), (220.00, 0.60), (196.00, 0.85), (0, 0.35),
+        (220.00, 0.45), (261.63, 0.45), (293.66, 0.50), (329.63, 0.80),
+        (392.00, 0.55), (440.00, 0.60), (493.88, 0.70), (440.00, 1.45), (0, 0.50),
+    ]),
+
+    # Fase 07: Slasher — Arpejo em 5/4 de Halloween (John Carpenter) (~28.5s)
+    "fase_07": ("senoidal", [
+        (369.99, 0.20), (277.18, 0.20), (277.18, 0.20), (369.99, 0.20),
+        (277.18, 0.20), (277.18, 0.20), (369.99, 0.20), (277.18, 0.20),
+        (293.66, 0.26), (277.18, 0.26),
+        (369.99, 0.20), (277.18, 0.20), (277.18, 0.20), (369.99, 0.20),
+        (277.18, 0.20), (277.18, 0.20), (369.99, 0.20), (277.18, 0.20),
+        (311.13, 0.26), (277.18, 0.26), (0, 0.25),
+        (369.99, 0.20), (277.18, 0.20), (277.18, 0.20), (369.99, 0.20),
+        (277.18, 0.20), (277.18, 0.20), (369.99, 0.20), (277.18, 0.20),
+        (329.63, 0.26), (277.18, 0.26),
+        (369.99, 0.20), (277.18, 0.20), (277.18, 0.20), (369.99, 0.20),
+        (277.18, 0.20), (277.18, 0.20), (369.99, 0.20), (277.18, 0.20),
+        (293.66, 0.26), (277.18, 0.26), (0, 0.25),
+        (185.00, 0.45), (220.00, 0.45), (277.18, 0.55), (261.63, 0.60),
+        (185.00, 0.45), (220.00, 0.45), (293.66, 0.55), (277.18, 0.75), (0, 0.35),
+        (440.00, 0.20), (329.63, 0.20), (329.63, 0.20), (440.00, 0.20),
+        (329.63, 0.20), (329.63, 0.20), (440.00, 0.20), (329.63, 0.20),
+        (349.23, 0.26), (329.63, 0.26),
+        (440.00, 0.20), (329.63, 0.20), (329.63, 0.20), (440.00, 0.20),
+        (329.63, 0.20), (329.63, 0.20), (440.00, 0.20), (329.63, 0.20),
+        (369.99, 0.26), (329.63, 0.26), (0, 0.25),
+        (185.00, 0.45), (220.00, 0.45), (277.18, 0.55), (261.63, 0.60),
+        (185.00, 0.45), (220.00, 0.45), (293.66, 0.55), (277.18, 0.75), (0, 0.35),
+        (369.99, 0.20), (277.18, 0.20), (369.99, 0.20), (277.18, 0.20),
+        (440.00, 0.40), (369.99, 0.48), (277.18, 1.35), (0, 0.55),
+    ]),
+
+    # Fase 08: Clube da Luta — Pixies Where Is My Mind (~28.5s)
+    "fase_08": ("triangular", [
+        (164.81, 0.52), (207.65, 0.52), (277.18, 0.65), (220.00, 0.70),
+        (246.94, 0.52), (207.65, 0.52), (164.81, 0.65), (138.59, 0.75),
+        (164.81, 0.52), (220.00, 0.52), (246.94, 0.65), (164.81, 0.95), (0, 0.35),
+        (329.63, 0.52), (415.30, 0.52), (554.37, 0.65), (440.00, 0.70),
+        (493.88, 0.52), (415.30, 0.52), (329.63, 0.65), (277.18, 0.75),
+        (329.63, 0.52), (440.00, 0.52), (493.88, 0.65), (329.63, 0.95), (0, 0.35),
+        (110.00, 0.55), (138.59, 0.55), (164.81, 0.70), (220.00, 0.80),
+        (164.81, 0.55), (138.59, 0.55), (110.00, 0.70), (82.41, 0.95), (0, 0.35),
+        (164.81, 0.52), (207.65, 0.52), (246.94, 0.65), (277.18, 0.75),
+        (246.94, 0.55), (207.65, 0.62), (164.81, 0.70), (164.81, 1.45), (0, 0.50),
+    ]),
+
+    # Fase 09: Toy Story — Randy Newman You've Got a Friend in Me (~28.5s)
+    "fase_09": ("senoidal", [
+        (261.63, 0.50), (329.63, 0.50), (392.00, 0.58), (440.00, 0.58),
+        (466.16, 0.45), (493.88, 0.50), (523.25, 0.90), (440.00, 0.58),
+        (392.00, 0.65), (329.63, 0.58), (293.66, 0.58), (261.63, 1.05), (0, 0.45),
+        (349.23, 0.50), (440.00, 0.50), (523.25, 0.58), (587.33, 0.65),
+        (523.25, 0.58), (440.00, 0.58), (392.00, 0.65), (329.63, 0.58),
+        (349.23, 0.58), (392.00, 0.65), (293.66, 0.58), (261.63, 1.05), (0, 0.45),
+        (220.00, 0.58), (261.63, 0.58), (293.66, 0.65), (349.23, 0.85),
+        (329.63, 0.58), (261.63, 0.58), (220.00, 0.65), (196.00, 0.95), (0, 0.45),
+        (261.63, 0.50), (329.63, 0.50), (392.00, 0.58), (523.25, 0.90),
+        (493.88, 0.58), (440.00, 0.65), (392.00, 0.75), (261.63, 1.65), (0, 0.55),
+    ]),
+
+    # Fase 10: Jurassic Park — Tema dos Dinossauros de John Williams (~28.5s)
+    "fase_10": ("senoidal", [
+        (246.94, 0.50), (220.00, 0.50), (246.94, 0.65), (261.63, 0.90),
+        (246.94, 0.58), (220.00, 0.58), (196.00, 0.80), (164.81, 0.65),
+        (220.00, 0.72), (196.00, 1.15), (0, 0.45),
+        (329.63, 0.50), (293.66, 0.50), (329.63, 0.65), (349.23, 0.90),
+        (329.63, 0.58), (293.66, 0.58), (261.63, 0.80), (220.00, 0.65),
+        (293.66, 0.72), (261.63, 1.15), (0, 0.45),
+        (130.81, 0.55), (164.81, 0.55), (196.00, 0.72), (246.94, 0.95),
+        (220.00, 0.65), (196.00, 0.65), (164.81, 0.80), (146.83, 1.05), (0, 0.45),
+        (196.00, 0.50), (246.94, 0.50), (293.66, 0.65), (392.00, 1.00),
+        (329.63, 0.65), (261.63, 0.72), (220.00, 0.80), (196.00, 1.60), (0, 0.55),
+    ]),
+
+    # Fase 11: Street Fighter Boss — Synthwave de combate no Dojo (~28.6s)
+    "fase_11": ("triangular", [
+        (164.81, 0.38), (196.00, 0.38), (220.00, 0.45), (246.94, 0.54),
+        (293.66, 0.48), (246.94, 0.42), (220.00, 0.48), (196.00, 0.54),
+        (164.81, 0.42), (220.00, 0.48), (246.94, 0.54), (329.63, 0.90),
+        (293.66, 0.42), (246.94, 0.52), (196.00, 0.60), (164.81, 1.05), (0, 0.35),
+        (329.63, 0.38), (392.00, 0.38), (440.00, 0.45), (493.88, 0.54),
+        (587.33, 0.48), (493.88, 0.42), (440.00, 0.48), (392.00, 0.54),
+        (329.63, 0.42), (440.00, 0.48), (493.88, 0.54), (659.25, 0.90),
+        (587.33, 0.42), (493.88, 0.52), (392.00, 0.60), (329.63, 1.05), (0, 0.35),
+        (130.81, 0.45), (164.81, 0.45), (196.00, 0.52), (246.94, 0.68),
+        (220.00, 0.45), (174.61, 0.52), (146.83, 0.60), (130.81, 1.00), (0, 0.35),
+        (164.81, 0.38), (220.00, 0.38), (261.63, 0.45), (329.63, 0.68),
+        (392.00, 0.52), (440.00, 0.60), (493.88, 0.68), (329.63, 1.45), (0, 0.50),
+    ]),
+
+    # Vitória Fanfarra: Acordes triunfantes e calorosos (~4.5s)
+    "vitoria": ("senoidal", [
+        (261.63, 0.28), (329.63, 0.28), (392.00, 0.32), (523.25, 0.60),
+        (392.00, 0.32), (523.25, 0.85), (659.25, 0.45), (783.99, 1.25),
+        (0, 0.30),
+    ]),
+}
+
+
+class DicionarioTrilhas(dict):
+    """Dicionário com síntese musical sob demanda para loops ricos de ~30 segundos."""
+    def __init__(self, audio_manager: AudioManager):
+        super().__init__()
+        self._audio = audio_manager
+
+    def __getitem__(self, chave: str) -> pygame.mixer.Sound:
+        if not super().__contains__(chave):
+            som = self._audio._sintetizar_trilha(chave)
+            if som:
+                super().__setitem__(chave, som)
+        return super().__getitem__(chave)
+
+    def get(self, chave: str, default=None) -> pygame.mixer.Sound | None:
+        if not super().__contains__(chave):
+            som = self._audio._sintetizar_trilha(chave)
+            if som:
+                super().__setitem__(chave, som)
+        return super().get(chave, default)
+
+    def __contains__(self, chave: object) -> bool:
+        if isinstance(chave, str) and chave in PARTITURAS_BGM:
+            return True
+        return super().__contains__(chave)
+
+    def keys(self):
+        return PARTITURAS_BGM.keys()
+
+    def __iter__(self):
+        return iter(PARTITURAS_BGM.keys())
+
+    def __len__(self) -> int:
+        return len(PARTITURAS_BGM)
 
 
 class AudioManager:
@@ -39,16 +293,23 @@ class AudioManager:
             self.disponivel = False
 
     def _criar_som_buffer(self, amostras: list[float], volume: float = 1.0) -> pygame.mixer.Sound | None:
-        """Converte lista de floats [-1.0, 1.0] em pygame.mixer.Sound de 16-bit mono em volume nativo 100%."""
+        """Converte lista de floats [-1.0, 1.0] em pygame.mixer.Sound calibrado para a taxa e canais reais."""
         if not self.disponivel:
             return None
-        raw = bytearray()
+        init = pygame.mixer.get_init()
+        mixer_rate = init[0] if init else SAMPLE_RATE
+        channels = init[2] if init else 2
+        ratio = max(1, round(mixer_rate / SAMPLE_RATE))
+
+        raw = array.array("h")
         for a in amostras:
             val = max(-1.0, min(1.0, a))
             amostra_int = int(val * 32767 * volume)
-            raw.extend(struct.pack("<h", amostra_int))
+            for _ in range(ratio):
+                for _ in range(channels):
+                    raw.append(amostra_int)
         try:
-            return pygame.mixer.Sound(buffer=bytes(raw))
+            return pygame.mixer.Sound(buffer=raw.tobytes())
         except Exception:
             return None
 
@@ -69,27 +330,95 @@ class AudioManager:
         return 0.0
 
     def _gerar_melodia(self, notas_duracoes: list[tuple[float, float]], tipo: str = "senoidal") -> pygame.mixer.Sound | None:
-        """Gera loop calmo e sereno com envelopes suaves de sino/piano elétrico retrô."""
-        amostras: list[float] = []
-        for freq, dur in notas_duracoes:
-            n_amostras = int(SAMPLE_RATE * dur)
-            for i in range(n_amostras):
-                t = i / SAMPLE_RATE
-                prog = i / n_amostras
-                # Envelope suave estilo sino/carrilhão: ataque gradual de 10% e decaimento exponencial tranquilo
-                if prog < 0.10:
-                    env = prog / 0.10
-                elif prog > 0.65:
-                    env = max(0.0, (1.0 - prog) / 0.35)
-                else:
-                    env = 1.0 - (prog - 0.10) * 0.25
+        """Gera loop calmo e sereno (~28 a 30s) com envelopes suaves calibrados para os canais do mixer."""
+        if not self.disponivel:
+            return None
+        init = pygame.mixer.get_init()
+        mixer_rate = init[0] if init else SAMPLE_RATE
+        channels = init[2] if init else 2
+        ratio = max(1, round(mixer_rate / SAMPLE_RATE))
+        actual_base_rate = mixer_rate / ratio
 
-                if freq > 0:
-                    val = self._onda(tipo, t, freq) * env
-                else:
-                    val = 0.0  # Silêncio relaxante
-                amostras.append(val * 0.65)
-        return self._criar_som_buffer(amostras, volume=1.0)
+        raw = array.array("h")
+        TWO_PI = 2.0 * math.pi
+        FOUR_PI = 4.0 * math.pi
+        SIX_PI = 6.0 * math.pi
+        sin = math.sin
+
+        for freq, dur in notas_duracoes:
+            n_base = int(actual_base_rate * dur)
+            if n_base <= 0:
+                continue
+            if freq <= 0:
+                raw.extend([0] * (n_base * ratio * channels))
+                continue
+
+            inv_base = 1.0 / actual_base_rate
+            inv_n = 1.0 / n_base
+            f1 = TWO_PI * freq * inv_base
+            f2 = FOUR_PI * freq * inv_base
+            f3 = SIX_PI * freq * inv_base
+
+            if ratio == 2 and channels == 2:
+                chunk = [0] * (n_base * 4)
+                idx = 0
+                for i in range(n_base):
+                    prog = i * inv_n
+                    if prog < 0.10:
+                        env = prog * 10.0
+                    elif prog > 0.65:
+                        env = max(0.0, (1.0 - prog) * 2.857)
+                    else:
+                        env = 1.0 - (prog - 0.10) * 0.25
+
+                    if tipo == "senoidal":
+                        onda = sin(f1 * i) * 0.88 + sin(f2 * i) * 0.12
+                    elif tipo == "triangular":
+                        fase = (i * inv_base * freq) % 1.0
+                        onda = (2.0 * abs(2.0 * fase - 1.0) - 1.0) * 0.75
+                    elif tipo == "quadrada":
+                        onda = (sin(f1 * i) + 0.33 * sin(f3 * i)) * 0.65
+                    else:
+                        onda = 0.0
+
+                    v = int(onda * env * 0.65 * 32767)
+                    chunk[idx] = v
+                    chunk[idx + 1] = v
+                    chunk[idx + 2] = v
+                    chunk[idx + 3] = v
+                    idx += 4
+                raw.extend(chunk)
+            else:
+                chunk = []
+                for i in range(n_base):
+                    prog = i * inv_n
+                    if prog < 0.10:
+                        env = prog * 10.0
+                    elif prog > 0.65:
+                        env = max(0.0, (1.0 - prog) * 2.857)
+                    else:
+                        env = 1.0 - (prog - 0.10) * 0.25
+
+                    if tipo == "senoidal":
+                        onda = sin(f1 * i) * 0.88 + sin(f2 * i) * 0.12
+                    elif tipo == "triangular":
+                        fase = (i * inv_base * freq) % 1.0
+                        onda = (2.0 * abs(2.0 * fase - 1.0) - 1.0) * 0.75
+                    elif tipo == "quadrada":
+                        onda = (sin(f1 * i) + 0.33 * sin(f3 * i)) * 0.65
+                    else:
+                        onda = 0.0
+
+                    v = int(onda * env * 0.65 * 32767)
+                    for _ in range(ratio):
+                        for _ in range(channels):
+                            chunk.append(v)
+                raw.extend(chunk)
+
+        try:
+            return pygame.mixer.Sound(buffer=raw.tobytes())
+        except Exception:
+            return None
 
     def _gerar_sons(self) -> None:
         # 1. Golpe / Ataque (deslocamento de ar suave e aveludado: 220Hz -> 110Hz)
@@ -379,142 +708,20 @@ class AudioManager:
             if s_voz:
                 self.sons[nome_voz] = s_voz
 
+    def _sintetizar_trilha(self, chave: str) -> pygame.mixer.Sound | None:
+        """Sintetiza uma trilha específica a partir do catálogo de partituras de ~28-30 segundos."""
+        dados = PARTITURAS_BGM.get(chave)
+        if not dados:
+            return None
+        tipo, notas = dados
+        return self._gerar_melodia(notas, tipo=tipo)
+
     def _gerar_bgm(self) -> None:
-        """Gera composições temáticas autênticas em chiptune retrô para as 11 dimensões."""
-        # Tema do Menu: Arpejo cósmico tranquilo estilo Lofi / Caixinha de Música (Dó Maior sereno)
-        trilha_menu = self._gerar_melodia([
-            (261.63, 0.42), (329.63, 0.42), (392.00, 0.45), (493.88, 0.40),
-            (440.00, 0.42), (392.00, 0.42), (329.63, 0.48), (261.63, 0.60),
-            (0, 0.20),
-        ], tipo="senoidal")
-        if trilha_menu:
-            self.bgm_trilhas["menu"] = trilha_menu
-
-        # Fase 01 (The Last of Us): Dedilhado melancólico de violão em Mi menor (Gustavo Santaolalla)
-        t1 = self._gerar_melodia([
-            (164.81, 0.40), (196.00, 0.40), (220.00, 0.45), (246.94, 0.60),
-            (220.00, 0.35), (196.00, 0.35), (164.81, 0.55), (146.83, 0.45),
-            (123.47, 0.40), (130.81, 0.40), (146.83, 0.45), (164.81, 0.75),
-            (0, 0.30),
-        ], tipo="senoidal")
-        if t1:
-            self.bgm_trilhas["fase_01"] = t1
-
-        # Fase 02 (God of War): Marcha nórdica épica e sombria em Ré menor (Bear McCreary)
-        t2 = self._gerar_melodia([
-            (146.83, 0.35), (138.59, 0.35), (146.83, 0.45), (174.61, 0.55),
-            (164.81, 0.35), (146.83, 0.50), (110.00, 0.35), (146.83, 0.65),
-            (174.61, 0.35), (196.00, 0.35), (220.00, 0.60), (196.00, 0.35),
-            (174.61, 0.45), (146.83, 0.75),
-            (0, 0.25),
-        ], tipo="triangular")
-        if t2:
-            self.bgm_trilhas["fase_02"] = t2
-
-        # Fase 03 (Minecraft): Arpejos pacíficos e meditativos de piano de bloco (C418 "Sweden")
-        t3 = self._gerar_melodia([
-            (369.99, 0.45), (440.00, 0.45), (493.88, 0.50), (587.33, 0.65),
-            (554.37, 0.45), (440.00, 0.45), (369.99, 0.55), (293.66, 0.50),
-            (329.63, 0.45), (369.99, 0.75),
-            (0, 0.35),
-        ], tipo="senoidal")
-        if t3:
-            self.bgm_trilhas["fase_03"] = t3
-
-        # Fase 04 (FNAF): Caixinha de música de corda do Freddy Fazbear ("Toreador Song" de Bizet)
-        t4 = self._gerar_melodia([
-            (349.23, 0.28), (349.23, 0.28), (392.00, 0.28), (349.23, 0.28),
-            (329.63, 0.28), (293.66, 0.28), (261.63, 0.45), (349.23, 0.35),
-            (440.00, 0.35), (523.25, 0.55), (466.16, 0.30), (440.00, 0.30),
-            (392.00, 0.60),
-            (0, 0.25),
-        ], tipo="senoidal")
-        if t4:
-            self.bgm_trilhas["fase_04"] = t4
-
-        # Fase 05 (Sonic the Hedgehog): Chiptune alegre e veloz de colinas verdes (Green Hill Zone)
-        t5 = self._gerar_melodia([
-            (392.00, 0.20), (329.63, 0.20), (349.23, 0.20), (392.00, 0.25),
-            (523.25, 0.40), (493.88, 0.25), (392.00, 0.30), (329.63, 0.25),
-            (349.23, 0.25), (392.00, 0.35), (261.63, 0.50), (293.66, 0.22),
-            (329.63, 0.22), (349.23, 0.40),
-            (0, 0.18),
-        ], tipo="senoidal")
-        if t5:
-            self.bgm_trilhas["fase_05"] = t5
-
-        # Fase 06 (Vingadores): Fanfarra heróica épica e triunfal dos Vingadores (Alan Silvestri)
-        t6 = self._gerar_melodia([
-            (220.00, 0.30), (261.63, 0.30), (293.66, 0.35), (329.63, 0.60),
-            (293.66, 0.30), (261.63, 0.30), (196.00, 0.40), (220.00, 0.65),
-            (261.63, 0.35), (293.66, 0.35), (329.63, 0.45), (392.00, 0.65),
-            (329.63, 0.80),
-            (0, 0.25),
-        ], tipo="triangular")
-        if t6:
-            self.bgm_trilhas["fase_06"] = t6
-
-        # Fase 07 (Slasher / Halloween): Arpejo cromático hipnótico e arrepiante em 5/4 (John Carpenter)
-        t7 = self._gerar_melodia([
-            (369.99, 0.15), (277.18, 0.15), (277.18, 0.15), (369.99, 0.15),
-            (277.18, 0.15), (277.18, 0.15), (369.99, 0.15), (277.18, 0.15),
-            (293.66, 0.18), (277.18, 0.18),
-            (369.99, 0.15), (277.18, 0.15), (277.18, 0.15), (369.99, 0.15),
-            (277.18, 0.15), (277.18, 0.15), (369.99, 0.15), (277.18, 0.15),
-            (311.13, 0.18), (277.18, 0.18),
-            (0, 0.15),
-        ], tipo="senoidal")
-        if t7:
-            self.bgm_trilhas["fase_07"] = t7
-
-        # Fase 08 (Clube da Luta): Baixo alternativo e riff underground ("Where Is My Mind?" Pixies)
-        t8 = self._gerar_melodia([
-            (164.81, 0.35), (207.65, 0.35), (277.18, 0.45), (220.00, 0.50),
-            (246.94, 0.35), (207.65, 0.35), (164.81, 0.45), (138.59, 0.55),
-            (164.81, 0.35), (220.00, 0.35), (246.94, 0.45), (164.81, 0.65),
-            (0, 0.20),
-        ], tipo="triangular")
-        if t8:
-            self.bgm_trilhas["fase_08"] = t8
-
-        # Fase 09 (Toy Story): Ragtime nostálgico e amigável ("You've Got a Friend in Me" Randy Newman)
-        t9 = self._gerar_melodia([
-            (261.63, 0.25), (329.63, 0.25), (392.00, 0.28), (440.00, 0.30),
-            (466.16, 0.22), (493.88, 0.25), (523.25, 0.50), (440.00, 0.30),
-            (392.00, 0.35), (329.63, 0.30), (293.66, 0.30), (261.63, 0.55),
-            (0, 0.20),
-        ], tipo="senoidal")
-        if t9:
-            self.bgm_trilhas["fase_09"] = t9
-
-        # Fase 10 (Jurassic Park): Tema orquestral imponente dos Dinossauros (John Williams)
-        t10 = self._gerar_melodia([
-            (246.94, 0.30), (220.00, 0.30), (246.94, 0.40), (261.63, 0.55),
-            (246.94, 0.35), (220.00, 0.35), (196.00, 0.50), (164.81, 0.40),
-            (220.00, 0.45), (196.00, 0.70),
-            (0, 0.25),
-        ], tipo="senoidal")
-        if t10:
-            self.bgm_trilhas["fase_10"] = t10
-
-        # Fase 11 (Street Fighter Boss): Synthwave marcial de arcade e arena de combate
-        t11 = self._gerar_melodia([
-            (164.81, 0.22), (196.00, 0.22), (220.00, 0.26), (246.94, 0.32),
-            (293.66, 0.28), (246.94, 0.25), (220.00, 0.28), (196.00, 0.32),
-            (164.81, 0.24), (220.00, 0.28), (246.94, 0.32), (329.63, 0.55),
-            (293.66, 0.25), (246.94, 0.30), (196.00, 0.35), (164.81, 0.60),
-            (0, 0.18),
-        ], tipo="triangular")
-        if t11:
-            self.bgm_trilhas["fase_11"] = t11
-
-        # Vitória Fanfarra: Acordes reconfortantes e triunfantes
-        t_vit = self._gerar_melodia([
-            (261.63, 0.22), (329.63, 0.22), (392.00, 0.25), (523.25, 0.50),
-            (392.00, 0.25), (523.25, 0.65)
-        ], tipo="senoidal")
-        if t_vit:
-            self.bgm_trilhas["vitoria"] = t_vit
+        """Inicializa catálogo de trilhas com síntese sob demanda e loops ricos de ~30s."""
+        self.bgm_trilhas = DicionarioTrilhas(self)
+        # Pré-sintetiza apenas o tema do menu para início imediato
+        if "menu" in PARTITURAS_BGM:
+            _ = self.bgm_trilhas["menu"]
 
     def tocar(self, nome: str) -> None:
         """Toca efeito sonoro com polifonia em canais secundários."""
