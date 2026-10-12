@@ -409,12 +409,12 @@ FALAS_CENA_FINAL = [
     },
     {
         "locutor": "João",
-        "texto": "Parabéns McLovin! Você salvou o multiverso acadêmico e garantiu nota 10 no projeto!",
+        "texto": "Parabéns McLovin! Você salvou o multiverso acadêmico e garantiu nota 10 no nosso projeto!",
         "cor": (120, 230, 130),
     },
     {
         "locutor": "McLovin",
-        "texto": "Espera um segundo... Quem diabos são vocês três?! Cadê minha casa?! Cadê o Havaí?!",
+        "texto": "Espera um segundo... Quem diabos são vocês três?! Cadê minha casa?! Porque eu tive que passar por tudo isso?!",
         "cor": (241, 196, 15),
     },
     {
@@ -429,12 +429,12 @@ FALAS_CENA_FINAL = [
     },
     {
         "locutor": "Gabriel",
-        "texto": "Pelo menos você ganhou a Lâmina do Caos, a Picareta de Diamante e até um T-Rex de estimação!",
+        "texto": "Pelo menos você ganhou a Lâmina do Caos, a Picareta de Diamante e até um T-Rex de estimação! Eu queria ter essas armas...",
         "cor": (100, 190, 255),
     },
     {
         "locutor": "McLovin",
-        "texto": "EU QUASE FUI EXPLODIDO POR UM CREEPER E FATIADO PELO JASON! Eu só tenho 25 anos nessa carteira!",
+        "texto": "EU QUASE FUI EXPLODIDO POR UM CREEPER E FATIADO PELO JASON! Eu só tenho 17 anos! quer dizer... 25 anos!",
         "cor": (241, 196, 15),
     },
     {
@@ -454,12 +454,12 @@ FALAS_CENA_FINAL = [
     },
     {
         "locutor": "McLovin",
-        "texto": "Na próxima vez que me botarem num jogo... me deem uma arma.",
+        "texto": "Na próxima vez que me botarem num jogo... me deem uma arma de verdade.",
         "cor": (241, 196, 15),
     },
     {
         "locutor": "Gabriel",
-        "texto": "Mas cara, você tinha a Teia do Homem-Aranha, a Faca do Myers, Picareta e Lâmina de Fogo!",
+        "texto": "Mas cara, você tinha a Teia do Homem-Aranha, a Faca do Myers, Picareta e Lâmina de Fogo! Olha que irado!",
         "cor": (100, 190, 255),
     },
     {
@@ -470,6 +470,11 @@ FALAS_CENA_FINAL = [
     {
         "locutor": "Danilo",
         "texto": "Anotado no backlog da sequência! Pode pular no portal, McLovin!",
+        "cor": (255, 160, 80),
+    },
+    {
+        "locutor": "Gabriel",
+        "texto": "Acho que ele não gostou muito do nosso jogo...",
         "cor": (255, 160, 80),
     },
     {
