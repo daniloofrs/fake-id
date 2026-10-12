@@ -52,16 +52,16 @@ PALETAS_DALTONISMO: dict[str, dict[str, tuple[int, int, int]]] = {
 
 FALAS_MCLOVIN_FASES: dict[int, str] = {
     1: "Cadê a festa de formatura?! Esses zumbis cheiram pior que o armário do Evan!",
-    2: "Nórdico barbudo gigante?! Relaxa cara, eu tenho 25 anos, meu nome é McLovin!",
+    2: "Nórdico barbudo gigante?! Acho que prefiro ficar sem nenhuma garota do que enfrentar o Kratos...",
     3: "Por que tudo aqui é quadrado?! Se um bicho verde explodir meu RG eu mato um!",
-    4: "Eu só queria uma pizza e duas cervejas... Quem ligou esses bichos de pelúcia?!",
+    4: "Eu só queria uma pizza e duas cervejas... Quem chamou esses animatronics?!",
     5: "Caramba, tô correndo mais rápido que quando a polícia bateu na festa!",
-    6: "Alienígenas em Nova York?! Se o Tony Stark pedir documento eu mostro o Hawaii!",
-    7: "Máscara branca e faca de cozinha?! Você não viu os seguranças do liquor store!",
-    8: "A primeira regra é não falar do clube... A segunda é que meu nome é McLovin!",
-    9: "Eu virei um boneco de plástico?! Pelo menos o RG ainda cabe no meu bolso!",
-    10: "Isso não é um cachorro grande... É um maldito T-Rex! Corre, caramba!",
-    11: "Atravessei onze dimensões por essa carteira... Ninguém toca no meu Fake ID!",
+    6: "Alienígenas em Nova York?! O sentido aranha e as teias do homem aranha seriam muito útils aqui!",
+    7: "Máscara branca e faca de cozinha?! Porque logo num mundo cheio de assassinos slashers?!",
+    8: "A primeira regra é não falar do clube... A segunda é... Nunca fale sobre o clube da l... ",
+    9: "Eu virei um boneco de plástico?! Espero que o Andy não apareça por aqui!",
+    10: "MEU DEUS, DINOSSAUROS??? Eu só queria ir para uma festa com meus amigos!",
+    11: "Atravessei onze dimensões por essa carteira... Minhas madrugadas de Street Fighter valerão a pena.",
 }
 
 MAPA_SPRITES_BESTIARIO: dict[int, str] = {
@@ -722,7 +722,7 @@ class UI:
             1: "The Last of Us",
             2: "God of War",
             3: "Minecraft",
-            4: "FNAF",
+            4: "Five Nights at Freddy´s",
             5: "Sonic",
             6: "Vingadores",
             7: "Slasher",

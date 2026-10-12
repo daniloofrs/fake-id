@@ -424,7 +424,7 @@ FALAS_CENA_FINAL = [
     },
     {
         "locutor": "McLovin",
-        "texto": "UM SOFTWARE?! Vocês tão me dizendo que eu atravessei 11 DIMENSÕES por causa de um trabalho acadêmico?!",
+        "texto": "UM SOFTWARE?! Vocês tão me dizendo que eu atravessei 11 DIMENSÕES por causa de um trabalho acadêmico?! É sério isso?!",
         "cor": (241, 196, 15),
     },
     {
@@ -434,7 +434,7 @@ FALAS_CENA_FINAL = [
     },
     {
         "locutor": "McLovin",
-        "texto": "EU QUASE FUI DEVORADO POR UM VELOCIRAPTOR E FATIADO PELO JASON! Eu só tenho 25 anos nessa carteira!",
+        "texto": "EU QUASE FUI EXPLODIDO POR UM CREEPER E FATIADO PELO JASON! Eu só tenho 25 anos nessa carteira!",
         "cor": (241, 196, 15),
     },
     {
@@ -449,7 +449,7 @@ FALAS_CENA_FINAL = [
     },
     {
         "locutor": "João",
-        "texto": "Qualquer coisa, herói do multiverso. Mais estamina? Mais velocidade?",
+        "texto": "Qualquer coisa, Mc Lovin. Mais estamina? Mais velocidade? Mais uma ferramenta?",
         "cor": (120, 230, 130),
     },
     {
