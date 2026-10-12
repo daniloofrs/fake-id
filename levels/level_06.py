@@ -9,6 +9,7 @@ LEVEL_DATA = {
     "nome": "Vingadores",
     "background_color": (36, 42, 54),  # Cidade sob ataque alienígena / Torre Stark
     "background_image": "assets/fases/FASE-6-VINGADORES.jpg",
+    "textura_obstaculo": "assets/obstaculos/obs_fase_06.png",
     "cor_parede": (55, 60, 70),
     "cor_borda": (35, 40, 48),
     "paredes": [

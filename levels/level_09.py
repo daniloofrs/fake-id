@@ -9,6 +9,7 @@ LEVEL_DATA = {
     "nome": "Toy Story",
     "background_color": (45, 38, 55),  # Quarto de brinquedos infantil com piso de madeira escura
     "background_image": "assets/fases/FASE-9-TOY-STORY.jpg",
+    "textura_obstaculo": "assets/obstaculos/obs_fase_09.png",
     "cor_parede": (75, 55, 38),
     "cor_borda": (50, 35, 22),
     "paredes": [

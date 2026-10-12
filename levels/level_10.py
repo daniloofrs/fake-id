@@ -9,6 +9,7 @@ LEVEL_DATA = {
     "nome": "Jurassic Park",
     "background_color": (15, 38, 22),  # Selva tropical densa e perigosa
     "background_image": "assets/fases/FASE-10-JURASSIC.jpg",
+    "textura_obstaculo": "assets/obstaculos/obs_fase_10.png",
     "cor_parede": (36, 46, 34),
     "cor_borda": (22, 30, 20),
     "paredes": [

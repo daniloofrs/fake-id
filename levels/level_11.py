@@ -10,6 +10,7 @@ LEVEL_DATA = {
     "nome": "Street Fighter",
     "background_color": (35, 20, 45),  # Arena de torneio sob céu de crepúsculo púrpura
     "background_image": "assets/fases/FASE-11-STREET.jpg",
+    "textura_obstaculo": "assets/obstaculos/obs_fase_11.png",
     "cor_parede": (65, 48, 36),
     "cor_borda": (42, 30, 22),
     "paredes": [

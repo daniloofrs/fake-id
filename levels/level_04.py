@@ -9,6 +9,7 @@ LEVEL_DATA = {
     "nome": "Five Nights at Freddy's",
     "background_color": (28, 22, 34),  # Escuro / pizzaria abandonada
     "background_image": "assets/fases/fase-4-FNAF.jpg",
+    "textura_obstaculo": "assets/obstaculos/obs_fase_04.png",
     "cor_parede": (38, 32, 44),
     "cor_borda": (22, 18, 28),
     "paredes": [
