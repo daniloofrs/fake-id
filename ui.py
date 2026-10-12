@@ -1922,10 +1922,10 @@ class UI:
         pygame.draw.rect(surface, (30, 48, 76), painel, 1)
 
         itens = [
-            ("DIREÇÃO & GAME DESIGN", "Danilo & Equipe de Desenvolvimento"),
+            ("DIREÇÃO & GAME DESIGN", "Danilo"),
+            ("DESENVOLVIMENTO & PROGRAMAÇÃO", "Gabriel Costa • João Carvalho • Luiz Felipe"),
             ("PROGRAMAÇÃO & ENGINE", "Python 3.12 • Pygame-ce 2.5 (60 FPS)"),
             ("ARTE 8-BIT & VISUAIS", "Pixel Art Procedural • 320x180 Lógico"),
-            ("SOUND DESIGN & CHIPTUNE", "Trilha Sonora Multiversal & Síntese 8-Bit"),
             ("AGRADECIMENTOS ESPECIAIS", "Professores, Monitores e Colegas de Curso"),
         ]
 
@@ -1941,7 +1941,7 @@ class UI:
         for categoria, nome in itens:
             self._texto(surface, categoria, self.fonte_hud_bold, AMARELO, center=(LARGURA // 2 + 10, y_item))
             self._texto(surface, nome, self.fonte_pequena, BRANCO, center=(LARGURA // 2 + 10, y_item + 10))
-            y_item += 20
+            y_item += 19
 
         # Mensagem final comemorativa
         msg_final = "* OBRIGADO POR JOGAR E VALIDAR O FAKE ID! *"
