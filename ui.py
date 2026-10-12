@@ -126,13 +126,17 @@ class UI:
         self.cor_vermelho: tuple[int, int, int] = VERMELHO
         self.cor_ciano: tuple[int, int, int] = CIANO
 
-        # Assets customizados dos Criadores (Danilo, Gabriel, João) e McLovin Derrotado
+        # Assets customizados dos Criadores (Danilo, Gabriel, João), McLovin e Doutor Estranho
         self.sprite_danilo: pygame.Surface | None = None
         self.retrato_danilo: pygame.Surface | None = None
         self.sprite_gabriel: pygame.Surface | None = None
         self.retrato_gabriel: pygame.Surface | None = None
         self.sprite_joao: pygame.Surface | None = None
         self.retrato_joao: pygame.Surface | None = None
+        self.sprite_mclovin_final: pygame.Surface | None = None
+        self.retrato_mclovin: pygame.Surface | None = None
+        self.sprite_dr_estranho_final: pygame.Surface | None = None
+        self.retrato_dr_estranho: pygame.Surface | None = None
         self.sprite_mclovin_derrotado: pygame.Surface | None = None
         try:
             from recursos import carregar_sprite, _carregar_imagem
@@ -150,6 +154,16 @@ class UI:
             self.retrato_joao = _carregar_imagem("assets/Personagens/Joao_Portrait.png", alpha=True)
             if self.retrato_joao and self.retrato_joao.get_size() != (30, 30):
                 self.retrato_joao = pygame.transform.scale(self.retrato_joao, (30, 30))
+
+            self.sprite_mclovin_final = _carregar_imagem("assets/Personagens/McLovin_Final.png", alpha=True)
+            self.retrato_mclovin = _carregar_imagem("assets/Personagens/McLovin_Portrait.png", alpha=True)
+            if self.retrato_mclovin and self.retrato_mclovin.get_size() != (30, 30):
+                self.retrato_mclovin = pygame.transform.scale(self.retrato_mclovin, (30, 30))
+
+            self.sprite_dr_estranho_final = _carregar_imagem("assets/Personagens/Dr_Estranho_Final.png", alpha=True)
+            self.retrato_dr_estranho = _carregar_imagem("assets/Personagens/Dr_Estranho_Portrait.png", alpha=True)
+            if self.retrato_dr_estranho and self.retrato_dr_estranho.get_size() != (30, 30):
+                self.retrato_dr_estranho = pygame.transform.scale(self.retrato_dr_estranho, (30, 30))
 
             self.sprite_mclovin_derrotado = _carregar_imagem("assets/Personagens/mclovin_derrotado.png", alpha=True)
         except Exception:
@@ -1553,19 +1567,27 @@ class UI:
             self._texto(surface, nome, self.fonte_hud_bold, (240, 240, 250), center=(cx, 46))
 
         # McLovin estupefato à esquerda (vestindo camisa azulada e segurando a carteira falsa)
-        pygame.draw.rect(surface, (36, 112, 130), (18, 92, 14, 20))
-        pygame.draw.rect(surface, (240, 210, 175), (20, 82, 10, 10))
-        pygame.draw.rect(surface, (60, 40, 25), (19, 80, 12, 4))  # Cabelo
-        pygame.draw.rect(surface, AMARELO, (31, 95, 5, 7))         # Fake ID na mão!
-        self._texto(surface, "McLovin", self.fonte_hud_bold, AMARELO, center=(25, 76))
+        cx_mc = 25
+        if getattr(self, "sprite_mclovin_final", None) is not None:
+            surface.blit(self.sprite_mclovin_final, (cx_mc - self.sprite_mclovin_final.get_width() // 2, 78))
+        else:
+            pygame.draw.rect(surface, (36, 112, 130), (18, 92, 14, 20))
+            pygame.draw.rect(surface, (240, 210, 175), (20, 82, 10, 10))
+            pygame.draw.rect(surface, (60, 40, 25), (19, 80, 12, 4))  # Cabelo
+            pygame.draw.rect(surface, AMARELO, (31, 95, 5, 7))         # Fake ID na mão!
+        self._texto(surface, "McLovin", self.fonte_hud_bold, AMARELO, center=(cx_mc, 70))
 
         # Doutor Estranho à direita (com capa de levitação vermelha e amuleto místico)
-        pygame.draw.rect(surface, (190, 35, 35), (290, 88, 18, 24))   # Capa
-        pygame.draw.rect(surface, (30, 45, 95), (293, 92, 12, 18))    # Túnica
-        pygame.draw.rect(surface, (240, 210, 175), (294, 82, 10, 10)) # Rosto
-        pygame.draw.rect(surface, (35, 35, 45), (293, 80, 12, 4))     # Cabelo com mechas
-        pygame.draw.circle(surface, (0, 230, 255), (299, 94), 2)      # Olho de Agamotto
-        self._texto(surface, "Dr. Estranho", self.fonte_hud_bold, (255, 120, 120), center=(299, 76))
+        cx_doc = 295
+        if getattr(self, "sprite_dr_estranho_final", None) is not None:
+            surface.blit(self.sprite_dr_estranho_final, (cx_doc - self.sprite_dr_estranho_final.get_width() // 2, 78))
+        else:
+            pygame.draw.rect(surface, (190, 35, 35), (290, 88, 18, 24))   # Capa
+            pygame.draw.rect(surface, (30, 45, 95), (293, 92, 12, 18))    # Túnica
+            pygame.draw.rect(surface, (240, 210, 175), (294, 82, 10, 10)) # Rosto
+            pygame.draw.rect(surface, (35, 35, 45), (293, 80, 12, 4))     # Cabelo com mechas
+            pygame.draw.circle(surface, (0, 230, 255), (299, 94), 2)      # Olho de Agamotto
+        self._texto(surface, "Dr. Estranho", self.fonte_hud_bold, (255, 120, 120), center=(cx_doc, 70))
 
         # ------------------------------------------------------------------
         # Caixa de Diálogo Aprimorada com suporte completo a Word-Wrap
@@ -1586,7 +1608,7 @@ class UI:
         pygame.draw.rect(surface, cor_locutor, badge_loc, 1)
         self._texto(surface, locutor.upper(), self.fonte_hud_bold, cor_locutor, center=badge_loc.center)
 
-        # Se algum dos criadores for o locutor, exibe o retrato com moldura temática retrô 8-bit
+        # Se algum dos personagens for o locutor, exibe o retrato com moldura temática retrô 8-bit
         loc_low = locutor.lower()
         retrato_atual = None
         cor_moldura_ret = (255, 160, 80)
@@ -1599,6 +1621,12 @@ class UI:
         elif loc_low in ("joão", "joao") and getattr(self, "retrato_joao", None) is not None:
             retrato_atual = self.retrato_joao
             cor_moldura_ret = (50, 175, 90)
+        elif "mclovin" in loc_low and getattr(self, "retrato_mclovin", None) is not None:
+            retrato_atual = self.retrato_mclovin
+            cor_moldura_ret = (241, 196, 15)
+        elif ("estranho" in loc_low or "strange" in loc_low or "doutor" in loc_low) and getattr(self, "retrato_dr_estranho", None) is not None:
+            retrato_atual = self.retrato_dr_estranho
+            cor_moldura_ret = (255, 110, 110)
 
         if retrato_atual is not None:
             mold_ret = pygame.Rect(caixa.x + 6, caixa.y + 19, 34, 34)

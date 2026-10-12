@@ -215,8 +215,29 @@ class TestMelhoriasMclovinETelas(unittest.TestCase):
         pet = Mascote("Mascote do Freddy", 100, 100)
         pet.desenhar(self.tela)
 
+    def test_mclovin_e_dr_estranho_cena_final(self):
+        """Verifica se os sprites e retratos de McLovin e Dr Estranho na Cena Final carregam e renderizam."""
+        ui = UI()
+        # McLovin
+        self.assertIsNotNone(ui.sprite_mclovin_final, "Sprite final de McLovin deve estar carregado!")
+        self.assertIsNotNone(ui.retrato_mclovin, "Retrato de McLovin deve estar carregado!")
+        self.assertEqual(ui.retrato_mclovin.get_size(), (30, 30), "Retrato de McLovin deve ser 30x30px!")
+
+        # Dr Estranho
+        self.assertIsNotNone(ui.sprite_dr_estranho_final, "Sprite final do Dr Estranho deve estar carregado!")
+        self.assertIsNotNone(ui.retrato_dr_estranho, "Retrato do Dr Estranho deve estar carregado!")
+        self.assertEqual(ui.retrato_dr_estranho.get_size(), (30, 30), "Retrato do Dr Estranho deve ser 30x30px!")
+
+        # Renderização com falas de McLovin e Dr Estranho
+        fala_mc = {"locutor": "McLovin", "texto": "Cadê o havaiano do caixa?!", "cor": (241, 196, 15)}
+        ui.desenhar_cena_final(self.tela, fala_mc, 1, 12, tick=30)
+
+        fala_doc = {"locutor": "Dr. Estranho", "texto": "A pizza do Sanctum tá esfriando.", "cor": (255, 110, 110)}
+        ui.desenhar_cena_final(self.tela, fala_doc, 2, 12, tick=45)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 
