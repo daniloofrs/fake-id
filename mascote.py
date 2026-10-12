@@ -13,21 +13,25 @@ MASCOTES_CONFIG = {
         "cor": (139, 69, 19),      # Marrom Freddy
         "cor_detalhe": (0, 0, 0),  # Cartola preta
         "tipo": "ataque_distancia",
+        "sprite": "assets/sprites/pet_freddy.png",
     },
     "Mascote do Tails": {
         "cor": (255, 165, 0),      # Laranja Tails
         "cor_detalhe": (255, 255, 255),
         "tipo": "velocidade",
+        "sprite": "assets/sprites/pet_tails.png",
     },
     "Mascote do Woody": {
         "cor": (218, 165, 32),     # Amarelo/Dourado xerife
         "cor_detalhe": (178, 34, 34), # Lenço vermelho
         "tipo": "cura",
+        "sprite": "assets/sprites/pet_woody.png",
     },
     "Mascote de Dinossauro": {
         "cor": (34, 139, 34),      # Verde Dino
         "cor_detalhe": (0, 100, 0),
         "tipo": "mordida",
+        "sprite": "assets/sprites/pet_dino.png",
     },
 }
 
@@ -77,6 +81,14 @@ class Mascote:
         self.timer_acao = 0
         self.raio_orbita = 16.0
         self.angulo = 0.0
+        self.sprite = None
+        caminho_sprite = self.config.get("sprite")
+        if caminho_sprite:
+            try:
+                from recursos import carregar_sprite
+                self.sprite = carregar_sprite(caminho_sprite, altura=12, contorno=True)
+            except Exception:
+                self.sprite = None
 
     def atualizar(self, alvo_x: float, alvo_y: float, indice: int, total: int, inimigos: list, player, paredes: list[pygame.Rect]) -> list[ProjetilMascote]:
         novos_projeteis: list[ProjetilMascote] = []
@@ -166,9 +178,13 @@ class Mascote:
         pygame.draw.ellipse(sombra, (0, 0, 0, 95), sombra.get_rect())
         surface.blit(sombra, (round(self.x) - 4, round(self.y) + 5))
 
-        rect = pygame.Rect(round(self.x) - 3, round(self.y) - 3, 6, 6)
-        pygame.draw.rect(surface, self.config["cor"], rect)
-        pygame.draw.rect(surface, (0, 0, 0), rect, 1)
-        # Detalhe central (olho ou acessório 2x2)
-        pygame.draw.rect(surface, self.config["cor_detalhe"], (rect.x + 2, rect.y + 1, 2, 2))
+        if self.sprite is not None:
+            r_sp = self.sprite.get_rect(center=(round(self.x), round(self.y)))
+            surface.blit(self.sprite, r_sp)
+        else:
+            rect = pygame.Rect(round(self.x) - 3, round(self.y) - 3, 6, 6)
+            pygame.draw.rect(surface, self.config["cor"], rect)
+            pygame.draw.rect(surface, (0, 0, 0), rect, 1)
+            # Detalhe central (olho ou acessório 2x2)
+            pygame.draw.rect(surface, self.config["cor_detalhe"], (rect.x + 2, rect.y + 1, 2, 2))
 

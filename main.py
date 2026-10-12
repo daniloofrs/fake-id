@@ -1429,6 +1429,10 @@ class Jogo:
                             self.estado = ESTADO_CENA_FINAL
                             self.indice_fala_final = 0
                             self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
+                    elif evento.key == pygame.K_ESCAPE:
+                        self.atualizar_status_save()
+                        self.audio.tocar_bgm("menu", loop=True)
+                        self.estado = ESTADO_MENU
 
                 elif self.estado == ESTADO_CENA_FINAL:
                     if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
@@ -1669,7 +1673,7 @@ class Jogo:
                     elif self.estado == ESTADO_PAUSA:
                         self.audio.tocar("menu_selecionar")
                         self.estado = ESTADO_FASE
-                    elif self.estado == ESTADO_GAMEOVER:
+                    elif self.estado in (ESTADO_GAMEOVER, ESTADO_VITORIA):
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU

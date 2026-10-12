@@ -138,6 +138,7 @@ class UI:
         self.sprite_dr_estranho_final: pygame.Surface | None = None
         self.retrato_dr_estranho: pygame.Surface | None = None
         self.sprite_mclovin_derrotado: pygame.Surface | None = None
+        self.sprite_mclovin_vitorioso: pygame.Surface | None = None
         try:
             from recursos import carregar_sprite, _carregar_imagem
             self.sprite_danilo = carregar_sprite("assets/Personagens/Danilo.png", altura=22, contorno=False)
@@ -166,6 +167,7 @@ class UI:
                 self.retrato_dr_estranho = pygame.transform.scale(self.retrato_dr_estranho, (30, 30))
 
             self.sprite_mclovin_derrotado = _carregar_imagem("assets/Personagens/mclovin_derrotado.png", alpha=True)
+            self.sprite_mclovin_vitorioso = carregar_sprite("assets/Personagens/mclovin_vitorioso.png", altura=54, contorno=False)
         except Exception:
             pass
 
@@ -1161,108 +1163,170 @@ class UI:
         tick: int = 0,
     ) -> None:
         """
-        Tela de vitória: título, fragmento recuperado, avaliação de rank
-        e recompensas recebidas com pose de celebração 8-bit do McLovin erguendo o fragmento.
+        Tela de vitória uniforme (simétrica à de Game Over):
+        - Modal compacto 240x154 com borda dupla esmeralda/dourada e rebites nos cantos;
+        - Scanlines CRT retrô a cada 4px e vinheta esmeralda profunda;
+        - Faixa de cabeçalho estilizada com título pulsante 'VITÓRIA!' e selo de Rank;
+        - Arte do McLovin Vitorioso (Nano Banana) celebrando com o Fragmento Cósmico;
+        - Layout harmonizado de estatísticas (Tempo, Pontos, Dano, Recompensas);
+        - Botões padronizados no rodapé: [ENTER] PRÓXIMA FASE / CENA FINAL e [ESC] MENU.
         """
-        self._overlay(surface, (6, 18, 12, 175))
-        painel = pygame.Rect(20, 16, LARGURA - 40, ALTURA - 32)
-        self._moldura(surface, painel, VERDE)
+        # 1. Overlay escuro e vinheta com tom verde esmeralda profundo
+        self._overlay(surface, (6, 26, 16, 205))
 
-        # -------------------------------------------------------------
-        # Celebração 8-Bit: McLovin erguendo o Fragmento Dimensional (Estilo Zelda)
-        # -------------------------------------------------------------
-        mc_x = painel.x + 28
-        mc_y = painel.y + 70
+        # Scanlines sutis de estática retrô
+        for sy in range(0, ALTURA, 4):
+            pygame.draw.line(surface, (0, 0, 0), (0, sy), (LARGURA, sy), 1)
 
-        # Sombra no chão
-        sombra = pygame.Surface((14, 4), pygame.SRCALPHA)
-        pygame.draw.ellipse(sombra, (0, 0, 0, 110), sombra.get_rect())
-        surface.blit(sombra, (mc_x - 7, mc_y + 24))
+        # 2. Painel central com borda dupla (240x154 centralizado)
+        w, h = 240, 154
+        x = (LARGURA - w) // 2
+        y = (ALTURA - h) // 2
+        painel = pygame.Rect(x, y, w, h)
 
-        # Feixe místico de luz descendo do topo
-        feixe = pygame.Surface((24, 45), pygame.SRCALPHA)
-        pygame.draw.polygon(feixe, (0, 240, 255, 35), [(7, 0), (17, 0), (24, 45), (0, 45)])
-        surface.blit(feixe, (mc_x - 12, mc_y - 28))
+        pygame.draw.rect(surface, (10, 18, 14), painel)
+        pygame.draw.rect(surface, (25, 140, 80), painel, 2)
+        pygame.draw.rect(surface, (70, 230, 140), painel, 1)
 
-        # McLovin (corpo de frente com braços erguidos)
-        pygame.draw.rect(surface, (35, 45, 60), (mc_x - 5, mc_y + 12, 10, 12))   # Calça
-        pygame.draw.rect(surface, (36, 112, 130), (mc_x - 6, mc_y + 2, 12, 11))  # Camiseta polo
-        pygame.draw.rect(surface, (240, 210, 175), (mc_x - 5, mc_y - 8, 10, 10)) # Cabeça
-        pygame.draw.rect(surface, (60, 40, 25), (mc_x - 5, mc_y - 10, 10, 4))    # Cabelo
-        pygame.draw.rect(surface, (20, 20, 20), (mc_x - 4, mc_y - 5, 3, 2))      # Óculos
-        pygame.draw.rect(surface, (20, 20, 20), (mc_x + 1, mc_y - 5, 3, 2))
-        # Braços erguidos para o alto
-        pygame.draw.rect(surface, (36, 112, 130), (mc_x - 8, mc_y - 7, 3, 11))
-        pygame.draw.rect(surface, (36, 112, 130), (mc_x + 5, mc_y - 7, 3, 11))
-        pygame.draw.rect(surface, (240, 210, 175), (mc_x - 8, mc_y - 10, 3, 3))  # Mão esq
-        pygame.draw.rect(surface, (240, 210, 175), (mc_x + 5, mc_y - 10, 3, 3))  # Mão dir
+        # Cantos decorativos dourados
+        for cx, cy in [(x, y), (x + w - 4, y), (x, y + h - 4), (x + w - 4, y + h - 4)]:
+            pygame.draw.rect(surface, (245, 200, 35), (cx, cy, 4, 4))
+            pygame.draw.rect(surface, (255, 255, 220), (cx + 1, cy + 1, 2, 2))
 
-        # Fragmento Cósmico reluzente pulsando entre as mãos erguidas
-        pulso_frag = 1.0 + 0.15 * math.sin(tick * 0.25)
-        fx, fy = mc_x, mc_y - 16
-        pts_frag = [
-            (fx, fy - 6 * pulso_frag),
-            (fx + 5 * pulso_frag, fy),
-            (fx, fy + 6 * pulso_frag),
-            (fx - 5 * pulso_frag, fy),
-        ]
-        pygame.draw.polygon(surface, (0, 240, 255), pts_frag)
-        pygame.draw.polygon(surface, BRANCO, [(fx, fy - 3), (fx + 2, fy), (fx, fy + 3), (fx - 2, fy)])
-        # Faíscas em cruz
-        for ang in (0, 90, 180, 270):
-            rad = math.radians(ang + tick * 4)
-            dist_f = 9 + 2 * math.sin(tick * 0.3)
-            surface.set_at((round(fx + math.cos(rad) * dist_f), round(fy + math.sin(rad) * dist_f)), AMARELO)
+        # Faixa superior de cabeçalho
+        faixa = pygame.Rect(x + 2, y + 2, w - 4, 20)
+        pygame.draw.rect(surface, (14, 28, 20), faixa)
+        pygame.draw.line(surface, (30, 100, 60), (x + 2, y + 22), (x + w - 2, y + 22), 1)
 
-        centro_texto_x = LARGURA // 2 + 12
-        self._texto(surface, "FASE CONCLUÍDA!", self.fonte_grande, VERDE, center=(centro_texto_x, 30))
-        self._texto(surface, f"Fase {id_fase}: {nome_fase}", self.fonte_hud_bold, (190, 225, 205),
-                    center=(centro_texto_x, 45))
+        # Título pulsante
+        pulso = 200 + int(55 * math.sin(tick * 0.15))
+        cor_titulo = (max(50, pulso // 4), 255, max(80, pulso // 3))
+        self._texto(surface, "VITÓRIA!", self.fonte_grande, cor_titulo, center=(LARGURA // 2, y + 12))
 
-        # Selo e métricas de Rank
+        # Selo de Rank no cabeçalho (canto direito)
         if dados_rank:
             rank_str = str(dados_rank.get("rank", "A"))
             cor_rank = (255, 215, 0) if rank_str == "S" else VERDE if rank_str == "A" else AMARELO if rank_str == "B" else VERMELHO
-            selo = pygame.Rect(painel.right - 38, painel.y + 10, 28, 18)
-            pygame.draw.rect(surface, (14, 20, 32), selo)
+            selo = pygame.Rect(painel.right - 36, y + 3, 30, 16)
+            pygame.draw.rect(surface, (10, 16, 26), selo)
             pygame.draw.rect(surface, cor_rank, selo, 1)
             self._texto(surface, f"[{rank_str}]", self.fonte_hud_bold, cor_rank, center=selo.center, sombra=False)
 
+        # 3. Arte do McLovin Vitorioso (Nano Banana) à esquerda
+        mc_x = x + 34
+        mc_y = y + 78
+
+        # Sombra suave no chão
+        sombra = pygame.Surface((28, 6), pygame.SRCALPHA)
+        pygame.draw.ellipse(sombra, (0, 0, 0, 120), sombra.get_rect())
+        surface.blit(sombra, (mc_x - 14, mc_y + 18))
+
+        # Feixe místico de luz descendo do topo
+        feixe = pygame.Surface((32, 55), pygame.SRCALPHA)
+        pygame.draw.polygon(feixe, (0, 240, 255, 30), [(10, 0), (22, 0), (32, 55), (0, 55)])
+        surface.blit(feixe, (mc_x - 16, mc_y - 32))
+
+        if getattr(self, "sprite_mclovin_vitorioso", None) is not None:
+            spr = self.sprite_mclovin_vitorioso
+            r_spr = spr.get_rect(center=(mc_x, mc_y - 2))
+            surface.blit(spr, r_spr)
+        else:
+            # Fallback 8-bit geométrico
+            pygame.draw.rect(surface, (35, 45, 60), (mc_x - 5, mc_y + 12, 10, 12))
+            pygame.draw.rect(surface, (36, 112, 130), (mc_x - 6, mc_y + 2, 12, 11))
+            pygame.draw.rect(surface, (240, 210, 175), (mc_x - 5, mc_y - 8, 10, 10))
+            pygame.draw.rect(surface, (60, 40, 25), (mc_x - 5, mc_y - 10, 10, 4))
+            pygame.draw.rect(surface, (20, 20, 20), (mc_x - 4, mc_y - 5, 3, 2))
+            pygame.draw.rect(surface, (20, 20, 20), (mc_x + 1, mc_y - 5, 3, 2))
+            pygame.draw.rect(surface, (36, 112, 130), (mc_x - 8, mc_y - 7, 3, 11))
+            pygame.draw.rect(surface, (36, 112, 130), (mc_x + 5, mc_y - 7, 3, 11))
+            pygame.draw.rect(surface, (240, 210, 175), (mc_x - 8, mc_y - 10, 3, 3))
+            pygame.draw.rect(surface, (240, 210, 175), (mc_x + 5, mc_y - 10, 3, 3))
+
+            # Fragmento pulsante
+            pulso_frag = 1.0 + 0.15 * math.sin(tick * 0.25)
+            fx, fy = mc_x, mc_y - 16
+            pts_frag = [
+                (fx, fy - 6 * pulso_frag),
+                (fx + 5 * pulso_frag, fy),
+                (fx, fy + 6 * pulso_frag),
+                (fx - 5 * pulso_frag, fy),
+            ]
+            pygame.draw.polygon(surface, (0, 240, 255), pts_frag)
+            pygame.draw.polygon(surface, BRANCO, [(fx, fy - 3), (fx + 2, fy), (fx, fy + 3), (fx - 2, fy)])
+
+        # Faíscas douradas orbitando
+        for ang in (0, 90, 180, 270):
+            rad = math.radians(ang + tick * 4)
+            dist_f = 14 + 3 * math.sin(tick * 0.3)
+            surface.set_at((round(mc_x + 6 + math.cos(rad) * dist_f), round(mc_y - 18 + math.sin(rad) * dist_f)), AMARELO)
+
+        # 4. Dados da Run e Recompensas (coluna da direita)
+        cx_info = x + 146
+        y_info = y + 34
+
+        txt_dim = f"DIMENSÃO {id_fase:02d}: {nome_fase.upper()}"
+        self._texto(surface, txt_dim, self.fonte_hud_bold, (240, 210, 110), center=(cx_info, y_info))
+
+        if dados_rank:
             t_str = dados_rank.get("tempo_formatado", "00:00.00")
             pts = dados_rank.get("pontos", 0)
             dano = dados_rank.get("dano_sofrido", 0)
-            bonus_tag = "  *NO-DAMAGE*" if dados_rank.get("no_damage") else ""
-            self._texto(surface, f"Tempo: {t_str} | Pts: {pts} | Dano: {dano}{bonus_tag}",
-                        self.fonte_hud_bold, CIANO, center=(centro_texto_x, 60))
+            bonus_tag = " *NO-DMG*" if dados_rank.get("no_damage") else ""
+            txt_m = f"Tempo: {t_str} | Dano: {dano}{bonus_tag}"
+            self._texto(surface, txt_m, self.fonte_pequena, (190, 230, 255), center=(cx_info, y_info + 13))
+            self._texto(surface, f"Pontos Conquistados: {pts}", self.fonte_pequena, CIANO, center=(cx_info, y_info + 25))
+        else:
+            self._texto(surface, "Fragmento Recuperado com Sucesso!", self.fonte_pequena, (190, 230, 255), center=(cx_info, y_info + 16))
 
-        self._texto(surface, "Fragmento Dimensional Recuperado!", self.fonte_pequena, (200, 230, 255),
-                    center=(centro_texto_x, 75))
+        # Divisória sutil na coluna direita
+        pygame.draw.line(surface, (25, 60, 40), (x + 68, y_info + 36), (x + w - 12, y_info + 36), 1)
 
+        # Recompensa
         if recompensa_aplicada:
-            partes = []
+            partes_attr = []
             for chave, valor in recompensa.get("atributos", {}).items():
                 if chave == "vida_max":
-                    partes.append(f"+{valor} Vida")
+                    partes_attr.append(f"+{valor} HP")
                 elif chave == "resistencia":
-                    partes.append(f"+{round(valor * 100)}% Res")
+                    partes_attr.append(f"+{round(valor * 100)}% Res")
                 elif chave == "ataque":
-                    partes.append(f"+{valor} Atq")
+                    partes_attr.append(f"+{valor} Atq")
                 elif chave == "vel":
-                    partes.append(f"+{valor} Vel")
-                else:
-                    partes.append(f"+{valor} {chave.capitalize()}")
-            partes += [str(i) for i in recompensa.get("itens", [])]
-            partes += [str(m) for m in recompensa.get("mascotes", [])]
+                    partes_attr.append(f"+{valor} Vel")
+            partes_esp = [str(i) for i in recompensa.get("itens", [])] + [str(m) for m in recompensa.get("mascotes", [])]
 
-            self._texto(surface, "Recompensa:", self.fonte_pequena, AMARELO, center=(centro_texto_x, 92))
-            self._texto(surface, ", ".join(partes) if partes else "Nenhuma", self.fonte_hud_bold, BRANCO,
-                        center=(centro_texto_x, 107))
+            self._texto(surface, "RECOMPENSA OBTIDA:", self.fonte_pequena, AMARELO, center=(cx_info, y_info + 45))
+            txt_attr = ", ".join(partes_attr)
+            txt_esp = ", ".join(partes_esp)
+
+            if txt_attr and txt_esp:
+                self._texto(surface, txt_attr, self.fonte_hud_bold, BRANCO, center=(cx_info, y_info + 57))
+                self._texto(surface, txt_esp, self.fonte_pequena, CIANO, center=(cx_info, y_info + 69))
+            elif txt_attr:
+                self._texto(surface, txt_attr, self.fonte_hud_bold, BRANCO, center=(cx_info, y_info + 60))
+            elif txt_esp:
+                self._texto(surface, txt_esp, self.fonte_hud_bold, CIANO, center=(cx_info, y_info + 60))
+            else:
+                self._texto(surface, "Nenhuma", self.fonte_hud_bold, BRANCO, center=(cx_info, y_info + 60))
         else:
-            self._texto(surface, "Recompensa já obtida anteriormente.", self.fonte_pequena, CINZA,
-                        center=(centro_texto_x, 100))
+            self._texto(surface, "Recompensa já obtida nesta dimensão.", self.fonte_pequena, (160, 180, 170), center=(cx_info, y_info + 52))
 
-        self._texto(surface, "ENTER ou ESPAÇO para continuar", self.fonte_hud_bold, (210, 225, 240),
-                    center=(centro_texto_x, 134))
+        # 5. Botões de Ação no Rodapé (idênticos à barra do Game Over)
+        btn_proxima = pygame.Rect(x + 10, y + h - 26, 126, 18)
+        btn_menu = pygame.Rect(x + 140, y + h - 26, 90, 18)
+
+        # Botão Próxima Fase com pulso esmeralda brilhante
+        b_pulso = 180 + int(70 * math.sin(tick * 0.18))
+        pygame.draw.rect(surface, (16, 45, 26), btn_proxima)
+        pygame.draw.rect(surface, (30, b_pulso, 90), btn_proxima, 1)
+        txt_btn = "[ENTER] CENA FINAL" if id_fase == 11 else "[ENTER] PROXIMA FASE"
+        self._texto(surface, txt_btn, self.fonte_hud_bold, (255, 235, 120), center=btn_proxima.center)
+
+        # Botão Menu
+        pygame.draw.rect(surface, (18, 22, 28), btn_menu)
+        pygame.draw.rect(surface, (50, 75, 80), btn_menu, 1)
+        self._texto(surface, "[ESC] MENU", self.fonte_hud_bold, (180, 210, 200), center=btn_menu.center)
 
     def desenhar_scorecard(
         self,
