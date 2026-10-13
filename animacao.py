@@ -214,9 +214,26 @@ def criar_animador_entidade(sprite_base: pygame.Surface | None, tipo: str = "com
     anim_walk_diag = Animacao(frames_walk_diag, ticks_por_quadro=7, loop=True)
     animador.adicionar_animacao("walk_diagonal", anim_walk_diag)
 
-    # Animação Attack (3 frames)
-    frames_atk = gerar_frames_ataque(sprite_base)
-    anim_atk = Animacao(frames_atk, ticks_por_quadro=4, loop=False)
+    # Animação Attack (3 frames com Nano Banana)
+    frames_atk = None
+    if tipo == "player":
+        try:
+            from recursos import carregar_sprite
+            fa = []
+            altura_alvo = (sprite_base.get_height() - 2) if sprite_base else 44
+            for i in range(3):
+                f = carregar_sprite(f"assets/Personagens/mclovin_attack_{i}.png", altura_alvo)
+                if f:
+                    fa.append(f)
+            if len(fa) == 3:
+                frames_atk = fa
+        except Exception:
+            pass
+
+    if not frames_atk:
+        frames_atk = gerar_frames_ataque(sprite_base)
+
+    anim_atk = Animacao(frames_atk, ticks_por_quadro=3, loop=False)
     animador.adicionar_animacao("attack", anim_atk)
 
     # Animação Hurt (1 frame branco)

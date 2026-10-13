@@ -10,7 +10,7 @@ import pygame
 
 from recursos import carregar_sprite
 
-SPRITE_PADRAO = "assets/Personagens/Mclovin - Imagem Base.png"
+SPRITE_PADRAO = "assets/Personagens/mclovin_walk_0.png"
 ALTURA_SPRITE = 44          # px na resolução lógica 640x360 (HD 16-bit)
 TAMANHO_HITBOX_ATAQUE = 28
 FORCA_KNOCKBACK = 6.0       # px por passo no instante do impacto
@@ -252,8 +252,8 @@ class Player:
         self.dash_timer = 8
         self.dash_cooldown = self.dash_cooldown_max
         self.invulneravel_timer = max(self.invulneravel_timer, 12)
-        self.escala_x = 1.30
-        self.escala_y = 0.72
+        self.escala_x = 1.05
+        self.escala_y = 0.95
 
         self.sombras_dash.append({
             "pos": (self.rect.x, self.rect.y),
@@ -271,14 +271,14 @@ class Player:
     # ------------------------------------------------------------------ combate
     def iniciar_ataque(self) -> None:
         """
-        Ativa o estado de ataque com squash & stretch procedural:
+        Ativa o estado de ataque com a animação expressiva do Nano Banana:
         - Se possuir 'Faca do Michael Myers': ataque mais rápido (cooldown 10 frames).
         - Senão: cooldown padrão 22 frames.
         """
         self.atacando = True
         self.tempo_ataque = 10
-        self.escala_x = 1.25  # Stretch horizontal no impacto
-        self.escala_y = 0.82
+        self.escala_x = 1.0  # Proporção esguia natural sem esticar horizontalmente
+        self.escala_y = 1.0
         if "Faca do Michael Myers" in self.itens:
             self.cooldown_ataque = 10
         else:

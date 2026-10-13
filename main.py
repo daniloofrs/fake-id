@@ -84,6 +84,8 @@ FAIXAS_SOUND_TEST = [
     ("sfx_boss_ko", "sfx"),
     ("sfx_boss_colapso", "sfx"),
     ("sfx_inimigo_derrotado", "sfx"),
+    ("sfx_som_vitoria", "sfx"),
+    ("sfx_som_derrota", "sfx"),
 ]
 
 # --- 20 HORDAS DA MARATONA MULTIVERSAL (com múltiplos inimigos variados e escalonamento) ---
@@ -2798,6 +2800,8 @@ class Jogo:
                         save.registrar_rank_fase(self.fase_atual, self.dados_rank_atual)
 
                     pts_fase = self.dados_rank_atual.get("pontuacao", 0) if self.dados_rank_atual else 0
+                    self.audio.parar_bgm()
+                    self.audio.tocar("som_vitoria")
                     if self.speedrun_ativo and save.eh_novo_recorde_arcade(self.fase_atual, pts_fase):
                         self.arcade_iniciais = ["A", "A", "A"]
                         self.arcade_cursor_pos = 0
@@ -2817,6 +2821,7 @@ class Jogo:
             self.audio.parar_bgm()
             if self.modo_maratona:
                 self.modo_maratona = False
+                self.audio.tocar("som_derrota")
                 t_sec = self.tempo_maratona / 60.0
                 m = int(t_sec // 60)
                 s = int(t_sec % 60)
@@ -2835,6 +2840,8 @@ class Jogo:
                     self.sound_test_aba = 2
                     self.estado = ESTADO_SOUND_TEST
             else:
+                if self.estado != ESTADO_GAMEOVER:
+                    self.audio.tocar("som_derrota")
                 self.estado = ESTADO_GAMEOVER
 
         # 9. Atualização de efeitos visuais e screenshake

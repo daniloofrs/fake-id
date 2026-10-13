@@ -770,6 +770,42 @@ class AudioManager:
         if s_pd:
             self.sons["perfect_dash"] = s_pd
 
+        # 23. Som de Vitória (Jingle Heroico Triunfante 8-Bit)
+        notas_vit = [(261.63, 0.09), (329.63, 0.09), (392.00, 0.11), (523.25, 0.35)]
+        amostras_vit = []
+        for f_v, dur_v in notas_vit:
+            n_v = int(SAMPLE_RATE * dur_v)
+            for s in range(n_v):
+                t_s = s / SAMPLE_RATE
+                p_s = s / n_v
+                # Timbre brilhante estilo trompete/sino 8-bit com harmônicos ricos
+                onda = math.sin(2.0 * math.pi * f_v * t_s) * 0.70 + math.sin(4.0 * math.pi * f_v * t_s) * 0.20 + math.sin(6.0 * math.pi * f_v * t_s) * 0.10
+                env = math.exp(-4.2 * p_s)
+                amostras_vit.append(onda * env * 0.75)
+        s_vit = self._criar_som_buffer(amostras_vit, volume=1.0)
+        if s_vit:
+            self.sons["vitoria"] = s_vit
+            self.sons["som_vitoria"] = s_vit
+
+        # 24. Som de Derrota (Jingle Fúnebre Melancólico 8-Bit Game Over)
+        notas_der = [(392.00, 0.13), (369.99, 0.13), (349.23, 0.13), (329.63, 0.38)]
+        amostras_der = []
+        for f_d, dur_d in notas_der:
+            n_d = int(SAMPLE_RATE * dur_d)
+            for s in range(n_d):
+                t_s = s / SAMPLE_RATE
+                p_s = s / n_d
+                # Pitch slide descendente expressivo na nota final
+                f_efetiva = f_d * (1.0 - 0.28 * p_s) if f_d == 329.63 else f_d
+                vibrato = 1.0 + 0.07 * math.sin(2.0 * math.pi * 12.0 * t_s)
+                onda = (math.sin(2.0 * math.pi * f_efetiva * t_s) * 0.75 + math.sin(3.0 * math.pi * f_efetiva * t_s) * 0.25) * vibrato
+                env = math.exp(-3.8 * p_s)
+                amostras_der.append(onda * env * 0.70)
+        s_der = self._criar_som_buffer(amostras_der, volume=1.0)
+        if s_der:
+            self.sons["derrota"] = s_der
+            self.sons["som_derrota"] = s_der
+
 
     def _sintetizar_trilha(self, chave: str) -> pygame.mixer.Sound | None:
         """Sintetiza uma trilha específica a partir do catálogo de partituras de ~28-30 segundos."""

@@ -6,8 +6,8 @@ Projeto: McLovin: Multiverso 8-Bit.
 from dataclasses import dataclass
 import pygame
 
-LARGURA_LOGICA = 320
-ALTURA_LOGICA = 180
+LARGURA_LOGICA = 640
+ALTURA_LOGICA = 360
 
 
 @dataclass
@@ -153,10 +153,10 @@ class GerenciadorConquistas:
         c = self.toast_ativo.conquista
         offset_y = self.toast_ativo.obter_y_deslocamento()
 
-        largura_toast = 260
-        altura_toast = 28
+        largura_toast = 320
+        altura_toast = 32
         x = (LARGURA_LOGICA - largura_toast) // 2
-        y = ALTURA_LOGICA - altura_toast - 6 + offset_y
+        y = ALTURA_LOGICA - altura_toast - 10 + offset_y
 
         # Cores temáticas por grau da medalha
         if c.grau == "ouro":
