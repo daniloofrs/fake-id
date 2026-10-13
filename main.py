@@ -482,7 +482,7 @@ FALAS_CENA_FINAL = [
     {
         "locutor": "Narrador",
         "texto": "O portal se fecha em definitivo. McLovin volta à sua realidade. Multiverso acadêmico concluído com 100% de sucesso!",
-        "cor": (46, 204, 113),
+        "cor": (100, 190, 255),
     },
 ]
 
