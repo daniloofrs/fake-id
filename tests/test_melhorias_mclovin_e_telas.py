@@ -45,7 +45,7 @@ class TestMelhoriasMclovinETelas(unittest.TestCase):
         self.assertEqual(p.animador.estado_atual, "walk")
         quadro = p.animador.obter_quadro_atual()
         self.assertIsNotNone(quadro)
-        self.assertEqual(quadro.get_height(), 24)  # 22px + contorno
+        self.assertEqual(quadro.get_height(), 46)  # 44px + contorno (resolução 640x360)
 
     def test_imobilidade_durante_dialogo_fase(self):
         """Verifica se o protagonista fica estático e em idle enquanto o diálogo inicial está ativo."""

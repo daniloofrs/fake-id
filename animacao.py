@@ -193,8 +193,9 @@ def criar_animador_entidade(sprite_base: pygame.Surface | None, tipo: str = "com
         try:
             from recursos import carregar_sprite
             fw = []
+            altura_alvo = (sprite_base.get_height() - 2) if sprite_base else 44
             for i in range(4):
-                f = carregar_sprite(f"assets/Personagens/mclovin_walk_{i}.png", 22)
+                f = carregar_sprite(f"assets/Personagens/mclovin_walk_{i}.png", altura_alvo)
                 if f:
                     fw.append(f)
             if len(fw) == 4:

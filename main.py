@@ -866,14 +866,16 @@ class Jogo:
             if not modelos:
                 modelos = [{"tipo": "infectado", "x": 160, "y": 90, "vida": 20, "vel": 0.7, "dano": 10}]
 
-            # Pontos de fendas dimensionais distribuídos para aparição
+            # Pontos de fendas dimensionais distribuídos para aparição em locais abertos
             pontos_fenda = []
             for m in modelos:
-                pontos_fenda.append((float(m.get("x", 320)), float(m.get("y", 180))))
-            candidatos = [(130, 90), (510, 90), (510, 270), (130, 270), (320, 90), (320, 270)]
+                fx, fy = self._encontrar_posicao_livre(float(m.get("x", 320)), float(m.get("y", 180)))
+                pontos_fenda.append((fx, fy))
+            candidatos = [(140, 90), (500, 90), (500, 270), (140, 270), (320, 90), (320, 270)]
             for cand in candidatos:
-                if cand not in pontos_fenda:
-                    pontos_fenda.append(cand)
+                fx, fy = self._encontrar_posicao_livre(cand[0], cand[1])
+                if (fx, fy) not in pontos_fenda:
+                    pontos_fenda.append((fx, fy))
 
             # Preenche a fila de 15 inimigos ciclando os arquétipos da fase
             for i in range(15):
@@ -1855,20 +1857,43 @@ class Jogo:
                         self.pausa_opcao_selecionada = (self.pausa_opcao_selecionada + 1) % 3
                         self.audio.tocar("menu_navegar")
 
+    def _encontrar_posicao_livre(self, x: float, y: float, w: int = 24, h: int = 28) -> tuple[float, float]:
+        """Encontra a posição aberta mais próxima para spawn, 100% livre de colisões com paredes e bordas."""
+        rect = pygame.Rect(0, 0, w, h)
+        rect.center = (round(x), round(y))
+
+        lim_esq, lim_dir = 32, LARGURA_LOGICA - 32
+        lim_topo, lim_base = 48, ALTURA_LOGICA - 32
+
+        def _valido(r: pygame.Rect) -> bool:
+            if not (lim_esq <= r.centerx <= lim_dir and lim_topo <= r.centery <= lim_base):
+                return False
+            for p in self.paredes:
+                if r.colliderect(p):
+                    return False
+            return True
+
+        if _valido(rect):
+            return float(rect.centerx), float(rect.centery)
+
+        # Busca em espiral ampla para desviar de qualquer bloco ou obstáculo
+        for r in range(16, 240, 16):
+            for dx, dy in [(0, -r), (0, r), (-r, 0), (r, 0), (-r, -r), (-r, -r), (-r, r), (r, r)]:
+                rect.center = (round(x + dx), round(y + dy))
+                if _valido(rect):
+                    return float(rect.centerx), float(rect.centery)
+
+        return float(max(lim_esq, min(lim_dir, x))), float(max(lim_topo, min(lim_base, y)))
+
     def _ajustar_posicao_fora_de_paredes(self, ini: Enemy) -> None:
         """Garante que o inimigo recém-invocado não fique preso dentro de uma parede."""
-        for p in self.paredes:
-            if ini.rect.colliderect(p):
-                if ini.rect.centerx < 160:
-                    ini.rect.left = p.right + 2
-                else:
-                    ini.rect.right = p.left - 2
-                if ini.rect.centery < 90:
-                    ini.rect.top = p.bottom + 2
-                else:
-                    ini.rect.bottom = p.top - 2
-                ini.pos_x = float(ini.rect.centerx)
-                ini.pos_y = float(ini.rect.centery)
+        colide = any(ini.rect.colliderect(p) for p in self.paredes)
+        fora = not (32 <= ini.rect.centerx <= LARGURA_LOGICA - 32 and 48 <= ini.rect.centery <= ALTURA_LOGICA - 32)
+        if colide or fora:
+            fx, fy = self._encontrar_posicao_livre(ini.pos_x, ini.pos_y, ini.rect.width, ini.rect.height)
+            ini.rect.center = (round(fx), round(fy))
+            ini.pos_x = float(ini.rect.centerx)
+            ini.pos_y = float(ini.rect.centery)
 
     def _iniciar_morte_boss(self, inimigo: Enemy) -> None:
         """Inicia a sequência épica de K.O. e colapso dimensional do Shadow McLovin."""
@@ -2158,8 +2183,9 @@ class Jogo:
                         sx, sy = float(e_data["x"]), float(e_data["y"])
                         dist_sq = (sx - self.player.x) ** 2 + (sy - self.player.y) ** 2
                         if dist_sq < 10000:
-                            sx = 520.0 if self.player.x < 320 else 120.0
+                            sx = 500.0 if self.player.x < 320 else 140.0
                             sy = 270.0 if self.player.y < 180 else 90.0
+                        sx, sy = self._encontrar_posicao_livre(sx, sy)
                         novo_inimigo = Enemy(
                             sx,
                             sy,
@@ -2169,7 +2195,6 @@ class Jogo:
                             tipo=e_data.get("tipo", "infectado"),
                             sprite_path=e_data.get("sprite"),
                         )
-                        self._ajustar_posicao_fora_de_paredes(novo_inimigo)
                         self.inimigos.append(novo_inimigo)
                         self.efeitos.criar_portal_spawn(novo_inimigo.rect.centerx, novo_inimigo.rect.centery)
                         self.audio.tocar("fenda")

@@ -465,8 +465,8 @@ class UI:
 
         alfa = max(10, min(235, int(230 * max(0.0, min(1.0, fator_fade)))))
 
-        # Caixa de diálogo com proporção calculada para resolução 320x180
-        caixa = pygame.Rect(8, 136, LARGURA - 16, 40)
+        # Caixa de diálogo posicionada na base da tela para resolução 640x360
+        caixa = pygame.Rect(20, ALTURA - 70, LARGURA - 40, 58)
 
         # Superfície com canal alfa
         fundo_balao = pygame.Surface((caixa.width, caixa.height), pygame.SRCALPHA)
@@ -478,24 +478,31 @@ class UI:
         pygame.draw.rect(surface, cor_borda, caixa, 1)
         pygame.draw.rect(surface, (5, 8, 14), caixa.inflate(-2, -2), 1)
 
-        # Badge do locutor estilo Superbad
-        badge = pygame.Rect(caixa.x + 6, caixa.y - 7, 104, 11)
+        # Retrato temático do McLovin na lateral esquerda da caixa
+        offset_texto_x = 12
+        if getattr(self, "retrato_mclovin", None) is not None:
+            mold_ret = pygame.Rect(caixa.x + 8, caixa.y + 10, 38, 38)
+            pygame.draw.rect(surface, (14, 18, 30), mold_ret)
+            pygame.draw.rect(surface, (241, 196, 15), mold_ret, 1)
+            surface.blit(self.retrato_mclovin, (mold_ret.x + 4, mold_ret.y + 4))
+            offset_texto_x = 54
+
+        # Badge do locutor estilo Superbad posicionado sobre a borda superior
+        largura_badge = 140
+        badge = pygame.Rect(caixa.x + 12, caixa.y - 9, largura_badge, 15)
         pygame.draw.rect(surface, (15, 22, 38), badge)
         pygame.draw.rect(surface, AMARELO, badge, 1)
-        self._texto(surface, "[ McLOVIN: 25 ANOS ]", self.fonte_hud_bold, AMARELO, center=badge.center, sombra=False, antialias=True)
-
-        # Micro ícone da carteira no badge
-        pygame.draw.rect(surface, (50, 150, 240), (badge.x + 2, badge.y + 2, 5, 7))
+        self._texto(surface, "McLOVIN: 25 ANOS", self.fonte_hud_bold, AMARELO, center=badge.center, sombra=False, antialias=True)
 
         # Texto multilinha com quebra segura de palavras
-        rect_texto = pygame.Rect(caixa.x + 8, caixa.y + 5, caixa.width - 16, 24)
+        rect_texto = pygame.Rect(caixa.x + offset_texto_x, caixa.y + 8, caixa.width - offset_texto_x - 16, 32)
         self._texto_multilinha(
             surface,
             texto,
             self.fonte_pequena,
             BRANCO,
             rect_texto,
-            espacamento=1,
+            espacamento=2,
             sombra=True,
             antialias=True,
         )
@@ -510,7 +517,7 @@ class UI:
                 (255, 220, 70),
                 sombra=True,
                 antialias=True,
-                bottomright=(caixa.right - 6, caixa.bottom - 2),
+                bottomright=(caixa.right - 10, caixa.bottom - 4),
             )
 
     # ------------------------------------------------------------------ telas
@@ -532,10 +539,10 @@ class UI:
         surface.fill((8, 10, 18))
 
         # 1. Campo de estrelas com 3 planos de parallax e brilho pulsante
-        for i in range(36):
+        for i in range(48):
             camada_est = 3 if i % 4 == 0 else (2 if i % 2 == 0 else 1)
             sx = (i * 29 + (tick // (5 // camada_est)) * (1 if i % 3 != 0 else -1)) % LARGURA
-            sy = (i * 19 + (tick // (7 // camada_est))) % (ALTURA - 14)
+            sy = (i * 19 + (tick // (7 // camada_est))) % (ALTURA - 16)
             pulso = 130 + int(95 * math.sin((tick + i * 11) * 0.07))
             if camada_est == 3:
                 cor_est = (pulso, min(255, pulso + 40), 255)
@@ -546,27 +553,26 @@ class UI:
             surface.set_at((sx, sy), cor_est)
 
         # 2. Grade cibernética retrô na base (perspectiva de horizonte)
-        for gy in range(136, ALTURA, 8):
-            opac = min(90, (gy - 130) * 8)
+        for gy in range(260, ALTURA, 10):
+            opac = min(90, (gy - 250) * 8)
             cor_linha = (18 + opac // 4, 26 + opac // 3, 50 + opac // 2)
             pygame.draw.line(surface, cor_linha, (0, gy), (LARGURA, gy), 1)
 
         # 3. Moldura externa de arcade com cantos de neon
-        pygame.draw.rect(surface, (30, 44, 72), (4, 4, LARGURA - 8, ALTURA - 8), 1)
-        for cx, cy in [(4, 4), (LARGURA - 8, 4), (4, ALTURA - 8), (LARGURA - 8, ALTURA - 8)]:
+        pygame.draw.rect(surface, (30, 44, 72), (6, 6, LARGURA - 12, ALTURA - 12), 1)
+        for cx, cy in [(6, 6), (LARGURA - 10, 6), (6, ALTURA - 10), (LARGURA - 10, ALTURA - 10)]:
             pygame.draw.rect(surface, CIANO, (cx, cy, 4, 4))
             pygame.draw.rect(surface, BRANCO, (cx + 1, cy + 1, 2, 2))
 
         # 4. Título Principal estilizado ("Fake ID")
         flutua = 1 if (tick // 24) % 2 else 0
-        y_logo = 18 + flutua
+        y_logo = 26 + flutua
 
-        # Sombra sólida de 1 pixel projetada para contraste perfeito
         self._texto(surface, "FAKE ID", self.fonte_titulo, (6, 8, 14), center=(LARGURA // 2 + 1, y_logo + 2), sombra=False)
         self._texto(surface, "FAKE ID", self.fonte_titulo, AMARELO, center=(LARGURA // 2, y_logo + 1), sombra=False)
 
         # Badge comemorativa no canto direito
-        badge = pygame.Rect(LARGURA - 66, 6, 58, 10)
+        badge = pygame.Rect(LARGURA - 92, 10, 80, 16)
         pygame.draw.rect(surface, (180, 30, 45), badge)
         pygame.draw.rect(surface, (255, 180, 180), badge, 1)
         self._texto(surface, "DOC. 616", self.fonte_hud_bold, BRANCO, center=badge.center, sombra=False)
@@ -574,24 +580,24 @@ class UI:
         # ------------------------------------------------------------------
         # 5. Ilustração Autêntica da Carteira Falsa do Havaí (Hawaii Fake ID)
         # ------------------------------------------------------------------
-        id_rect = pygame.Rect(8, 36, 76, 120)
+        id_rect = pygame.Rect(44, 54, 150, 240)
         # Sombra da carteira
-        pygame.draw.rect(surface, (4, 6, 12), id_rect.move(2, 2))
+        pygame.draw.rect(surface, (4, 6, 12), id_rect.move(3, 3))
         # Fundo plástico da carteira
-        pygame.draw.rect(surface, (28, 36, 56), id_rect)
+        pygame.draw.rect(surface, (24, 32, 52), id_rect)
         pygame.draw.rect(surface, (0, 210, 240), id_rect, 1)
 
         # Cabeçalho: Faixa de arco-íris oficial estilizada do Havaí
-        y_cb = id_rect.y + 1
-        w_cb = id_rect.width - 2
-        pygame.draw.rect(surface, (220, 50, 50), (id_rect.x + 1, y_cb, w_cb, 2))
-        pygame.draw.rect(surface, (245, 200, 30), (id_rect.x + 1, y_cb + 2, w_cb, 2))
-        pygame.draw.rect(surface, (30, 90, 180), (id_rect.x + 1, y_cb + 4, w_cb, 9))
+        y_cb = id_rect.y + 2
+        w_cb = id_rect.width - 4
+        pygame.draw.rect(surface, (220, 50, 50), (id_rect.x + 2, y_cb, w_cb, 3))
+        pygame.draw.rect(surface, (245, 200, 30), (id_rect.x + 2, y_cb + 3, w_cb, 3))
+        pygame.draw.rect(surface, (30, 90, 180), (id_rect.x + 2, y_cb + 6, w_cb, 14))
 
-        self._texto(surface, "HAWAII", self.fonte_hud_bold, BRANCO, center=(id_rect.centerx, y_cb + 8), sombra=False)
+        self._texto(surface, "HAWAII", self.fonte_hud_bold, BRANCO, center=(id_rect.centerx, y_cb + 12), sombra=False)
 
         # Foto / Retrato do McLovin centralizado
-        foto_rect = pygame.Rect(id_rect.centerx - 14, id_rect.y + 17, 28, 33)
+        foto_rect = pygame.Rect(id_rect.centerx - 26, id_rect.y + 26, 52, 58)
         pygame.draw.rect(surface, (14, 18, 30), foto_rect)
         pygame.draw.rect(surface, (100, 140, 190), foto_rect, 1)
 
@@ -599,45 +605,47 @@ class UI:
         if player and getattr(player, "sprite", None):
             spr = player.sprite
             bob = 1 if (tick // 28) % 2 else 0
-            spr_pos = (foto_rect.centerx - spr.get_width() // 2, foto_rect.bottom - spr.get_height() - 1 + bob)
+            spr_pos = (foto_rect.centerx - spr.get_width() // 2, foto_rect.bottom - spr.get_height() - 2 + bob)
             surface.blit(spr, spr_pos)
+        elif getattr(self, "retrato_mclovin", None) is not None:
+            surface.blit(self.retrato_mclovin, (foto_rect.centerx - 15, foto_rect.centery - 15))
         else:
-            pygame.draw.circle(surface, AMARELO, (foto_rect.centerx, foto_rect.y + 9), 5)
-            pygame.draw.rect(surface, AMARELO, (foto_rect.centerx - 7, foto_rect.y + 15, 14, 14))
+            pygame.draw.circle(surface, AMARELO, (foto_rect.centerx, foto_rect.y + 16), 10)
+            pygame.draw.rect(surface, AMARELO, (foto_rect.centerx - 14, foto_rect.y + 28, 28, 26))
 
         # Campos de texto da carteira organizados verticalmente (sem vazamento)
-        self._texto(surface, "McLOVIN", self.fonte_hud_bold, AMARELO, center=(id_rect.centerx, id_rect.y + 56), sombra=False)
-        self._texto(surface, "06/03/81", self.fonte_hud_bold, (230, 240, 255), center=(id_rect.centerx, id_rect.y + 68), sombra=False)
-        self._texto(surface, "SEX: M", self.fonte_hud_bold, (190, 215, 245), center=(id_rect.centerx, id_rect.y + 79), sombra=False)
+        self._texto(surface, "McLOVIN", self.fonte_hud_bold, AMARELO, center=(id_rect.centerx, id_rect.y + 96), sombra=False)
+        self._texto(surface, "06/03/81", self.fonte_hud_bold, (230, 240, 255), center=(id_rect.centerx, id_rect.y + 116), sombra=False)
+        self._texto(surface, "SEX: M", self.fonte_hud_bold, (190, 215, 245), center=(id_rect.centerx, id_rect.y + 134), sombra=False)
 
         # Faixa inferior de autenticidade (Organ Donor)
-        pygame.draw.rect(surface, (20, 26, 42), (id_rect.x + 4, id_rect.y + 91, id_rect.width - 8, 13))
-        pygame.draw.rect(surface, (45, 60, 90), (id_rect.x + 4, id_rect.y + 91, id_rect.width - 8, 13), 1)
-        pygame.draw.rect(surface, (230, 50, 70), (id_rect.x + 8, id_rect.y + 95, 4, 4))
-        self._texto(surface, "DONOR: YES", self.fonte_hud, (255, 220, 220), center=(id_rect.centerx + 4, id_rect.y + 97), sombra=False)
+        pygame.draw.rect(surface, (20, 26, 42), (id_rect.x + 8, id_rect.y + 152, id_rect.width - 16, 20))
+        pygame.draw.rect(surface, (45, 60, 90), (id_rect.x + 8, id_rect.y + 152, id_rect.width - 16, 20), 1)
+        pygame.draw.rect(surface, (230, 50, 70), (id_rect.x + 14, id_rect.y + 158, 8, 8))
+        self._texto(surface, "DONOR: YES", self.fonte_hud_bold, (255, 220, 220), center=(id_rect.centerx + 6, id_rect.y + 162), sombra=False)
 
         # Código de barras 8-bit na base da carteira
-        for bx in range(id_rect.x + 6, id_rect.right - 6, 3):
-            tam_b = 6 if (bx // 3) % 2 == 0 else 4
-            pygame.draw.line(surface, BRANCO if (bx // 3) % 3 != 0 else (120, 130, 150),
-                             (bx, id_rect.bottom - 10), (bx, id_rect.bottom - 10 + tam_b))
+        for bx in range(id_rect.x + 10, id_rect.right - 10, 4):
+            tam_b = 14 if (bx // 4) % 2 == 0 else 9
+            pygame.draw.line(surface, BRANCO if (bx // 4) % 3 != 0 else (120, 130, 150),
+                             (bx, id_rect.bottom - 24), (bx, id_rect.bottom - 24 + tam_b))
 
         # Efeito de Brilho Holográfico (Sheen) periódico que cruza a carteira
         periodo_sheen = 160
         fase_sheen = tick % periodo_sheen
-        if fase_sheen < 35:
-            sheen_prog = fase_sheen / 35.0
-            sheen_x = id_rect.x - 10 + int(sheen_prog * (id_rect.width + 25))
-            sheen_surf = pygame.Surface((8, id_rect.height - 2), pygame.SRCALPHA)
-            for lx in range(8):
-                alfa_l = int(120 * math.sin((lx / 7.0) * math.pi))
+        if fase_sheen < 40:
+            sheen_prog = fase_sheen / 40.0
+            sheen_x = id_rect.x - 14 + int(sheen_prog * (id_rect.width + 30))
+            sheen_surf = pygame.Surface((12, id_rect.height - 2), pygame.SRCALPHA)
+            for lx in range(12):
+                alfa_l = int(120 * math.sin((lx / 11.0) * math.pi))
                 pygame.draw.line(sheen_surf, (220, 245, 255, alfa_l), (lx, 0), (lx, id_rect.height - 2))
             surface.blit(sheen_surf, (sheen_x, id_rect.y + 1), special_flags=pygame.BLEND_RGBA_ADD)
 
         # ------------------------------------------------------------------
         # 6. Painel de Opções do Menu
         # ------------------------------------------------------------------
-        painel_menu = pygame.Rect(88, 36, 222, 120)
+        painel_menu = pygame.Rect(214, 54, 382, 240)
         pygame.draw.rect(surface, (14, 18, 30), painel_menu)
         pygame.draw.rect(surface, (35, 52, 85), painel_menu, 1)
 
@@ -653,8 +661,8 @@ class UI:
             ("SAIR", True),
         ]
 
-        y_base = 41
-        espaco_opcoes = 11
+        y_base = 68
+        espaco_opcoes = 20
 
         for idx, (nome, habilitada) in enumerate(opcoes):
             y_item = y_base + idx * espaco_opcoes
@@ -669,21 +677,21 @@ class UI:
 
             # Efeito de seleção com cursor arcade pulsante
             if selecionado:
-                faixa_sel = pygame.Surface((186, 11), pygame.SRCALPHA)
+                faixa_sel = pygame.Surface((painel_menu.width - 32, 18), pygame.SRCALPHA)
                 faixa_sel.fill((0, 230, 255, 45))
-                pygame.draw.rect(faixa_sel, CIANO, (0, 0, 186, 11), 1)
-                surface.blit(faixa_sel, (painel_menu.x + 18, y_item - 5))
+                pygame.draw.rect(faixa_sel, CIANO, (0, 0, painel_menu.width - 32, 18), 1)
+                surface.blit(faixa_sel, (painel_menu.x + 16, y_item - 9))
 
                 # Cursor triangular neon
-                cursor_pulso = 2 if (tick // 14) % 2 == 0 else 0
-                x_cur = painel_menu.x + 10 - cursor_pulso
-                pygame.draw.polygon(surface, AMARELO, [(x_cur, y_item - 3), (x_cur + 5, y_item), (x_cur, y_item + 3)])
+                cursor_pulso = 3 if (tick // 14) % 2 == 0 else 0
+                x_cur = painel_menu.x + 24 - cursor_pulso
+                pygame.draw.polygon(surface, AMARELO, [(x_cur, y_item - 4), (x_cur + 6, y_item), (x_cur, y_item + 4)])
 
-            self._texto(surface, nome, self.fonte_pequena, cor_item,
+            self._texto(surface, nome, self.fonte_hud_bold, cor_item,
                         center=(painel_menu.centerx + 4, y_item), sombra=False)
 
         # Status do progresso salvo no rodapé do painel
-        badge_save = pygame.Rect(painel_menu.x + 6, painel_menu.bottom - 13, painel_menu.width - 12, 10)
+        badge_save = pygame.Rect(painel_menu.x + 10, painel_menu.bottom - 24, painel_menu.width - 20, 18)
         pygame.draw.rect(surface, (10, 14, 24), badge_save)
         pygame.draw.rect(surface, (25, 40, 65), badge_save, 1)
 
@@ -697,10 +705,10 @@ class UI:
                         self.fonte_hud_bold, (135, 160, 190), center=badge_save.center)
 
         # ------------------------------------------------------------------
-        # 7. Rodapé de Instruções e Controles (com margem segura em 320x180)
+        # 7. Rodapé de Instruções e Controles
         # ------------------------------------------------------------------
         self._texto(surface, "[W/S] Navegar   [ENTER] Selecionar   [F11] Tela Cheia",
-                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
+                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
 
     def desenhar_selecao_fases(
         self,
@@ -713,8 +721,8 @@ class UI:
         surface.fill((12, 15, 24))
         pygame.draw.rect(surface, (0, 230, 255), (6, 6, LARGURA - 12, ALTURA - 12), 1)
 
-        self._texto(surface, "SELEÇÃO DE DIMENSÕES", self.fonte_grande, CIANO, center=(LARGURA // 2, 16))
-        self._texto(surface, "Escolha uma dimensão desbloqueada", self.fonte_hud, CINZA, center=(LARGURA // 2, 28))
+        self._texto(surface, "SELEÇÃO DE DIMENSÕES", self.fonte_grande, CIANO, center=(LARGURA // 2, 24))
+        self._texto(surface, "Escolha uma dimensão desbloqueada", self.fonte_hud, CINZA, center=(LARGURA // 2, 42))
 
         nomes_fases = {
             1: "The Last of Us",
@@ -730,11 +738,11 @@ class UI:
             11: "Street Fighter (Boss)",
         }
 
-        # Grade em 2 colunas
-        col1_x = 24
-        col2_x = 168
-        y_ini = 38
-        h_item = 18
+        # Grade em 2 colunas amplas para resolução 640x360
+        col1_x = 44
+        col2_x = 336
+        y_ini = 64
+        h_item = 42
 
         for f in range(1, 12):
             col = col1_x if f <= 6 else col2_x
@@ -744,7 +752,7 @@ class UI:
             desbloqueada = f <= maior_fase_desbloqueada
             selecionada = (f == fase_selecionada)
 
-            caixa = pygame.Rect(col, y_item, 128, 16)
+            caixa = pygame.Rect(col, y_item, 260, 36)
             if selecionada:
                 pygame.draw.rect(surface, (30, 70, 110), caixa)
                 pygame.draw.rect(surface, AMARELO, caixa, 1)
@@ -759,10 +767,10 @@ class UI:
                 cor_txt = (80, 85, 95)
                 texto = f"{f:02d}. [Bloqueada]"
 
-            self._texto(surface, texto, self.fonte_hud, cor_txt, midleft=(caixa.x + 4, caixa.centery))
+            self._texto(surface, texto, self.fonte_hud_bold, cor_txt, midleft=(caixa.x + 12, caixa.centery))
 
         self._texto(surface, "Setas/WASD: Selecionar   ENTER: Iniciar   ESC: Voltar ao Menu",
-                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
+                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
 
     def desenhar_configuracoes(
         self,
@@ -786,17 +794,17 @@ class UI:
 
         # Cabeçalho Superior
         self._texto(surface, "CONFIGURAÇÕES" if idioma == "pt" else "SETTINGS",
-                    self.fonte_grande, AMARELO, center=(LARGURA // 2, 13))
+                    self.fonte_grande, AMARELO, center=(LARGURA // 2, 24))
 
         # Abas
         abas = ["JOGO", "ÁUDIO", "ACESSIBILIDADE"] if idioma == "pt" else ["GAMEPLAY", "AUDIO", "ACCESSIBILITY"]
-        pos_x_abas = [20, 102, 184]
-        larguras_abas = [72, 72, 114]
-        y_aba = 22
+        pos_x_abas = [44, 214, 384]
+        larguras_abas = [150, 150, 212]
+        y_aba = 50
 
         for i, nome_aba in enumerate(abas):
             sel_aba = (i == aba_config)
-            r_aba = pygame.Rect(pos_x_abas[i], y_aba, larguras_abas[i], 12)
+            r_aba = pygame.Rect(pos_x_abas[i], y_aba, larguras_abas[i], 22)
             if sel_aba:
                 pygame.draw.rect(surface, (25, 65, 110), r_aba)
                 pygame.draw.rect(surface, AMARELO, r_aba, 1)
@@ -840,23 +848,23 @@ class UI:
                 ("BACK" if idioma == "en" else "VOLTAR", ""),
             ]
 
-        y_base = 45
-        espaco_itens = 19
+        y_base = 96
+        espaco_itens = 38
 
         for idx, (titulo, val) in enumerate(itens):
             y = y_base + idx * espaco_itens
             sel = (idx == opcao_config)
             cor = BRANCO if sel else (180, 190, 210)
             if sel:
-                self._texto(surface, ">", self.fonte_pequena, CIANO, midright=(40, y))
-            self._texto(surface, titulo, self.fonte_pequena, cor, midleft=(46, y))
+                self._texto(surface, "►", self.fonte_hud_bold, CIANO, midright=(54, y))
+            self._texto(surface, titulo, self.fonte_hud_bold, cor, midleft=(64, y))
             if val:
                 cor_val = VERDE if val in ("LIGADO", "ON", "100%", "75%") else (220, 100, 100) if val in ("DESLIGADO", "OFF", "0%") else CIANO
-                self._texto(surface, val, self.fonte_pequena, cor_val, midright=(274, y))
+                self._texto(surface, val, self.fonte_hud_bold, cor_val, midright=(576, y))
 
         # Rodapé
         rodape_str = "Q/E: Abas   W/S: Mover   ESPAÇO: Alternar   ESC: Voltar" if idioma == "pt" else "Q/E: Tabs   W/S: Move   SPACE: Toggle   ESC: Back"
-        self._texto(surface, rodape_str, self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
+        self._texto(surface, rodape_str, self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
 
     def desenhar_codice(
         self,
@@ -873,17 +881,17 @@ class UI:
         pygame.draw.rect(surface, (30, 48, 80), (4, 4, LARGURA - 8, ALTURA - 8), 1)
 
         # Cabeçalho Superior
-        self._texto(surface, "CÓDICE MULTIVERSAL", self.fonte_grande, CIANO, center=(LARGURA // 2, 11))
+        self._texto(surface, "CÓDICE MULTIVERSAL", self.fonte_grande, CIANO, center=(LARGURA // 2, 22))
 
         # Abas de navegação
         nomes_abas = ["INIMIGOS", "DIMENSÕES", "ARSENAL & MASCOTES"]
-        larguras_abas = [84, 88, 120]
-        pos_x_abas = [12, 102, 196]
-        y_aba = 18
+        larguras_abas = [150, 150, 212]
+        pos_x_abas = [44, 214, 384]
+        y_aba = 44
 
         for i, nome_aba in enumerate(nomes_abas):
             sel_aba = (i == aba_atual)
-            r_aba = pygame.Rect(pos_x_abas[i], y_aba, larguras_abas[i], 13)
+            r_aba = pygame.Rect(pos_x_abas[i], y_aba, larguras_abas[i], 22)
             if sel_aba:
                 pygame.draw.rect(surface, (25, 65, 110), r_aba)
                 pygame.draw.rect(surface, AMARELO, r_aba, 1)
@@ -894,13 +902,13 @@ class UI:
                 cor_txt_aba = (130, 140, 160)
             self._texto(surface, nome_aba, self.fonte_hud_bold, cor_txt_aba, center=r_aba.center)
 
-        # Painel Esquerdo (Lista de Itens, x=8, y=34, w=106, h=128)
-        p_esq = pygame.Rect(8, 34, 106, 128)
+        # Painel Esquerdo (Lista de Itens, x=44, y=72, w=220, h=246)
+        p_esq = pygame.Rect(44, 72, 220, 246)
         pygame.draw.rect(surface, (14, 18, 28), p_esq)
         pygame.draw.rect(surface, (32, 45, 72), p_esq, 1)
 
-        # Painel Direito (Ficha de Detalhes, x=118, y=34, w=194, h=128)
-        p_dir = pygame.Rect(118, 34, 194, 128)
+        # Painel Direito (Ficha de Detalhes, x=280, y=72, w=316, h=246)
+        p_dir = pygame.Rect(280, 72, 316, 246)
         pygame.draw.rect(surface, (14, 18, 28), p_dir)
         pygame.draw.rect(surface, (32, 45, 72), p_dir, 1)
 
@@ -1069,7 +1077,7 @@ class UI:
 
         # Rodapé de Instruções
         self._texto(surface, "Q/E: Abas   W/S: Navegar   ESC: Voltar",
-                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
+                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
 
     def desenhar_conquistas(
         self,
@@ -1091,21 +1099,21 @@ class UI:
         porcentagem = int((qtd_desbloqueadas / max(1, total_conquistas)) * 100)
 
         # Cabeçalho Superior
-        self._texto(surface, "GALERIA DE CONQUISTAS 8-BIT", self.fonte_grande, AMARELO, center=(LARGURA // 2, 12))
+        self._texto(surface, "GALERIA DE CONQUISTAS 8-BIT", self.fonte_grande, AMARELO, center=(LARGURA // 2, 22))
         subtitulo = f"DESBLOQUEADAS: {qtd_desbloqueadas}/{total_conquistas} ({porcentagem}%)"
-        self._texto(surface, subtitulo, self.fonte_hud_bold, CIANO, center=(LARGURA // 2, 23))
+        self._texto(surface, subtitulo, self.fonte_hud_bold, CIANO, center=(LARGURA // 2, 40))
 
         # Grade de Conquistas (2 colunas x 4 linhas = 8 conquistas)
-        col1_x = 10
-        col2_x = 164
-        y_ini = 30
-        h_box = 30
-        w_box = 146
+        col1_x = 44
+        col2_x = 336
+        y_ini = 58
+        h_box = 56
+        w_box = 260
 
         for idx, conq in enumerate(catalogo):
             col_x = col1_x if idx % 2 == 0 else col2_x
             row = idx // 2
-            y_box = y_ini + row * (h_box + 3)
+            y_box = y_ini + row * (h_box + 8)
 
             r_box = pygame.Rect(col_x, y_box, w_box, h_box)
             sel = (idx == indice_selecionado)
@@ -1131,26 +1139,26 @@ class UI:
 
             if desbloqueada:
                 # Ícone / Medalha
-                self._texto(surface, tag_med, self.fonte_hud_bold, cor_med, topleft=(r_box.x + 4, r_box.y + 3))
+                self._texto(surface, tag_med, self.fonte_hud_bold, cor_med, topleft=(r_box.x + 8, r_box.y + 6))
                 # Título
-                self._texto(surface, conq.titulo[:16], self.fonte_hud_bold, BRANCO if sel else (230, 235, 245),
-                            topleft=(r_box.x + 14, r_box.y + 3))
+                self._texto(surface, conq.titulo[:22], self.fonte_hud_bold, BRANCO if sel else (230, 235, 245),
+                            topleft=(r_box.x + 24, r_box.y + 6))
                 # Descrição curta
-                self._texto(surface, conq.descricao[:27], self.fonte_hud, (160, 180, 205),
-                            topleft=(r_box.x + 4, r_box.y + 16))
+                self._texto(surface, conq.descricao[:36], self.fonte_pequena, (160, 180, 205),
+                            topleft=(r_box.x + 8, r_box.y + 30))
                 # Tag OK
-                self._texto(surface, "OK", self.fonte_hud_bold, VERDE, topright=(r_box.right - 3, r_box.y + 3))
+                self._texto(surface, "OK", self.fonte_hud_bold, VERDE, topright=(r_box.right - 8, r_box.y + 6))
             else:
-                self._texto(surface, tag_med, self.fonte_hud, (70, 75, 90), topleft=(r_box.x + 4, r_box.y + 3))
+                self._texto(surface, tag_med, self.fonte_hud, (70, 75, 90), topleft=(r_box.x + 8, r_box.y + 6))
                 self._texto(surface, "??? (Bloqueada)", self.fonte_hud_bold, (90, 100, 115),
-                            topleft=(r_box.x + 14, r_box.y + 3))
-                self._texto(surface, "Requisito confidencial.", self.fonte_hud, (65, 75, 90),
-                            topleft=(r_box.x + 4, r_box.y + 16))
-                self._texto(surface, "BLOQ", self.fonte_hud, (80, 85, 95), topright=(r_box.right - 3, r_box.y + 3))
+                            topleft=(r_box.x + 24, r_box.y + 6))
+                self._texto(surface, "Requisito confidencial.", self.fonte_pequena, (65, 75, 90),
+                            topleft=(r_box.x + 8, r_box.y + 30))
+                self._texto(surface, "BLOQ", self.fonte_hud, (80, 85, 95), topright=(r_box.right - 8, r_box.y + 6))
 
         # Rodapé
         self._texto(surface, "Setas/WASD: Selecionar   ESC: Voltar ao Menu",
-                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
+                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
 
     def desenhar_vitoria(
         self,
@@ -1369,7 +1377,7 @@ class UI:
         self._texto(surface, f"RANK FINAL: {rf}", self.fonte_grande, cor_rf, midleft=(painel_rank.x + 8, painel_rank.centery))
         self._texto(surface, f"TEMPO: {tt}  PTS: {pt}", self.fonte_hud_bold, BRANCO, midright=(painel_rank.right - 8, painel_rank.centery))
 
-        self._texto(surface, "[ENTER / ESPAÇO] Continuar", self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 163))
+        self._texto(surface, "[ENTER / ESPAÇO] Continuar", self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
 
     def desenhar_game_over(
         self,
@@ -1576,100 +1584,100 @@ class UI:
         surface.fill((16, 18, 28))
 
         # Parede do laboratório/quarto com quadro branco e pôster retrô
-        pygame.draw.rect(surface, (28, 32, 46), (0, 0, LARGURA, 96))
+        pygame.draw.rect(surface, (28, 32, 46), (0, 0, LARGURA, 180))
         # Quadro branco com anotações de arquitetura (dimensionado e centralizado sem vazamento)
-        quadro = pygame.Rect(40, 5, 240, 32)
+        quadro = pygame.Rect(140, 12, 360, 48)
         pygame.draw.rect(surface, (215, 220, 225), quadro)
         pygame.draw.rect(surface, (120, 130, 145), quadro, 1)
         # Calha de alumínio com apagador e marcador
-        pygame.draw.rect(surface, (140, 150, 165), (quadro.centerx - 24, quadro.bottom - 2, 48, 3))
-        pygame.draw.rect(surface, (50, 80, 180), (quadro.centerx - 16, quadro.bottom - 3, 12, 3))
-        pygame.draw.rect(surface, (200, 40, 40), (quadro.centerx + 4, quadro.bottom - 3, 10, 2))
+        pygame.draw.rect(surface, (140, 150, 165), (quadro.centerx - 36, quadro.bottom - 3, 72, 4))
+        pygame.draw.rect(surface, (50, 80, 180), (quadro.centerx - 24, quadro.bottom - 4, 18, 4))
+        pygame.draw.rect(surface, (200, 40, 40), (quadro.centerx + 6, quadro.bottom - 4, 15, 3))
 
         self._texto(surface, "PROJETO: FAKE ID 8-BIT (PYGAME CE)", self.fonte_hud_bold, (30, 45, 80),
-                    center=(quadro.centerx, quadro.y + 9), sombra=False)
-        self._texto(surface, "STATUS: 11 FASES OK  |  SEM MEMORY LEAKS", self.fonte_pequena, (40, 125, 60),
-                    center=(quadro.centerx, quadro.y + 21), sombra=False)
+                    center=(quadro.centerx, quadro.y + 14), sombra=False)
+        self._texto(surface, "STATUS: 11 FASES OK  |  SEM MEMORY LEAKS", self.fonte_hud, (40, 125, 60),
+                    center=(quadro.centerx, quadro.y + 32), sombra=False)
 
         # Piso de madeira / carpete
-        pygame.draw.rect(surface, (45, 40, 36), (0, 96, LARGURA, 84))
-        pygame.draw.line(surface, (60, 54, 48), (0, 96), (LARGURA, 96), 2)
+        pygame.draw.rect(surface, (45, 40, 36), (0, 180, LARGURA, ALTURA - 180))
+        pygame.draw.line(surface, (60, 54, 48), (0, 180), (LARGURA, 180), 2)
         # Linhas do assoalho
-        for fx in range(0, LARGURA, 32):
-            pygame.draw.line(surface, (38, 33, 30), (fx, 96), (fx, ALTURA), 1)
+        for fx in range(0, LARGURA, 36):
+            pygame.draw.line(surface, (38, 33, 30), (fx, 180), (fx, ALTURA), 1)
 
         # Três estações de trabalho dos criadores (Gabriel, Danilo, João)
         devs_info = [
-            ("GABRIEL", (45, 115, 215), 62),
-            ("DANILO", (220, 110, 45), 160),
-            ("JOÃO", (50, 175, 90), 258),
+            ("GABRIEL", (45, 115, 215), 180),
+            ("DANILO", (220, 110, 45), 320),
+            ("JOÃO", (50, 175, 90), 460),
         ]
 
         for nome, cor_camisa, cx in devs_info:
             # Mesa e gabinete
-            pygame.draw.rect(surface, (65, 48, 35), (cx - 24, 76, 48, 24))
-            pygame.draw.rect(surface, (40, 30, 22), (cx - 24, 76, 48, 24), 1)
+            pygame.draw.rect(surface, (65, 48, 35), (cx - 36, 144, 72, 38))
+            pygame.draw.rect(surface, (40, 30, 22), (cx - 36, 144, 72, 38), 1)
 
             # Monitor com tela emissiva
-            pygame.draw.rect(surface, (25, 28, 38), (cx - 15, 52, 30, 22))
-            pygame.draw.rect(surface, (8, 14, 24), (cx - 13, 54, 26, 18))
-            pygame.draw.rect(surface, (60, 75, 100), (cx - 15, 52, 30, 22), 1)
+            pygame.draw.rect(surface, (25, 28, 38), (cx - 24, 108, 48, 36))
+            pygame.draw.rect(surface, (8, 14, 24), (cx - 21, 111, 42, 30))
+            pygame.draw.rect(surface, (60, 75, 100), (cx - 24, 108, 48, 36), 1)
 
             # Linhas de código animadas no monitor (Matrix / IDE verde e ciano)
             fase_codigo = (tick // 12 + cx) % 4
-            for ly in range(3):
+            for ly in range(4):
                 cor_linha_cod = (0, 230, 160) if (ly + fase_codigo) % 2 == 0 else (0, 180, 230)
-                len_cod = 14 + ((ly * 7 + tick // 10) % 10)
-                pygame.draw.line(surface, cor_linha_cod, (cx - 11, 57 + ly * 4), (cx - 11 + min(22, len_cod), 57 + ly * 4), 1)
+                len_cod = 20 + ((ly * 9 + tick // 10) % 15)
+                pygame.draw.line(surface, cor_linha_cod, (cx - 18, 116 + ly * 6), (cx - 18 + min(36, len_cod), 116 + ly * 6), 2)
 
             # Teclado e caneca de café
-            pygame.draw.rect(surface, (40, 45, 55), (cx - 10, 78, 20, 4))
-            pygame.draw.rect(surface, (200, 50, 50), (cx + 12, 77, 5, 6))
+            pygame.draw.rect(surface, (40, 45, 55), (cx - 16, 148, 32, 6))
+            pygame.draw.rect(surface, (200, 50, 50), (cx + 20, 146, 8, 10))
 
             # Desenvolvedor (pixel art autêntico dos criadores)
             if nome == "DANILO" and getattr(self, "sprite_danilo", None) is not None:
-                surface.blit(self.sprite_danilo, (cx - self.sprite_danilo.get_width() // 2, 60))
+                surface.blit(self.sprite_danilo, (cx - self.sprite_danilo.get_width() // 2, 116))
             elif nome == "GABRIEL" and getattr(self, "sprite_gabriel", None) is not None:
-                surface.blit(self.sprite_gabriel, (cx - self.sprite_gabriel.get_width() // 2, 60))
+                surface.blit(self.sprite_gabriel, (cx - self.sprite_gabriel.get_width() // 2, 116))
             elif nome == "JOÃO" and getattr(self, "sprite_joao", None) is not None:
-                surface.blit(self.sprite_joao, (cx - self.sprite_joao.get_width() // 2, 60))
+                surface.blit(self.sprite_joao, (cx - self.sprite_joao.get_width() // 2, 116))
             else:
-                pygame.draw.rect(surface, cor_camisa, (cx - 8, 66, 16, 20))
-                pygame.draw.rect(surface, (240, 205, 175), (cx - 6, 56, 12, 11))
-                pygame.draw.rect(surface, (50, 35, 25), (cx - 7, 54, 14, 5))  # Cabelo
+                pygame.draw.rect(surface, cor_camisa, (cx - 12, 126, 24, 28))
+                pygame.draw.rect(surface, (240, 205, 175), (cx - 9, 112, 18, 16))
+                pygame.draw.rect(surface, (50, 35, 25), (cx - 10, 109, 20, 8))  # Cabelo
 
             # Plaquinha com nome do criador
-            self._texto(surface, nome, self.fonte_hud_bold, (240, 240, 250), center=(cx, 46))
+            self._texto(surface, nome, self.fonte_hud_bold, (240, 240, 250), center=(cx, 98))
 
         # McLovin estupefato à esquerda (vestindo camisa azulada e segurando a carteira falsa)
-        cx_mc = 25
+        cx_mc = 60
         if getattr(self, "sprite_mclovin_final", None) is not None:
-            surface.blit(self.sprite_mclovin_final, (cx_mc - self.sprite_mclovin_final.get_width() // 2, 78))
+            surface.blit(self.sprite_mclovin_final, (cx_mc - self.sprite_mclovin_final.get_width() // 2, 136))
         else:
-            pygame.draw.rect(surface, (36, 112, 130), (18, 92, 14, 20))
-            pygame.draw.rect(surface, (240, 210, 175), (20, 82, 10, 10))
-            pygame.draw.rect(surface, (60, 40, 25), (19, 80, 12, 4))  # Cabelo
-            pygame.draw.rect(surface, AMARELO, (31, 95, 5, 7))         # Fake ID na mão!
-        self._texto(surface, "McLovin", self.fonte_hud_bold, AMARELO, center=(cx_mc, 70))
+            pygame.draw.rect(surface, (36, 112, 130), (50, 148, 20, 32))
+            pygame.draw.rect(surface, (240, 210, 175), (52, 132, 16, 16))
+            pygame.draw.rect(surface, (60, 40, 25), (51, 129, 18, 6))  # Cabelo
+            pygame.draw.rect(surface, AMARELO, (68, 154, 8, 12))         # Fake ID na mão!
+        self._texto(surface, "McLovin", self.fonte_hud_bold, AMARELO, center=(cx_mc, 122))
 
         # Doutor Estranho à direita (com capa de levitação vermelha e amuleto místico)
-        cx_doc = 295
+        cx_doc = 580
         if getattr(self, "sprite_dr_estranho_final", None) is not None:
-            surface.blit(self.sprite_dr_estranho_final, (cx_doc - self.sprite_dr_estranho_final.get_width() // 2, 78))
+            surface.blit(self.sprite_dr_estranho_final, (cx_doc - self.sprite_dr_estranho_final.get_width() // 2, 136))
         else:
-            pygame.draw.rect(surface, (190, 35, 35), (290, 88, 18, 24))   # Capa
-            pygame.draw.rect(surface, (30, 45, 95), (293, 92, 12, 18))    # Túnica
-            pygame.draw.rect(surface, (240, 210, 175), (294, 82, 10, 10)) # Rosto
-            pygame.draw.rect(surface, (35, 35, 45), (293, 80, 12, 4))     # Cabelo com mechas
-            pygame.draw.circle(surface, (0, 230, 255), (299, 94), 2)      # Olho de Agamotto
-        self._texto(surface, "Dr. Estranho", self.fonte_hud_bold, (255, 120, 120), center=(cx_doc, 70))
+            pygame.draw.rect(surface, (190, 35, 35), (568, 142, 24, 38))   # Capa
+            pygame.draw.rect(surface, (30, 45, 95), (572, 148, 16, 28))    # Túnica
+            pygame.draw.rect(surface, (240, 210, 175), (573, 132, 14, 16)) # Rosto
+            pygame.draw.rect(surface, (35, 35, 45), (572, 129, 16, 6))     # Cabelo com mechas
+            pygame.draw.circle(surface, (0, 230, 255), (580, 152, 3))      # Olho de Agamotto
+        self._texto(surface, "Dr. Estranho", self.fonte_hud_bold, (255, 120, 120), center=(cx_doc, 122))
 
         # ------------------------------------------------------------------
         # Caixa de Diálogo Aprimorada com suporte completo a Word-Wrap
         # ------------------------------------------------------------------
-        caixa = pygame.Rect(8, 114, LARGURA - 16, 62)
+        caixa = pygame.Rect(20, 246, LARGURA - 40, 96)
         # Sombra da caixa
-        pygame.draw.rect(surface, (5, 6, 10), caixa.move(1, 1))
+        pygame.draw.rect(surface, (5, 6, 10), caixa.move(2, 2))
         self._moldura(surface, caixa, CIANO)
 
         locutor = fala.get("locutor", "")
@@ -1677,8 +1685,8 @@ class UI:
         cor_locutor = fala.get("cor", AMARELO)
 
         # Badge do locutor
-        larg_badge = max(48, len(locutor) * 7 + 10)
-        badge_loc = pygame.Rect(caixa.x + 6, caixa.y + 4, min(140, larg_badge), 12)
+        larg_badge = max(60, len(locutor) * 8 + 16)
+        badge_loc = pygame.Rect(caixa.x + 10, caixa.y + 6, min(160, larg_badge), 16)
         pygame.draw.rect(surface, (18, 24, 38), badge_loc)
         pygame.draw.rect(surface, cor_locutor, badge_loc, 1)
         self._texto(surface, locutor.upper(), self.fonte_hud_bold, cor_locutor, center=badge_loc.center)
@@ -1704,22 +1712,23 @@ class UI:
             cor_moldura_ret = (255, 110, 110)
 
         if retrato_atual is not None:
-            mold_ret = pygame.Rect(caixa.x + 6, caixa.y + 19, 34, 34)
+            mold_ret = pygame.Rect(caixa.x + 10, caixa.y + 26, 44, 44)
             pygame.draw.rect(surface, (14, 20, 32), mold_ret)
             pygame.draw.rect(surface, cor_moldura_ret, mold_ret, 1)
-            surface.blit(retrato_atual, (mold_ret.x + 2, mold_ret.y + 2))
-            rect_texto = pygame.Rect(caixa.x + 44, caixa.y + 19, caixa.width - 50, 38)
+            ret_scaled = pygame.transform.scale(retrato_atual, (40, 40)) if retrato_atual.get_size() != (40, 40) else retrato_atual
+            surface.blit(ret_scaled, (mold_ret.x + 2, mold_ret.y + 2))
+            rect_texto = pygame.Rect(caixa.x + 64, caixa.y + 26, caixa.width - 76, 58)
         else:
-            rect_texto = pygame.Rect(caixa.x + 8, caixa.y + 19, caixa.width - 16, 38)
+            rect_texto = pygame.Rect(caixa.x + 14, caixa.y + 26, caixa.width - 28, 58)
 
         # Texto com quebra de linha automática (word-wrap garantido)
         self._texto_multilinha(
             surface,
             texto,
-            self.fonte_pequena,
+            self.fonte_hud,
             BRANCO,
             rect_texto,
-            espacamento=2,
+            espacamento=3,
             sombra=True,
             antialias=True,
         )
@@ -1728,7 +1737,7 @@ class UI:
         if (tick // 22) % 2 == 0:
             prompt_txt = f"ESPAÇO / ENTER  [{indice + 1}/{total}]"
             self._texto(surface, prompt_txt, self.fonte_hud_bold, (140, 190, 220),
-                        bottomright=(caixa.right - 6, caixa.bottom - 4))
+                        bottomright=(caixa.right - 10, caixa.bottom - 6))
 
     # ------------------------------------------------------------------ Expansões Arcade
     def desenhar_intro_cinematica(
@@ -1742,35 +1751,35 @@ class UI:
         pygame.draw.rect(surface, (25, 35, 55), (4, 4, LARGURA - 8, ALTURA - 8), 1)
 
         # Painel central da cena ilustrada
-        painel = pygame.Rect(20, 12, LARGURA - 40, 96)
+        painel = pygame.Rect(40, 16, LARGURA - 80, 204)
         pygame.draw.rect(surface, (14, 18, 28), painel)
         pygame.draw.rect(surface, CIANO, painel, 1)
 
         if quadro == 0:
             # Quadro 0: A Identidade Proibida
-            self._texto(surface, "ATO 1: A IDENTIDADE FALSA DO HAVAÍ", self.fonte_hud_bold, AMARELO, center=(LARGURA // 2, 22), sombra=False)
-            w_doc = 196
-            h_doc = 60
-            doc = pygame.Rect((LARGURA - w_doc) // 2, 34, w_doc, h_doc)
+            self._texto(surface, "ATO 1: A IDENTIDADE FALSA DO HAVAÍ", self.fonte_grande, AMARELO, center=(LARGURA // 2, 34), sombra=False)
+            w_doc = 320
+            h_doc = 108
+            doc = pygame.Rect((LARGURA - w_doc) // 2, 54, w_doc, h_doc)
             pygame.draw.rect(surface, (235, 238, 245), doc)
             pygame.draw.rect(surface, (30, 70, 140), doc, 2)
-            pygame.draw.rect(surface, (40, 90, 180), (doc.x, doc.y, doc.width, 13))
-            self._texto(surface, "HAWAII DRIVER LICENSE", self.fonte_hud_bold, BRANCO, center=(doc.centerx, doc.y + 6), sombra=False)
-            foto = pygame.Rect(doc.x + 8, doc.y + 17, 26, 36)
+            pygame.draw.rect(surface, (40, 90, 180), (doc.x, doc.y, doc.width, 18))
+            self._texto(surface, "HAWAII DRIVER LICENSE", self.fonte_hud_bold, BRANCO, center=(doc.centerx, doc.y + 9), sombra=False)
+            foto = pygame.Rect(doc.x + 14, doc.y + 26, 40, 56)
             pygame.draw.rect(surface, (180, 205, 230), foto)
             pygame.draw.rect(surface, (30, 70, 140), foto, 1)
-            pygame.draw.rect(surface, (36, 112, 130), (foto.x + 4, foto.y + 18, 18, 17))
-            pygame.draw.circle(surface, (240, 210, 175), (foto.centerx, foto.y + 11), 6)
-            pygame.draw.rect(surface, (50, 35, 25), (foto.centerx - 6, foto.y + 6, 12, 4))
-            pygame.draw.rect(surface, (20, 20, 20), (foto.centerx - 4, foto.y + 10, 8, 3), 1)
+            pygame.draw.rect(surface, (36, 112, 130), (foto.x + 6, foto.y + 26, 28, 26))
+            pygame.draw.circle(surface, (240, 210, 175), (foto.centerx, foto.y + 16), 10)
+            pygame.draw.rect(surface, (50, 35, 25), (foto.centerx - 10, foto.y + 8, 20, 6))
+            pygame.draw.rect(surface, (20, 20, 20), (foto.centerx - 7, foto.y + 15, 14, 5), 1)
 
-            x_txt = doc.x + 40
-            self._texto(surface, "NAME: McLOVIN", self.fonte_hud_bold, (20, 30, 50), topleft=(x_txt, doc.y + 17), sombra=False)
-            self._texto(surface, "MAGO INTERDIMENSIONAL", self.fonte_hud_bold, (180, 30, 45), topleft=(x_txt, doc.y + 29), sombra=False)
-            self._texto(surface, "UNIV: TERRA-616", self.fonte_hud_bold, (30, 70, 140), topleft=(x_txt, doc.y + 41), sombra=False)
+            x_txt = doc.x + 64
+            self._texto(surface, "NAME: McLOVIN", self.fonte_hud_bold, (20, 30, 50), topleft=(x_txt, doc.y + 26), sombra=False)
+            self._texto(surface, "MAGO INTERDIMENSIONAL", self.fonte_hud_bold, (180, 30, 45), topleft=(x_txt, doc.y + 46), sombra=False)
+            self._texto(surface, "UNIV: TERRA-616", self.fonte_hud_bold, (30, 70, 140), topleft=(x_txt, doc.y + 66), sombra=False)
 
             # Selo dourado "21"
-            selo = pygame.Rect(doc.right - 24, doc.bottom - 17, 18, 12)
+            selo = pygame.Rect(doc.right - 36, doc.bottom - 26, 26, 18)
             pygame.draw.rect(surface, (245, 200, 35), selo)
             pygame.draw.rect(surface, (180, 140, 20), selo, 1)
             self._texto(surface, "21", self.fonte_hud_bold, (40, 30, 10), center=selo.center, sombra=False)
@@ -1779,56 +1788,56 @@ class UI:
 
         elif quadro == 1:
             # Quadro 1: A Intervenção do Doutor Estranho
-            self._texto(surface, "ATO 2: A IRA DO DOUTOR ESTRANHO", self.fonte_hud_bold, (255, 140, 40), center=(LARGURA // 2, 22), sombra=False)
-            cx, cy = LARGURA // 2, 60
+            self._texto(surface, "ATO 2: A IRA DO DOUTOR ESTRANHO", self.fonte_grande, (255, 140, 40), center=(LARGURA // 2, 34), sombra=False)
+            cx, cy = LARGURA // 2, 116
             # Círculos místicos giratórios de fogo arcano (Olho de Agamotto)
-            for ang in range(0, 360, 30):
+            for ang in range(0, 360, 24):
                 rad = math.radians(ang + tick * 3)
-                r_arc = 26 + 3 * math.sin(tick * 0.1)
+                r_arc = 42 + 4 * math.sin(tick * 0.1)
                 px = cx + math.cos(rad) * r_arc
                 py = cy + math.sin(rad) * r_arc
-                pygame.draw.rect(surface, (255, 160, 30), (px, py, 2, 2))
-            pygame.draw.circle(surface, (255, 100, 20), (cx, cy), 18, 1)
+                pygame.draw.rect(surface, (255, 160, 30), (px, py, 3, 3))
+            pygame.draw.circle(surface, (255, 100, 20), (cx, cy), 28, 1)
             # Silhueta estilizada do Dr. Estranho
-            pygame.draw.polygon(surface, (200, 30, 40), [(cx - 16, cy + 18), (cx + 16, cy + 18), (cx, cy - 6)]) # Capa de levitação
-            pygame.draw.rect(surface, (30, 60, 140), (cx - 6, cy - 2, 12, 18)) # Túnica
-            pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 8), 5) # Cabeça
-            pygame.draw.circle(surface, (0, 230, 255), (cx, cy + 4), 3) # Olho de Agamotto
+            pygame.draw.polygon(surface, (200, 30, 40), [(cx - 24, cy + 28), (cx + 24, cy + 28), (cx, cy - 10)]) # Capa de levitação
+            pygame.draw.rect(surface, (30, 60, 140), (cx - 10, cy - 4, 20, 28)) # Túnica
+            pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 12), 8) # Cabeça
+            pygame.draw.circle(surface, (0, 230, 255), (cx, cy + 6), 4) # Olho de Agamotto
             texto_legenda = "O documento profano chega às mãos do verdadeiro DOUTOR ESTRANHO! Indignado com a audácia do garoto, o Feiticeiro Supremo conjura magia arcana para anular a falsificação cósmica!"
 
         elif quadro == 2:
             # Quadro 2: O Rasgo no Tecido da Realidade
-            self._texto(surface, "ATO 3: A RUPTURA DO MULTIVERSO!", self.fonte_hud_bold, (255, 60, 60), center=(LARGURA // 2, 22), sombra=False)
+            self._texto(surface, "ATO 3: A RUPTURA DO MULTIVERSO!", self.fonte_grande, (255, 60, 60), center=(LARGURA // 2, 34), sombra=False)
             cx = LARGURA // 2
-            w_fenda = int(16 + 10 * math.sin(tick * 0.25))
-            pygame.draw.polygon(surface, (0, 230, 255), [(cx - w_fenda, 28), (cx + w_fenda, 28), (cx + 3, 102), (cx - 3, 102)])
-            pygame.draw.polygon(surface, BRANCO, [(cx - w_fenda // 2, 32), (cx + w_fenda // 2, 32), (cx, 98)])
+            w_fenda = int(24 + 14 * math.sin(tick * 0.25))
+            pygame.draw.polygon(surface, (0, 230, 255), [(cx - w_fenda, 48), (cx + w_fenda, 48), (cx + 4, 184), (cx - 4, 184)])
+            pygame.draw.polygon(surface, BRANCO, [(cx - w_fenda // 2, 54), (cx + w_fenda // 2, 54), (cx, 178)])
             for f_i in range(11):
                 rad_f = math.radians(f_i * 32.7 + tick * 2)
-                fx = cx + math.cos(rad_f) * (34 + (f_i * 3) % 15)
-                fy = 64 + math.sin(rad_f) * (18 + (f_i * 2) % 12)
-                pygame.draw.rect(surface, (0, 230, 255) if f_i % 2 == 0 else AMARELO, (fx, fy, 4, 4))
+                fx = cx + math.cos(rad_f) * (52 + (f_i * 4) % 24)
+                fy = 116 + math.sin(rad_f) * (28 + (f_i * 3) % 20)
+                pygame.draw.rect(surface, (0, 230, 255) if f_i % 2 == 0 else AMARELO, (fx, fy, 5, 5))
             texto_legenda = "DESASTRE! O feitiço arcano ricocheteia no documento e ROMPE O TECIDO DA REALIDADE! Onze universos pop colidem e os 11 Fragmentos de Energia são espalhados pelo caos dimensional!"
 
         else:
             # Quadro 3: A Convocação e Queda no Multiverso
-            self._texto(surface, "ATO 4: A JORNADA PARA VOLTAR PARA CASA", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, 22), sombra=False)
-            cx, cy = LARGURA // 2, 60
+            self._texto(surface, "ATO 4: A JORNADA PARA VOLTAR PARA CASA", self.fonte_grande, CIANO, center=(LARGURA // 2, 34), sombra=False)
+            cx, cy = LARGURA // 2, 116
             # Vórtice de entrada para Dimensão 01 (verde The Last of Us)
-            for r_esp in (8, 16, 24, 32):
-                pygame.draw.circle(surface, (46, 160, 70) if r_esp % 16 == 0 else (0, 230, 255), (cx, cy), r_esp, 1)
-            pygame.draw.rect(surface, (36, 112, 130), (cx - 6, cy - 4, 12, 16))
-            pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 9), 5)
-            self._texto(surface, "McLovin!", self.fonte_hud_bold, AMARELO, center=(cx, cy - 20), sombra=False)
+            for r_esp in (14, 28, 42, 56):
+                pygame.draw.circle(surface, (46, 160, 70) if r_esp % 28 == 0 else (0, 230, 255), (cx, cy), r_esp, 1)
+            pygame.draw.rect(surface, (36, 112, 130), (cx - 10, cy - 6, 20, 26))
+            pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 14), 8)
+            self._texto(surface, "McLovin!", self.fonte_hud_bold, AMARELO, center=(cx, cy - 30), sombra=False)
             texto_legenda = "Dr. Estranho decreta: 'Você causou isso, garoto! Atravesse as 11 dimensões, derrote as ameaças e recupere todos os 11 Fragmentos se quiser voltar para casa!' Queda na Dimensão 01!"
 
-        caixa_leg = pygame.Rect(12, 108, LARGURA - 24, 55)
+        caixa_leg = pygame.Rect(40, 230, LARGURA - 80, 84)
         self._moldura(surface, caixa_leg, (60, 80, 120))
-        self._texto_multilinha(surface, texto_legenda, self.fonte_pequena, BRANCO, caixa_leg.inflate(-12, -8), espacamento=1)
+        self._texto_multilinha(surface, texto_legenda, self.fonte_hud, BRANCO, caixa_leg.inflate(-20, -12), espacamento=3)
 
         prompt = "[ESPAÇO / ENTER] Próximo   [ESC] Pular Prólogo" if quadro < 3 else "[ESPAÇO / ENTER] Iniciar Jornada!"
         cor_prompt = AMARELO if (tick // 18) % 2 == 0 else BRANCO
-        self._texto(surface, prompt, self.fonte_hud_bold, cor_prompt, center=(LARGURA // 2, 171), sombra=False)
+        self._texto(surface, prompt, self.fonte_hud_bold, cor_prompt, center=(LARGURA // 2, 334), sombra=False)
 
     def desenhar_hall_da_fama(
         self,
@@ -1884,7 +1893,7 @@ class UI:
             self._texto(surface, "NENHUM RECORDE REGISTRADO NESSA DIMENSÃO", self.fonte_hud, (120, 130, 150), center=(LARGURA // 2, 85))
             self._texto(surface, "Jogue no modo Speedrun para registrar seu recorde!", self.fonte_hud, (100, 115, 140), center=(LARGURA // 2, 102))
 
-        self._texto(surface, "Setas ESQ/DIR: Mudar Dimensão   ESC: Voltar ao Menu", self.fonte_hud_bold, (140, 160, 190), center=(LARGURA // 2, 163))
+        self._texto(surface, "Setas ESQ/DIR: Mudar Dimensão   ESC: Voltar ao Menu", self.fonte_hud_bold, (140, 160, 190), center=(LARGURA // 2, 334))
 
     def desenhar_entrada_iniciais(
         self,
@@ -1939,14 +1948,14 @@ class UI:
         surface.fill((10, 12, 18))
         pygame.draw.rect(surface, (45, 65, 100), (4, 4, LARGURA - 8, ALTURA - 8), 1)
 
-        self._texto(surface, "SALA RETRÔ: SOUND TEST & MUSEU", self.fonte_grande, AMARELO, center=(LARGURA // 2, 14))
+        self._texto(surface, "SALA RETRÔ: SOUND TEST & MUSEU", self.fonte_grande, AMARELO, center=(LARGURA // 2, 22))
 
         abas = ["SOUND TEST", "MUSEU", "MARATONA ARCADE"]
-        larguras_abas = [76, 56, 114]
-        x_abas = [18, 100, 162]
+        larguras_abas = [140, 110, 190]
+        x_abas = [44, 196, 318]
         for idx, nome_aba in enumerate(abas):
             sel = (idx == aba)
-            r_aba = pygame.Rect(x_abas[idx], 24, larguras_abas[idx], 12)
+            r_aba = pygame.Rect(x_abas[idx], 42, larguras_abas[idx], 22)
             pygame.draw.rect(surface, (25, 65, 110) if sel else (15, 20, 30), r_aba)
             pygame.draw.rect(surface, AMARELO if sel else (40, 50, 70), r_aba, 1)
             self._texto(surface, nome_aba, self.fonte_hud_bold, BRANCO if sel else (130, 140, 160), center=r_aba.center)
@@ -1972,38 +1981,43 @@ class UI:
                 ("sfx_impacto", "SFX: Impacto / Dano Inimigo"),
                 ("sfx_bonus", "SFX: Bônus de Combate"),
             ]
-            max_visiveis = 9
+            max_visiveis = 13
             inicio = max(0, min(item_sel - max_visiveis // 2, len(faixas) - max_visiveis))
             visiveis = faixas[inicio:inicio + max_visiveis]
-            y_base = 42
+
+            p_lista = pygame.Rect(44, 72, 330, 246)
+            pygame.draw.rect(surface, (14, 18, 28), p_lista)
+            pygame.draw.rect(surface, (32, 45, 72), p_lista, 1)
+
+            y_base = 84
             for i, (chave, titulo) in enumerate(visiveis):
                 idx_real = inicio + i
-                y = y_base + i * 12
+                y = y_base + i * 17
                 sel = (idx_real == item_sel)
                 tocando_este = (tocando == chave)
                 cor = AMARELO if sel else ((0, 230, 255) if tocando_este else (180, 190, 210))
                 prefixo = "▶ " if tocando_este else ("> " if sel else "  ")
-                self._texto(surface, f"{prefixo}{titulo}", self.fonte_pequena, cor, midleft=(18, y))
+                self._texto(surface, f"{prefixo}{titulo}", self.fonte_hud, cor, midleft=(54, y))
 
-            eq_rect = pygame.Rect(210, 48, 96, 75)
+            eq_rect = pygame.Rect(386, 72, 210, 246)
             pygame.draw.rect(surface, (14, 18, 28), eq_rect)
             pygame.draw.rect(surface, CIANO, eq_rect, 1)
-            self._texto(surface, "EQUALIZADOR 8-BIT", self.fonte_hud, CIANO, center=(eq_rect.centerx, eq_rect.y + 8))
+            self._texto(surface, "EQUALIZADOR 8-BIT", self.fonte_hud_bold, CIANO, center=(eq_rect.centerx, eq_rect.y + 16))
 
-            num_barras = 8
-            w_barra = 8
-            x_ini_barra = eq_rect.x + 8
+            num_barras = 12
+            w_barra = 10
+            x_ini_barra = eq_rect.x + 18
             for b in range(num_barras):
                 if tocando:
-                    h_barra = int(8 + 36 * (0.5 + 0.5 * math.sin(tick * 0.25 + b * 1.1)))
+                    h_barra = int(12 + 130 * (0.5 + 0.5 * math.sin(tick * 0.25 + b * 0.9)))
                 else:
-                    h_barra = 4
-                bx = x_ini_barra + b * 10
-                by = eq_rect.bottom - 6 - h_barra
-                cor_b = (46, 204, 113) if h_barra < 22 else AMARELO if h_barra < 34 else (235, 75, 75)
+                    h_barra = 8
+                bx = x_ini_barra + b * 14
+                by = eq_rect.bottom - 20 - h_barra
+                cor_b = (46, 204, 113) if h_barra < 55 else AMARELO if h_barra < 95 else (235, 75, 75)
                 pygame.draw.rect(surface, cor_b, (bx, by, w_barra, h_barra))
 
-            self._texto(surface, "W/S: Escolher   ENTER: Tocar   ESPAÇO: Parar   Q/E: Aba   ESC: Voltar", self.fonte_hud, (140, 160, 190), center=(LARGURA // 2, 163))
+            self._texto(surface, "W/S: Escolher   ENTER: Tocar   ESPAÇO: Parar   Q/E: Aba   ESC: Voltar", self.fonte_hud_bold, (140, 160, 190), center=(LARGURA // 2, 334))
 
         elif aba == 1:
             curiosidades = [
@@ -2016,66 +2030,66 @@ class UI:
             idx = item_sel % total_items
             info = curiosidades[idx]
 
-            pedestal = pygame.Rect(26, 44, 75, 80)
+            pedestal = pygame.Rect(44, 72, 170, 246)
             pygame.draw.rect(surface, (16, 22, 36), pedestal)
             pygame.draw.rect(surface, AMARELO, pedestal, 1)
-            pygame.draw.circle(surface, (25, 45, 75), (pedestal.centerx, pedestal.bottom - 16), 20)
-            cx, cy = pedestal.centerx, pedestal.centery - 4
+            pygame.draw.circle(surface, (25, 45, 75), (pedestal.centerx, pedestal.bottom - 45), 45)
+            cx, cy = pedestal.centerx, pedestal.centery - 10
             if idx == 0:
-                pygame.draw.rect(surface, (36, 112, 130), (cx - 8, cy - 6, 16, 22))
-                pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 12), 7)
-                pygame.draw.rect(surface, (20, 20, 20), (cx - 5, cy - 14, 10, 4))
+                pygame.draw.rect(surface, (36, 112, 130), (cx - 16, cy - 12, 32, 44))
+                pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 24), 14)
+                pygame.draw.rect(surface, (20, 20, 20), (cx - 10, cy - 28, 20, 8))
             elif idx == 1:
-                pygame.draw.rect(surface, (110, 120, 90), (cx - 8, cy - 6, 16, 22))
-                pygame.draw.circle(surface, (130, 80, 50), (cx, cy - 12), 8)
+                pygame.draw.rect(surface, (110, 120, 90), (cx - 16, cy - 12, 32, 44))
+                pygame.draw.circle(surface, (130, 80, 50), (cx, cy - 24), 16)
             elif idx == 2:
-                pygame.draw.rect(surface, (60, 70, 95), (cx - 8, cy - 6, 16, 22))
-                pygame.draw.circle(surface, (160, 170, 190), (cx, cy - 12), 7)
+                pygame.draw.rect(surface, (60, 70, 95), (cx - 16, cy - 12, 32, 44))
+                pygame.draw.circle(surface, (160, 170, 190), (cx, cy - 24), 14)
             else:
-                pygame.draw.rect(surface, (80, 20, 110), (cx - 8, cy - 6, 16, 22))
-                pygame.draw.circle(surface, (180, 50, 220), (cx, cy - 12), 7)
+                pygame.draw.rect(surface, (80, 20, 110), (cx - 16, cy - 12, 32, 44))
+                pygame.draw.circle(surface, (180, 50, 220), (cx, cy - 24), 14)
 
-            self._texto(surface, f"EXEMPLAR {idx+1}/{total_items}", self.fonte_hud_bold, AMARELO, center=(pedestal.centerx, pedestal.top + 8))
+            self._texto(surface, f"EXEMPLAR {idx+1}/{total_items}", self.fonte_hud_bold, AMARELO, center=(pedestal.centerx, pedestal.top + 16))
 
-            ficha = pygame.Rect(110, 44, LARGURA - 126, 80)
+            ficha = pygame.Rect(226, 72, 370, 246)
             pygame.draw.rect(surface, (14, 18, 30), ficha)
             pygame.draw.rect(surface, CIANO, ficha, 1)
 
-            self._texto(surface, f"NOME: {info['nome']}", self.fonte_hud_bold, BRANCO, topleft=(ficha.x + 8, ficha.y + 6))
-            self._texto(surface, f"ORIGEM: {info['dim']}", self.fonte_hud, CIANO, topleft=(ficha.x + 8, ficha.y + 18))
-            desc_rect = pygame.Rect(ficha.x + 8, ficha.y + 32, ficha.width - 16, 42)
-            self._texto_multilinha(surface, info['desc'], self.fonte_pequena, (200, 210, 230), desc_rect, espacamento=2)
+            self._texto(surface, f"NOME: {info['nome']}", self.fonte_grande, BRANCO, topleft=(ficha.x + 16, ficha.y + 14))
+            self._texto(surface, f"ORIGEM: {info['dim']}", self.fonte_hud_bold, CIANO, topleft=(ficha.x + 16, ficha.y + 40))
+            desc_rect = pygame.Rect(ficha.x + 16, ficha.y + 68, ficha.width - 32, 150)
+            self._texto_multilinha(surface, info['desc'], self.fonte_hud, (200, 210, 230), desc_rect, espacamento=4)
 
-            self._texto(surface, "Setas ESQ/DIR: Mudar Item   Q/E: Alternar Aba   ESC: Voltar", self.fonte_hud, (140, 160, 190), center=(LARGURA // 2, 163))
+            self._texto(surface, "Setas ESQ/DIR: Mudar Item   Q/E: Alternar Aba   ESC: Voltar", self.fonte_hud_bold, (140, 160, 190), center=(LARGURA // 2, 334))
 
         else:
             # Painel do Modo Arcade: Maratona Multiversal
-            painel_maratona = pygame.Rect(16, 40, LARGURA - 32, 116)
+            painel_maratona = pygame.Rect(44, 72, 552, 246)
             pygame.draw.rect(surface, (14, 18, 28), painel_maratona)
             pygame.draw.rect(surface, (255, 140, 20), painel_maratona, 1)
 
-            self._texto(surface, "DESAFIO CONTÍNUO: MARATONA DOS 11 CAMPEÕES", self.fonte_hud_bold, AMARELO, center=(painel_maratona.centerx, painel_maratona.y + 10))
+            self._texto(surface, "DESAFIO CONTÍNUO: MARATONA DOS 11 CAMPEÕES", self.fonte_grande, AMARELO, center=(painel_maratona.centerx, painel_maratona.y + 24))
 
-            self._texto(surface, "Derrote os 11 campeões dimensionais em sequência!", self.fonte_pequena, (200, 215, 235), center=(painel_maratona.centerx, painel_maratona.y + 26))
-            self._texto(surface, "Cura reduzida (+15 HP) • Combo de pontos • 1 Vida", self.fonte_hud, (160, 180, 210), center=(painel_maratona.centerx, painel_maratona.y + 40))
+            self._texto(surface, "Derrote os 11 campeões dimensionais em sequência ininterrupta!", self.fonte_hud, (200, 215, 235), center=(painel_maratona.centerx, painel_maratona.y + 58))
+            self._texto(surface, "Cura reduzida (+15 HP) • Multiplicador de Combo • 1 Única Vida", self.fonte_hud_bold, (160, 180, 210), center=(painel_maratona.centerx, painel_maratona.y + 84))
 
             import save
             recordes = save.obter_leaderboard_arcade(99)
             if recordes:
                 top = recordes[0]
                 txt_rec = f"RECORDE ATUAL: {top.get('tag', 'AAA')} — {top.get('pontos', 0)} PTS ({top.get('tempo', '--:--')})"
-                self._texto(surface, txt_rec, self.fonte_hud_bold, CIANO, center=(painel_maratona.centerx, painel_maratona.y + 60))
+                self._texto(surface, txt_rec, self.fonte_hud_bold, CIANO, center=(painel_maratona.centerx, painel_maratona.y + 124))
             else:
-                self._texto(surface, "NENHUM RECORDE REGISTRADO AINDA! SEJA O PRIMEIRO!", self.fonte_hud, (150, 165, 185), center=(painel_maratona.centerx, painel_maratona.y + 60))
+                self._texto(surface, "NENHUM RECORDE REGISTRADO AINDA! SEJA O PRIMEIRO!", self.fonte_hud_bold, (150, 165, 185), center=(painel_maratona.centerx, painel_maratona.y + 124))
 
-            btn_play = pygame.Rect(painel_maratona.centerx - 90, painel_maratona.bottom - 22, 180, 15)
+            btn_play = pygame.Rect(painel_maratona.centerx - 140, painel_maratona.bottom - 46, 280, 28)
             cor_btn_bg = (50, 25, 5) if (tick // 15) % 2 == 0 else (30, 15, 5)
             pygame.draw.rect(surface, cor_btn_bg, btn_play)
             pygame.draw.rect(surface, AMARELO, btn_play, 1)
             cor_txt_btn = BRANCO if (tick // 15) % 2 == 0 else AMARELO
             self._texto(surface, "> PRESSIONE ENTER PARA INICIAR <", self.fonte_hud_bold, cor_txt_btn, center=btn_play.center)
 
-            self._texto(surface, "Q/E: Alternar Aba   ENTER: Iniciar Maratona   ESC: Voltar ao Menu", self.fonte_hud, (140, 160, 190), center=(LARGURA // 2, 163))
+            self._texto(surface, "Q/E: Alternar Aba   ENTER: Iniciar Maratona   ESC: Voltar ao Menu", self.fonte_hud_bold, (140, 160, 190), center=(LARGURA // 2, 334))
 
     def desenhar_creditos(self, surface: pygame.Surface, tick: int = 0) -> None:
         """
@@ -2095,11 +2109,11 @@ class UI:
         # Cabeçalho com pulso dourado
         pulso = 210 + int(45 * math.sin(tick * 0.1))
         cor_tit = (pulso, pulso, min(255, pulso + 20))
-        self._texto(surface, "CRÉDITOS & AGRADECIMENTOS", self.fonte_grande, cor_tit, center=(LARGURA // 2, 16))
-        self._texto(surface, "FAKE ID  •  PROJETO ACADÊMICO", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, 28))
+        self._texto(surface, "CRÉDITOS & AGRADECIMENTOS", self.fonte_grande, cor_tit, center=(LARGURA // 2, 22))
+        self._texto(surface, "FAKE ID  •  PROJETO ACADÊMICO", self.fonte_hud_bold, CIANO, center=(LARGURA // 2, 38))
 
         # Painel central translúcido
-        painel = pygame.Rect(14, 34, LARGURA - 28, 116)
+        painel = pygame.Rect(44, 56, LARGURA - 88, 260)
         pygame.draw.rect(surface, (14, 18, 30), painel)
         pygame.draw.rect(surface, (30, 48, 76), painel, 1)
 
@@ -2107,7 +2121,7 @@ class UI:
             ("DIREÇÃO & GAME DESIGN", "Danilo"),
             ("DESENVOLVIMENTO & PROGRAMAÇÃO", "Gabriel Costa • João Carvalho • Luiz Felipe"),
             ("PROGRAMAÇÃO & ENGINE", "Python 3.12 • Pygame-ce 2.5 (60 FPS)"),
-            ("ARTE 8-BIT & VISUAIS", "Pixel Art Procedural • 320x180 Lógico"),
+            ("ARTE 8-BIT & VISUAIS", "Pixel Art Procedural • 640x360 Lógico HD"),
             ("AGRADECIMENTOS ESPECIAIS", "Professores, Monitores e Colegas de Curso"),
         ]
 
@@ -2118,27 +2132,27 @@ class UI:
             ("JOÃO", getattr(self, "retrato_joao", None), (50, 175, 90), (120, 230, 130)),
         ]
 
-        y_criad = painel.y + 6
+        y_criad = painel.y + 16
         for nome_c, ret_c, cor_m, cor_txt in criadores_creditos:
-            mold_c = pygame.Rect(painel.x + 6, y_criad, 26, 26)
+            mold_c = pygame.Rect(painel.x + 18, y_criad, 46, 46)
             pygame.draw.rect(surface, (14, 20, 32), mold_c)
             pygame.draw.rect(surface, cor_m, mold_c, 1)
             if ret_c is not None:
-                ret_scaled = pygame.transform.scale(ret_c, (24, 24)) if ret_c.get_size() != (24, 24) else ret_c
-                surface.blit(ret_scaled, (mold_c.x + 1, mold_c.y + 1))
-            self._texto(surface, nome_c, self.fonte_hud_bold, cor_txt, center=(mold_c.centerx, mold_c.bottom + 5))
-            y_criad += 36
+                ret_scaled = pygame.transform.scale(ret_c, (42, 42)) if ret_c.get_size() != (42, 42) else ret_c
+                surface.blit(ret_scaled, (mold_c.x + 2, mold_c.y + 2))
+            self._texto(surface, nome_c, self.fonte_hud_bold, cor_txt, center=(mold_c.centerx, mold_c.bottom + 8))
+            y_criad += 76
 
-        y_item = painel.y + 6
-        centro_conteudo_x = (painel.x + 40 + painel.right) // 2
+        y_item = painel.y + 18
+        centro_conteudo_x = (painel.x + 80 + painel.right) // 2
         for categoria, nome in itens:
             self._texto(surface, categoria, self.fonte_hud_bold, AMARELO, center=(centro_conteudo_x, y_item))
-            self._texto(surface, nome, self.fonte_pequena, BRANCO, center=(centro_conteudo_x, y_item + 10))
-            y_item += 19
+            self._texto(surface, nome, self.fonte_hud, BRANCO, center=(centro_conteudo_x, y_item + 16))
+            y_item += 40
 
         # Mensagem final comemorativa
         msg_final = "* OBRIGADO POR JOGAR E VALIDAR O FAKE ID! *"
-        self._texto(surface, msg_final, self.fonte_hud_bold, (60, 240, 140), center=(centro_conteudo_x, painel.bottom - 8))
+        self._texto(surface, msg_final, self.fonte_hud_bold, (60, 240, 140), center=(centro_conteudo_x, painel.bottom - 16))
 
         # Rodapé com instruções
-        self._texto(surface, "[ENTER / ESPAÇO / ESC] Voltar ao Menu Principal", self.fonte_pequena, (140, 160, 190), center=(LARGURA // 2, 164))
+        self._texto(surface, "[ENTER / ESPAÇO / ESC] Voltar ao Menu Principal", self.fonte_hud_bold, (140, 160, 190), center=(LARGURA // 2, 334))
