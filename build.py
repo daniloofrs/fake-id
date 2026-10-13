@@ -1,5 +1,5 @@
 """
-build.py — Script de Automação de Empacotamento Standalone para McLovin: Multiverso 8-Bit (Fake ID).
+build.py — Script de Automação de Empacotamento Standalone para Fake ID.
 Gera executável otimizado com PyInstaller contendo todos os assets e níveis empacotados.
 
 Uso:
@@ -111,7 +111,7 @@ def construir_comando(onefile: bool = True, console: bool = False) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Automação de Build do McLovin: Multiverso 8-Bit")
+    parser = argparse.ArgumentParser(description="Automação de Build do Fake ID")
     parser.add_argument("--executar", action="store_true", help="Executa o PyInstaller imediatamente")
     parser.add_argument("--onedir", action="store_true", help="Gera compilação desempacotada em pasta")
     parser.add_argument("--console", action="store_true", help="Mantém janela do console ativa para debug")

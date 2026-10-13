@@ -1,5 +1,5 @@
 """
-Motor Principal e Loop de Jogo — McLovin: Multiverso 8-Bit
+Motor Principal e Loop de Jogo — Fake ID
 11 Fases + Batalha Final + Cena dos Criadores
 
 Resolução Lógica Interna: 320x180 (16:9 pixel art).

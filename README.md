@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/banner_mclovin_8bit.png" alt="Fake ID" width="100%">
+  <img src="assets/banner_fake_id.png" alt="Fake ID" width="100%">
 
   # 🎮 Fake ID
 
@@ -9,7 +9,7 @@
   [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
   [![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
   [![Build Standalone](https://img.shields.io/badge/Windows-Standalone%20EXE-orange)](https://github.com/daniloofrs/Fake-id/releases)
-  [![Test Suite](https://img.shields.io/badge/Tests-132%20Passing-brightgreen)](tests/)
+  [![Test Suite](https://img.shields.io/badge/Tests-178%20Passing-brightgreen)](tests/)
 </div>
 
 ---
@@ -174,10 +174,10 @@ python main.py
 
 ## 🧪 Suíte de Testes Automatizados
 
-O projeto conta com mais de 70 testes automatizados cobrindo combate, cálculos de dano, integridade de saves, transições de cena e conformidade de dimensões:
+O projeto conta com mais de 170 testes automatizados cobrindo combate, cálculos de dano, integridade de saves, transições de cena e conformidade de dimensões:
 
 ```bash
-# Executa todos os 76 testes unitários
+# Executa todos os 178 testes unitários
 python -m unittest discover -s tests -p "test_*.py"
 
 # Executa o smoke test ponta-a-ponta em todas as 11 fases
@@ -188,13 +188,13 @@ python tests/smoke_test.py --max-fase 11
 
 ## 📦 Compilação do Executável Standalone (Build)
 
-O script [build.py](file:///c:/Users/danil/Documents/Documentos%20Local/Documentos%20Local/Estudos/Projetos/Fake-id/build.py) automatiza o empacotamento com o **PyInstaller**, incluindo resolução resiliente de caminhos (`sys._MEIPASS`), hidden-imports de todas as 11 fases e inclusão de dados:
+O script [build.py](build.py) automatiza o empacotamento com o **PyInstaller**, incluindo resolução resiliente de caminhos (`sys._MEIPASS`), hidden-imports de todas as 11 fases e inclusão de dados:
 
 ```bash
 # Instala o PyInstaller
 pip install pyinstaller
 
-# Compila o executável na pasta distribuível 'dist/FakeID_McLovin/'
+# Compila o executável na pasta distribuível 'dist/FakeID/'
 python build.py --executar --onedir
 
 # Ou gera um executável único consolidado
