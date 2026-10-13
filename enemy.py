@@ -73,6 +73,11 @@ class Enemy:
         self.escudo_boss_ativo: bool = False
         self.timer_enfraquecido: int = 0
 
+        # IA Temática Especializada (Creeper, Slasher, Velociraptor)
+        self.timer_fusivel: int = 0
+        self.explodindo: bool = False
+        self.flanco_angulo: float = 0.0
+
     def _mover_e_colidir(
         self,
         dx: float,
@@ -139,9 +144,15 @@ class Enemy:
                 self.ponto_escape = (cand_x, cand_y)
                 self.timer_escape = 50
 
-    def atualizar(self, alvo_rect: pygame.Rect, paredes: list[pygame.Rect]) -> None:
+    def atualizar(
+        self,
+        alvo_rect: pygame.Rect,
+        paredes: list[pygame.Rect],
+        alvo_olhando_direita: bool | None = None,
+    ) -> None:
         """
-        Persegue alvo_rect.center com suporte a IA tática (investida telegrafada e tiros).
+        Persegue alvo_rect.center com suporte a IA tática (investida telegrafada, tiros,
+        fusível do Creeper, flanqueamento do Velociraptor e modo stalker do Slasher).
         Enquanto tempo_hit > 0 o inimigo fica atordoado (parado).
         """
         if not self.ativo:
@@ -173,6 +184,36 @@ class Enemy:
         eh_rusher = self.tipo in ("velociraptor", "dilofossauro", "carnotauro_jovem", "robo_pilhas", "stalker_noturno")
         eh_shooter = self.tipo in ("soldado_plastico",)
         eh_boss = self.tipo == "shadow_mclovin"
+        eh_creeper = self.tipo in ("creeper", "creeper_pixel")
+        eh_slasher = self.tipo in ("slasher", "stalker_noturno", "fantasma_panico")
+        eh_velociraptor = self.tipo in ("velociraptor", "dilofossauro")
+
+        # 0. Comportamento: Creeper (Fusível, inchaço e detonação)
+        if eh_creeper:
+            if dist < 55.0:
+                self.timer_fusivel += 1
+                progresso_fusivel = min(1.0, self.timer_fusivel / 55.0)
+                tremor = 0.05 if (self.timer_fusivel % 4 < 2) else -0.05
+                self.escala_x = 1.0 + progresso_fusivel * 0.35 + tremor
+                self.escala_y = 1.0 + progresso_fusivel * 0.35
+                if self.timer_fusivel >= 55:
+                    self.explodindo = True
+                    self.ativo = False
+                    return
+            elif dist > 75.0 and self.timer_fusivel > 0:
+                self.timer_fusivel = max(0, self.timer_fusivel - 2)
+
+        # Modificador de velocidade tático para Slasher (perseguição pelas costas)
+        vel_efetiva = self.vel
+        if eh_slasher and alvo_olhando_direita is not None:
+            # Jogador está virado para o lado do inimigo?
+            # Se alvo_olhando_direita é True, jogador olha para x positivo (à direita dele).
+            # Se dx < 0, o inimigo está à esquerda do jogador.
+            jogador_olhando_inimigo = (alvo_olhando_direita and dx < 0) or ((not alvo_olhando_direita) and dx > 0)
+            if jogador_olhando_inimigo:
+                vel_efetiva = self.vel * 0.7  # Hesita quando encarado de frente
+            else:
+                vel_efetiva = self.vel * 1.45  # Bote acelerado ao atacar pelas costas!
 
         # 1. Comportamento: Rusher / Charger (Investida Telegrafada)
         if eh_rusher or (eh_boss and self.vida <= self.vida_max * 0.5):
@@ -190,7 +231,7 @@ class Enemy:
                 if self.timer_ia <= 0:
                     self.estado_ia = "dash"
                     self.timer_ia = 14  # Duração da investida
-                    vel_dash = self.vel * 2.8
+                    vel_dash = vel_efetiva * 2.8
                     if dist > 0:
                         self.vetor_dash = (dx / dist * vel_dash, dy / dist * vel_dash)
                     else:
@@ -229,6 +270,13 @@ class Enemy:
                         ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=20, cor=(180, 30, 220), raio=8)
                     )
 
+        # Componente tangencial para Velociraptor (flanqueamento lateral)
+        tang_x, tang_y = 0.0, 0.0
+        if eh_velociraptor and self.estado_ia == "normal" and 65.0 < dist < 200.0:
+            self.flanco_angulo += 0.06
+            tang_x = -dy / dist * math.sin(self.flanco_angulo) * 0.6
+            tang_y = dx / dist * math.sin(self.flanco_angulo) * 0.6
+
         # Movimentação padrão de perseguição
         if self.ponto_escape is not None:
             self.timer_escape -= 1
@@ -238,11 +286,13 @@ class Enemy:
             if edist < 4.0 or self.timer_escape <= 0:
                 self.ponto_escape = None
                 if dist > 0:
-                    self._mover_e_colidir(dx / dist * self.vel, dy / dist * self.vel, paredes, alvo_rect)
+                    self._mover_e_colidir(dx / dist * vel_efetiva, dy / dist * vel_efetiva, paredes, alvo_rect)
             else:
-                self._mover_e_colidir(edx / edist * self.vel, edy / edist * self.vel, paredes, alvo_rect)
+                self._mover_e_colidir(edx / edist * vel_efetiva, edy / edist * vel_efetiva, paredes, alvo_rect)
         elif dist > 0:
-            self._mover_e_colidir(dx / dist * self.vel, dy / dist * self.vel, paredes, alvo_rect)
+            mx = (dx / dist + tang_x) * vel_efetiva
+            my = (dy / dist + tang_y) * vel_efetiva
+            self._mover_e_colidir(mx, my, paredes, alvo_rect)
             self._anim_timer += 1
 
         # Atualização do motor de animação
@@ -250,7 +300,7 @@ class Enemy:
             self.animador.definir_estado("hurt")
         elif self.estado_ia == "dash":
             self.animador.definir_estado("attack")
-        elif self.estado_ia == "telegrafando":
+        elif self.estado_ia == "telegrafando" or self.timer_fusivel > 0:
             self.animador.definir_estado("idle")
         else:
             self.animador.definir_estado("walk")
@@ -373,6 +423,15 @@ class Enemy:
         # Indicador de telegrafia em placeholder
         if self.estado_ia == "telegrafando" and self.sprite is None:
             pygame.draw.rect(surface, (255, 50, 50), self.rect, 2)
+
+        # Alerta telegrafado de perigo / Perfect Dash window ('!')
+        if self.estado_ia == "telegrafando" or self.timer_fusivel > 0:
+            alerta_x = self.rect.centerx
+            alerta_y = topo - 14
+            cor_alerta = (255, 50, 50) if self.timer_fusivel > 0 else (255, 235, 40)
+            pygame.draw.rect(surface, (15, 15, 20), (alerta_x - 3, alerta_y - 2, 7, 11))
+            pygame.draw.rect(surface, cor_alerta, (alerta_x - 1, alerta_y, 3, 5))
+            pygame.draw.rect(surface, cor_alerta, (alerta_x - 1, alerta_y + 6, 3, 2))
 
         if self.vida < self.vida_max:
             largura = 40 if self.tipo == "shadow_mclovin" else 28

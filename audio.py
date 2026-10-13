@@ -708,6 +708,69 @@ class AudioManager:
             if s_voz:
                 self.sons[nome_voz] = s_voz
 
+        # 19. Mola de Impulso (Fase 5 - Sonic): Arpejo ascendente elástico 220Hz -> 660Hz
+        dur_mola = 0.16
+        n_mola = int(SAMPLE_RATE * dur_mola)
+        amostras_mola = []
+        for i in range(n_mola):
+            t = i / SAMPLE_RATE
+            p = i / n_mola
+            freq = 220.0 + 440.0 * (p ** 0.7)
+            tremolo = 1.0 + 0.25 * math.sin(2.0 * math.pi * 40.0 * t)
+            onda = (math.sin(2.0 * math.pi * freq * t) * 0.7 + (2.0 * abs(2.0 * ((t * freq * 0.5) % 1.0) - 1.0) - 1.0) * 0.3)
+            env = math.sin(p * math.pi) * tremolo
+            amostras_mola.append(onda * env * 0.65)
+        s_mola = self._criar_som_buffer(amostras_mola, volume=1.0)
+        if s_mola:
+            self.sons["mola"] = s_mola
+
+        # 20. Pavio do Creeper (Fase 3 - Minecraft): Chiado de pólvora com estalidos
+        dur_creeper = 0.22
+        n_creeper = int(SAMPLE_RATE * dur_creeper)
+        amostras_creeper = []
+        for i in range(n_creeper):
+            t = i / SAMPLE_RATE
+            p = i / n_creeper
+            ruido = (random.random() * 2.0 - 1.0) * 0.45
+            seno_sutil = math.sin(2.0 * math.pi * 880.0 * t) * 0.15
+            env = (0.5 + 0.5 * math.sin(p * math.pi * 8.0)) * 0.8
+            amostras_creeper.append((ruido + seno_sutil) * env * 0.60)
+        s_creeper = self._criar_som_buffer(amostras_creeper, volume=1.0)
+        if s_creeper:
+            self.sons["creeper_fuse"] = s_creeper
+
+        # 21. Chute de Tijolo / Garrafa (Fase 1 - TLOU): Impacto seco de arremesso
+        dur_chute = 0.12
+        n_chute = int(SAMPLE_RATE * dur_chute)
+        amostras_chute = []
+        for i in range(n_chute):
+            t = i / SAMPLE_RATE
+            p = i / n_chute
+            freq = 180.0 - 90.0 * p
+            onda = math.sin(2.0 * math.pi * freq * t) * 0.6
+            ruido = (random.random() * 2.0 - 1.0) * 0.35 if p < 0.35 else 0.0
+            env = math.exp(-12.0 * p)
+            amostras_chute.append((onda + ruido) * env * 0.70)
+        s_chute = self._criar_som_buffer(amostras_chute, volume=1.0)
+        if s_chute:
+            self.sons["chute_tijolo"] = s_chute
+
+        # 22. Perfect Dash (Esquiva Perfeita): Carrilhão cintilante cósmico estilo sino
+        notas_pd = [(587.33, 0.04), (880.00, 0.06), (1174.66, 0.12)]
+        amostras_pd = []
+        for f_pd, dur_pd in notas_pd:
+            n_sub_pd = int(SAMPLE_RATE * dur_pd)
+            for s in range(n_sub_pd):
+                t_s = s / SAMPLE_RATE
+                p_s = s / n_sub_pd
+                onda = math.sin(2.0 * math.pi * f_pd * t_s) * 0.85 + math.sin(4.0 * math.pi * f_pd * t_s) * 0.15
+                env = math.exp(-6.0 * p_s)
+                amostras_pd.append(onda * env * 0.65)
+        s_pd = self._criar_som_buffer(amostras_pd, volume=1.0)
+        if s_pd:
+            self.sons["perfect_dash"] = s_pd
+
+
     def _sintetizar_trilha(self, chave: str) -> pygame.mixer.Sound | None:
         """Sintetiza uma trilha específica a partir do catálogo de partituras de ~28-30 segundos."""
         dados = PARTITURAS_BGM.get(chave)

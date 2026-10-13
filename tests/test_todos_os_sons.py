@@ -56,6 +56,11 @@ class TestTodosOsSons(unittest.TestCase):
             "conquista",
             "dash",
             "fenda",
+            # Novos efeitos de jogabilidade e arenas
+            "mola",
+            "creeper_fuse",
+            "chute_tijolo",
+            "perfect_dash",
             # Mascotes / Pets
             "pet_freddy",
             "pet_tails",
@@ -73,7 +78,7 @@ class TestTodosOsSons(unittest.TestCase):
             "voz_joao",
             "voz_narrador",
         ]
-        self.assertEqual(len(sfx_catalogo), 23)
+        self.assertEqual(len(sfx_catalogo), 27)
 
         for nome_sfx in sfx_catalogo:
             with self.subTest(sfx=nome_sfx):

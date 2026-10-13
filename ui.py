@@ -362,6 +362,12 @@ class UI:
         inimigos_derrotados: int = 0,
         inimigos_total: int = 0,
         tempo_speedrun: str | None = None,
+        combo: int = 0,
+        combo_timer: int = 0,
+        combo_max_timer: int = 150,
+        combo_rank: str = "",
+        inimigos: list[Any] | None = None,
+        fragmento_pos: tuple[float, float] | None = None,
     ) -> None:
         """
         Desenha o HUD superior (faixa compacta de 28px na resolução 640x360):
@@ -370,6 +376,8 @@ class UI:
         - 'Fase N: Nome' no centro
         - 'Inim D/T' e 'Frag X/10' à direita com fonte reduzida
         - Cronômetro de speedrun (se ativado)
+        - Contador de Combo & Style Rank dinâmico
+        - Radar de borda para inimigos distantes e fragmento cósmico
         """
         faixa = pygame.Surface((LARGURA, 28), pygame.SRCALPHA)
         faixa.fill((10, 12, 16, 210))
@@ -395,7 +403,7 @@ class UI:
         rect_hp = self._texto(surface, f"HP {vida}/{vida_max}", self.fonte_hud_bold, BRANCO,
                               midleft=(barra.right + 6, 14))
 
-        # Indicadores de status ativos (Escudo e Boost de Velocidade)
+        # Indicadores de status ativos (Escudo, Boost de Velocidade e Perfect Dash)
         cursor_x = rect_hp.right + 6
         if getattr(player, "escudo_ativo", False):
             r_esc = self._texto(surface, "[ESC]", self.fonte_hud_bold, (255, 215, 0), midleft=(cursor_x, 14))
@@ -403,8 +411,11 @@ class UI:
         if getattr(player, "boost_vel_timer", 0) > 0:
             r_vel = self._texto(surface, "[+VEL]", self.fonte_hud_bold, (0, 240, 255), midleft=(cursor_x, 14))
             cursor_x = r_vel.right + 4
+        if getattr(player, "perfect_dash_timer", 0) > 0:
+            r_pd = self._texto(surface, "[P-DASH]", self.fonte_hud_bold, (130, 255, 255), midleft=(cursor_x, 14))
+            cursor_x = r_pd.right + 4
 
-        # 2. Lado direito e centro (Campanha vs Maratona)
+        # 3. Lado direito e centro (Campanha vs Maratona)
         if id_fase == 99:
             total_ondas = inimigos_total if inimigos_total > 0 else 20
             texto_onda = f"ONDA {inimigos_derrotados + 1}/{total_ondas}"
@@ -435,10 +446,76 @@ class UI:
 
         # 4. Cronômetro de Speedrun no canto inferior esquerdo do HUD
         if tempo_speedrun:
-            r_timer = pygame.Rect(8, 32, 90, 18)
+            r_timer = pygame.Rect(8, 32, 84, 18)
             pygame.draw.rect(surface, (10, 14, 24, 210), r_timer)
             pygame.draw.rect(surface, (45, 65, 95), r_timer, 1)
             self._texto(surface, tempo_speedrun, self.fonte_hud_bold, AMARELO, center=r_timer.center, sombra=False)
+
+        # 5. Contador de Combo & Style Rank no canto superior direito
+        if combo >= 2 and combo_timer > 0:
+            pct_combo = max(0.0, min(1.0, combo_timer / max(1, combo_max_timer)))
+            w_c, h_c = 92, 20
+            r_combo = pygame.Rect(LARGURA - w_c - 8, 32, w_c, h_c)
+            pygame.draw.rect(surface, (12, 14, 22, 220), r_combo)
+
+            # Classificação de estilo e cores
+            if combo >= 12:
+                cor_combo = (255, 215, 0)
+                txt_rank = "McLOVIN!"
+            elif combo >= 8:
+                cor_combo = (255, 60, 60)
+                txt_rank = "SUPERBAD!"
+            elif combo >= 5:
+                cor_combo = (255, 160, 30)
+                txt_rank = "RADICAL!"
+            else:
+                cor_combo = (60, 230, 110)
+                txt_rank = "NICE!"
+            if combo_rank:
+                txt_rank = combo_rank
+
+            pygame.draw.rect(surface, cor_combo, r_combo, 1)
+            # Barra horizontal de decaimento
+            w_bar = round((w_c - 4) * pct_combo)
+            if w_bar > 0:
+                pygame.draw.rect(surface, cor_combo, (r_combo.x + 2, r_combo.bottom - 3, w_bar, 2))
+
+            self._texto(surface, f"x{combo} {txt_rank}", self.fonte_hud_bold, cor_combo, center=(r_combo.centerx, r_combo.centery - 1))
+
+        # 6. Radar de Borda de Tela (Inimigos distantes e Fragmento Cósmico)
+        px = getattr(player, "x", float(LARGURA // 2))
+        py = getattr(player, "y", float(ALTURA // 2))
+
+        # Seta do Fragmento Cósmico (losango dourado piscante na borda)
+        if fragmento_pos is not None:
+            fx, fy = fragmento_pos
+            f_dist = math.hypot(fx - px, fy - py)
+            if f_dist > 85.0:
+                ang_f = math.atan2(fy - py, fx - px)
+                bx = max(14.0, min(float(LARGURA - 14), px + math.cos(ang_f) * 230.0))
+                by = max(38.0, min(float(ALTURA - 14), py + math.sin(ang_f) * 140.0))
+                rx, ry = round(bx), round(by)
+                pygame.draw.circle(surface, (255, 215, 0), (rx, ry), 5)
+                pygame.draw.circle(surface, (255, 255, 255), (rx, ry), 2)
+
+        # Setas vermelhas de borda para inimigos distantes
+        if inimigos:
+            for ini in inimigos:
+                if not getattr(ini, "ativo", False):
+                    continue
+                ix = float(getattr(ini, "pos_x", ini.rect.centerx))
+                iy = float(getattr(ini, "pos_y", ini.rect.centery))
+                fora = (ix < 10 or ix > LARGURA - 10 or iy < 36 or iy > ALTURA - 10)
+                if fora or math.hypot(ix - px, iy - py) > 230.0:
+                    ang_i = math.atan2(iy - py, ix - px)
+                    bx = max(12.0, min(float(LARGURA - 12), px + math.cos(ang_i) * 240.0))
+                    by = max(38.0, min(float(ALTURA - 12), py + math.sin(ang_i) * 145.0))
+                    cos_a, sin_a = math.cos(ang_i), math.sin(ang_i)
+                    p1 = (round(bx + cos_a * 6), round(by + sin_a * 6))
+                    p2 = (round(bx - sin_a * 4 - cos_a * 3), round(by + cos_a * 4 - sin_a * 3))
+                    p3 = (round(bx + sin_a * 4 - cos_a * 3), round(by - cos_a * 4 - sin_a * 3))
+                    pygame.draw.polygon(surface, (255, 45, 45), [p1, p2, p3])
+                    pygame.draw.polygon(surface, (255, 220, 220), [p1, p2, p3], 1)
 
     def desenhar_balao_mclovin(
         self,
@@ -1466,14 +1543,97 @@ class UI:
         total_inimigos: int = 15,
         fragmento_bloqueado: bool = False,
         tick: int = 0,
+        player: Any = None,
     ) -> None:
-        """Menu de pausa retrô 8-bit interativo com status da dimensão e botões selecionáveis."""
-        self._overlay(surface, (6, 10, 18, 175))
+        """Menu de pausa retrô 8-bit com status da dimensão e Ficha Oficial do McLovin (Hawaii ID)."""
+        self._overlay(surface, (6, 10, 18, 185))
 
-        w, h = 224, 144
-        x = (LARGURA - w) // 2
-        y = (ALTURA - h) // 2
-        painel = pygame.Rect(x, y, w, h)
+        if player is not None:
+            # Layout enriquecido em 2 colunas para 640x360
+            w_esq, h_esq = 250, 246
+            x_esq = 44
+            y_esq = 52
+            painel = pygame.Rect(x_esq, y_esq, w_esq, h_esq)
+
+            # Coluna Direita: Ficha Havaiana do McLovin
+            w_dir, h_dir = 280, 246
+            x_dir = 316
+            y_dir = 52
+            card_id = pygame.Rect(x_dir, y_dir, w_dir, h_dir)
+
+            # Sombra e corpo da Ficha Havaiana
+            pygame.draw.rect(surface, (4, 6, 12), card_id.move(3, 3))
+            pygame.draw.rect(surface, (20, 26, 44), card_id)
+            pygame.draw.rect(surface, (0, 210, 240), card_id, 1)
+
+            # Faixa colorida do Havaí
+            y_arc = card_id.y + 2
+            w_arc = card_id.width - 4
+            pygame.draw.rect(surface, (220, 50, 50), (card_id.x + 2, y_arc, w_arc, 3))
+            pygame.draw.rect(surface, (245, 200, 30), (card_id.x + 2, y_arc + 3, w_arc, 3))
+            pygame.draw.rect(surface, (30, 90, 180), (card_id.x + 2, y_arc + 6, w_arc, 16))
+            self._texto(surface, "HAWAII DRIVER LICENSE", self.fonte_hud_bold, BRANCO, center=(card_id.centerx, y_arc + 14), sombra=False)
+
+            # Foto do McLovin
+            foto_rect = pygame.Rect(card_id.x + 12, card_id.y + 30, 52, 60)
+            pygame.draw.rect(surface, (12, 16, 28), foto_rect)
+            pygame.draw.rect(surface, (100, 140, 190), foto_rect, 1)
+            if getattr(player, "sprite", None):
+                spr = player.sprite
+                surface.blit(spr, (foto_rect.centerx - spr.get_width() // 2, foto_rect.bottom - spr.get_height() - 2))
+            elif getattr(self, "retrato_mclovin", None) is not None:
+                surface.blit(self.retrato_mclovin, (foto_rect.centerx - 15, foto_rect.centery - 15))
+
+            # Dados Pessoais
+            dx_info = foto_rect.right + 10
+            self._texto(surface, "McLOVIN", self.fonte_media, AMARELO, topleft=(dx_info, card_id.y + 30))
+            self._texto(surface, "DOB: 06/03/1981", self.fonte_hud_bold, (230, 240, 255), topleft=(dx_info, card_id.y + 47))
+            self._texto(surface, "HONOLULU, HI", self.fonte_pequena, (180, 210, 240), topleft=(dx_info, card_id.y + 61))
+            self._texto(surface, "EXP: 06/03/2008", self.fonte_pequena, (160, 190, 220), topleft=(dx_info, card_id.y + 74))
+
+            # Divisória de Atributos
+            pygame.draw.line(surface, (40, 60, 95), (card_id.x + 10, card_id.y + 96), (card_id.right - 10, card_id.y + 96), 1)
+            self._texto(surface, "- ATRIBUTOS MULTIVERSAIS -", self.fonte_pequena, CIANO, center=(card_id.centerx, card_id.y + 104))
+
+            # Grid de Atributos 8-bit
+            stats = [
+                ("HP MAX", f"{getattr(player, 'vida', 0)}/{getattr(player, 'vida_max', 0)}"),
+                ("ATAQUE", f"{getattr(player, 'ataque', 10)}"),
+                ("VELOCIDADE", f"{getattr(player, 'vel', 1.0):.1f}"),
+                ("FRAGMENTOS", f"{getattr(player, 'fragmentos', 0)}/10"),
+            ]
+            for idx_s, (nome_s, val_s) in enumerate(stats):
+                sx = card_id.x + 14 if idx_s % 2 == 0 else card_id.x + 145
+                sy = card_id.y + 116 + (idx_s // 2) * 16
+                self._texto(surface, f"{nome_s}:", self.fonte_pequena, (170, 190, 215), topleft=(sx, sy))
+                self._texto(surface, val_s, self.fonte_hud_bold, AMARELO, topleft=(sx + 72, sy - 1))
+
+            # Equipamentos & Mascotes
+            pygame.draw.line(surface, (40, 60, 95), (card_id.x + 10, card_id.y + 154), (card_id.right - 10, card_id.y + 154), 1)
+            itens = getattr(player, "itens", [])
+            txt_itens = ", ".join(itens[:3]) if itens else "Punhos Limpos"
+            if len(itens) > 3:
+                txt_itens += f" (+{len(itens) - 3})"
+            self._texto(surface, "ARSENAL:", self.fonte_pequena, (170, 190, 215), topleft=(card_id.x + 14, card_id.y + 160))
+            self._texto(surface, txt_itens, self.fonte_pequena, (255, 230, 110), topleft=(card_id.x + 72, card_id.y + 160))
+
+            # Mascotes Ativos
+            mascotes = getattr(player, "mascotes", [])
+            txt_masc = ", ".join(mascotes[:2]) if mascotes else "Nenhum"
+            self._texto(surface, "SUPORTE:", self.fonte_pequena, (170, 190, 215), topleft=(card_id.x + 14, card_id.y + 176))
+            self._texto(surface, txt_masc, self.fonte_pequena, (120, 240, 255), topleft=(card_id.x + 72, card_id.y + 176))
+
+            # Código de barras estilizado e citação cômica
+            y_bar = card_id.bottom - 27
+            for bx_i in range(card_id.x + 14, card_id.right - 14, 4):
+                if (bx_i * 7) % 3 != 0:
+                    pygame.draw.line(surface, (180, 210, 240), (bx_i, y_bar), (bx_i, y_bar + 12), 2)
+            self._texto(surface, '"It was either that or Muhammad!"', self.fonte_pequena, (110, 140, 175), center=(card_id.centerx, card_id.bottom - 7), sombra=False)
+        else:
+            w_esq, h_esq = 250, 220
+            x_esq = (LARGURA - w_esq) // 2
+            y_esq = (ALTURA - h_esq) // 2
+            painel = pygame.Rect(x_esq, y_esq, w_esq, h_esq)
 
         # Fundo sólido do painel com borda dupla
         pygame.draw.rect(surface, (12, 16, 26), painel)
@@ -1481,43 +1641,42 @@ class UI:
         pygame.draw.rect(surface, CIANO, painel, 1)
 
         # Detalhes decorativos nos 4 cantos
-        for cx, cy in [(x, y), (x + w - 3, y), (x, y + h - 3), (x + w - 3, y + h - 3)]:
+        for cx, cy in [(painel.x, painel.y), (painel.right - 3, painel.y), (painel.x, painel.bottom - 3), (painel.right - 3, painel.bottom - 3)]:
             pygame.draw.rect(surface, AMARELO, (cx, cy, 3, 3))
 
         # Faixa superior de cabeçalho
-        faixa_cabecalho = pygame.Rect(x + 2, y + 2, w - 4, 18)
+        faixa_cabecalho = pygame.Rect(painel.x + 2, painel.y + 2, painel.width - 4, 22)
         pygame.draw.rect(surface, (18, 28, 48), faixa_cabecalho)
-        pygame.draw.line(surface, (35, 60, 95), (x + 2, y + 20), (x + w - 2, y + 20), 1)
-        self._texto(surface, "|| JOGO PAUSADO ||", self.fonte_media, AMARELO, center=(LARGURA // 2, y + 11))
+        pygame.draw.line(surface, (35, 60, 95), (painel.x + 2, painel.y + 24), (painel.right - 2, painel.y + 24), 1)
+        self._texto(surface, "|| JOGO PAUSADO ||", self.fonte_media, AMARELO, center=(painel.centerx, painel.y + 13))
 
         # Identificação da fase atual
         txt_fase = f"DIMENSÃO {fase_id:02d}: {fase_nome.upper()}" if fase_nome else f"DIMENSÃO {fase_id:02d}"
-        self._texto(surface, txt_fase, self.fonte_media, BRANCO, center=(LARGURA // 2, y + 28))
+        self._texto(surface, txt_fase, self.fonte_hud_bold, BRANCO, center=(painel.centerx, painel.y + 36))
 
         # Status rápido da fase (Inimigos restantes e estado da barreira)
-        pygame.draw.line(surface, (30, 45, 70), (x + 12, y + 37), (x + w - 12, y + 37), 1)
+        pygame.draw.line(surface, (30, 45, 70), (painel.x + 12, painel.y + 50), (painel.right - 12, painel.y + 50), 1)
         txt_inim = f"Inimigos: {inimigos_derrotados}/{total_inimigos}"
-        self._texto(surface, txt_inim, self.fonte_pequena, (200, 215, 235), topleft=(x + 14, y + 41))
+        self._texto(surface, txt_inim, self.fonte_pequena, (200, 215, 235), topleft=(painel.x + 14, painel.y + 56))
 
         if fragmento_bloqueado:
-            self._texto(surface, "Barreira: SELADA", self.fonte_pequena, (255, 90, 90), topright=(x + w - 14, y + 41))
+            self._texto(surface, "Barreira: SELADA", self.fonte_pequena, (255, 90, 90), topright=(painel.right - 14, painel.y + 56))
         else:
-            self._texto(surface, "Barreira: ROMPIDA!", self.fonte_pequena, (60, 240, 140), topright=(x + w - 14, y + 41))
+            self._texto(surface, "Barreira: ROMPIDA!", self.fonte_pequena, (60, 240, 140), topright=(painel.right - 14, painel.y + 56))
 
-        pygame.draw.line(surface, (30, 45, 70), (x + 12, y + 52), (x + w - 12, y + 52), 1)
+        pygame.draw.line(surface, (30, 45, 70), (painel.x + 12, painel.y + 72), (painel.right - 12, painel.y + 72), 1)
 
         # Botões de opção selecionáveis
         opcoes = ["CONTINUAR", "REINICIAR FASE", "MENU PRINCIPAL"]
-        y_base = y + 56
+        y_base = painel.y + 84
         for i, texto in enumerate(opcoes):
-            by = y_base + i * 19
-            bx = x + 16
-            bw = w - 32
-            bh = 16
+            by = y_base + i * 26
+            bx = painel.x + 16
+            bw = painel.width - 32
+            bh = 20
             btn_rect = pygame.Rect(bx, by, bw, bh)
 
             if i == opcao_sel:
-                # Botão ativo com brilho pulsante e seta amarela
                 pulso = 200 + int(55 * math.sin(tick * 0.12))
                 cor_borda = (pulso, pulso, min(255, pulso + 20))
                 pygame.draw.rect(surface, (25, 60, 110), btn_rect)
@@ -1525,14 +1684,13 @@ class UI:
                 self._texto(surface, ">", self.fonte_media, AMARELO, topleft=(bx + 6, by + 1))
                 self._texto(surface, texto, self.fonte_media, (255, 240, 110), center=(bx + bw // 2 + 4, by + bh // 2))
             else:
-                # Botão inativo
                 pygame.draw.rect(surface, (16, 22, 34), btn_rect)
                 pygame.draw.rect(surface, (30, 42, 60), btn_rect, 1)
                 self._texto(surface, texto, self.fonte_pequena, (160, 175, 195), center=(bx + bw // 2, by + bh // 2))
 
         # Linha divisória e guia de atalhos e comandos no rodapé
-        pygame.draw.line(surface, (25, 45, 75), (x + 12, y + 118), (x + w - 12, y + 118), 1)
-        self._texto(surface, "WASD: Mover • J: Atacar • F11: Tela Cheia", self.fonte_pequena, (130, 155, 185), center=(LARGURA // 2, y + 129))
+        pygame.draw.line(surface, (25, 45, 75), (painel.x + 12, painel.bottom - 32), (painel.right - 12, painel.bottom - 32), 1)
+        self._texto(surface, "WASD: Mover • J: Atacar • F11: Tela Cheia", self.fonte_pequena, (130, 155, 185), center=(painel.centerx, painel.bottom - 16))
 
     def desenhar_boss_hud(self, surface: pygame.Surface, boss: Any) -> None:
         """Barra de vida do Chefe Final (Shadow McLovin) no rodapé."""

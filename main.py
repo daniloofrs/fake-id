@@ -748,6 +748,14 @@ class Jogo:
         self.timer_proxima_onda: int = 0
         self.buffer_easter_egg: str = ""
 
+        # Sistemas de Combate & Interatividade (Combo, Speedrun e Arenas)
+        self.combo_atual: int = 0
+        self.combo_timer: int = 0
+        self.combo_max_timer: int = 150
+        self.combo_rank: str = ""
+        self.tempo_speedrun_frames: int = 0
+        self.objetos_arena: list[dict] = []
+
         self.estado = ESTADO_MENU
         self.rodando = True
         self.tick_contador = 0
@@ -916,6 +924,36 @@ class Jogo:
         # Atualiza / sincroniza lista de mascotes ativos a partir do inventário do jogador (máximo 4)
         self.sincronizar_mascotes()
         self.projeteis_mascotes.clear()
+
+        # Reseta o sistema de Combo
+        self.combo_atual = 0
+        self.combo_timer = 0
+        self.combo_rank = ""
+
+        # Inicializa objetos interativos da arena (640x360)
+        self.objetos_arena = []
+        if numero_fase == 1:
+            # Fase 1 (TLOU): Tijolos arremessáveis/chutáveis
+            self.objetos_arena = [
+                {"tipo": "tijolo", "x": 220.0, "y": 140.0, "vx": 0.0, "vy": 0.0, "voando": False, "ativo": True},
+                {"tipo": "tijolo", "x": 420.0, "y": 230.0, "vx": 0.0, "vy": 0.0, "voando": False, "ativo": True},
+                {"tipo": "tijolo", "x": 300.0, "y": 270.0, "vx": 0.0, "vy": 0.0, "voando": False, "ativo": True},
+            ]
+        elif numero_fase == 5:
+            # Fase 5 (Sonic): Molas vermelhas retrô
+            self.objetos_arena = [
+                {"tipo": "mola", "rect": pygame.Rect(170, 170, 20, 20), "dir": (1.0, 0.0), "cooldown": 0},
+                {"tipo": "mola", "rect": pygame.Rect(470, 170, 20, 20), "dir": (-1.0, 0.0), "cooldown": 0},
+                {"tipo": "mola", "rect": pygame.Rect(320, 280, 20, 20), "dir": (0.0, -1.0), "cooldown": 0},
+            ]
+        elif numero_fase == 9:
+            # Fase 9 (Toy Story): Blocos Lego destrutíveis
+            self.objetos_arena = [
+                {"tipo": "lego", "rect": pygame.Rect(200, 140, 24, 24), "cor": (220, 40, 40), "ativo": True},
+                {"tipo": "lego", "rect": pygame.Rect(224, 140, 24, 24), "cor": (40, 120, 220), "ativo": True},
+                {"tipo": "lego", "rect": pygame.Rect(400, 210, 24, 24), "cor": (240, 200, 30), "ativo": True},
+                {"tipo": "lego", "rect": pygame.Rect(424, 210, 24, 24), "cor": (40, 180, 60), "ativo": True},
+            ]
 
         # Reseta o jogador para o spawn da fase, restaurando vida = vida_max (com bônus acumulados)
         spawn = self.level_data.get("spawn_jogador", (40, 90))
@@ -1895,6 +1933,111 @@ class Jogo:
             ini.pos_x = float(ini.rect.centerx)
             ini.pos_y = float(ini.rect.centery)
 
+    def _atualizar_objetos_arena(self) -> None:
+        """Atualiza a física e interações dos objetos temáticos da arena (tijolos, molas e lego)."""
+        if not self.objetos_arena:
+            return
+
+        for obj in self.objetos_arena:
+            tipo = obj.get("tipo")
+            if tipo == "tijolo" and obj.get("ativo", True):
+                if obj.get("voando", False):
+                    obj["x"] += obj["vx"]
+                    obj["y"] += obj["vy"]
+                    obj["vx"] *= 0.95
+                    obj["vy"] *= 0.95
+                    rect_t = pygame.Rect(round(obj["x"] - 5), round(obj["y"] - 3), 10, 6)
+                    for p in self.paredes:
+                        if rect_t.colliderect(p):
+                            obj["voando"] = False
+                            self.audio.tocar("impacto")
+                            self.efeitos.criar_faíscas_impacto(round(obj["x"]), round(obj["y"]), qtd=4, cor_base=(160, 80, 50))
+                            break
+                    for ini in self.inimigos:
+                        if ini.ativo and rect_t.colliderect(ini.rect):
+                            ini.tomar_dano(15, (obj["vx"], obj["vy"]), self.paredes)
+                            ini.tempo_hit = 45  # Atordoamento tático de 45 frames
+                            self.audio.tocar("impacto")
+                            self.efeitos.criar_faíscas_impacto(round(obj["x"]), round(obj["y"]), qtd=8, cor_base=(255, 140, 50))
+                            self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, 15, cor=(255, 140, 50), texto="ATORDOADO!")
+                            self._verificar_morte_inimigo(ini)
+                            obj["ativo"] = False
+                            break
+                    if abs(obj["vx"]) < 0.2 and abs(obj["vy"]) < 0.2:
+                        obj["voando"] = False
+                else:
+                    rect_t = pygame.Rect(round(obj["x"] - 6), round(obj["y"] - 4), 12, 8)
+                    chutar = self.player.rect.colliderect(rect_t) or (self.player.atacando and self.player.hitbox_ataque.colliderect(rect_t))
+                    if chutar:
+                        dir_x, dir_y = self.player.olhando_direcao
+                        mag = math.hypot(dir_x, dir_y)
+                        if mag > 0:
+                            obj["vx"] = (dir_x / mag) * 7.5
+                            obj["vy"] = (dir_y / mag) * 7.5
+                            obj["voando"] = True
+                            self.audio.tocar("chute_tijolo")
+                            self.efeitos.criar_poeira_passos(round(obj["x"]), round(obj["y"]))
+
+            elif tipo == "mola":
+                if obj.get("cooldown", 0) > 0:
+                    obj["cooldown"] -= 1
+                else:
+                    mr = obj["rect"]
+                    if self.player.rect.colliderect(mr):
+                        dx, dy = obj["dir"]
+                        self.player.kb_vx = dx * 8.5
+                        self.player.kb_vy = dy * 8.5
+                        self.player.escala_x = 0.6
+                        self.player.escala_y = 1.4
+                        obj["cooldown"] = 25
+                        self.audio.tocar("mola")
+                        self.efeitos.criar_efeito_mola(mr.centerx, mr.centery)
+                    for ini in self.inimigos:
+                        if ini.ativo and ini.rect.colliderect(mr):
+                            dx, dy = obj["dir"]
+                            ini.pos_x += dx * 26.0
+                            ini.pos_y += dy * 26.0
+                            ini.rect.centerx = round(ini.pos_x)
+                            ini.rect.centery = round(ini.pos_y)
+                            obj["cooldown"] = 25
+                            self.audio.tocar("mola")
+                            self.efeitos.criar_efeito_mola(mr.centerx, mr.centery)
+                            break
+
+            elif tipo == "lego" and obj.get("ativo", True):
+                lr = obj["rect"]
+                if self.player.atacando and self.player.hitbox_ataque.colliderect(lr):
+                    obj["ativo"] = False
+                    self.audio.tocar("quebrar_bloco")
+                    self.efeitos.criar_quebra_blocos_lego(lr.centerx, lr.centery)
+                    self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
+
+    def _desenhar_objetos_arena(self) -> None:
+        """Renderiza os objetos interativos da arena na tela virtual."""
+        for obj in self.objetos_arena:
+            tipo = obj.get("tipo")
+            if tipo == "tijolo" and obj.get("ativo", True):
+                rx, ry = round(obj["x"]), round(obj["y"])
+                pygame.draw.rect(self.tela_virtual, (18, 14, 20), (rx - 6, ry - 4, 12, 8))
+                pygame.draw.rect(self.tela_virtual, (180, 75, 45), (rx - 5, ry - 3, 10, 6))
+                pygame.draw.rect(self.tela_virtual, (220, 110, 70), (rx - 4, ry - 2, 4, 2))
+            elif tipo == "mola":
+                mr = obj["rect"]
+                pygame.draw.rect(self.tela_virtual, (30, 30, 40), mr.inflate(2, 2))
+                pygame.draw.rect(self.tela_virtual, (230, 40, 40), mr)
+                pygame.draw.rect(self.tela_virtual, (255, 220, 40), (mr.x + 3, mr.y + 3, mr.width - 6, mr.height - 6))
+                pygame.draw.circle(self.tela_virtual, (255, 255, 255), mr.center, 3)
+            elif tipo == "lego" and obj.get("ativo", True):
+                lr = obj["rect"]
+                cor = obj.get("cor", (220, 40, 40))
+                pygame.draw.rect(self.tela_virtual, (20, 20, 25), lr.inflate(2, 2))
+                pygame.draw.rect(self.tela_virtual, cor, lr)
+                pino_cor = (min(255, cor[0] + 45), min(255, cor[1] + 45), min(255, cor[2] + 45))
+                pygame.draw.circle(self.tela_virtual, pino_cor, (lr.x + 6, lr.y + 6), 3)
+                pygame.draw.circle(self.tela_virtual, pino_cor, (lr.right - 6, lr.y + 6), 3)
+                pygame.draw.circle(self.tela_virtual, pino_cor, (lr.x + 6, lr.bottom - 6), 3)
+                pygame.draw.circle(self.tela_virtual, pino_cor, (lr.right - 6, lr.bottom - 6), 3)
+
     def _iniciar_morte_boss(self, inimigo: Enemy) -> None:
         """Inicia a sequência épica de K.O. e colapso dimensional do Shadow McLovin."""
         self.morte_chefe_iniciada = True
@@ -2155,6 +2298,36 @@ class Jogo:
                 self.player.processar_input(teclas, self.paredes, input_gamepad=(gp_dx, gp_dy, gp_atk, gp_dash))
                 self.player.atualizar()
 
+            # Cronômetro de Speedrun Global
+            self.tempo_speedrun_frames += 1
+
+            # Decaimento do Contador de Combo & Style Rank
+            if self.combo_timer > 0:
+                self.combo_timer -= 1
+                if self.combo_timer <= 0:
+                    self.combo_atual = 0
+                    self.combo_rank = ""
+
+            # Mecânica de Perfect Dash (esquiva tática em janela de risco)
+            if self.player.dash_timer == 12:
+                ameaca_proxima = False
+                for ini in self.inimigos:
+                    if not ini.ativo:
+                        continue
+                    d_ini = math.hypot(ini.rect.centerx - self.player.rect.centerx, ini.rect.centery - self.player.rect.centery)
+                    if d_ini < 50.0 or getattr(ini, "estado_ia", "") == "telegrafando" or getattr(ini, "timer_fusivel", 0) > 0:
+                        ameaca_proxima = True
+                        break
+                if ameaca_proxima:
+                    self.player.ativar_perfect_dash()
+                    self.efeitos.criar_brilho_perfect_dash(self.player.rect.centerx, self.player.rect.centery)
+                    self.audio.tocar("perfect_dash")
+                    self.efeitos.aplicar_hitstop(4)
+                    self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, 0, cor=(130, 255, 255), texto="PERFECT DASH!")
+
+            # Atualização dos Objetos Interativos de Arena (Tijolos, Molas e Lego)
+            self._atualizar_objetos_arena()
+
             # Afterimages do jogador em alta velocidade (Sonic, teia ou corrida rápida)
             if ((self.player.andando and self.player.vel >= 1.8) or self.player.rastro_teia is not None or abs(self.player.kb_vx) > 2.2) and self.player.sprite is not None:
                 if self.tick_contador % 4 == 0:
@@ -2238,6 +2411,28 @@ class Jogo:
                             kx, ky = self.player.olhando_direcao
                         inimigo.tomar_dano(self.player.ataque, (kx, ky), self.paredes)
 
+                        # Incrementa Contador de Combo & Style Rank
+                        self.combo_atual += 1
+                        self.combo_timer = self.combo_max_timer
+                        if self.combo_atual >= 12:
+                            self.combo_rank = "McLOVIN!"
+                        elif self.combo_atual >= 8:
+                            self.combo_rank = "SUPERBAD!"
+                        elif self.combo_atual >= 5:
+                            self.combo_rank = "RADICAL!"
+                        else:
+                            self.combo_rank = "NICE!"
+
+                        # Dispara efeito visual temático da arma empunhada
+                        tipo_arma = "padrao"
+                        if "Lâmina do Caos" in self.player.itens:
+                            tipo_arma = "lamina_caos"
+                        elif "Faca de Caça" in self.player.itens or "Faca" in self.player.itens:
+                            tipo_arma = "faca"
+                        elif "Picareta de Diamante" in self.player.itens:
+                            tipo_arma = "picareta"
+                        self.efeitos.criar_efeito_arma(self.player.rect.centerx, self.player.rect.centery, self.player.olhando_direcao[0], self.player.olhando_direcao[1], tipo_arma)
+
                         # Feedback audiovisual e tátil de acerto
                         if getattr(inimigo, "escudo_boss_ativo", False):
                             # Golpe defletido pela Barreira Dimensional
@@ -2258,7 +2453,27 @@ class Jogo:
 
                 # 2. Inimigo persegue o jogador e causa dano por contato (apenas quando não houver diálogo ativo)
                 if not getattr(self, "dialogo_fase_ativo", False):
-                    inimigo.atualizar(self.player.rect, self.paredes)
+                    inimigo.atualizar(self.player.rect, self.paredes, alvo_olhando_direita=self.player.olhando_direita)
+
+                    # Detonação do Creeper com dano em área e destruição de blocos
+                    if getattr(inimigo, "explodindo", False):
+                        inimigo.explodindo = False
+                        self.audio.tocar("explosao")
+                        self.efeitos.criar_explosao_creeper(inimigo.pos_x, inimigo.pos_y, raio=42.0)
+                        self.efeitos.screenshake.tremer(intensidade=4.5, duracao=12)
+                        dist_p = math.hypot(self.player.rect.centerx - inimigo.pos_x, self.player.rect.centery - inimigo.pos_y)
+                        if dist_p < 62.0:
+                            dano_sofrido = self._calcular_dano_jogador(22)
+                            self.player.tomar_dano(dano_sofrido, (self.player.rect.centerx - inimigo.pos_x, self.player.rect.centery - inimigo.pos_y))
+                            self.audio.tocar("dano_jogador")
+                            self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 60, 60))
+                        for p in self.paredes_destrutiveis[:]:
+                            if math.hypot(p.centerx - inimigo.pos_x, p.centery - inimigo.pos_y) < 55.0:
+                                self.paredes_destrutiveis.remove(p)
+                                if p in self.paredes:
+                                    self.paredes.remove(p)
+                                self.efeitos.criar_estilhacos_bloco(p.x, p.y, p.width, p.height, qtd=10)
+                        self._verificar_morte_inimigo(inimigo)
 
                     # 3. Dano por contato contra o jogador (com knockback no jogador)
                     if inimigo.checar_colisao_jogador(self.player.rect):
@@ -2657,6 +2872,9 @@ class Jogo:
         # Marcas de passos e terreno no chão
         self.efeitos.desenhar_pegadas(self.tela_virtual)
 
+        # Objetos interativos de arena (Tijolos da F1, Molas da F5 e Lego da F9)
+        self._desenhar_objetos_arena()
+
         # Paredes sólidas (com suporte a textura ladrilhada e fallback temático)
         cor_parede = self.level_data.get("cor_parede", (50, 56, 46))
         cor_borda = self.level_data.get("cor_borda", (34, 40, 32))
@@ -2830,6 +3048,7 @@ class Jogo:
             )
 
         # HUD superior
+        pos_frag = (float(self.fragmento_rect.centerx), float(self.fragmento_rect.centery)) if (not self.fragmento_coletado and self.fragmento_rect.width > 0) else None
         if self.modo_maratona:
             t_sec = self.tempo_maratona / 60.0
             t_str = f"{int(t_sec // 60):02d}:{int(t_sec % 60):02d}"
@@ -2841,6 +3060,12 @@ class Jogo:
                 inimigos_derrotados=self.onda_maratona - 1,
                 inimigos_total=20,
                 tempo_speedrun=t_str,
+                combo=self.combo_atual,
+                combo_timer=self.combo_timer,
+                combo_max_timer=self.combo_max_timer,
+                combo_rank=self.combo_rank,
+                inimigos=self.inimigos,
+                fragmento_pos=pos_frag,
             )
         else:
             if self.fase_atual <= 10:
@@ -2857,6 +3082,12 @@ class Jogo:
                 inimigos_derrotados=derrotados,
                 inimigos_total=total_ini,
                 tempo_speedrun=rankings.formatar_tempo(self.tempo_fase_decorrido) if self.speedrun_ativo else None,
+                combo=self.combo_atual,
+                combo_timer=self.combo_timer,
+                combo_max_timer=self.combo_max_timer,
+                combo_rank=self.combo_rank,
+                inimigos=self.inimigos,
+                fragmento_pos=pos_frag,
             )
 
         # HUD do chefe (Fase 11) se ativo
@@ -2914,6 +3145,7 @@ class Jogo:
                 total_inimigos=self.total_inimigos_fase,
                 fragmento_bloqueado=self.fragmento_bloqueado,
                 tick=self.tick_contador,
+                player=self.player,
             )
 
         elif self.estado == ESTADO_VITORIA:

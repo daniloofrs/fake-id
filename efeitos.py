@@ -513,6 +513,84 @@ class GerenciadorEfeitos:
                 )
             )
 
+    def criar_efeito_arma(self, x: float, y: float, dir_x: float, dir_y: float, tipo_arma: str) -> None:
+        """Gera partículas visuais temáticas na ponta do golpe conforme a arma ativa."""
+        if tipo_arma == "lamina_caos":
+            # Chamas incandescentes e brasas da Lâmina do Caos
+            for _ in range(7):
+                espalhamento = random.uniform(-0.5, 0.5)
+                vx = dir_x * random.uniform(1.2, 2.5) + espalhamento
+                vy = dir_y * random.uniform(1.2, 2.5) + espalhamento - 0.3
+                cor_fogo = random.choice([(255, 120, 20), (255, 60, 10), (255, 200, 40), (255, 230, 90)])
+                self.particulas.append(
+                    Particula(x, y, vx, vy, cor=cor_fogo, tamanho=random.choice([2, 3]), tempo_vida=random.randint(12, 18), gravidade=0.04)
+                )
+        elif tipo_arma == "faca":
+            # Corte prateado afiado e rápido
+            for _ in range(5):
+                vx = dir_x * random.uniform(1.8, 3.0) + random.uniform(-0.3, 0.3)
+                vy = dir_y * random.uniform(1.8, 3.0) + random.uniform(-0.3, 0.3)
+                cor_aco = random.choice([(240, 245, 255), (190, 210, 235), (255, 255, 255)])
+                self.particulas.append(
+                    Particula(x, y, vx, vy, cor=cor_aco, tamanho=1, tempo_vida=random.randint(8, 14), gravidade=0.02)
+                )
+        elif tipo_arma == "picareta":
+            # Faíscas de diamante e cristais azuis
+            for _ in range(6):
+                espalhamento = random.uniform(-0.8, 0.8)
+                vx = dir_x * random.uniform(1.0, 2.0) + espalhamento
+                vy = dir_y * random.uniform(1.0, 2.0) + espalhamento - 0.4
+                cor_diamante = random.choice([(0, 230, 255), (100, 240, 255), (220, 250, 255)])
+                self.particulas.append(
+                    Particula(x, y, vx, vy, cor=cor_diamante, tamanho=2, tempo_vida=random.randint(10, 16), gravidade=0.08)
+                )
+
+    def criar_brilho_perfect_dash(self, x: float, y: float) -> None:
+        """Efeito de carrilhão cósmico estelar ao executar uma Esquiva Perfeita (Perfect Dash)."""
+        for _ in range(14):
+            ang = random.uniform(0, 2 * math.pi)
+            vel = random.uniform(1.2, 2.6)
+            vx = math.cos(ang) * vel
+            vy = math.sin(ang) * vel
+            cor = random.choice([(0, 240, 255), (255, 235, 80), (120, 255, 220), (255, 255, 255)])
+            self.particulas.append(
+                Particula(x, y, vx, vy, cor=cor, tamanho=random.choice([2, 3]), tempo_vida=random.randint(14, 22), gravidade=0.01)
+            )
+
+    def criar_explosao_creeper(self, x: float, y: float, raio: int = 55) -> None:
+        """Explosão 8-bit com fumaça escura, faíscas verdes de pólvora e onda de choque."""
+        self.criar_onda_choque(x, y, raio_max=raio, cor=(100, 255, 120), duracao=14)
+        for _ in range(20):
+            ang = random.uniform(0, 2 * math.pi)
+            vel = random.uniform(0.8, 3.2)
+            vx = math.cos(ang) * vel
+            vy = math.sin(ang) * vel
+            cor = random.choice([(60, 180, 75), (40, 40, 40), (80, 80, 90), (140, 220, 100), (240, 240, 240)])
+            self.particulas.append(
+                Particula(x, y, vx, vy, cor=cor, tamanho=random.choice([2, 3, 4]), tempo_vida=random.randint(16, 26), gravidade=0.05)
+            )
+
+    def criar_efeito_mola(self, x: float, y: float) -> None:
+        """Impulso vertical elástico de mola do Sonic com faíscas vermelhas e brancas."""
+        for _ in range(10):
+            vx = random.uniform(-1.2, 1.2)
+            vy = random.uniform(-2.8, -1.0)
+            cor = random.choice([(235, 45, 45), (255, 255, 255), (255, 215, 0)])
+            self.particulas.append(
+                Particula(x, y, vx, vy, cor=cor, tamanho=random.choice([2, 3]), tempo_vida=random.randint(12, 20), gravidade=0.10)
+            )
+
+    def criar_quebra_blocos_lego(self, x: float, y: float) -> None:
+        """Blocos de montar coloridos de Toy Story quebrando em cubinhos primários."""
+        cores_lego = [(230, 40, 40), (40, 110, 230), (245, 210, 30), (45, 180, 70)]
+        for _ in range(12):
+            vx = random.uniform(-1.8, 1.8)
+            vy = random.uniform(-2.2, -0.4)
+            cor = random.choice(cores_lego)
+            self.particulas.append(
+                Particula(x, y, vx, vy, cor=cor, tamanho=random.choice([2, 3]), tempo_vida=random.randint(15, 24), gravidade=0.12)
+            )
+
     def criar_poeira_passos(self, x: float, y: float) -> None:
         """Pequena partícula sutil ao caminhar."""
         if random.random() < 0.25:

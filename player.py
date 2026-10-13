@@ -80,6 +80,8 @@ class Player:
         self.dash_vx: float = 0.0
         self.dash_vy: float = 0.0
         self.sombras_dash: list[dict] = []
+        self.perfect_dash_timer: int = 0
+        self.perfect_dash_ativo: bool = False
 
         # Visual e Animação
         self.sprite: pygame.Surface | None = carregar_sprite(sprite_path, ALTURA_SPRITE)
@@ -199,7 +201,11 @@ class Player:
                     "alpha": 170.0,
                 })
         else:
-            fator_vel = 1.30 if self.boost_vel_timer > 0 else 1.0
+            fator_vel = 1.0
+            if self.boost_vel_timer > 0:
+                fator_vel += 0.30
+            if getattr(self, "perfect_dash_timer", 0) > 0:
+                fator_vel += 0.15
             vel_atual = self.vel * 2.0 * fator_vel
             mov_x = dx * vel_atual + self.kb_vx
             mov_y = dy * vel_atual + self.kb_vy
@@ -382,6 +388,11 @@ class Player:
         if self.boost_vel_timer > 0:
             self.boost_vel_timer -= 1
 
+        if getattr(self, "perfect_dash_timer", 0) > 0:
+            self.perfect_dash_timer -= 1
+            if self.perfect_dash_timer <= 0:
+                self.perfect_dash_ativo = False
+
         # Atenuação das sombras fantasma da esquiva
         for s in self.sombras_dash:
             s["alpha"] -= 20.0
@@ -411,6 +422,12 @@ class Player:
         # Recuperação elástica de squash & stretch procedural
         self.escala_x += (1.0 - self.escala_x) * 0.22
         self.escala_y += (1.0 - self.escala_y) * 0.22
+
+    def ativar_perfect_dash(self) -> None:
+        """Ativa o bônus de Perfect Dash: buff de +15% de velocidade por 2s e rastro estelar."""
+        self.perfect_dash_timer = 120
+        self.perfect_dash_ativo = True
+        self.invulneravel_timer = max(self.invulneravel_timer, 20)
 
     def aplicar_squash_stretch(self, sx: float, sy: float) -> None:
         """Aplica deformação elástica (ex: mola ou salto)."""
