@@ -1,10 +1,10 @@
-# 🎮 McLovin: Multiverso 8-Bit
+# 🎮 Fake ID
 
 > **Um simples documento falso. Um multiverso destruído. Onze fases para voltar para casa.**
 
 ## 📖 Sobre o jogo
 
-**McLovin: Multiverso 8-Bit** é um jogo de ação **top-down 2D em pixel art 8-bit**, com **progressão linear por fases fixas**, desenvolvido como projeto acadêmico.
+**Fake ID** é um jogo de ação **top-down 2D em pixel art 8-bit**, com **progressão linear por fases fixas**, desenvolvido como projeto acadêmico.
 
 O jogo acompanha **McLovin**, personagem de *Superbad*, em uma aventura completamente inesperada através de universos inspirados em jogos e filmes famosos.
 
