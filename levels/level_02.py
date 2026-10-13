@@ -1,28 +1,52 @@
 """
 Fase 2: God of War
-Arquivo de dados puro conforme levels/SCHEMA.md.
-Recompensa: Ataque + Lâmina do Caos (alcance de ataque corpo a corpo maior).
+Arquivo de dados puro (sem lógica de jogo) conforme levels/SCHEMA.md.
+3 Hordas progressivas de Draugr e Guerreiros Nórdicos (3 -> 5 -> 7 inimigos, total 15).
 """
+
+HORDA_1 = [
+    {"tipo": "draugr", "x": 130, "y": 45, "vida": 26, "vel": 0.70, "dano": 16, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"tipo": "draugr", "x": 230, "y": 90, "vida": 26, "vel": 0.68, "dano": 16, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"tipo": "draugr", "x": 140, "y": 135, "vida": 26, "vel": 0.70, "dano": 16, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+]
+
+HORDA_2 = [
+    {"tipo": "draugr", "x": 120, "y": 50, "vida": 28, "vel": 0.72, "dano": 16, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"tipo": "draugr", "x": 260, "y": 50, "vida": 28, "vel": 0.72, "dano": 16, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"tipo": "guerreiro_nordico", "x": 190, "y": 90, "vida": 32, "vel": 0.75, "dano": 18, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"tipo": "draugr", "x": 120, "y": 130, "vida": 28, "vel": 0.72, "dano": 16, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"tipo": "draugr", "x": 260, "y": 130, "vida": 28, "vel": 0.72, "dano": 16, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+]
+
+HORDA_3 = [
+    {"tipo": "draugr", "x": 115, "y": 45, "vida": 32, "vel": 0.75, "dano": 18, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"tipo": "guerreiro_nordico", "x": 170, "y": 45, "vida": 35, "vel": 0.75, "dano": 20, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"tipo": "draugr", "x": 255, "y": 50, "vida": 32, "vel": 0.75, "dano": 18, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"tipo": "guerreiro_nordico", "x": 280, "y": 90, "vida": 38, "vel": 0.78, "dano": 20, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"tipo": "draugr", "x": 120, "y": 135, "vida": 32, "vel": 0.75, "dano": 18, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"tipo": "guerreiro_nordico", "x": 180, "y": 135, "vida": 35, "vel": 0.75, "dano": 20, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+    {"tipo": "draugr", "x": 255, "y": 135, "vida": 32, "vel": 0.75, "dano": 18, "sprite": "assets/Personagens/Draugr - Fase 2.png"},
+]
 
 LEVEL_DATA = {
     "id": 2,
     "nome": "God of War",
-    "background_color": (42, 45, 52),  # Cinza gélido / pedregoso nórdico
+    "background_color": (45, 30, 25),
     "background_image": "assets/fases/FASE-2-GOW.jpg",
     "textura_obstaculo": "assets/obstaculos/obs_fase_02.png",
-    "cor_parede": (60, 68, 80),
-    "cor_borda": (40, 46, 56),
+    "cor_parede": (60, 45, 35),
+    "cor_borda": (40, 28, 20),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior
         (0, 0, 8, 180),       # Borda esquerda
         (312, 0, 8, 180),     # Borda direita
-        (70, 35, 20, 50),     # Ruína nórdica 1
-        (230, 95, 20, 50),    # Ruína nórdica 2
-        (150, 60, 30, 20),    # Altar de pedra central
-        (150, 120, 30, 20),   # Pilar caído
+        (70, 30, 16, 50),     # Pilar rúnico 1
+        (70, 100, 16, 50),    # Pilar rúnico 2
+        (230, 30, 16, 50),    # Pilar rúnico 3
+        (230, 100, 16, 50),   # Pilar rúnico 4
     ],
-    "spawn_jogador": (40, 90),
+    "spawn_jogador": (35, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
         "x": 280,
@@ -32,53 +56,8 @@ LEVEL_DATA = {
         "cor": (0, 230, 255),
         "nome": "Fragmento Dimensional 2",
     },
-    "inimigos": [
-        {
-            "tipo": "draugr",
-            "x": 120,
-            "y": 45,
-            "vida": 26,
-            "vel": 0.70,
-            "dano": 16,
-            "sprite": "assets/Personagens/Draugr - Fase 2.png",
-        },
-        {
-            "tipo": "draugr",
-            "x": 120,
-            "y": 135,
-            "vida": 26,
-            "vel": 0.68,
-            "dano": 16,
-            "sprite": "assets/Personagens/Draugr - Fase 2.png",
-        },
-        {
-            "tipo": "guerreiro_nordico",
-            "x": 190,
-            "y": 90,
-            "vida": 30,
-            "vel": 0.75,
-            "dano": 18,
-            "sprite": "assets/Personagens/Draugr - Fase 2.png",
-        },
-        {
-            "tipo": "draugr",
-            "x": 260,
-            "y": 50,
-            "vida": 28,
-            "vel": 0.72,
-            "dano": 16,
-            "sprite": "assets/Personagens/Draugr - Fase 2.png",
-        },
-        {
-            "tipo": "draugr",
-            "x": 260,
-            "y": 130,
-            "vida": 28,
-            "vel": 0.72,
-            "dano": 16,
-            "sprite": "assets/Personagens/Draugr - Fase 2.png",
-        },
-    ],
+    "hordas": [HORDA_1, HORDA_2, HORDA_3],
+    "inimigos": HORDA_1 + HORDA_2 + HORDA_3,
     "recompensa": {
         "atributos": {
             "ataque": 10,

@@ -1,29 +1,52 @@
 """
 Fase 4: Five Nights at Freddy's
 Arquivo de dados puro conforme levels/SCHEMA.md.
-Recompensa: Mascote do Freddy (suporte passivo com disparo automático à distância).
+3 Hordas progressivas de animatrônicos (3 -> 5 -> 7 inimigos, total 15).
 """
+
+HORDA_1 = [
+    {"tipo": "bonnie", "x": 120, "y": 45, "vida": 34, "vel": 0.74, "dano": 20, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"tipo": "foxy", "x": 200, "y": 90, "vida": 30, "vel": 1.05, "dano": 22, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"tipo": "chica", "x": 120, "y": 135, "vida": 34, "vel": 0.74, "dano": 20, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+]
+
+HORDA_2 = [
+    {"tipo": "bonnie", "x": 115, "y": 50, "vida": 36, "vel": 0.75, "dano": 20, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"tipo": "chica", "x": 260, "y": 50, "vida": 36, "vel": 0.75, "dano": 20, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"tipo": "freddy", "x": 185, "y": 90, "vida": 42, "vel": 0.72, "dano": 24, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"tipo": "chica", "x": 115, "y": 130, "vida": 36, "vel": 0.75, "dano": 20, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"tipo": "bonnie", "x": 260, "y": 130, "vida": 36, "vel": 0.75, "dano": 20, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+]
+
+HORDA_3 = [
+    {"tipo": "foxy", "x": 110, "y": 45, "vida": 32, "vel": 1.10, "dano": 22, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"tipo": "bonnie", "x": 165, "y": 45, "vida": 38, "vel": 0.78, "dano": 22, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"tipo": "freddy", "x": 255, "y": 50, "vida": 45, "vel": 0.75, "dano": 25, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"tipo": "foxy", "x": 280, "y": 90, "vida": 34, "vel": 1.12, "dano": 22, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"tipo": "chica", "x": 110, "y": 135, "vida": 38, "vel": 0.78, "dano": 22, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"tipo": "bonnie", "x": 175, "y": 135, "vida": 38, "vel": 0.78, "dano": 22, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+    {"tipo": "freddy", "x": 255, "y": 135, "vida": 45, "vel": 0.75, "dano": 25, "sprite": "assets/Personagens/Freddy - Fase 4.png"},
+]
 
 LEVEL_DATA = {
     "id": 4,
     "nome": "Five Nights at Freddy's",
-    "background_color": (28, 22, 34),  # Escuro / pizzaria abandonada
+    "background_color": (22, 18, 25),
     "background_image": "assets/fases/fase-4-FNAF.jpg",
     "textura_obstaculo": "assets/obstaculos/obs_fase_04.png",
-    "cor_parede": (38, 32, 44),
-    "cor_borda": (22, 18, 28),
+    "cor_parede": (40, 32, 45),
+    "cor_borda": (25, 20, 30),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior
         (0, 0, 8, 180),       # Borda esquerda
         (312, 0, 8, 180),     # Borda direita
-        (80, 40, 30, 20),     # Mesa de festa 1
-        (80, 120, 30, 20),    # Mesa de festa 2
-        (210, 40, 30, 20),    # Mesa de festa 3
-        (210, 120, 30, 20),   # Mesa de festa 4
-        (145, 65, 30, 50),    # Palco dos animatrônicos
+        (60, 45, 20, 30),     # Mesa de arcade 1
+        (60, 105, 20, 30),    # Mesa de arcade 2
+        (240, 45, 20, 30),    # Palco / cortina lateral 1
+        (240, 105, 20, 30),   # Palco / cortina lateral 2
     ],
-    "spawn_jogador": (40, 90),
+    "spawn_jogador": (35, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
         "x": 280,
@@ -33,68 +56,22 @@ LEVEL_DATA = {
         "cor": (0, 230, 255),
         "nome": "Fragmento Dimensional 4",
     },
-    "inimigos": [
-        {
-            "tipo": "bonnie",
-            "x": 120,
-            "y": 45,
-            "vida": 34,
-            "vel": 0.74,
-            "dano": 20,
-            "sprite": "assets/Personagens/Freddy - Fase 4.png",
-        },
-        {
-            "tipo": "chica",
-            "x": 120,
-            "y": 135,
-            "vida": 34,
-            "vel": 0.74,
-            "dano": 20,
-            "sprite": "assets/Personagens/Freddy - Fase 4.png",
-        },
-        {
-            "tipo": "foxy",
-            "x": 190,
-            "y": 90,
-            "vida": 30,
-            "vel": 1.05,
-            "dano": 18,
-            "sprite": "assets/Personagens/Freddy - Fase 4.png",
-        },
-        {
-            "tipo": "freddy_animatronico",
-            "x": 260,
-            "y": 50,
-            "vida": 42,
-            "vel": 0.70,
-            "dano": 22,
-            "sprite": "assets/Personagens/Freddy - Fase 4.png",
-        },
-        {
-            "tipo": "bonnie",
-            "x": 260,
-            "y": 130,
-            "vida": 34,
-            "vel": 0.74,
-            "dano": 20,
-            "sprite": "assets/Personagens/Freddy - Fase 4.png",
-        },
-    ],
+    "hordas": [HORDA_1, HORDA_2, HORDA_3],
+    "inimigos": HORDA_1 + HORDA_2 + HORDA_3,
     "recompensa": {
         "atributos": {},
         "itens": [],
         "mascotes": ["Mascote do Freddy"],
     },
     "hazards": [
-        {"tipo": "eletricidade", "x": 160, "y": 60, "largura": 16, "altura": 16, "dano": 10, "efeito": "dano_continuo", "cor": (60, 100, 200)}
+        {"tipo": "eletricidade", "x": 150, "y": 80, "largura": 20, "altura": 20, "dano": 10, "efeito": "dano_continuo", "cor": (100, 180, 255)}
     ],
     "iluminacao": {
         "escura": True,
-        "raio_player": 46,
-        "cor_escuridao": (8, 6, 16, 220),
+        "raio_player": 36,
+        "cor_escuridao": (10, 8, 12, 230),
         "luzes": [
-            {"pos": (160, 60), "raio": 26},
-            {"pos": (160, 90), "raio": 20},
+            {"pos": (160, 90), "raio": 28},
         ],
     },
 }

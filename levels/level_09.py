@@ -1,85 +1,63 @@
 """
 Fase 9: Toy Story
 Arquivo de dados puro conforme levels/SCHEMA.md.
-Recompensa: Aumento de vida máxima (+30 vida_max) + Mascote do Woody.
+3 Hordas progressivas de soldadinhos e brinquedos mecânicos de combate (3 -> 5 -> 7 inimigos, total 15).
 """
+
+HORDA_1 = [
+    {"tipo": "soldado_plastico", "x": 120, "y": 45, "vida": 55, "vel": 0.90, "dano": 24, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "soldado_plastico", "x": 190, "y": 90, "vida": 55, "vel": 0.90, "dano": 24, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "soldado_plastico", "x": 120, "y": 135, "vida": 55, "vel": 0.90, "dano": 24, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+]
+
+HORDA_2 = [
+    {"tipo": "soldado_plastico", "x": 115, "y": 50, "vida": 60, "vel": 0.92, "dano": 25, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "brinquedo_mutante", "x": 260, "y": 50, "vida": 75, "vel": 0.95, "dano": 28, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "soldado_plastico", "x": 185, "y": 90, "vida": 62, "vel": 0.92, "dano": 25, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "soldado_plastico", "x": 115, "y": 130, "vida": 60, "vel": 0.92, "dano": 25, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "brinquedo_mutante", "x": 260, "y": 130, "vida": 75, "vel": 0.95, "dano": 28, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+]
+
+HORDA_3 = [
+    {"tipo": "brinquedo_mutante", "x": 110, "y": 45, "vida": 78, "vel": 0.96, "dano": 30, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "soldado_plastico", "x": 170, "y": 45, "vida": 68, "vel": 0.94, "dano": 26, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "robo_pilhas", "x": 255, "y": 50, "vida": 95, "vel": 0.85, "dano": 34, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "brinquedo_mutante", "x": 280, "y": 90, "vida": 80, "vel": 0.96, "dano": 30, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "soldado_plastico", "x": 110, "y": 135, "vida": 68, "vel": 0.94, "dano": 26, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "robo_pilhas", "x": 180, "y": 135, "vida": 95, "vel": 0.85, "dano": 34, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "brinquedo_mutante", "x": 255, "y": 135, "vida": 80, "vel": 0.96, "dano": 30, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+]
 
 LEVEL_DATA = {
     "id": 9,
     "nome": "Toy Story",
-    "background_color": (45, 38, 55),  # Quarto de brinquedos infantil com piso de madeira escura
+    "background_color": (35, 45, 60),
     "background_image": "assets/fases/FASE-9-TOY-STORY.jpg",
     "textura_obstaculo": "assets/obstaculos/obs_fase_09.png",
-    "cor_parede": (75, 55, 38),
-    "cor_borda": (50, 35, 22),
+    "cor_parede": (60, 80, 110),
+    "cor_borda": (40, 55, 75),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior
         (0, 0, 8, 180),       # Borda esquerda
         (312, 0, 8, 180),     # Borda direita
-        (55, 30, 35, 35),     # Caixa de blocos de montar (LEGO)
-        (55, 115, 35, 35),    # Caminhão de brinquedo quebrado
-        (140, 60, 40, 60),    # Cama de solteiro (obstáculo central grande)
-        (230, 30, 30, 30),    # Balde de soldadinhos verdes
-        (230, 120, 30, 30),   # Livro infantil aberto
+        (65, 45, 18, 25),     # Caixa de brinquedos 1
+        (65, 105, 18, 25),    # Caixa de brinquedos 2
+        (235, 45, 18, 25),    # Caminhãozinho de madeira 1
+        (235, 105, 18, 25),   # Caminhãozinho de madeira 2
     ],
-    "spawn_jogador": (30, 90),
+    "spawn_jogador": (35, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
-        "x": 285,
+        "x": 280,
         "y": 90,
         "largura": 10,
         "altura": 10,
         "cor": (0, 230, 255),
         "nome": "Fragmento Dimensional 9",
     },
-    "inimigos": [
-        {
-            "tipo": "soldado_plastico",
-            "x": 105,
-            "y": 45,
-            "vida": 50,
-            "vel": 0.85,
-            "dano": 25,
-            "sprite": "assets/Personagens/Soldadinho - Fase 9.png",
-        },
-        {
-            "tipo": "soldado_plastico",
-            "x": 105,
-            "y": 135,
-            "vida": 50,
-            "vel": 0.85,
-            "dano": 25,
-            "sprite": "assets/Personagens/Soldadinho - Fase 9.png",
-        },
-        {
-            "tipo": "brinquedo_mutante",
-            "x": 200,
-            "y": 50,
-            "vida": 68,
-            "vel": 0.92,
-            "dano": 30,
-            "sprite": "assets/Personagens/Soldadinho - Fase 9.png",
-        },
-        {
-            "tipo": "brinquedo_mutante",
-            "x": 200,
-            "y": 130,
-            "vida": 68,
-            "vel": 0.92,
-            "dano": 30,
-            "sprite": "assets/Personagens/Soldadinho - Fase 9.png",
-        },
-        {
-            "tipo": "robo_pilhas",
-            "x": 260,
-            "y": 90,
-            "vida": 75,
-            "vel": 0.72,
-            "dano": 32,
-            "sprite": "assets/Personagens/Soldadinho - Fase 9.png",
-        },
-    ],
+    "hordas": [HORDA_1, HORDA_2, HORDA_3],
+    "inimigos": HORDA_1 + HORDA_2 + HORDA_3,
     "recompensa": {
         "atributos": {
             "vida_max": 30,

@@ -141,27 +141,31 @@ class UI:
         self.sprite_mclovin_vitorioso: pygame.Surface | None = None
         try:
             from recursos import carregar_sprite, _carregar_imagem
-            self.sprite_danilo = carregar_sprite("assets/Personagens/Danilo.png", altura=22, contorno=False)
+            self.sprite_danilo = carregar_sprite("assets/Personagens/Danilo.png", altura=44, contorno=False)
             self.retrato_danilo = _carregar_imagem("assets/Personagens/Danilo_Portrait.png", alpha=True)
             if self.retrato_danilo and self.retrato_danilo.get_size() != (30, 30):
                 self.retrato_danilo = pygame.transform.scale(self.retrato_danilo, (30, 30))
 
-            self.sprite_gabriel = carregar_sprite("assets/Personagens/Gabriel.png", altura=22, contorno=False)
+            self.sprite_gabriel = carregar_sprite("assets/Personagens/Gabriel.png", altura=44, contorno=False)
             self.retrato_gabriel = _carregar_imagem("assets/Personagens/Gabriel_Portrait.png", alpha=True)
             if self.retrato_gabriel and self.retrato_gabriel.get_size() != (30, 30):
                 self.retrato_gabriel = pygame.transform.scale(self.retrato_gabriel, (30, 30))
 
-            self.sprite_joao = carregar_sprite("assets/Personagens/Joao.png", altura=22, contorno=False)
+            self.sprite_joao = carregar_sprite("assets/Personagens/Joao.png", altura=44, contorno=False)
             self.retrato_joao = _carregar_imagem("assets/Personagens/Joao_Portrait.png", alpha=True)
             if self.retrato_joao and self.retrato_joao.get_size() != (30, 30):
                 self.retrato_joao = pygame.transform.scale(self.retrato_joao, (30, 30))
 
             self.sprite_mclovin_final = _carregar_imagem("assets/Personagens/McLovin_Final.png", alpha=True)
+            if self.sprite_mclovin_final:
+                self.sprite_mclovin_final = pygame.transform.scale_by(self.sprite_mclovin_final, 1.8)
             self.retrato_mclovin = _carregar_imagem("assets/Personagens/McLovin_Portrait.png", alpha=True)
             if self.retrato_mclovin and self.retrato_mclovin.get_size() != (30, 30):
                 self.retrato_mclovin = pygame.transform.scale(self.retrato_mclovin, (30, 30))
 
             self.sprite_dr_estranho_final = _carregar_imagem("assets/Personagens/Dr_Estranho_Final.png", alpha=True)
+            if self.sprite_dr_estranho_final:
+                self.sprite_dr_estranho_final = pygame.transform.scale_by(self.sprite_dr_estranho_final, 1.8)
             self.retrato_dr_estranho = _carregar_imagem("assets/Personagens/Dr_Estranho_Portrait.png", alpha=True)
             if self.retrato_dr_estranho and self.retrato_dr_estranho.get_size() != (30, 30):
                 self.retrato_dr_estranho = pygame.transform.scale(self.retrato_dr_estranho, (30, 30))
@@ -368,13 +372,15 @@ class UI:
         combo_rank: str = "",
         inimigos: list[Any] | None = None,
         fragmento_pos: tuple[float, float] | None = None,
+        horda_atual: int = 1,
+        total_hordas: int = 3,
     ) -> None:
         """
         Desenha o HUD superior (faixa compacta de 28px na resolução 640x360):
         - Retrato dinâmico do McLovin estilo Doomguy (24x24 px)
         - Barra de vida sutil (70x12 px) + 'HP v/max'
         - 'Fase N: Nome' no centro
-        - 'Inim D/T' e 'Frag X/10' à direita com fonte reduzida
+        - 'HORDA X/3' e 'Frag X/10' à direita com tipografia arcade
         - Cronômetro de speedrun (se ativado)
         - Contador de Combo & Style Rank dinâmico
         - Radar de borda para inimigos distantes e fragmento cósmico
@@ -432,9 +438,14 @@ class UI:
             rect_frag = self._texto(surface, f"Frag {getattr(player, 'fragmentos', 0)}/10",
                                     self.fonte_hud_bold, self.cor_ciano, midright=(LARGURA - 8, 14))
             limite_direito = rect_frag.left
+
+            texto_horda = f"HORDA {horda_atual}/{total_hordas}"
+            rect_horda = self._texto(surface, texto_horda, self.fonte_hud_bold, (255, 215, 0), midright=(rect_frag.left - 12, 14))
+            limite_direito = rect_horda.left
+
             if inimigos_total > 0:
-                rect_ini = self._texto(surface, f"Inim {inimigos_derrotados}/{inimigos_total}",
-                                       self.fonte_hud_bold, (255, 120, 110), midright=(rect_frag.left - 12, 14))
+                rect_ini = self._texto(surface, f"({inimigos_derrotados}/{inimigos_total})",
+                                       self.fonte_pequena, (255, 140, 130), midright=(rect_horda.left - 6, 14))
                 limite_direito = rect_ini.left
 
             espaco_esq, espaco_dir = cursor_x + 8, limite_direito - 8
@@ -594,6 +605,48 @@ class UI:
                 antialias=True,
                 bottomright=(caixa.right - 10, caixa.bottom - 4),
             )
+
+    def desenhar_banner_horda(
+        self,
+        surface: pygame.Surface,
+        texto_horda: str,
+        subtexto: str = "",
+        timer: int = 0,
+        duracao_total: int = 90,
+    ) -> None:
+        """
+        Banner retrô de transição de horda dimensional centralizado com estilo arcade.
+        Exibe avisos como 'HORDA 2 / 3', 'HORDA FINAL 3 / 3' com moldura pulsante.
+        """
+        if timer <= 0 or not texto_horda:
+            return
+
+        # Animação suave de entrada e saída
+        if timer < 20:
+            alfa = int(255 * (timer / 20.0))
+        elif timer > duracao_total - 15:
+            alfa = int(255 * ((duracao_total - timer) / 15.0))
+        else:
+            alfa = 255
+        alfa = max(20, min(255, alfa))
+
+        largura_b = 380
+        altura_b = 48
+        surf_banner = pygame.Surface((largura_b, altura_b), pygame.SRCALPHA)
+        surf_banner.fill((10, 12, 22, min(230, alfa)))
+
+        cor_borda = (255, 215, 0) if ("FINAL" in texto_horda.upper() or "3 / 3" in texto_horda) else (0, 230, 255)
+        pygame.draw.rect(surf_banner, (*cor_borda, alfa), (0, 0, largura_b, altura_b), 2)
+        pygame.draw.rect(surf_banner, (255, 255, 255, min(140, alfa)), (2, 2, largura_b - 4, altura_b - 4), 1)
+
+        bx = (LARGURA - largura_b) // 2
+        by = 135
+        surface.blit(surf_banner, (bx, by))
+
+        # Texto da horda e subtexto
+        self._texto(surface, texto_horda, self.fonte_titulo, cor_borda, center=(LARGURA // 2, by + 16), sombra=True)
+        if subtexto:
+            self._texto(surface, subtexto, self.fonte_hud_bold, (240, 245, 255), center=(LARGURA // 2, by + 34), sombra=True)
 
     # ------------------------------------------------------------------ telas
     def desenhar_menu(
@@ -1842,79 +1895,85 @@ class UI:
         ]
 
         for nome, cor_camisa, cx in devs_info:
-            # Mesa chanfrada com gaveteiro e puxadores de metal
-            pygame.draw.rect(surface, (68, 50, 38), (cx - 38, 142, 76, 40))
-            pygame.draw.rect(surface, (42, 32, 24), (cx - 38, 142, 76, 40), 1)
-            # Gaveteiro e puxador metálico
-            pygame.draw.rect(surface, (54, 40, 30), (cx + 18, 152, 18, 26))
-            pygame.draw.rect(surface, (210, 215, 225), (cx + 25, 162, 4, 2))  # Puxador
+            # 4.1 Cadeira Gamer com encosto ergonômico esportivo
+            pygame.draw.rect(surface, (18, 22, 32), (cx - 18, 96, 36, 48))
+            pygame.draw.rect(surface, (28, 34, 48), (cx - 16, 98, 32, 44))
+            pygame.draw.rect(surface, cor_camisa, (cx - 14, 100, 28, 32), 1)  # Detalhe esportivo da cor do criador
+            # Almofada de cabeça
+            pygame.draw.rect(surface, (38, 44, 60), (cx - 10, 99, 20, 6))
 
-            # Gabinete / Torre gamer sob a mesa com LEDs RGB piscantes
-            pygame.draw.rect(surface, (22, 25, 34), (cx - 36, 156, 16, 24))
+            # 4.2 Desenvolvedor (Pixel art autêntico em escala humana integral ~44px)
+            if nome == "DANILO" and getattr(self, "sprite_danilo", None) is not None:
+                surface.blit(self.sprite_danilo, (cx - self.sprite_danilo.get_width() // 2, 98))
+            elif nome == "GABRIEL" and getattr(self, "sprite_gabriel", None) is not None:
+                surface.blit(self.sprite_gabriel, (cx - self.sprite_gabriel.get_width() // 2, 98))
+            elif nome == "JOÃO" and getattr(self, "sprite_joao", None) is not None:
+                surface.blit(self.sprite_joao, (cx - self.sprite_joao.get_width() // 2, 98))
+            else:
+                pygame.draw.rect(surface, cor_camisa, (cx - 14, 112, 28, 30))
+                pygame.draw.rect(surface, (240, 205, 175), (cx - 10, 98, 20, 16))
+                pygame.draw.rect(surface, (50, 35, 25), (cx - 11, 95, 22, 8))  # Cabelo
+
+            # 4.3 Mesa chanfrada com gaveteiro e acabamento de carvalho escuro
+            pygame.draw.rect(surface, (68, 50, 38), (cx - 40, 140, 80, 42))
+            pygame.draw.rect(surface, (42, 32, 24), (cx - 40, 140, 80, 42), 1)
+            # Gaveteiro e puxador metálico à direita
+            pygame.draw.rect(surface, (54, 40, 30), (cx + 20, 150, 18, 28))
+            pygame.draw.rect(surface, (210, 215, 225), (cx + 27, 162, 4, 2))  # Puxador
+
+            # Gabinete / Torre gamer sob a mesa com LEDs RGB pulsantes
+            pygame.draw.rect(surface, (22, 25, 34), (cx - 38, 154, 16, 26))
             cor_led = (0, 230, 255) if (tick // 15 + cx) % 3 == 0 else ((255, 60, 120) if (tick // 15 + cx) % 3 == 1 else (60, 240, 80))
-            pygame.draw.rect(surface, cor_led, (cx - 33, 160, 3, 3))
-            pygame.draw.rect(surface, (0, 210, 240), (cx - 33, 168, 10, 2))  # Ventoinha frontal
+            pygame.draw.rect(surface, cor_led, (cx - 35, 158, 3, 3))
+            pygame.draw.rect(surface, (0, 210, 240), (cx - 35, 166, 10, 2))  # Ventoinha frontal
 
-            # Monitor com suporte e tela emissiva
-            pygame.draw.rect(surface, (35, 40, 52), (cx - 26, 104, 52, 38))
-            pygame.draw.rect(surface, (10, 16, 28), (cx - 23, 107, 46, 32))
-            pygame.draw.rect(surface, (70, 85, 115), (cx - 26, 104, 52, 38), 1)
+            # 4.4 Monitor de desenvolvimento à esquerda da bancada
+            pygame.draw.rect(surface, (35, 40, 52), (cx - 38, 112, 32, 28))
+            pygame.draw.rect(surface, (10, 16, 28), (cx - 36, 114, 28, 24))
+            pygame.draw.rect(surface, (70, 85, 115), (cx - 38, 112, 32, 28), 1)
             # Pé do monitor
-            pygame.draw.rect(surface, (30, 35, 45), (cx - 6, 142, 12, 4))
+            pygame.draw.rect(surface, (30, 35, 45), (cx - 24, 140, 8, 3))
 
-            # Glow emissivo da luz do monitor projetada na mesa
-            surf_glow = pygame.Surface((48, 10), pygame.SRCALPHA)
+            # Glow emissivo suave da tela projetado na mesa
+            surf_glow = pygame.Surface((32, 8), pygame.SRCALPHA)
             surf_glow.fill((0, 210, 240, 35) if nome != "DANILO" else (0, 240, 160, 40))
-            surface.blit(surf_glow, (cx - 24, 140))
+            surface.blit(surf_glow, (cx - 38, 139))
 
-            # Linhas de código animadas no monitor (Matrix / IDE verde e ciano)
+            # Linhas de código animadas no monitor (IDE / Compilador 8-bit)
             fase_codigo = (tick // 10 + cx) % 4
             for ly in range(4):
                 cor_linha_cod = (0, 240, 170) if (ly + fase_codigo) % 2 == 0 else (0, 195, 245)
-                len_cod = 22 + ((ly * 8 + tick // 8) % 18)
-                pygame.draw.line(surface, cor_linha_cod, (cx - 19, 113 + ly * 6), (cx - 19 + min(38, len_cod), 113 + ly * 6), 2)
+                len_cod = 14 + ((ly * 6 + tick // 8) % 12)
+                pygame.draw.line(surface, cor_linha_cod, (cx - 34, 118 + ly * 5), (cx - 34 + min(24, len_cod), 118 + ly * 5), 1)
 
-            # Teclado mecânico retroiluminado e mousepad
-            pygame.draw.rect(surface, (32, 36, 48), (cx - 20, 144, 32, 6))
-            pygame.draw.rect(surface, (20, 22, 30), (cx + 14, 144, 8, 6))  # Mouse
+            # 4.5 Teclado mecânico retroiluminado centralizado na frente do desenvolvedor
+            pygame.draw.rect(surface, (32, 36, 48), (cx - 14, 142, 28, 6))
+            pygame.draw.rect(surface, (20, 22, 30), (cx + 16, 142, 8, 5))  # Mouse
 
-            # Acessórios de bancada exclusivos
+            # 4.6 Acessórios temáticos exclusivos na bancada
             if nome == "DANILO":
                 # Caixa de pizza retrô
-                pygame.draw.rect(surface, (215, 160, 95), (cx - 36, 143, 14, 5))
-                pygame.draw.rect(surface, (180, 40, 40), (cx - 34, 144, 10, 2))
-                # Caneca de café fumegante
-                pygame.draw.rect(surface, (210, 45, 45), (cx + 26, 142, 7, 8))
-                # Vapor animado do café
-                y_vap = 138 - ((tick // 6) % 4)
-                surface.set_at((cx + 29, y_vap), (230, 235, 245))
-                surface.set_at((cx + 30, y_vap - 2), (200, 210, 225))
+                pygame.draw.rect(surface, (215, 160, 95), (cx + 6, 142, 12, 5))
+                pygame.draw.rect(surface, (180, 40, 40), (cx + 8, 143, 8, 2))
+                # Caneca de café fumegante vermelha
+                pygame.draw.rect(surface, (210, 45, 45), (cx - 4, 141, 6, 7))
+                y_vap = 137 - ((tick // 6) % 4)
+                surface.set_at((cx - 1, y_vap), (230, 235, 245))
+                surface.set_at((cx, y_vap - 2), (200, 210, 225))
             elif nome == "GABRIEL":
                 # Garrafa d'água ciano
-                pygame.draw.rect(surface, (0, 210, 255), (cx - 34, 140, 6, 10))
-                pygame.draw.rect(surface, (240, 245, 255), (cx - 33, 138, 4, 2))
+                pygame.draw.rect(surface, (0, 210, 255), (cx + 8, 138, 6, 10))
+                pygame.draw.rect(surface, (240, 245, 255), (cx + 9, 136, 4, 2))
                 # Caneca azul
-                pygame.draw.rect(surface, (45, 115, 215), (cx + 26, 142, 7, 8))
+                pygame.draw.rect(surface, (45, 115, 215), (cx - 4, 141, 6, 7))
             else:
                 # Caneca verde do João
-                pygame.draw.rect(surface, (45, 175, 85), (cx + 26, 142, 7, 8))
+                pygame.draw.rect(surface, (45, 175, 85), (cx - 4, 141, 6, 7))
                 # Bloco de post-its amarelos
-                pygame.draw.rect(surface, (255, 230, 70), (cx - 34, 143, 8, 6))
+                pygame.draw.rect(surface, (255, 230, 70), (cx + 8, 142, 8, 5))
 
-            # Desenvolvedor (pixel art autêntico dos criadores)
-            if nome == "DANILO" and getattr(self, "sprite_danilo", None) is not None:
-                surface.blit(self.sprite_danilo, (cx - self.sprite_danilo.get_width() // 2, 116))
-            elif nome == "GABRIEL" and getattr(self, "sprite_gabriel", None) is not None:
-                surface.blit(self.sprite_gabriel, (cx - self.sprite_gabriel.get_width() // 2, 116))
-            elif nome == "JOÃO" and getattr(self, "sprite_joao", None) is not None:
-                surface.blit(self.sprite_joao, (cx - self.sprite_joao.get_width() // 2, 116))
-            else:
-                pygame.draw.rect(surface, cor_camisa, (cx - 12, 126, 24, 28))
-                pygame.draw.rect(surface, (240, 205, 175), (cx - 9, 112, 18, 16))
-                pygame.draw.rect(surface, (50, 35, 25), (cx - 10, 109, 20, 8))  # Cabelo
-
-            # Plaquinha neon com nome do criador
-            badge_nome = pygame.Rect(cx - 24, 94, 48, 13)
+            # 4.7 Plaquinha neon com nome do criador acima da cadeira gamer
+            badge_nome = pygame.Rect(cx - 24, 80, 48, 13)
             pygame.draw.rect(surface, (14, 18, 28), badge_nome)
             pygame.draw.rect(surface, (60, 80, 120), badge_nome, 1)
             self._texto(surface, nome, self.fonte_hud_bold, (240, 240, 250), center=badge_nome.center)
@@ -1931,25 +1990,25 @@ class UI:
         # McLovin estupefato à esquerda (vestindo camisa azulada e segurando a carteira falsa)
         cx_mc = 60
         if getattr(self, "sprite_mclovin_final", None) is not None:
-            surface.blit(self.sprite_mclovin_final, (cx_mc - self.sprite_mclovin_final.get_width() // 2, 136))
+            surface.blit(self.sprite_mclovin_final, (cx_mc - self.sprite_mclovin_final.get_width() // 2, 124))
         else:
-            pygame.draw.rect(surface, (36, 112, 130), (50, 148, 20, 32))
-            pygame.draw.rect(surface, (240, 210, 175), (52, 132, 16, 16))
-            pygame.draw.rect(surface, (60, 40, 25), (51, 129, 18, 6))  # Cabelo
-            pygame.draw.rect(surface, AMARELO, (68, 154, 8, 12))         # Fake ID na mão!
-        self._texto(surface, "McLovin", self.fonte_hud_bold, AMARELO, center=(cx_mc, 122))
+            pygame.draw.rect(surface, (36, 112, 130), (48, 140, 24, 38))
+            pygame.draw.rect(surface, (240, 210, 175), (50, 122, 20, 20))
+            pygame.draw.rect(surface, (60, 40, 25), (49, 118, 22, 8))  # Cabelo
+            pygame.draw.rect(surface, AMARELO, (70, 146, 10, 14))       # Fake ID na mão!
+        self._texto(surface, "McLovin", self.fonte_hud_bold, AMARELO, center=(cx_mc, 108))
 
         # Doutor Estranho à direita (com capa de levitação vermelha e amuleto místico)
         cx_doc = 580
         if getattr(self, "sprite_dr_estranho_final", None) is not None:
-            surface.blit(self.sprite_dr_estranho_final, (cx_doc - self.sprite_dr_estranho_final.get_width() // 2, 136))
+            surface.blit(self.sprite_dr_estranho_final, (cx_doc - self.sprite_dr_estranho_final.get_width() // 2, 124))
         else:
-            pygame.draw.rect(surface, (190, 35, 35), (568, 142, 24, 38))   # Capa
-            pygame.draw.rect(surface, (30, 45, 95), (572, 148, 16, 28))    # Túnica
-            pygame.draw.rect(surface, (240, 210, 175), (573, 132, 14, 16)) # Rosto
-            pygame.draw.rect(surface, (35, 35, 45), (572, 129, 16, 6))     # Cabelo com mechas
-            pygame.draw.circle(surface, (0, 230, 255), (580, 152, 3))      # Olho de Agamotto
-        self._texto(surface, "Dr. Estranho", self.fonte_hud_bold, (255, 120, 120), center=(cx_doc, 122))
+            pygame.draw.rect(surface, (190, 35, 35), (566, 132, 28, 46))   # Capa
+            pygame.draw.rect(surface, (30, 45, 95), (570, 140, 20, 34))    # Túnica
+            pygame.draw.rect(surface, (240, 210, 175), (571, 122, 18, 20)) # Rosto
+            pygame.draw.rect(surface, (35, 35, 45), (570, 118, 20, 8))     # Cabelo com mechas
+            pygame.draw.circle(surface, (0, 230, 255), (580, 146, 4))      # Olho de Agamotto
+        self._texto(surface, "Dr. Estranho", self.fonte_hud_bold, (255, 120, 120), center=(cx_doc, 108))
 
         # ------------------------------------------------------------------
         # Caixa de Diálogo Aprimorada com suporte completo a Word-Wrap

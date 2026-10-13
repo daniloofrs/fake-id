@@ -1,9 +1,39 @@
 """
 Fase 11: Street Fighter
 Arquivo de dados puro conforme levels/SCHEMA.md.
-Batalha Final contra Shadow McLovin (versão sombria de McLovin).
+3 Hordas do Torneio Multiversal contra Clones Sombrios e Batalha Final contra Shadow McLovin.
 Recompensa: Multiverso restaurado (sem atributos extras).
 """
+
+HORDA_1 = [
+    {"tipo": "clone_sombrio", "x": 140, "y": 55, "vida": 55, "vel": 1.05, "dano": 24, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 220, "y": 95, "vida": 55, "vel": 1.05, "dano": 24, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 140, "y": 135, "vida": 55, "vel": 1.05, "dano": 24, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+]
+
+HORDA_2 = [
+    {"tipo": "clone_sombrio", "x": 120, "y": 50, "vida": 65, "vel": 1.10, "dano": 26, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 240, "y": 50, "vida": 65, "vel": 1.10, "dano": 26, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 180, "y": 95, "vida": 68, "vel": 1.10, "dano": 26, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 120, "y": 140, "vida": 65, "vel": 1.10, "dano": 26, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 240, "y": 140, "vida": 65, "vel": 1.10, "dano": 26, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+]
+
+HORDA_3 = [
+    {"tipo": "clone_sombrio", "x": 130, "y": 55, "vida": 70, "vel": 1.10, "dano": 28, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 130, "y": 135, "vida": 70, "vel": 1.10, "dano": 28, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 250, "y": 95, "vida": 70, "vel": 1.10, "dano": 28, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {
+        "tipo": "shadow_mclovin",
+        "chefe": True,
+        "x": 200,
+        "y": 95,
+        "vida": 380,
+        "vel": 1.25,
+        "dano": 34,
+        "sprite": "assets/Personagens/Shadow McLovin - Fase 11.png",
+    },
+]
 
 LEVEL_DATA = {
     "id": 11,
@@ -28,36 +58,8 @@ LEVEL_DATA = {
         "tipo": "derrotar_chefe",
         "nome": "Derrotar Shadow McLovin",
     },
-    "inimigos": [
-        {
-            "tipo": "shadow_mclovin",
-            "chefe": True,
-            "x": 240,
-            "y": 95,
-            "vida": 250,
-            "vel": 1.15,
-            "dano": 25,
-            "sprite": "assets/Personagens/Shadow McLovin - Fase 11.png",
-        },
-        {
-            "tipo": "clone_sombrio",
-            "x": 210,
-            "y": 55,
-            "vida": 35,
-            "vel": 0.85,
-            "dano": 12,
-            "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png",
-        },
-        {
-            "tipo": "clone_sombrio",
-            "x": 210,
-            "y": 135,
-            "vida": 35,
-            "vel": 0.85,
-            "dano": 12,
-            "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png",
-        },
-    ],
+    "hordas": [HORDA_1, HORDA_2, HORDA_3],
+    "inimigos": HORDA_1 + HORDA_2 + HORDA_3,
     "recompensa": {
         "atributos": {},
         "itens": [],

@@ -525,6 +525,19 @@ def carregar_dados_fase(numero_fase: int) -> dict:
             inimigos_escalados.append(ini_c)
         dados["inimigos"] = inimigos_escalados
 
+    if "hordas" in raw:
+        hordas_escaladas = []
+        for horda in raw["hordas"]:
+            horda_escalada = []
+            for ini in horda:
+                ini_c = dict(ini)
+                ini_c["x"] = ini.get("x", 0) * 2
+                ini_c["y"] = ini.get("y", 0) * 2
+                ini_c["vel"] = ini.get("vel", 0.7) * 2.0
+                horda_escalada.append(ini_c)
+            hordas_escaladas.append(horda_escalada)
+        dados["hordas"] = hordas_escaladas
+
     if "hazards" in raw:
         hazards_escalados = []
         for hz in raw["hazards"]:
@@ -675,6 +688,14 @@ class Jogo:
         self.total_inimigos_fase: int = 15
         self.inimigos_derrotados_fase: int = 0
         self.spawn_timer: int = 0
+
+        # Sistema de 3 Hordas progressivas por fase
+        self.horda_atual: int = 1
+        self.total_hordas: int = 3
+        self.hordas_fase: list[list[dict]] = []
+        self.banner_horda_texto: str = ""
+        self.banner_horda_subtexto: str = ""
+        self.banner_horda_timer: int = 0
         self.fundo_imagem: pygame.Surface | None = None
         self.textura_obstaculo: pygame.Surface | None = None
         self.textura_destrutivel: pygame.Surface | None = None
@@ -845,73 +866,61 @@ class Jogo:
         self.efeitos.limpar_boss_efeitos()
         self.fila_spawn_inimigos.clear()
 
-        if numero_fase == 11:
-            # Fase 11: Confronto contra o chefe final (Shadow McLovin) e seus Clones Sombrios
-            self.total_inimigos_fase = len(self.level_data.get("inimigos", []))
-            self.inimigos_derrotados_fase = 0
-            self.fragmento_bloqueado = False
-            for e in self.level_data.get("inimigos", []):
-                inimigo = Enemy(
-                    e["x"],
-                    e["y"],
-                    vida=e.get("vida", 20),
-                    vel=e.get("vel", 0.7),
-                    dano=e.get("dano", 10),
-                    tipo=e.get("tipo", "infectado"),
-                    sprite_path=e.get("sprite"),
-                )
-                if e.get("tipo") == "shadow_mclovin" or e.get("chefe", False):
-                    self.chefe = inimigo
-                self.inimigos.append(inimigo)
-            if self.chefe and len(self.inimigos) > 1:
-                self.chefe.escudo_boss_ativo = True
+        # Configura inimigos e sistema de 3 Hordas progressivas
+        self.inimigos = []
+        self.chefe = None
+        self.timer_morte_chefe = 0
+        self.morte_chefe_iniciada = False
+        self.fake_id_drop_pos = (0.0, 0.0)
+        self.fake_id_drop_y = 0.0
+        self.fake_id_drop_vy = 0.0
+        self.efeitos.limpar_boss_efeitos()
+        self.fila_spawn_inimigos.clear()
+
+        # Configura as 3 hordas declarativas da fase
+        raw_hordas = self.level_data.get("hordas")
+        if raw_hordas and len(raw_hordas) > 0:
+            self.hordas_fase = [list(h) for h in raw_hordas]
         else:
-            # Fases 1 a 10: Fila de 15 inimigos que entram gradualmente na cena
-            self.total_inimigos_fase = 15
-            self.inimigos_derrotados_fase = 0
-            self.fragmento_bloqueado = True
-            self.spawn_timer = 70
-
+            # Fallback seguro dividindo a lista de inimigos em 3 hordas crescentes (3, 5, 7)
             modelos = self.level_data.get("inimigos", [])
-            if not modelos:
-                modelos = [{"tipo": "infectado", "x": 160, "y": 90, "vida": 20, "vel": 0.7, "dano": 10}]
+            h1 = modelos[:3] if len(modelos) >= 3 else modelos
+            h2 = modelos[3:8] if len(modelos) >= 8 else modelos
+            h3 = modelos[8:15] if len(modelos) >= 15 else modelos
+            self.hordas_fase = [h1, h2, h3]
 
-            # Pontos de fendas dimensionais distribuídos para aparição em locais abertos
-            pontos_fenda = []
-            for m in modelos:
-                fx, fy = self._encontrar_posicao_livre(float(m.get("x", 320)), float(m.get("y", 180)))
-                pontos_fenda.append((fx, fy))
-            candidatos = [(140, 90), (500, 90), (500, 270), (140, 270), (320, 90), (320, 270)]
-            for cand in candidatos:
-                fx, fy = self._encontrar_posicao_livre(cand[0], cand[1])
-                if (fx, fy) not in pontos_fenda:
-                    pontos_fenda.append((fx, fy))
+        self.total_hordas = len(self.hordas_fase)
+        self.horda_atual = 1
+        self.total_inimigos_fase = sum(len(h) for h in self.hordas_fase)
+        self.inimigos_derrotados_fase = 0
 
-            # Preenche a fila de 15 inimigos ciclando os arquétipos da fase
-            for i in range(15):
-                base = modelos[i % len(modelos)].copy()
-                pt = pontos_fenda[i % len(pontos_fenda)]
-                base["x"] = pt[0]
-                base["y"] = pt[1]
-                self.fila_spawn_inimigos.append(base)
-
-            # Invoca os primeiros 3 inimigos imediatamente com portais dimensionais
-            qtd_inicial = min(3, len(self.fila_spawn_inimigos))
-            for _ in range(qtd_inicial):
-                e = self.fila_spawn_inimigos.pop(0)
-                inimigo = Enemy(
-                    e["x"],
-                    e["y"],
-                    vida=e.get("vida", 20),
-                    vel=e.get("vel", 0.7),
-                    dano=e.get("dano", 10),
-                    tipo=e.get("tipo", "infectado"),
-                    sprite_path=e.get("sprite"),
+        if numero_fase == 11:
+            self.fragmento_bloqueado = False
+            modelo_chefe = next(
+                (e for e in self.level_data.get("inimigos", []) if e.get("tipo") == "shadow_mclovin" or e.get("chefe")),
+                None
+            )
+            if modelo_chefe:
+                self.chefe = Enemy(
+                    float(modelo_chefe["x"]),
+                    float(modelo_chefe["y"]),
+                    vida=modelo_chefe.get("vida", 380),
+                    vel=modelo_chefe.get("vel", 1.25),
+                    dano=modelo_chefe.get("dano", 34),
+                    tipo="shadow_mclovin",
+                    sprite_path=modelo_chefe.get("sprite"),
                 )
-                self._ajustar_posicao_fora_de_paredes(inimigo)
-                self.inimigos.append(inimigo)
-                self.efeitos.criar_portal_spawn(inimigo.rect.centerx, inimigo.rect.centery)
-                self.audio.tocar("fenda")
+                self._ajustar_posicao_fora_de_paredes(self.chefe)
+                self.chefe.escudo_boss_ativo = True
+                self.inimigos.append(self.chefe)
+        else:
+            self.fragmento_bloqueado = True
+
+        # Spawna a Horda 1 com portais dimensionais
+        self._spawna_horda(1)
+        self.banner_horda_texto = f"HORDA 1 / {self.total_hordas}"
+        self.banner_horda_subtexto = "PREPARE-SE PARA O COMBATE!"
+        self.banner_horda_timer = 90
 
         # Fundo temático
         caminho_bg = self.level_data.get("background_image")
@@ -1030,6 +1039,39 @@ class Jogo:
         self.timer_fala_fase = 0
         self.audio.tocar_bgm("fase_11", loop=True)
         self.estado = ESTADO_FASE
+
+    def _spawna_horda(self, numero_horda: int) -> None:
+        """Invoca os inimigos da horda informada (1 a total_hordas) com fendas e portais dimensionais."""
+        if not hasattr(self, "hordas_fase") or not self.hordas_fase:
+            return
+        if not (1 <= numero_horda <= len(self.hordas_fase)):
+            return
+
+        dados_horda = self.hordas_fase[numero_horda - 1]
+        for e in dados_horda:
+            if (e.get("tipo") == "shadow_mclovin" or e.get("chefe", False)) and self.chefe in self.inimigos:
+                continue
+            ex = float(e.get("x", 320))
+            ey = float(e.get("y", 180))
+            ex, ey = self._encontrar_posicao_livre(ex, ey)
+            inimigo = Enemy(
+                ex,
+                ey,
+                vida=e.get("vida", 20),
+                vel=e.get("vel", 0.7),
+                dano=e.get("dano", 10),
+                tipo=e.get("tipo", "infectado"),
+                sprite_path=e.get("sprite"),
+            )
+            self._ajustar_posicao_fora_de_paredes(inimigo)
+            if e.get("tipo") == "shadow_mclovin" or e.get("chefe", False):
+                self.chefe = inimigo
+            self.inimigos.append(inimigo)
+            self.efeitos.criar_portal_spawn(inimigo.rect.centerx, inimigo.rect.centery)
+
+        self.audio.tocar("fenda")
+        if self.chefe and sum(1 for ini in self.inimigos if ini != self.chefe and ini.ativo) > 0:
+            self.chefe.escudo_boss_ativo = True
 
     def _spawna_horda_maratona(self, onda: int) -> None:
         """Spawna a horda com múltiplos inimigos variados correspondente à onda informada (1 a 20)."""
@@ -2346,34 +2388,38 @@ class Jogo:
             if self.player.atacando and getattr(self, "dialogo_fase_ativo", False):
                 self._dispensar_dialogo_fase()
 
-            # Spawn progressivo de novos inimigos a partir da fila dimensional
+            # Gerenciamento de 3 Hordas Progressivas por fase
             if not getattr(self, "dialogo_fase_ativo", False):
-                if self.spawn_timer > 0:
-                    self.spawn_timer -= 1
+                if self.banner_horda_timer > 0:
+                    self.banner_horda_timer -= 1
 
-                if self.fase_atual <= 10 and self.fila_spawn_inimigos:
-                    vivos = sum(1 for ini in self.inimigos if ini.ativo)
-                    if vivos < 3 or (vivos < 4 and self.spawn_timer <= 0):
-                        e_data = self.fila_spawn_inimigos.pop(0)
-                        sx, sy = float(e_data["x"]), float(e_data["y"])
-                        dist_sq = (sx - self.player.x) ** 2 + (sy - self.player.y) ** 2
-                        if dist_sq < 10000:
-                            sx = 500.0 if self.player.x < 320 else 140.0
-                            sy = 270.0 if self.player.y < 180 else 90.0
-                        sx, sy = self._encontrar_posicao_livre(sx, sy)
-                        novo_inimigo = Enemy(
-                            sx,
-                            sy,
-                            vida=e_data.get("vida", 20),
-                            vel=e_data.get("vel", 0.7),
-                            dano=e_data.get("dano", 10),
-                            tipo=e_data.get("tipo", "infectado"),
-                            sprite_path=e_data.get("sprite"),
-                        )
-                        self.inimigos.append(novo_inimigo)
-                        self.efeitos.criar_portal_spawn(novo_inimigo.rect.centerx, novo_inimigo.rect.centery)
+                # Verifica se a horda atual foi completamente derrotada
+                inimigos_vivos_horda = [ini for ini in self.inimigos if ini.ativo and not getattr(ini, "dissipado", False)]
+                if len(inimigos_vivos_horda) == 0:
+                    if self.horda_atual < self.total_hordas:
+                        self.horda_atual += 1
+                        if self.horda_atual == self.total_hordas:
+                            self.banner_horda_texto = f"HORDA {self.horda_atual} / {self.total_hordas} - FINAL!"
+                            self.banner_horda_subtexto = "ONDA MASSIVA DIMENSIONAL!"
+                        else:
+                            self.banner_horda_texto = f"HORDA {self.horda_atual} / {self.total_hordas}"
+                            self.banner_horda_subtexto = "REFORÇOS INVASORES DETECTADOS!"
+                        self.banner_horda_timer = 90
                         self.audio.tocar("fenda")
-                        self.spawn_timer = random.randint(80, 130)
+                        self.efeitos.screenshake.tremer(intensidade=2.5, duracao=6)
+                        self._spawna_horda(self.horda_atual)
+                    else:
+                        # Todas as 3 hordas concluídas com sucesso!
+                        if self.fase_atual <= 10 and self.fragmento_bloqueado:
+                            self.fragmento_bloqueado = False
+                            self.audio.tocar("coletar_item")
+                            self.efeitos.screenshake.tremer(intensidade=3.5, duracao=10)
+                            self.efeitos.criar_faíscas_impacto(
+                                self.fragmento_rect.centerx,
+                                self.fragmento_rect.centery,
+                                qtd=16,
+                                cor_base=(0, 230, 255),
+                            )
 
             # Separação entre inimigos ativos (evita empilhamento)
             for i, ini in enumerate(self.inimigos):
@@ -3075,12 +3121,8 @@ class Jogo:
                 fragmento_pos=pos_frag,
             )
         else:
-            if self.fase_atual <= 10:
-                derrotados = min(self.total_inimigos_fase, self.inimigos_derrotados_fase)
-                total_ini = self.total_inimigos_fase
-            else:
-                derrotados = 1 if (self.chefe and not self.chefe.ativo) else 0
-                total_ini = 1
+            derrotados = min(self.total_inimigos_fase, self.inimigos_derrotados_fase)
+            total_ini = self.total_inimigos_fase
             self.ui.desenhar_hud(
                 self.tela_virtual,
                 self.player,
@@ -3095,6 +3137,17 @@ class Jogo:
                 combo_rank=self.combo_rank,
                 inimigos=self.inimigos,
                 fragmento_pos=pos_frag,
+                horda_atual=self.horda_atual,
+                total_hordas=self.total_hordas,
+            )
+
+        # Banner arcade de transição de hordas
+        if self.banner_horda_timer > 0 and self.banner_horda_texto:
+            self.ui.desenhar_banner_horda(
+                self.tela_virtual,
+                self.banner_horda_texto,
+                self.banner_horda_subtexto,
+                self.banner_horda_timer,
             )
 
         # HUD do chefe (Fase 11) se ativo

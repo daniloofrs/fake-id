@@ -1,86 +1,63 @@
 """
 Fase 8: Clube da Luta
 Arquivo de dados puro conforme levels/SCHEMA.md.
-Recompensa: Aumento de dano físico (+15 ataque).
+3 Hordas progressivas de lutadores agressivos com dificuldade elevada (3 -> 5 -> 7 inimigos, total 15).
 """
+
+HORDA_1 = [
+    {"tipo": "lutador_clandestino", "x": 125, "y": 55, "vida": 65, "vel": 1.05, "dano": 28, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "lutador_clandestino", "x": 200, "y": 90, "vida": 65, "vel": 1.05, "dano": 28, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "lutador_clandestino", "x": 125, "y": 135, "vida": 65, "vel": 1.05, "dano": 28, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+]
+
+HORDA_2 = [
+    {"tipo": "lutador_clandestino", "x": 115, "y": 50, "vida": 70, "vel": 1.08, "dano": 30, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "lutador_clandestino", "x": 260, "y": 50, "vida": 70, "vel": 1.08, "dano": 30, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "pugilista_pesado", "x": 185, "y": 90, "vida": 85, "vel": 0.88, "dano": 34, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "lutador_clandestino", "x": 115, "y": 130, "vida": 70, "vel": 1.08, "dano": 30, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "lutador_clandestino", "x": 260, "y": 130, "vida": 70, "vel": 1.08, "dano": 30, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+]
+
+HORDA_3 = [
+    {"tipo": "lutador_clandestino", "x": 110, "y": 45, "vida": 75, "vel": 1.12, "dano": 32, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "pugilista_pesado", "x": 170, "y": 45, "vida": 90, "vel": 0.90, "dano": 36, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "lutador_clandestino", "x": 255, "y": 50, "vida": 75, "vel": 1.12, "dano": 32, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "pugilista_pesado", "x": 280, "y": 90, "vida": 92, "vel": 0.92, "dano": 36, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "lutador_clandestino", "x": 110, "y": 135, "vida": 75, "vel": 1.12, "dano": 32, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "pugilista_pesado", "x": 180, "y": 135, "vida": 90, "vel": 0.90, "dano": 36, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "lutador_clandestino", "x": 255, "y": 135, "vida": 75, "vel": 1.12, "dano": 32, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+]
 
 LEVEL_DATA = {
     "id": 8,
     "nome": "Clube da Luta",
-    "background_color": (28, 22, 18),  # Porão escuro, piso de concreto sujo
+    "background_color": (32, 26, 22),
     "background_image": "assets/fases/FASE-8-CLUBE-LUTA.jpg",
     "textura_obstaculo": "assets/obstaculos/obs_fase_08.png",
-    "cor_parede": (48, 44, 40),
-    "cor_borda": (32, 28, 26),
+    "cor_parede": (55, 42, 32),
+    "cor_borda": (36, 26, 18),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior
         (0, 0, 8, 180),       # Borda esquerda
         (312, 0, 8, 180),     # Borda direita
-        (90, 45, 14, 30),     # Pilar de sustentação 1
-        (90, 115, 14, 30),    # Pilar de sustentação 2
-        (210, 45, 14, 30),    # Pilar de sustentação 3
-        (210, 115, 14, 30),   # Pilar de sustentação 4
-        (145, 20, 30, 14),    # Caixotes de cerveja no canto
-        (145, 150, 30, 14),   # Bancada de ferramentas
+        (70, 45, 16, 30),     # Coluna do porão 1
+        (70, 105, 16, 30),    # Coluna do porão 2
+        (230, 45, 16, 30),    # Coluna do porão 3
+        (230, 105, 16, 30),   # Coluna do porão 4
     ],
-    "spawn_jogador": (45, 95),
+    "spawn_jogador": (35, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
-        "x": 275,
-        "y": 95,
+        "x": 280,
+        "y": 90,
         "largura": 10,
         "altura": 10,
         "cor": (0, 230, 255),
         "nome": "Fragmento Dimensional 8",
     },
-    "inimigos": [
-        {
-            "tipo": "lutador_clandestino",
-            "x": 125,
-            "y": 55,
-            "vida": 48,
-            "vel": 0.88,
-            "dano": 26,
-            "sprite": "assets/Personagens/Lutador - Fase 8.png",
-        },
-        {
-            "tipo": "lutador_clandestino",
-            "x": 125,
-            "y": 135,
-            "vida": 48,
-            "vel": 0.88,
-            "dano": 26,
-            "sprite": "assets/Personagens/Lutador - Fase 8.png",
-        },
-        {
-            "tipo": "pugilista_pesado",
-            "x": 175,
-            "y": 95,
-            "vida": 65,
-            "vel": 0.70,
-            "dano": 34,
-            "sprite": "assets/Personagens/Lutador - Fase 8.png",
-        },
-        {
-            "tipo": "lutador_clandestino",
-            "x": 235,
-            "y": 60,
-            "vida": 50,
-            "vel": 0.90,
-            "dano": 28,
-            "sprite": "assets/Personagens/Lutador - Fase 8.png",
-        },
-        {
-            "tipo": "lutador_clandestino",
-            "x": 235,
-            "y": 130,
-            "vida": 50,
-            "vel": 0.90,
-            "dano": 28,
-            "sprite": "assets/Personagens/Lutador - Fase 8.png",
-        },
-    ],
+    "hordas": [HORDA_1, HORDA_2, HORDA_3],
+    "inimigos": HORDA_1 + HORDA_2 + HORDA_3,
     "recompensa": {
         "atributos": {
             "ataque": 15,

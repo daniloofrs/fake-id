@@ -1,8 +1,32 @@
 """
 Fase 3: Minecraft
 Arquivo de dados puro conforme levels/SCHEMA.md.
-Recompensa: Defesa (+0.15 resistência) + Picareta de Diamante (destrói obstáculos marcados).
+3 Hordas progressivas de Creepers e Zumbis (3 -> 5 -> 7 inimigos, total 15).
 """
+
+HORDA_1 = [
+    {"tipo": "zumbi", "x": 120, "y": 50, "vida": 28, "vel": 0.68, "dano": 18, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"tipo": "creeper", "x": 200, "y": 90, "vida": 26, "vel": 0.80, "dano": 22, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"tipo": "zumbi", "x": 130, "y": 130, "vida": 28, "vel": 0.68, "dano": 18, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+]
+
+HORDA_2 = [
+    {"tipo": "zumbi", "x": 110, "y": 50, "vida": 30, "vel": 0.70, "dano": 18, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"tipo": "creeper", "x": 250, "y": 50, "vida": 28, "vel": 0.82, "dano": 22, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"tipo": "creeper", "x": 170, "y": 90, "vida": 28, "vel": 0.82, "dano": 22, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"tipo": "zumbi", "x": 110, "y": 130, "vida": 30, "vel": 0.70, "dano": 18, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"tipo": "creeper", "x": 250, "y": 130, "vida": 28, "vel": 0.82, "dano": 22, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+]
+
+HORDA_3 = [
+    {"tipo": "zumbi", "x": 105, "y": 45, "vida": 34, "vel": 0.72, "dano": 20, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"tipo": "creeper", "x": 160, "y": 45, "vida": 30, "vel": 0.85, "dano": 24, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"tipo": "creeper", "x": 260, "y": 50, "vida": 30, "vel": 0.85, "dano": 24, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"tipo": "zumbi", "x": 280, "y": 90, "vida": 35, "vel": 0.75, "dano": 20, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"tipo": "creeper", "x": 105, "y": 135, "vida": 30, "vel": 0.85, "dano": 24, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"tipo": "zumbi", "x": 175, "y": 135, "vida": 34, "vel": 0.72, "dano": 20, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+    {"tipo": "creeper", "x": 260, "y": 135, "vida": 30, "vel": 0.85, "dano": 24, "sprite": "assets/Personagens/Creeper - Fase 3.png"},
+]
 
 LEVEL_DATA = {
     "id": 3,
@@ -36,53 +60,8 @@ LEVEL_DATA = {
         "cor": (0, 230, 255),
         "nome": "Fragmento Dimensional 3",
     },
-    "inimigos": [
-        {
-            "tipo": "zumbi",
-            "x": 110,
-            "y": 50,
-            "vida": 28,
-            "vel": 0.68,
-            "dano": 18,
-            "sprite": "assets/Personagens/Creeper - Fase 3.png",
-        },
-        {
-            "tipo": "zumbi",
-            "x": 110,
-            "y": 130,
-            "vida": 28,
-            "vel": 0.68,
-            "dano": 18,
-            "sprite": "assets/Personagens/Creeper - Fase 3.png",
-        },
-        {
-            "tipo": "creeper",
-            "x": 170,
-            "y": 45,
-            "vida": 32,
-            "vel": 0.80,
-            "dano": 20,
-            "sprite": "assets/Personagens/Creeper - Fase 3.png",
-        },
-        {
-            "tipo": "creeper",
-            "x": 170,
-            "y": 135,
-            "vida": 32,
-            "vel": 0.80,
-            "dano": 20,
-            "sprite": "assets/Personagens/Creeper - Fase 3.png",
-        },
-        {
-            "tipo": "esqueleto",
-            "x": 250,
-            "y": 90,
-            "vida": 30,
-            "vel": 0.75,
-            "dano": 18,
-            "sprite": "assets/Personagens/Creeper - Fase 3.png",
-        },
-    ],
+    "hordas": [HORDA_1, HORDA_2, HORDA_3],
+    "inimigos": HORDA_1 + HORDA_2 + HORDA_3,
     "recompensa": {
         "atributos": {
             "resistencia": 0.15,
@@ -91,6 +70,6 @@ LEVEL_DATA = {
         "mascotes": [],
     },
     "hazards": [
-        {"tipo": "lava", "x": 140, "y": 80, "largura": 24, "altura": 18, "dano": 12, "efeito": "dano_imediato", "cor": (230, 80, 20)}
+        {"tipo": "lava", "x": 140, "y": 60, "largura": 20, "altura": 14, "dano": 12, "efeito": "dano_continuo", "cor": (240, 100, 20)}
     ],
 }

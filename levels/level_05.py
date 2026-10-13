@@ -1,29 +1,52 @@
 """
-Fase 5: Sonic
+Fase 5: Sonic the Hedgehog
 Arquivo de dados puro conforme levels/SCHEMA.md.
-Recompensa: Velocidade máxima (+0.5 vel) + Mascote do Tails (suporte passivo de agilidade).
+3 Hordas progressivas de Badniks e Robôs Voadores (3 -> 5 -> 7 inimigos, total 15).
 """
+
+HORDA_1 = [
+    {"tipo": "motobug", "x": 120, "y": 45, "vida": 32, "vel": 0.95, "dano": 18, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"tipo": "buzz_bomber", "x": 190, "y": 90, "vida": 30, "vel": 1.15, "dano": 20, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"tipo": "motobug", "x": 120, "y": 135, "vida": 32, "vel": 0.95, "dano": 18, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+]
+
+HORDA_2 = [
+    {"tipo": "motobug", "x": 110, "y": 50, "vida": 34, "vel": 0.98, "dano": 18, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"tipo": "buzz_bomber", "x": 185, "y": 50, "vida": 32, "vel": 1.18, "dano": 20, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"tipo": "robo_pilhas", "x": 250, "y": 90, "vida": 38, "vel": 1.05, "dano": 20, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"tipo": "buzz_bomber", "x": 185, "y": 130, "vida": 32, "vel": 1.18, "dano": 20, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"tipo": "motobug", "x": 110, "y": 130, "vida": 34, "vel": 0.98, "dano": 18, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+]
+
+HORDA_3 = [
+    {"tipo": "buzz_bomber", "x": 105, "y": 45, "vida": 35, "vel": 1.20, "dano": 22, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"tipo": "motobug", "x": 160, "y": 45, "vida": 36, "vel": 1.02, "dano": 20, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"tipo": "robo_pilhas", "x": 260, "y": 50, "vida": 40, "vel": 1.10, "dano": 22, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"tipo": "buzz_bomber", "x": 280, "y": 90, "vida": 36, "vel": 1.22, "dano": 22, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"tipo": "motobug", "x": 105, "y": 135, "vida": 36, "vel": 1.02, "dano": 20, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"tipo": "buzz_bomber", "x": 170, "y": 135, "vida": 35, "vel": 1.20, "dano": 22, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+    {"tipo": "robo_pilhas", "x": 260, "y": 135, "vida": 40, "vel": 1.10, "dano": 22, "sprite": "assets/Personagens/Badnik - Fase 5.png"},
+]
 
 LEVEL_DATA = {
     "id": 5,
-    "nome": "Sonic",
-    "background_color": (32, 75, 130),  # Azul vibrante / Green Hill Zone
+    "nome": "Sonic the Hedgehog",
+    "background_color": (30, 60, 110),
     "background_image": "assets/fases/FASE-5-SONIC.jpg",
     "textura_obstaculo": "assets/obstaculos/obs_fase_05.png",
-    "cor_parede": (90, 50, 30),
-    "cor_borda": (60, 30, 18),
+    "cor_parede": (40, 95, 160),
+    "cor_borda": (20, 50, 90),
     "paredes": [
         (0, 0, 320, 16),      # Borda superior (faixa do HUD)
         (0, 172, 320, 8),     # Borda inferior
         (0, 0, 8, 180),       # Borda esquerda
         (312, 0, 8, 180),     # Borda direita
-        (65, 45, 20, 45),     # Pilar quadriculado 1
-        (65, 110, 20, 45),    # Pilar quadriculado 2
-        (150, 75, 25, 40),    # Loop central de terra
-        (225, 45, 20, 45),    # Pilar quadriculado 3
-        (225, 110, 20, 45),   # Pilar quadriculado 4
+        (75, 50, 18, 25),     # Loop / rampa 1
+        (75, 105, 18, 25),    # Loop / rampa 2
+        (225, 50, 18, 25),    # Caixa de itens / totem 1
+        (225, 105, 18, 25),   # Caixa de itens / totem 2
     ],
-    "spawn_jogador": (40, 90),
+    "spawn_jogador": (35, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
         "x": 280,
@@ -33,53 +56,8 @@ LEVEL_DATA = {
         "cor": (0, 230, 255),
         "nome": "Fragmento Dimensional 5",
     },
-    "inimigos": [
-        {
-            "tipo": "motobug",
-            "x": 110,
-            "y": 45,
-            "vida": 32,
-            "vel": 0.95,
-            "dano": 18,
-            "sprite": "assets/Personagens/Badnik - Fase 5.png",
-        },
-        {
-            "tipo": "motobug",
-            "x": 110,
-            "y": 135,
-            "vida": 32,
-            "vel": 0.95,
-            "dano": 18,
-            "sprite": "assets/Personagens/Badnik - Fase 5.png",
-        },
-        {
-            "tipo": "buzz_bomber",
-            "x": 185,
-            "y": 50,
-            "vida": 30,
-            "vel": 1.15,
-            "dano": 20,
-            "sprite": "assets/Personagens/Badnik - Fase 5.png",
-        },
-        {
-            "tipo": "crabmeat",
-            "x": 185,
-            "y": 130,
-            "vida": 40,
-            "vel": 0.85,
-            "dano": 22,
-            "sprite": "assets/Personagens/Badnik - Fase 5.png",
-        },
-        {
-            "tipo": "buzz_bomber",
-            "x": 255,
-            "y": 90,
-            "vida": 32,
-            "vel": 1.15,
-            "dano": 20,
-            "sprite": "assets/Personagens/Badnik - Fase 5.png",
-        },
-    ],
+    "hordas": [HORDA_1, HORDA_2, HORDA_3],
+    "inimigos": HORDA_1 + HORDA_2 + HORDA_3,
     "recompensa": {
         "atributos": {
             "vel": 0.5,
@@ -88,6 +66,6 @@ LEVEL_DATA = {
         "mascotes": ["Mascote do Tails"],
     },
     "hazards": [
-        {"tipo": "mola", "x": 130, "y": 90, "largura": 14, "altura": 14, "dano": 0, "efeito": "impulso", "impulso_x": 4.5, "impulso_y": -2.0, "cor": (220, 40, 40)}
+        {"tipo": "espinhos", "x": 150, "y": 75, "largura": 20, "altura": 14, "dano": 10, "efeito": "dano_imediato", "cor": (180, 190, 205)}
     ],
 }

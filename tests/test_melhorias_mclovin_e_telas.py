@@ -142,13 +142,13 @@ class TestMelhoriasMclovinETelas(unittest.TestCase):
         # Gabriel
         self.assertIsNotNone(ui.sprite_gabriel, "Sprite de Gabriel deve estar carregado!")
         self.assertIsNotNone(ui.retrato_gabriel, "Retrato de Gabriel deve estar carregado!")
-        self.assertEqual(ui.sprite_gabriel.get_height(), 22, "Sprite de Gabriel deve ter altura 22px!")
+        self.assertEqual(ui.sprite_gabriel.get_height(), 44, "Sprite de Gabriel deve ter altura ajustada de 44px!")
         self.assertEqual(ui.retrato_gabriel.get_size(), (30, 30), "Retrato de Gabriel deve ser 30x30px!")
 
         # João
         self.assertIsNotNone(ui.sprite_joao, "Sprite de João deve estar carregado!")
         self.assertIsNotNone(ui.retrato_joao, "Retrato de João deve estar carregado!")
-        self.assertEqual(ui.sprite_joao.get_height(), 22, "Sprite de João deve ter altura 22px!")
+        self.assertEqual(ui.sprite_joao.get_height(), 44, "Sprite de João deve ter altura ajustada de 44px!")
         self.assertEqual(ui.retrato_joao.get_size(), (30, 30), "Retrato de João deve ser 30x30px!")
 
         # Renderização da Cena Final com falas de Gabriel e João
