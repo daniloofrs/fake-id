@@ -31,7 +31,57 @@ def caminho_absoluto(rel: str) -> str:
     return os.path.join(obter_base_dir(), rel)
 
 
+# Mapeamento de retrocompatibilidade de nomes de cenários e assets
+ALIASES_ASSETS: dict[str, str] = {
+    "assets/fases/FASE-7-HALLOWEEN.jpg": "assets/fases/FASE-7-SLASHER.jpg",
+    "assets/fases/FASE-8-LUTA.jpg": "assets/fases/FASE-8-CLUBE-LUTA.jpg",
+    "assets/fases/FASE-9-TOY.jpg": "assets/fases/FASE-9-TOY-STORY.jpg",
+    "assets/fases/FASE-4-FNAF.jpg": "assets/fases/fase-4-FNAF.jpg",
+    "assets/fases/FASE-7-HALLOWEEN.png": "assets/fases/FASE-7-SLASHER.jpg",
+    "assets/fases/FASE-8-LUTA.png": "assets/fases/FASE-8-CLUBE-LUTA.jpg",
+    "assets/fases/FASE-9-TOY.png": "assets/fases/FASE-9-TOY-STORY.jpg",
+}
+
+
+def resolver_caminho_asset(caminho: str) -> str:
+    """Resolve aliases conhecidos, normaliza barras e resolve variações de case ou nomes legados."""
+    caminho_norm = caminho.replace("\\", "/")
+    if caminho_norm in ALIASES_ASSETS:
+        return ALIASES_ASSETS[caminho_norm]
+
+    # Se o arquivo já existe no caminho absoluto, retorna ele
+    if os.path.isfile(caminho_absoluto(caminho_norm)):
+        return caminho_norm
+
+    # Busca resiliente para imagens da pasta assets/fases/
+    if "assets/fases/" in caminho_norm:
+        nome_arq = os.path.basename(caminho_norm).lower()
+        pasta_fases = caminho_absoluto("assets/fases")
+        if os.path.isdir(pasta_fases):
+            try:
+                arquivos = os.listdir(pasta_fases)
+                # 1. Correspondência exata case-insensitive
+                for real_file in arquivos:
+                    if real_file.lower() == nome_arq:
+                        return f"assets/fases/{real_file}"
+                # 2. Correspondência por prefixo de fase (ex: FASE-7- -> FASE-7-SLASHER.jpg)
+                prefixos = (
+                    "fase-7-", "fase-8-", "fase-9-", "fase-4-",
+                    "fase-1-", "fase-2-", "fase-3-", "fase-5-",
+                    "fase-6-", "fase-10-", "fase-11-"
+                )
+                for prefixo in prefixos:
+                    if nome_arq.startswith(prefixo):
+                        for real_file in arquivos:
+                            if real_file.lower().startswith(prefixo):
+                                return f"assets/fases/{real_file}"
+            except Exception:
+                pass
+    return caminho_norm
+
+
 def _carregar_imagem(caminho: str, alpha: bool) -> pygame.Surface | None:
+    caminho = resolver_caminho_asset(caminho)
     try:
         img = pygame.image.load(caminho_absoluto(caminho))
         try:
@@ -154,7 +204,10 @@ def carregar_textura_obstaculo(
     tamanho: tuple[int, int] = (24, 24),
 ) -> pygame.Surface | None:
     """Carrega uma textura quadrada para ladrilhamento de obstáculos e paredes com cache."""
-    if not caminho or not os.path.exists(caminho_absoluto(caminho)):
+    if not caminho:
+        return None
+    caminho = resolver_caminho_asset(caminho)
+    if not os.path.exists(caminho_absoluto(caminho)):
         return None
     chave = ("textura_obstaculo", caminho, tamanho)
     if chave in _cache:

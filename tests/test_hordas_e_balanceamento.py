@@ -160,6 +160,61 @@ class TesteHordasEBalanceamento(unittest.TestCase):
         # Todas as hordas concluídas: o fragmento deve ter sido desbloqueado!
         self.assertFalse(jogo.fragmento_bloqueado, "Fragmento deve ser desbloqueado após concluir a Horda 3.")
 
+    def test_detonacao_creeper_e_onda_choque(self):
+        """Valida que a detonação do Creeper e criar_onda_choque com duracao executam sem TypeError."""
+        from efeitos import GerenciadorEfeitos
+        efeitos = GerenciadorEfeitos()
+
+        # 1. Chamada direta de onda de choque com duracao
+        efeitos.criar_onda_choque(100.0, 100.0, raio_max=42.0, duracao=14, cor=(100, 255, 120))
+        self.assertEqual(len(efeitos.ondas_choque), 1)
+        onda = efeitos.ondas_choque[0]
+        self.assertTrue(onda.ativa)
+        self.assertAlmostEqual(onda.velocidade, 42.0 / 14.0, places=2)
+
+        # 2. Chamada de explosao_creeper com float e int
+        efeitos.criar_explosao_creeper(150.0, 120.0, raio=42.0)
+        efeitos.criar_explosao_creeper(200.0, 150.0, raio=55)
+        self.assertEqual(len(efeitos.ondas_choque), 3)
+        self.assertGreater(len(efeitos.particulas), 30)
+
+        # Atualiza efeitos para garantir integridade do ciclo de vida
+        efeitos.atualizar()
+        self.assertTrue(all(oc.raio_atual > 2.0 for oc in efeitos.ondas_choque))
+
+    def test_resolucao_aliases_assets(self):
+        """Valida que aliases legados de nomes de fases são resolvidos para os arquivos reais."""
+        from recursos import resolver_caminho_asset, carregar_fundo
+
+        self.assertEqual(
+            resolver_caminho_asset("assets/fases/FASE-7-HALLOWEEN.jpg"),
+            "assets/fases/FASE-7-SLASHER.jpg",
+        )
+        self.assertEqual(
+            resolver_caminho_asset("assets/fases/FASE-8-LUTA.jpg"),
+            "assets/fases/FASE-8-CLUBE-LUTA.jpg",
+        )
+        self.assertEqual(
+            resolver_caminho_asset("assets/fases/FASE-9-TOY.jpg"),
+            "assets/fases/FASE-9-TOY-STORY.jpg",
+        )
+
+        # Teste com carregar_fundo usando os caminhos legados
+        fundo_7 = carregar_fundo("assets/fases/FASE-7-HALLOWEEN.jpg")
+        self.assertIsNotNone(fundo_7, "Fundo da Fase 7 deve ser carregado via alias sem falhar.")
+        fundo_8 = carregar_fundo("assets/fases/FASE-8-LUTA.jpg")
+        self.assertIsNotNone(fundo_8, "Fundo da Fase 8 deve ser carregado via alias sem falhar.")
+        fundo_9 = carregar_fundo("assets/fases/FASE-9-TOY.jpg")
+        self.assertIsNotNone(fundo_9, "Fundo da Fase 9 deve ser carregado via alias sem falhar.")
+
+    def test_audio_som_explosao(self):
+        """Valida que o efeito sonoro de explosao está presente e é reproduzido com sucesso."""
+        from audio import AudioManager
+        audio = AudioManager()
+        self.assertIn("explosao", audio.sons, "SFX 'explosao' deve estar presente no AudioManager.")
+        # Teste de invocação sem erro
+        audio.tocar("explosao")
+
 
 if __name__ == "__main__":
     unittest.main()

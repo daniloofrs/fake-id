@@ -806,6 +806,22 @@ class AudioManager:
             self.sons["derrota"] = s_der
             self.sons["som_derrota"] = s_der
 
+        # 25. Explosão Retrô 8-Bit (Creeper / TNT / K.O.): Estrondo de ruído branco com sub-grave
+        dur_exp = 0.35
+        n_exp = int(SAMPLE_RATE * dur_exp)
+        amostras_exp = []
+        for i in range(n_exp):
+            t = i / SAMPLE_RATE
+            p = i / n_exp
+            freq_grave = 110.0 - 70.0 * p
+            onda_grave = math.sin(2.0 * math.pi * freq_grave * t) * 0.45
+            ruido = (random.random() * 2.0 - 1.0) * 0.55
+            env = math.exp(-8.0 * p)
+            amostras_exp.append((onda_grave + ruido) * env * 0.85)
+        s_exp = self._criar_som_buffer(amostras_exp, volume=1.0)
+        if s_exp:
+            self.sons["explosao"] = s_exp
+
 
     def _sintetizar_trilha(self, chave: str) -> pygame.mixer.Sound | None:
         """Sintetiza uma trilha específica a partir do catálogo de partituras de ~28-30 segundos."""

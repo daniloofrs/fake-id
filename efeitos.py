@@ -7,6 +7,7 @@ na resolução lógica interna de 320x180.
 from __future__ import annotations
 import math
 import random
+from typing import Any
 import pygame
 
 
@@ -557,9 +558,10 @@ class GerenciadorEfeitos:
                 Particula(x, y, vx, vy, cor=cor, tamanho=random.choice([2, 3]), tempo_vida=random.randint(14, 22), gravidade=0.01)
             )
 
-    def criar_explosao_creeper(self, x: float, y: float, raio: int = 55) -> None:
+    def criar_explosao_creeper(self, x: float, y: float, raio: float = 55.0) -> None:
         """Explosão 8-bit com fumaça escura, faíscas verdes de pólvora e onda de choque."""
-        self.criar_onda_choque(x, y, raio_max=raio, cor=(100, 255, 120), duracao=14)
+        r_float = float(raio)
+        self.criar_onda_choque(x, y, raio_max=r_float, cor=(100, 255, 120), duracao=14)
         for _ in range(20):
             ang = random.uniform(0, 2 * math.pi)
             vel = random.uniform(0.8, 3.2)
@@ -741,10 +743,15 @@ class GerenciadorEfeitos:
         velocidade: float = 2.4,
         largura_anel: int = 2,
         cor: tuple[int, int, int] = (0, 230, 255),
+        duracao: int | None = None,
+        **kwargs: Any,
     ) -> None:
-        """Dispara uma onda de choque expansiva circular em 360 graus."""
+        """Dispara uma onda de choque expansiva circular em 360 graus com cálculo resiliente de velocidade."""
+        r_max = float(raio_max)
+        if duracao is not None and duracao > 0:
+            velocidade = max(0.5, r_max / float(duracao))
         self.ondas_choque.append(
-            OndaChoque(x, y, raio_max=raio_max, velocidade=velocidade, largura_anel=largura_anel, cor=cor)
+            OndaChoque(x, y, raio_max=r_max, velocidade=velocidade, largura_anel=largura_anel, cor=cor)
         )
 
     def disparar_flash_ko(self, alpha_inicial: float = 230.0) -> None:
