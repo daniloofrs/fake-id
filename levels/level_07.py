@@ -66,14 +66,18 @@ LEVEL_DATA = {
         "mascotes": [],
     },
     "hazards": [
-        {"tipo": "armadilha", "x": 155, "y": 100, "largura": 14, "altura": 14, "dano": 12, "efeito": "dano_imediato", "cor": (110, 110, 120)}
+        {"tipo": "fogueira", "x": 150, "y": 80, "largura": 20, "altura": 20, "dano": 6, "efeito": "dano_continuo", "cor": (255, 120, 30)},
+        {"tipo": "armadilha", "x": 153, "y": 130, "largura": 14, "altura": 14, "dano": 12, "efeito": "dano_imediato", "cor": (130, 130, 140)},
     ],
     "iluminacao": {
         "escura": True,
-        "raio_player": 42,
+        "raio_player": 44,
         "cor_escuridao": (14, 8, 12, 225),
         "luzes": [
-            {"pos": (150, 65), "raio": 24},
+            {"pos": (160, 90), "raio": 52},
+            {"pos": (79, 72), "raio": 26},
+            {"pos": (239, 72), "raio": 26},
         ],
     },
 }
+

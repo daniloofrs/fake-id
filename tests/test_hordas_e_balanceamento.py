@@ -72,11 +72,12 @@ class TesteHordasEBalanceamento(unittest.TestCase):
         self.assertIn("hordas", dados)
         self.assertEqual(len(dados["hordas"]), 3)
 
-        # O primeiro inimigo da horda 1 na fase 1 original tem x=160, y=50, vel=0.65
+        # O primeiro inimigo da horda 1 escalado deve ter exatamente o dobro de posição e velocidade
+        ini_raw = importlib.import_module("levels.level_01").HORDA_1[0]
         ini_escalado = dados["hordas"][0][0]
-        self.assertEqual(ini_escalado["x"], 320)
-        self.assertEqual(ini_escalado["y"], 100)
-        self.assertAlmostEqual(ini_escalado["vel"], 1.30, places=2)
+        self.assertEqual(ini_escalado["x"], ini_raw["x"] * 2)
+        self.assertEqual(ini_escalado["y"], ini_raw["y"] * 2)
+        self.assertAlmostEqual(ini_escalado["vel"], ini_raw["vel"] * 2.0, places=2)
 
     def test_rebalanceamento_fases_finais(self):
         """Valida que inimigos das fases finais (7 a 11) possuem atributos elevados para manter o desafio."""

@@ -47,15 +47,22 @@ LEVEL_DATA = {
         (235, 105, 18, 25),   # Caminhãozinho de madeira 2
     ],
     "paredes_destrutiveis": [
-        (125, 42, 14, 20),    # Bloco Lego Vermelho 1
-        (125, 62, 14, 20),    # Bloco Lego Azul 1
-        (125, 102, 14, 20),   # Bloco Lego Amarelo 1
-        (125, 122, 14, 20),   # Bloco Lego Verde 1
-        (185, 42, 14, 20),    # Bloco Lego Amarelo 2
-        (185, 62, 14, 20),    # Bloco Lego Vermelho 2
-        (185, 102, 14, 20),   # Bloco Lego Verde 2
-        (185, 122, 14, 20),   # Bloco Lego Azul 2
-        (155, 82, 14, 16),    # Bloco Lego Central
+        (125, 36, 14, 18),    # Bloco Lego Vermelho Superior 1
+        (125, 54, 14, 18),    # Bloco Lego Azul Superior 1
+        (125, 72, 14, 18),    # Bloco Lego Amarelo Médio 1
+        (125, 96, 14, 18),    # Bloco Lego Verde Inferior 1
+        (125, 114, 14, 18),   # Bloco Lego Azul Inferior 1
+        (125, 132, 14, 18),   # Bloco Lego Vermelho Base 1
+        (155, 42, 14, 16),    # Bloco Lego Amarelo Centro Superior
+        (155, 76, 14, 16),    # Bloco Lego Vermelho Centro 1
+        (155, 92, 14, 16),    # Bloco Lego Azul Centro 2
+        (155, 126, 14, 16),   # Bloco Lego Verde Centro Inferior
+        (185, 36, 14, 18),    # Bloco Lego Verde Superior 2
+        (185, 54, 14, 18),    # Bloco Lego Amarelo Superior 2
+        (185, 72, 14, 18),    # Bloco Lego Vermelho Médio 2
+        (185, 96, 14, 18),    # Bloco Lego Azul Inferior 2
+        (185, 114, 14, 18),   # Bloco Lego Verde Inferior 2
+        (185, 132, 14, 18),   # Bloco Lego Amarelo Base 2
     ],
     "spawn_jogador": (35, 90),
     "objetivo": {

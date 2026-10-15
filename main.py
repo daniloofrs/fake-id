@@ -1787,10 +1787,11 @@ class Jogo:
                             self.sound_test_tocando = None
                             self.audio.parar_bgm()
                     elif self.sound_test_aba == 1:
+                        total_museu = 16
                         if evento.key in (pygame.K_LEFT, pygame.K_a):
-                            self.sound_test_item = (self.sound_test_item - 1) % 4
+                            self.sound_test_item = (self.sound_test_item - 1) % total_museu
                         elif evento.key in (pygame.K_RIGHT, pygame.K_d):
-                            self.sound_test_item = (self.sound_test_item + 1) % 4
+                            self.sound_test_item = (self.sound_test_item + 1) % total_museu
                     elif self.sound_test_aba == 2:
                         if evento.key in (pygame.K_RETURN, pygame.K_SPACE):
                             self.audio.tocar("menu_selecionar")
@@ -1987,12 +1988,11 @@ class Jogo:
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
                 elif self.estado == ESTADO_SOUND_TEST:
-                    if hy == 1:
-                        self.sound_test_item = (self.sound_test_item - 1) % 8
-                    elif hy == -1:
-                        self.sound_test_item = (self.sound_test_item + 1) % 8
-                    elif hx != 0:
-                        self.sound_test_aba = (self.sound_test_aba + 1) % 3
+                    total_itens_st = 20 if self.sound_test_aba == 0 else (16 if self.sound_test_aba == 1 else 1)
+                    if hy == 1 or (self.sound_test_aba == 1 and hx == -1):
+                        self.sound_test_item = (self.sound_test_item - 1) % total_itens_st
+                    elif hy == -1 or (self.sound_test_aba == 1 and hx == 1):
+                        self.sound_test_item = (self.sound_test_item + 1) % total_itens_st
                 elif self.estado == ESTADO_HALL_DA_FAMA:
                     if hx == -1:
                         self.hall_fase_sel = 11 if self.hall_fase_sel <= 1 else self.hall_fase_sel - 1
@@ -3106,7 +3106,31 @@ class Jogo:
                 continue
 
             if p in self.paredes_destrutiveis:
-                if self.textura_destrutivel:
+                if self.fase_atual == 9:
+                    # Blocos de Lego Coloridos (Toy Story) com pinos circulares de encaixe
+                    idx_cor_lego = ((p.x // 24) + (p.y // 24)) % 4
+                    cores_lego = [
+                        ((225, 35, 35), (255, 80, 80), (160, 20, 20)),   # Vermelho
+                        ((30, 115, 230), (70, 160, 255), (15, 70, 160)),  # Azul
+                        ((245, 205, 25), (255, 235, 90), (180, 150, 10)), # Amarelo
+                        ((35, 180, 65), (75, 220, 105), (20, 120, 40)),   # Verde
+                    ]
+                    c_corpo, c_luz, c_sombra = cores_lego[idx_cor_lego]
+                    pygame.draw.rect(self.tela_virtual, c_corpo, p)
+                    pygame.draw.line(self.tela_virtual, c_luz, (p.left, p.top), (p.right - 1, p.top), 1)
+                    pygame.draw.line(self.tela_virtual, c_luz, (p.left, p.top), (p.left, p.bottom - 1), 1)
+                    pygame.draw.line(self.tela_virtual, c_sombra, (p.right - 1, p.top), (p.right - 1, p.bottom - 1), 1)
+                    pygame.draw.line(self.tela_virtual, c_sombra, (p.left, p.bottom - 1), (p.right - 1, p.bottom - 1), 1)
+                    # Pinos cilíndricos superiores do Lego
+                    num_pinos = max(1, p.width // 14)
+                    for ip in range(num_pinos):
+                        pin_x = p.left + 5 + ip * 14
+                        pin_y = p.top + 4
+                        if pin_x + 6 <= p.right and pin_y + 6 <= p.bottom:
+                            pygame.draw.circle(self.tela_virtual, c_sombra, (pin_x, pin_y), 4)
+                            pygame.draw.circle(self.tela_virtual, c_luz, (pin_x - 1, pin_y - 1), 3)
+                            pygame.draw.circle(self.tela_virtual, c_corpo, (pin_x, pin_y), 3)
+                elif self.textura_destrutivel:
                     tw, th = self.textura_destrutivel.get_size()
                     for tx in range(p.x, p.right, tw):
                         for ty in range(p.y, p.bottom, th):
@@ -3115,10 +3139,58 @@ class Jogo:
                             self.tela_virtual.blit(self.textura_destrutivel, (tx, ty), (0, 0, bw, bh))
                     pygame.draw.rect(self.tela_virtual, (70, 50, 30), p, 1)
                 else:
-                    # Obstáculo destrutível (ex: bloco quebrável rachado em marrom/cinza)
+                    # Obstáculo destrutível padrão rachado
                     pygame.draw.rect(self.tela_virtual, (110, 80, 50), p)
                     pygame.draw.rect(self.tela_virtual, (70, 50, 30), p, 1)
                     pygame.draw.line(self.tela_virtual, (160, 130, 90), (p.x + 2, p.y + 2), (p.right - 2, p.bottom - 2))
+            elif self.fase_atual == 7 and p.x > 16 and p.right < 624 and p.y > 32 and p.bottom < 344:
+                # Cabanas de madeira rústica do acampamento slasher (Halloween)
+                pygame.draw.rect(self.tela_virtual, (55, 34, 24), p)
+                # Telhado de madeira em ripas escuras
+                h_telhado = min(18, p.height // 3)
+                pygame.draw.rect(self.tela_virtual, (40, 22, 14), (p.x, p.y, p.width, h_telhado))
+                for ry in range(p.y, p.y + h_telhado, 5):
+                    pygame.draw.line(self.tela_virtual, (65, 38, 26), (p.x, ry), (p.right - 1, ry), 1)
+                # Tábuas de madeira horizontais da parede
+                for py_cab in range(p.y + h_telhado, p.bottom, 7):
+                    pygame.draw.line(self.tela_virtual, (35, 20, 14), (p.x, py_cab), (p.right - 1, py_cab), 1)
+                # Porta rústica central
+                porta_w = max(10, p.width // 4)
+                porta_h = p.height - h_telhado - 4
+                porta_r = pygame.Rect(p.centerx - porta_w // 2, p.bottom - porta_h, porta_w, porta_h)
+                pygame.draw.rect(self.tela_virtual, (28, 16, 10), porta_r)
+                pygame.draw.circle(self.tela_virtual, (180, 140, 60), (porta_r.right - 3, porta_r.centery), 2)  # Maçaneta
+                # Janela com luz âmbar suave assustadora
+                if p.width >= 36:
+                    jan_r = pygame.Rect(p.x + 6, p.y + h_telhado + 6, 12, 12)
+                    pygame.draw.rect(self.tela_virtual, (220, 140, 35), jan_r)
+                    pygame.draw.rect(self.tela_virtual, (35, 20, 14), jan_r, 1)
+                    pygame.draw.line(self.tela_virtual, (35, 20, 14), (jan_r.centerx, jan_r.top), (jan_r.centerx, jan_r.bottom), 1)
+                pygame.draw.rect(self.tela_virtual, (25, 14, 10), p, 2)
+            elif self.fase_atual == 10 and p.x > 16 and p.right < 624 and p.y > 32 and p.bottom < 344:
+                # Cerca Eletrificada de Alta Voltagem de Jurassic Park
+                pygame.draw.rect(self.tela_virtual, (24, 32, 44), p)
+                # Postes metálicos nas extremidades
+                pygame.draw.rect(self.tela_virtual, (60, 72, 90), (p.x, p.y, 6, p.height))
+                pygame.draw.rect(self.tela_virtual, (60, 72, 90), (p.right - 6, p.y, 6, p.height))
+                # Fios eletrificados de contenção esticados
+                for fy in range(p.y + 8, p.bottom - 4, 12):
+                    cor_fio = (140, 240, 255) if (self.tick_contador // 3 + fy) % 4 == 0 else (90, 115, 140)
+                    pygame.draw.line(self.tela_virtual, cor_fio, (p.x + 6, fy), (p.right - 6, fy), 2)
+                    # Isoladores de cerâmica nos postes
+                    pygame.draw.circle(self.tela_virtual, (255, 215, 0), (p.x + 6, fy), 2)
+                    pygame.draw.circle(self.tela_virtual, (255, 215, 0), (p.right - 6, fy), 2)
+                # Placa de Alta Voltagem no centro da cerca
+                placa = pygame.Rect(p.centerx - 12, p.centery - 6, 24, 12)
+                if placa.width <= p.width - 12:
+                    pygame.draw.rect(self.tela_virtual, (245, 210, 20), placa)
+                    pygame.draw.rect(self.tela_virtual, (20, 20, 20), placa, 1)
+                    pygame.draw.polygon(self.tela_virtual, (200, 30, 20), [(placa.centerx, placa.y + 2), (placa.x + 4, placa.bottom - 2), (placa.right - 4, placa.bottom - 2)])
+                # Arco elétrico pulsante aleatório
+                if (self.tick_contador // 4) % 3 == 0:
+                    y_arco = p.y + 10 + ((self.tick_contador * 7) % max(1, p.height - 20))
+                    pygame.draw.line(self.tela_virtual, (255, 255, 255), (p.x + 8, y_arco), (p.right - 8, y_arco + 3), 1)
+                pygame.draw.rect(self.tela_virtual, (75, 90, 115), p, 1)
             else:
                 if self.textura_obstaculo:
                     tw, th = self.textura_obstaculo.get_size()
@@ -3143,22 +3215,46 @@ class Jogo:
             elif tipo_haz in ("lava", "fogo"):
                 pygame.draw.rect(self.tela_virtual, (220, 60, 20), hr)
                 pygame.draw.rect(self.tela_virtual, (255, 200, 30), hr.inflate(-4, -4))
-            elif tipo_haz == "eletricidade" or tipo_haz == "cerca_eletrica":
-                pygame.draw.rect(self.tela_virtual, (35, 45, 65), hr)
-                pygame.draw.rect(self.tela_virtual, (60, 90, 130), hr, 1)
-                # Fios elétricos e centelhas de alta voltagem
-                if (self.tick_contador // 4) % 2 == 0:
-                    cor_raio = (120, 240, 255) if (self.tick_contador // 8) % 2 == 0 else (255, 235, 80)
-                    pygame.draw.line(self.tela_virtual, cor_raio, (hr.left + 2, hr.centery), (hr.right - 2, hr.centery), 2)
-                    pygame.draw.line(self.tela_virtual, (255, 255, 255), (hr.left + 4, hr.top + 2), (hr.right - 4, hr.bottom - 2), 1)
+            elif tipo_haz in ("eletricidade", "cerca_eletrica"):
+                # Estrutura metálica de alta voltagem de Jurassic Park
+                pygame.draw.rect(self.tela_virtual, (20, 28, 40), hr)
+                # Postes laterais cinza-chumbo
+                pygame.draw.rect(self.tela_virtual, (55, 70, 90), (hr.x, hr.y, 6, hr.height))
+                pygame.draw.rect(self.tela_virtual, (55, 70, 90), (hr.right - 6, hr.y, 6, hr.height))
+                # Fios eletrificados de contenção horizontais
+                for fy in range(hr.y + 8, hr.bottom - 4, 14):
+                    cor_fio = (140, 240, 255) if (self.tick_contador // 3 + fy) % 4 == 0 else (90, 120, 150)
+                    pygame.draw.line(self.tela_virtual, cor_fio, (hr.x + 6, fy), (hr.right - 6, fy), 2)
+                    # Isoladores de cerâmica amarelos
+                    pygame.draw.circle(self.tela_virtual, (255, 215, 0), (hr.x + 6, fy), 2)
+                    pygame.draw.circle(self.tela_virtual, (255, 215, 0), (hr.right - 6, fy), 2)
+                # Placa de Alta Tensão / Perigo
+                placa = pygame.Rect(hr.centerx - 10, hr.centery - 6, 20, 12)
+                pygame.draw.rect(self.tela_virtual, (245, 210, 20), placa)
+                pygame.draw.rect(self.tela_virtual, (10, 10, 10), placa, 1)
+                # Raio vermelho de perigo na placa
+                pygame.draw.polygon(self.tela_virtual, (220, 30, 20), [(placa.centerx + 1, placa.y + 2), (placa.centerx - 3, placa.centery), (placa.centerx + 2, placa.centery), (placa.centerx - 2, placa.bottom - 2)])
+                # Arcos elétricos e centelhas vivas
+                if (self.tick_contador // 3) % 2 == 0:
+                    y_arco = hr.y + 8 + ((self.tick_contador * 9) % max(1, hr.height - 16))
+                    cor_raio = (220, 250, 255) if (self.tick_contador // 6) % 2 == 0 else (255, 235, 80)
+                    pygame.draw.line(self.tela_virtual, cor_raio, (hr.x + 4, y_arco), (hr.right - 4, y_arco + 4), 2)
+                pygame.draw.rect(self.tela_virtual, (75, 95, 125), hr, 1)
             elif tipo_haz == "fogueira":
-                # Lenhas cruzadas e chamas acesas com brasas
-                pygame.draw.rect(self.tela_virtual, (70, 45, 25), (hr.x + 2, hr.bottom - 6, hr.width - 4, 5))
+                # Anel de pedras na base
+                pygame.draw.ellipse(self.tela_virtual, (60, 60, 70), (hr.x + 2, hr.bottom - 10, hr.width - 4, 10))
+                # Lenhas cruzadas
+                pygame.draw.line(self.tela_virtual, (75, 45, 25), (hr.x + 6, hr.bottom - 4), (hr.right - 6, hr.centery + 2), 4)
+                pygame.draw.line(self.tela_virtual, (65, 40, 20), (hr.right - 6, hr.bottom - 4), (hr.x + 6, hr.centery + 2), 4)
+                # Chamas multicamadas animadas com brasas
                 pulso_fogo = (self.tick_contador // 4) % 3
-                cor_chama = (255, 80, 20) if pulso_fogo == 0 else ((255, 180, 30) if pulso_fogo == 1 else (255, 230, 80))
-                pygame.draw.circle(self.tela_virtual, cor_chama, (hr.centerx, hr.centery - 2), 6)
-                pygame.draw.circle(self.tela_virtual, (255, 240, 120), (hr.centerx, hr.centery - 3), 3)
-                self.efeitos.criar_brasas_fogueira(hr.centerx, hr.centery - 2)
+                r_chama = max(6, hr.width // 4)
+                cor_fogo_ext = (255, 60, 15) if pulso_fogo == 0 else ((255, 120, 25) if pulso_fogo == 1 else (255, 90, 20))
+                cor_fogo_med = (255, 180, 30) if pulso_fogo == 0 else ((255, 220, 50) if pulso_fogo == 1 else (255, 160, 30))
+                pygame.draw.circle(self.tela_virtual, cor_fogo_ext, (hr.centerx, hr.centery - 2), r_chama + 3)
+                pygame.draw.circle(self.tela_virtual, cor_fogo_med, (hr.centerx, hr.centery - 3), r_chama)
+                pygame.draw.circle(self.tela_virtual, (255, 245, 180), (hr.centerx, hr.centery - 4), max(2, r_chama // 2))
+                self.efeitos.criar_brasas_fogueira(hr.centerx, hr.centery - 4)
             elif tipo_haz == "mola":
                 pygame.draw.rect(self.tela_virtual, (220, 40, 40), hr)
                 pygame.draw.circle(self.tela_virtual, (255, 230, 80), hr.center, 4)
