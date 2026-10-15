@@ -803,10 +803,25 @@ class Jogo:
         self.portal_transicao_rotacao: float = 0.0
         self.portal_transicao_escala: float = 0.15
 
+        # Modo Apresentação / Banca Universitária (Protegido por atalho seguro Ctrl+Shift+P)
+        self.modo_apresentacao_ativo: bool = False
+        self.god_mode: bool = False
+        self.audio_mutado: bool = False
+        self.volume_backup: float = 0.7
+        self.timer_toast_apresentacao: int = 0
+        self.msg_toast_apresentacao: str = ""
+        self.cor_toast_apresentacao: tuple[int, int, int] = (0, 230, 255)
+
         self.estado = ESTADO_MENU
         self.rodando = True
         self.tick_contador = 0
         self.audio.tocar_bgm("menu", loop=True)
+
+    def _notificar_apresentacao(self, msg: str, cor: tuple[int, int, int] = (0, 230, 255)) -> None:
+        """Exibe um toast temporário na tela informando o estado da apresentação."""
+        self.msg_toast_apresentacao = msg
+        self.cor_toast_apresentacao = cor
+        self.timer_toast_apresentacao = 180
 
     def iniciar_video_intro(self) -> None:
         """Inicia a reprodução do vídeo do Ato 1 com áudio e controle de frames."""
@@ -1515,6 +1530,64 @@ class Jogo:
                 elif (mod & pygame.KMOD_CTRL) and (mod & pygame.KMOD_SHIFT) and (evento.key in (pygame.K_d, pygame.K_F12)):
                     self._ativar_easter_egg_desenvolvedor()
                     return
+
+                # Ativação protegida do Modo Apresentação: Ctrl + Shift + P ou Ctrl + Shift + F1
+                elif (mod & pygame.KMOD_CTRL) and (mod & pygame.KMOD_SHIFT) and (evento.key in (pygame.K_p, pygame.K_F1)):
+                    self.modo_apresentacao_ativo = not self.modo_apresentacao_ativo
+                    if self.modo_apresentacao_ativo:
+                        self._notificar_apresentacao("MODO APRESENTACAO ATIVADO [F8: Imortal | F9: Pular | M: Mute]", (46, 204, 113))
+                        try:
+                            self.audio.tocar("levelup")
+                        except Exception:
+                            pass
+                    else:
+                        self.god_mode = False
+                        self._notificar_apresentacao("MODO APRESENTACAO DESATIVADO", (231, 76, 60))
+                    return
+
+                # Atalhos de Apresentação (LIBERADOS APENAS SE O MODO APRESENTAÇÃO ESTIVER ATIVO)
+                elif getattr(self, "modo_apresentacao_ativo", False) and evento.key in (pygame.K_F8, pygame.K_F9, pygame.K_F10, pygame.K_m):
+                    if evento.key == pygame.K_F8:
+                        self.god_mode = not self.god_mode
+                        if self.god_mode:
+                            self._notificar_apresentacao("IMORTALIDADE ATIVADA [GOD MODE]", (241, 196, 15))
+                            try:
+                                self.audio.tocar("coletar_item")
+                            except Exception:
+                                pass
+                        else:
+                            self._notificar_apresentacao("IMORTALIDADE DESATIVADA", (200, 200, 200))
+                        return
+
+                    elif evento.key == pygame.K_F9:
+                        if self.estado == ESTADO_FASE:
+                            self._notificar_apresentacao("PULANDO FASE...", (0, 230, 255))
+                            if self.fase_atual < 11:
+                                self.iniciar_transicao_portal(self.fase_atual + 1)
+                            else:
+                                self.estado = ESTADO_CENA_FINAL
+                                self.indice_fala_final = 0
+                                self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
+                        return
+
+                    elif evento.key == pygame.K_F10:
+                        self._notificar_apresentacao("TELEPORTE: CENA FINAL UNIESP", (255, 160, 80))
+                        self.estado = ESTADO_CENA_FINAL
+                        self.indice_fala_final = 0
+                        self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
+                        return
+
+                    elif evento.key == pygame.K_m:
+                        self.audio_mutado = not self.audio_mutado
+                        if self.audio_mutado:
+                            self.volume_backup = getattr(self, "volume_geral", 0.7)
+                            self.audio.definir_volume_geral(0.0)
+                            self._notificar_apresentacao("AUDIO MUTADO [M]", (231, 76, 60))
+                        else:
+                            vol = getattr(self, "volume_backup", 0.7)
+                            self.audio.definir_volume_geral(vol)
+                            self._notificar_apresentacao(f"AUDIO RESTAURADO ({int(vol * 100)}%)", (46, 204, 113))
+                        return
 
                 # Buffer de digitação secreta (digitar DANILO no teclado)
                 elif hasattr(evento, "unicode") and evento.unicode and evento.unicode.isalpha():
@@ -2457,6 +2530,17 @@ class Jogo:
 
     def atualizar(self) -> None:
         self.tick_contador += 1
+
+        # Decaimento do toast do Modo Apresentação
+        if getattr(self, "timer_toast_apresentacao", 0) > 0:
+            self.timer_toast_apresentacao -= 1
+
+        # Salvaguarda do Modo Apresentação (God Mode ativo)
+        if getattr(self, "modo_apresentacao_ativo", False) and getattr(self, "god_mode", False):
+            if hasattr(self, "player") and self.player:
+                if self.player.vida < self.player.vida_max * 0.7:
+                    self.player.vida = self.player.vida_max
+                self.player.dash_cooldown = 0
 
         if self.estado == ESTADO_VIDEO_INTRO:
             self.video_intro_subframe += 24.0 / 60.0
@@ -3824,6 +3908,9 @@ class Jogo:
         # Notificação Toast de Conquista flutuante retrô por cima de qualquer tela
         self.conquistas.desenhar_toast(self.tela_virtual, self.ui.fonte_hud, self.ui.fonte_hud_bold)
 
+        # Indicador visual e Toasts do Modo Apresentação
+        self._desenhar_hud_apresentacao(self.tela_virtual)
+
         # Renderização escalada na janela com screenshake sutil
         win_w, win_h = self.janela.get_size()
         fator = max(1, min(win_w // LARGURA_LOGICA, win_h // ALTURA_LOGICA))
@@ -3840,6 +3927,55 @@ class Jogo:
         self.janela.fill((0, 0, 0))
         self.janela.blit(tela_escalada, (pos_x, pos_y))
         pygame.display.flip()
+
+    def _desenhar_hud_apresentacao(self, surface: pygame.Surface) -> None:
+        """Renderiza o badge fixo e toasts flutuantes do Modo Apresentação."""
+        # 1. Badge fixo no canto superior direito quando o modo estiver ativo
+        if getattr(self, "modo_apresentacao_ativo", False):
+            badge_w = 116
+            badge_h = 16
+            bx = LARGURA_LOGICA - badge_w - 6
+            by = 6
+
+            # Fundo escuro com borda neon verde e sombra
+            pygame.draw.rect(surface, (8, 12, 18), (bx, by, badge_w, badge_h))
+            pygame.draw.rect(surface, (46, 204, 113), (bx, by, badge_w, badge_h), 1)
+
+            # Texto do Badge principal
+            self.ui._texto(surface, "APRESENTACAO [ON]", self.ui.fonte_hud_bold, (46, 204, 113), center=(bx + badge_w // 2, by + badge_h // 2), sombra=True)
+
+            # Sub-etiquetas de status dinâmicos (God Mode e Mute)
+            sub_y = by + badge_h + 3
+            offset_sub_x = bx
+            if getattr(self, "god_mode", False):
+                sub_w = 46
+                pygame.draw.rect(surface, (14, 18, 28), (offset_sub_x, sub_y, sub_w, 13))
+                pygame.draw.rect(surface, (241, 196, 15), (offset_sub_x, sub_y, sub_w, 13), 1)
+                self.ui._texto(surface, "IMORTAL", self.ui.fonte_pequena, (241, 196, 15), center=(offset_sub_x + sub_w // 2, sub_y + 6), sombra=False)
+                offset_sub_x += sub_w + 4
+
+            if getattr(self, "audio_mutado", False):
+                sub_m_w = 46
+                pygame.draw.rect(surface, (14, 18, 28), (offset_sub_x, sub_y, sub_m_w, 13))
+                pygame.draw.rect(surface, (231, 76, 60), (offset_sub_x, sub_y, sub_m_w, 13), 1)
+                self.ui._texto(surface, "MUDO", self.ui.fonte_pequena, (231, 76, 60), center=(offset_sub_x + sub_m_w // 2, sub_y + 6), sombra=False)
+
+        # 2. Toast Popup animado no topo central quando acionado
+        if getattr(self, "timer_toast_apresentacao", 0) > 0 and getattr(self, "msg_toast_apresentacao", ""):
+            msg = self.msg_toast_apresentacao
+            cor = getattr(self, "cor_toast_apresentacao", (0, 230, 255))
+            larg_t = min(LARGURA_LOGICA - 20, len(msg) * 7 + 28)
+            alt_t = 22
+            tx = (LARGURA_LOGICA - larg_t) // 2
+            ty = 36
+
+            # Fundo escuro com moldura dupla neon e sombra
+            pygame.draw.rect(surface, (6, 8, 14), (tx + 2, ty + 2, larg_t, alt_t))
+            pygame.draw.rect(surface, (14, 20, 32), (tx, ty, larg_t, alt_t))
+            pygame.draw.rect(surface, cor, (tx, ty, larg_t, alt_t), 1)
+            pygame.draw.rect(surface, cor, (tx + 2, ty + 2, larg_t - 4, alt_t - 4), 1)
+
+            self.ui._texto(surface, msg, self.ui.fonte_hud_bold, (255, 255, 255), center=(tx + larg_t // 2, ty + alt_t // 2), sombra=True)
 
     def run(self) -> None:
         while self.rodando:
