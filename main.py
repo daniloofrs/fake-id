@@ -63,6 +63,8 @@ ESTADO_INICIAIS_ARCADE = "iniciais_arcade"
 ESTADO_SOUND_TEST = "sound_test"
 ESTADO_CREDITOS = "creditos"
 ESTADO_SAFE_ROOM = "safe_room"
+ESTADO_VIDEO_INTRO = "video_intro"
+ESTADO_TRANSICAO_PORTAL = "transicao_portal"
 
 FAIXAS_SOUND_TEST = [
     ("menu", "bgm"),
@@ -793,10 +795,39 @@ class Jogo:
         self.tempo_speedrun_frames: int = 0
         self.objetos_arena: list[dict] = []
 
+        # Variáveis da Intro em Vídeo e Transição Dimensional do Dr. Estranho
+        self.video_intro_frame: int = 1
+        self.video_intro_subframe: float = 0.0
+        self.portal_transicao_fase_alvo: int = 1
+        self.portal_transicao_timer: int = 0
+        self.portal_transicao_rotacao: float = 0.0
+        self.portal_transicao_escala: float = 0.15
+
         self.estado = ESTADO_MENU
         self.rodando = True
         self.tick_contador = 0
         self.audio.tocar_bgm("menu", loop=True)
+
+    def iniciar_video_intro(self) -> None:
+        """Inicia a reprodução do vídeo do Ato 1 com áudio e controle de frames."""
+        self.video_intro_frame = 1
+        self.video_intro_subframe = 0.0
+        self.audio.tocar_arquivo_som("assets/sounds/intro_ato_1.ogg")
+        self.estado = ESTADO_VIDEO_INTRO
+
+    def iniciar_transicao_portal(self, proxima_fase: int) -> None:
+        """Inicia animação do Portal do Dr. Estranho rodopiando entre as fases."""
+        self.portal_transicao_fase_alvo = proxima_fase
+        self.portal_transicao_timer = 110  # ~1.8 segundos a 60 FPS
+        self.portal_transicao_rotacao = 0.0
+        self.portal_transicao_escala = 0.15
+        if hasattr(self, "fenda"):
+            self.fenda.concluida = True
+            self.fenda.ativa = False
+        if hasattr(self, "efeitos") and hasattr(self.efeitos, "transicao"):
+            self.efeitos.transicao.ativa = False
+        self.audio.tocar("fenda")
+        self.estado = ESTADO_TRANSICAO_PORTAL
 
     def atualizar_status_save(self) -> None:
         """Atualiza informações do save ao retornar ao menu principal."""
@@ -811,15 +842,13 @@ class Jogo:
             self.conquistas.carregar_do_save(self.dados_save.get("conquistas", []))
 
     def iniciar_nova_campanha(self) -> None:
-        """Reinicia a campanha do zero com a cutscene de abertura retrô estilo NES."""
-        self.player = Player(80, 180)
-        self.fase_atual = 1
+        """Reinicia a campanha com a abertura em vídeo do Ato 1 seguida do Quarto de Fogell (Fase 0)."""
+        self.player = Player(70, 110)
+        self.fase_atual = 0
         self.maior_fase_desbloqueada = 1
         self.fases_concluidas.clear()
         self.mascotes_ativos.clear()
-        self.intro_quadro = 0
-        self.audio.tocar_bgm("fase_01", loop=True)
-        self.estado = ESTADO_INTRO
+        self.iniciar_video_intro()
 
     def iniciar_fase(self, numero_fase: int) -> None:
         """Carrega e inicia a fase informada (1 a 11)."""
@@ -848,7 +877,10 @@ class Jogo:
         self.tempo_fase_inicio = pygame.time.get_ticks()
         self.tempo_fase_decorrido = 0.0
         self.dados_rank_atual = None
-        self.audio.tocar_bgm(f"fase_{numero_fase:02d}", loop=True)
+        if numero_fase == 0:
+            self.audio.tocar_bgm("menu", loop=True)
+        else:
+            self.audio.tocar_bgm(f"fase_{numero_fase:02d}", loop=True)
         self.iluminacao_data = self.level_data.get("iluminacao")
         self.efeitos.afterimages.limpar()
         self.efeitos.clima.configurar_para_fase(numero_fase)
@@ -935,13 +967,20 @@ class Jogo:
 
         # Spawna a Horda 1 com portais dimensionais
         self._spawna_horda(1)
-        self.banner_horda_texto = f"HORDA 1 / {self.total_hordas}"
-        self.banner_horda_subtexto = "PREPARE-SE PARA O COMBATE!"
-        self.banner_horda_timer = 90
+        if numero_fase == 0:
+            self.banner_horda_texto = "PRÓLOGO: QUARTO DE FOGELL"
+            self.banner_horda_subtexto = "COLETE O FAKE ID E TREINE O SOCO!"
+            self.banner_horda_timer = 120
+        else:
+            self.banner_horda_texto = f"HORDA 1 / {self.total_hordas}"
+            self.banner_horda_subtexto = "PREPARE-SE PARA O COMBATE!"
+            self.banner_horda_timer = 90
 
         # Fundo temático
         caminho_bg = self.level_data.get("background_image")
         self.fundo_imagem = carregar_fundo(caminho_bg) if caminho_bg else None
+        if numero_fase == 0 and self.fundo_imagem is None:
+            self.fundo_imagem = recursos.gerar_fundo_quarto_fogell()
 
         # Texturas temáticas de obstáculos e blocos quebráveis
         caminho_obs = self.level_data.get("textura_obstaculo")
@@ -1613,8 +1652,20 @@ class Jogo:
                     elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
                         self._executar_acao_configuracoes(direcao=1)
 
+                elif self.estado == ESTADO_VIDEO_INTRO:
+                    if evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_ESCAPE):
+                        self.audio.parar_bgm()
+                        self.iniciar_fase(0)
+
+                elif self.estado == ESTADO_TRANSICAO_PORTAL:
+                    if evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_ESCAPE):
+                        self.iniciar_fase(self.portal_transicao_fase_alvo)
+
                 elif self.estado == ESTADO_FASE:
-                    if evento.key in (pygame.K_ESCAPE, pygame.K_p):
+                    if self.fase_atual == 0 and evento.key == pygame.K_ESCAPE:
+                        self.audio.tocar("menu_selecionar")
+                        self.iniciar_transicao_portal(1)
+                    elif evento.key in (pygame.K_ESCAPE, pygame.K_p):
                         self.pausa_opcao_selecionada = 0
                         self.audio.tocar("menu_selecionar")
                         self.estado = ESTADO_PAUSA
@@ -1659,7 +1710,7 @@ class Jogo:
                             self.safe_room_salvo = False
                             self.audio.tocar_bgm("safe_room", loop=True)
                         elif self.fase_atual < 11:
-                            self.iniciar_fase(self.fase_atual + 1)
+                            self.iniciar_transicao_portal(self.fase_atual + 1)
                         else:
                             self.estado = ESTADO_CENA_FINAL
                             self.indice_fala_final = 0
@@ -1881,6 +1932,11 @@ class Jogo:
                     elif self.estado == ESTADO_SELECAO_FASES:
                         if self.fase_selecionada <= self.maior_fase_desbloqueada:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
+                    elif self.estado == ESTADO_VIDEO_INTRO:
+                        self.audio.parar_bgm()
+                        self.iniciar_fase(0)
+                    elif self.estado == ESTADO_TRANSICAO_PORTAL:
+                        self.iniciar_fase(self.portal_transicao_fase_alvo)
                     elif self.estado == ESTADO_CONFIGURACOES:
                         self._executar_acao_configuracoes(direcao=1)
                     elif self.estado == ESTADO_VITORIA:
@@ -1890,7 +1946,7 @@ class Jogo:
                             self.safe_room_salvo = False
                             self.audio.tocar_bgm("safe_room", loop=True)
                         elif self.fase_atual < 11:
-                            self.iniciar_fase(self.fase_atual + 1)
+                            self.iniciar_transicao_portal(self.fase_atual + 1)
                         else:
                             self.estado = ESTADO_CENA_FINAL
                             self.indice_fala_final = 0
@@ -2401,6 +2457,32 @@ class Jogo:
 
     def atualizar(self) -> None:
         self.tick_contador += 1
+
+        if self.estado == ESTADO_VIDEO_INTRO:
+            self.video_intro_subframe += 24.0 / 60.0
+            self.video_intro_frame = int(self.video_intro_subframe) + 1
+            if self.video_intro_frame > 144:
+                self.audio.parar_bgm()
+                self.iniciar_fase(0)
+            return
+
+        if self.estado == ESTADO_TRANSICAO_PORTAL:
+            self.portal_transicao_timer -= 1
+            self.portal_transicao_rotacao += 6.5
+            prog = 1.0 - max(0.0, self.portal_transicao_timer / 110.0)
+            self.portal_transicao_escala = 0.15 + 1.85 * (prog ** 1.4)
+            if self.portal_transicao_timer % 2 == 0:
+                self.efeitos.criar_faiscas_portal_estranho(
+                    320.0,
+                    180.0,
+                    raio=max(12.0, 38.0 * min(2.0, self.portal_transicao_escala)),
+                    qtd=4,
+                )
+            self.efeitos.atualizar()
+            if self.portal_transicao_timer <= 0:
+                self.iniciar_fase(self.portal_transicao_fase_alvo)
+            return
+
         if self.estado != ESTADO_FASE:
             return
 
@@ -2967,24 +3049,27 @@ class Jogo:
                     if len(self.player.mascotes) >= 4:
                         self.conquistas.desbloquear("zoologico_multiversal")
 
-                    if self.fase_atual not in self.fases_concluidas:
+                    if self.fase_atual > 0 and self.fase_atual not in self.fases_concluidas:
                         self.fases_concluidas.add(self.fase_atual)
                         proxima_fase = min(11, self.fase_atual + 1)
                         self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, proxima_fase)
 
-                    save.salvar_progresso(
-                        self.maior_fase_desbloqueada,
-                        self.fases_concluidas,
-                        self.player,
-                        self.obter_configuracoes(),
-                        conquistas=self.conquistas.obter_desbloqueadas(),
-                        ranks=self.historico_ranks_run,
-                    )
+                    if self.fase_atual > 0:
+                        save.salvar_progresso(
+                            self.maior_fase_desbloqueada,
+                            self.fases_concluidas,
+                            self.player,
+                            self.obter_configuracoes(),
+                            conquistas=self.conquistas.obter_desbloqueadas(),
+                            ranks=self.historico_ranks_run,
+                        )
 
                     pts_fase = self.dados_rank_atual.get("pontuacao", 0) if self.dados_rank_atual else 0
                     self.audio.parar_bgm()
                     self.audio.tocar("som_vitoria")
-                    if self.speedrun_ativo and save.eh_novo_recorde_arcade(self.fase_atual, pts_fase):
+                    if self.fase_atual == 0:
+                        self.iniciar_transicao_portal(1)
+                    elif self.speedrun_ativo and save.eh_novo_recorde_arcade(self.fase_atual, pts_fase):
                         self.arcade_iniciais = ["A", "A", "A"]
                         self.arcade_cursor_pos = 0
                         self.arcade_dados_pendentes = {
@@ -3460,6 +3545,18 @@ class Jogo:
         if self.chefe is not None and self.chefe.ativo and not self.morte_chefe_iniciada:
             self.ui.desenhar_boss_hud(self.tela_virtual, self.chefe)
 
+        # Banner de tutorial didático na Fase 0 (Quarto de Fogell)
+        if self.fase_atual == 0:
+            txt_tut = "TUTORIAL: [W,A,S,D] Mover  •  [ESPAÇO/J] Soco  •  [SHIFT/K] Dash  •  [ESC] Pular"
+            surf_tut = self.ui.fonte_hud_bold.render(txt_tut, False, (255, 230, 80))
+            rect_tut = surf_tut.get_rect(center=(LARGURA_LOGICA // 2, 28))
+            bg_tut = rect_tut.inflate(18, 6)
+            s_bg = pygame.Surface((bg_tut.width, bg_tut.height), pygame.SRCALPHA)
+            s_bg.fill((20, 16, 28, 200))
+            pygame.draw.rect(s_bg, (255, 200, 50, 220), (0, 0, bg_tut.width, bg_tut.height), 1)
+            self.tela_virtual.blit(s_bg, bg_tut)
+            self.tela_virtual.blit(surf_tut, rect_tut)
+
     def desenhar(self) -> None:
         if self.estado == ESTADO_MENU:
             self.ui.desenhar_menu(
@@ -3496,6 +3593,53 @@ class Jogo:
                 assist_mode=self.assist_mode,
                 tick=self.tick_contador,
             )
+
+        elif self.estado == ESTADO_VIDEO_INTRO:
+            frame_surf = recursos.carregar_frame_video_intro(self.video_intro_frame)
+            if frame_surf:
+                self.tela_virtual.blit(frame_surf, (0, 0))
+            else:
+                self.tela_virtual.fill((12, 10, 16))
+            # Barra informativa com dica de pular no rodapé
+            txt_skip = "[ESPAÇO / ESC] Pular Abertura"
+            surf_skip = self.ui.fonte_hud_bold.render(txt_skip, False, (255, 235, 120))
+            s_rect = surf_skip.get_rect(center=(LARGURA_LOGICA // 2, ALTURA_LOGICA - 18))
+            bg_skip = s_rect.inflate(14, 6)
+            s_bg = pygame.Surface((bg_skip.width, bg_skip.height), pygame.SRCALPHA)
+            s_bg.fill((0, 0, 0, 170))
+            self.tela_virtual.blit(s_bg, bg_skip)
+            self.tela_virtual.blit(surf_skip, s_rect)
+
+        elif self.estado == ESTADO_TRANSICAO_PORTAL:
+            # Fundo cósmico escuro
+            self.tela_virtual.fill((10, 8, 16))
+            # Portal do Dr. Estranho com rotação e escala dinâmica
+            tam_px = max(32, int(130 * min(2.5, self.portal_transicao_escala)))
+            portal_surf = recursos.carregar_portal_dr_estranho(tamanho=(tam_px, tam_px), angulo=self.portal_transicao_rotacao)
+            if portal_surf:
+                p_rect = portal_surf.get_rect(center=(LARGURA_LOGICA // 2, ALTURA_LOGICA // 2))
+                self.tela_virtual.blit(portal_surf, p_rect)
+
+            # Silhueta de McLovin saltando para dentro do vórtice no meio da transição
+            if self.player and getattr(self.player, "sprite", None):
+                prog = 1.0 - max(0.0, self.portal_transicao_timer / 110.0)
+                escala_m = max(0.15, 1.0 - prog * 0.8)
+                spr_m = pygame.transform.rotozoom(self.player.sprite, self.portal_transicao_rotacao * 0.5, escala_m)
+                m_rect = spr_m.get_rect(center=(LARGURA_LOGICA // 2, ALTURA_LOGICA // 2))
+                self.tela_virtual.blit(spr_m, m_rect)
+
+            # Partículas e centelhas místicas
+            self.efeitos.desenhar(self.tela_virtual, self.ui.fonte_hud)
+
+            # Anúncio da dimensão de destino
+            txt_dim = f"VIAJANDO PARA A DIMENSÃO {self.portal_transicao_fase_alvo}..."
+            s_dim = self.ui.fonte_titulo.render(txt_dim, False, (255, 215, 60))
+            r_dim = s_dim.get_rect(center=(LARGURA_LOGICA // 2, 38))
+            self.tela_virtual.blit(s_dim, r_dim)
+
+            txt_pular = "[ESPAÇO] Pular"
+            s_pul = self.ui.fonte_hud_bold.render(txt_pular, False, (180, 180, 190))
+            self.tela_virtual.blit(s_pul, (LARGURA_LOGICA - s_pul.get_width() - 14, ALTURA_LOGICA - 20))
 
         elif self.estado == ESTADO_FASE:
             self.desenhar_cenario_e_entidades()

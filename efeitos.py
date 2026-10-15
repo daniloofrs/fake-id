@@ -65,6 +65,134 @@ class Particula:
         pygame.draw.rect(surface, cor_valida, rect)
 
 
+class DetritoFisico:
+    """
+    Partícula física temática ('Juice') de inimigos derrotados.
+    Possui impulso inicial, gravidade suave, repique amortecido no solo virtual,
+    rotação e fade out gradual por transparência alfa em ~2 segundos.
+    """
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        vx: float,
+        vy: float,
+        tipo_detrito: str,
+        cor: tuple[int, int, int],
+        tempo_vida: int = 110,
+        gravidade: float = 0.16,
+    ) -> None:
+        self.x = float(x)
+        self.y = float(y)
+        self.chao_y = float(y + random.uniform(8.0, 18.0))
+        self.vx = float(vx)
+        self.vy = float(vy)
+        self.tipo = tipo_detrito
+        self.cor = cor
+        self.tempo_vida = tempo_vida
+        self.vida_max = tempo_vida
+        self.gravidade = gravidade
+        self.repiques = 0
+        self.max_repiques = 2
+        self.angulo = random.uniform(0.0, 360.0)
+        self.v_rotacao = random.uniform(-10.0, 10.0)
+        self.ativa = True
+
+    def atualizar(self) -> None:
+        if not self.ativa:
+            return
+        self.x += self.vx
+        self.y += self.vy
+        self.vy += self.gravidade
+        self.angulo += self.v_rotacao
+
+        # Colisão com o solo virtual
+        if self.y >= self.chao_y and self.vy > 0:
+            if self.repiques < self.max_repiques:
+                self.y = self.chao_y
+                self.vy = -self.vy * 0.42
+                self.vx *= 0.65
+                self.v_rotacao *= 0.5
+                self.repiques += 1
+            else:
+                self.y = self.chao_y
+                self.vy = 0.0
+                self.vx *= 0.82
+                self.v_rotacao = 0.0
+
+        self.tempo_vida -= 1
+        if self.tempo_vida <= 0:
+            self.ativa = False
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativa:
+            return
+
+        alpha = 255
+        if self.tempo_vida < 30:
+            alpha = max(0, min(255, int(255 * (self.tempo_vida / 30.0))))
+
+        px = round(self.x)
+        py = round(self.y)
+
+        # Superfície com canal alfa para renderização suave e leve
+        surf = pygame.Surface((8, 8), pygame.SRCALPHA)
+        c = self.cor
+
+        t = self.tipo.lower()
+        if t == "lego":
+            # Bloco de lego 5x4 com 2 pinos superiores
+            cor_alfa = (*c[:3], alpha)
+            cor_pino = (min(255, c[0] + 40), min(255, c[1] + 40), min(255, c[2] + 40), alpha)
+            pygame.draw.rect(surf, cor_alfa, (1, 3, 6, 4))
+            pygame.draw.rect(surf, cor_pino, (2, 1, 2, 2))
+            pygame.draw.rect(surf, cor_pino, (4, 1, 2, 2))
+        elif t == "engrenagem":
+            # Cruz de metal 5x5 com centro amarelo
+            cor_alfa = (*c[:3], alpha)
+            pygame.draw.rect(surf, cor_alfa, (3, 1, 2, 6))
+            pygame.draw.rect(surf, cor_alfa, (1, 3, 6, 2))
+            pygame.draw.rect(surf, (255, 230, 80, alpha), (3, 3, 2, 2))
+        elif t == "esporo":
+            # Cluster globular de fungo 5x5
+            pygame.draw.circle(surf, (*c[:3], alpha), (4, 4), 3)
+            pygame.draw.circle(surf, (40, 60, 20, alpha), (3, 3), 1)
+        elif t == "gelo":
+            # Losango / cristal rúnico de gelo 5x5
+            cor_alfa = (*c[:3], alpha)
+            pts = [(4, 1), (7, 4), (4, 7), (1, 4)]
+            pygame.draw.polygon(surf, cor_alfa, pts)
+            pygame.draw.circle(surf, (255, 255, 255, alpha), (4, 4), 1)
+        elif t == "cubo":
+            # Cubo estilo Minecraft 4x4 com borda escura
+            pygame.draw.rect(surf, (*c[:3], alpha), (2, 2, 4, 4))
+            pygame.draw.rect(surf, (30, 30, 30, min(180, alpha)), (2, 2, 4, 4), 1)
+        elif t == "anel":
+            # Micro-anel dourado
+            pygame.draw.circle(surf, (255, 215, 0, alpha), (4, 4), 3, 1)
+        elif t == "plasma":
+            # Centelha cósmica brilhante 4x4
+            pygame.draw.rect(surf, (*c[:3], alpha), (2, 2, 4, 4))
+            pygame.draw.rect(surf, (255, 255, 255, alpha), (3, 3, 2, 2))
+        elif t == "madeira":
+            # Lasca de madeira retangular 6x2
+            pygame.draw.rect(surf, (*c[:3], alpha), (1, 3, 6, 2))
+        elif t in ("osso", "ambar"):
+            # Dente / garra ou pedra de âmbar
+            cor_alfa = (*c[:3], alpha)
+            pts = [(2, 2), (6, 3), (4, 6)]
+            pygame.draw.polygon(surf, cor_alfa, pts)
+        elif t == "papelao":
+            # Pedaço de caixa de papelão com faixa bege
+            pygame.draw.rect(surf, (170, 130, 80, alpha), (1, 2, 6, 4))
+            pygame.draw.line(surf, (210, 190, 150, alpha), (2, 4), (5, 4))
+        else:
+            # Padrão: fragmento angular
+            pygame.draw.rect(surf, (*c[:3], alpha), (2, 2, 4, 4))
+
+        surface.blit(surf, (px - 4, py - 4))
+
+
 class NumeroDano:
     def __init__(
         self,
@@ -421,6 +549,7 @@ class OndaChoque:
 class GerenciadorEfeitos:
     def __init__(self) -> None:
         self.particulas: list[Particula] = []
+        self.detritos: list[DetritoFisico] = []
         self.numeros_dano: list[NumeroDano] = []
         self.drops: list[ItemDrop] = []
         self.pegadas: list[Pegada] = []
@@ -611,6 +740,73 @@ class GerenciadorEfeitos:
                 )
             )
 
+    def criar_detritos_morte(
+        self,
+        x: float,
+        y: float,
+        tipo: str = "infectado",
+        qtd: int = 4,
+    ) -> None:
+        """
+        Gera pedaços físicos temáticos ('Juice') que saltam, repicam e decaem
+        suavemente conforme o universo/inimigo derrotado.
+        """
+        t = tipo.lower()
+        if t in ("caixa_treino", "saco_treino"):
+            tipo_detrito = "papelao"
+            cores = [(180, 140, 90), (150, 110, 70), (210, 190, 140)]
+        elif t in ("infectado",):
+            tipo_detrito = "esporo"
+            cores = [(90, 150, 50), (140, 180, 60), (70, 100, 30)]
+        elif t in ("draugr", "guerreiro_nordico"):
+            tipo_detrito = "gelo"
+            cores = [(160, 230, 255), (100, 180, 240), (220, 245, 255)]
+        elif t in ("creeper", "zumbi", "esqueleto"):
+            tipo_detrito = "cubo"
+            cores = [(80, 180, 50), (220, 40, 40), (120, 120, 130)]
+        elif t in ("freddy_animatronico", "bonnie", "chica", "foxy"):
+            tipo_detrito = "engrenagem"
+            cores = [(140, 145, 155), (180, 185, 195), (240, 200, 50)]
+        elif t in ("motobug", "buzz_bomber", "crabmeat", "robo_pilhas"):
+            tipo_detrito = "anel"
+            cores = [(255, 215, 0), (255, 180, 30), (180, 190, 200)]
+        elif t in ("chitauri", "chitauri_blindado", "drone_ultron"):
+            tipo_detrito = "plasma"
+            cores = [(180, 60, 250), (0, 230, 255), (230, 120, 255)]
+        elif t in ("psicopata_mascarado", "assassino_implacavel", "stalker_noturno"):
+            tipo_detrito = "madeira"
+            cores = [(120, 70, 40), (160, 90, 50), (180, 30, 30)]
+        elif t in ("soldado_plastico", "brinquedo_mutante"):
+            tipo_detrito = "lego"
+            cores = [(230, 40, 40), (40, 120, 240), (250, 210, 30), (40, 180, 60)]
+        elif t in ("velociraptor", "dilofossauro", "carnotauro_alfa", "carnotauro_jovem"):
+            tipo_detrito = "ambar" if random.random() < 0.5 else "osso"
+            cores = [(240, 160, 30), (255, 200, 60), (240, 235, 220)]
+        else:
+            tipo_detrito = "plasma"
+            cores = [(180, 80, 220), (255, 60, 120), (0, 230, 255)]
+
+        for _ in range(qtd):
+            px = x + random.uniform(-4.0, 4.0)
+            py = y + random.uniform(-4.0, 4.0)
+            ang = random.uniform(0, 2 * math.pi)
+            vel = random.uniform(1.2, 2.8)
+            vx = math.cos(ang) * vel
+            vy = -abs(math.sin(ang) * vel) - 0.8  # Salto ascendente inicial
+            cor = random.choice(cores)
+            self.detritos.append(
+                DetritoFisico(
+                    px,
+                    py,
+                    vx,
+                    vy,
+                    tipo_detrito=tipo_detrito,
+                    cor=cor,
+                    tempo_vida=random.randint(90, 120),
+                    gravidade=0.18,
+                )
+            )
+
     def criar_dissipacao_inimigo(
         self,
         x: float,
@@ -620,9 +816,10 @@ class GerenciadorEfeitos:
         h: int = 14,
     ) -> None:
         """
-        Gera explosão sutil de cinzas/fumaça/brasas pixel art temática ao derrotar um inimigo.
-        Utiliza gravidade negativa (-0.04) para efeito de dispersão ascendente.
+        Gera explosão sutil de cinzas/fumaça/brasas pixel art temática ao derrotar um inimigo
+        acompanhada de detritos físicos temáticos ('Juice').
         """
+        self.criar_detritos_morte(x, y, tipo=tipo, qtd=random.randint(3, 5))
         qtd = random.randint(14, 18)
         t = tipo.lower()
         if t == "shadow_mclovin":
@@ -813,8 +1010,9 @@ class GerenciadorEfeitos:
             )
 
     def limpar_boss_efeitos(self) -> None:
-        """Limpa ondas de choque e flashes ao reiniciar ou transicionar."""
+        """Limpa ondas de choque, flashes e detritos ao reiniciar ou transicionar."""
         self.ondas_choque.clear()
+        self.detritos.clear()
         self.flash_ko_alpha = 0.0
 
     def atualizar(self) -> None:
@@ -823,6 +1021,10 @@ class GerenciadorEfeitos:
         for p in self.particulas:
             p.atualizar()
         self.particulas = [p for p in self.particulas if p.ativa]
+
+        for det in self.detritos:
+            det.atualizar()
+        self.detritos = [det for det in self.detritos if det.ativa]
 
         for pt in self.portais_spawn:
             pt.atualizar()
@@ -863,6 +1065,8 @@ class GerenciadorEfeitos:
             d.desenhar(surface)
         for oc in self.ondas_choque:
             oc.desenhar(surface)
+        for det in self.detritos:
+            det.desenhar(surface)
         for p in self.particulas:
             p.desenhar(surface)
         for nd in self.numeros_dano:

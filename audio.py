@@ -908,6 +908,19 @@ class AudioManager:
                 pass
         self.bgm_atual = None
 
+    def tocar_arquivo_som(self, caminho: str, loop: bool = False) -> None:
+        """Toca um arquivo de áudio externo (ex: intro_ato_1.ogg) no canal de áudio."""
+        if not self.disponivel or not self.canal_bgm:
+            return
+        try:
+            self.canal_bgm.stop()
+            snd = pygame.mixer.Sound(caminho)
+            snd.set_volume(self.volume_bgm * self.volume_geral)
+            self.canal_bgm.play(snd, loops=-1 if loop else 0)
+            self.bgm_atual = caminho
+        except Exception:
+            pass
+
     def definir_volume_geral(self, vol: float) -> None:
         """Define o volume geral (master) entre 0.0 e 1.0."""
         self.volume_geral = max(0.0, min(1.0, vol))
