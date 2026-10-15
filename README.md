@@ -143,10 +143,22 @@ O jogo conta com suporte nativo a Teclado e Gamepads USB/Bluetooth (Xbox, PlaySt
 ## 💻 Requisitos e Instalação
 
 ### Pré-requisitos
-- **Python 3.11** ou **Python 3.12** instalado
-- **Git** instalado
+- **Python 3.10+** (recomendado Python 3.11 ou 3.12)
+- **Git** (ou apenas baixar o ZIP do repositório)
 
-### Passo a Passo
+---
+
+### 🚀 Modo Rápido (Recomendado para Windows - 2 Cliques)
+Não quer digitar comandos? É só dar dois cliques:
+
+1. Baixe ou clone a pasta do jogo.
+2. Dê **dois cliques no arquivo `jogar.bat`**.
+   - **Na 1ª vez**: O script detecta o Python no seu computador, configura o ambiente e baixa as bibliotecas necessárias sozinho.
+   - **Nas próximas vezes**: Abre o jogo **instantaneamente** em 1 segundo!
+
+---
+
+### 🐧 Modo Manual via Terminal (Linux / macOS / Devs)
 ```bash
 # 1. Clone o repositório
 git clone https://github.com/daniloofrs/Fake-id.git
@@ -154,19 +166,17 @@ git clone https://github.com/daniloofrs/Fake-id.git
 # 2. Acesse a pasta do projeto
 cd Fake-id
 
-# 3. Crie e ative um ambiente virtual (recomendado)
+# 3. Crie e ative o ambiente virtual
 python -m venv .venv
 # No Windows:
 .venv\Scripts\activate
-# No Linux/Mac:
+# No Linux ou Mac:
 source .venv/bin/activate
 
 # 4. Instale as dependências
-pip install pygame-ce
-```
+pip install -r requirements.txt
 
-### Para Iniciar o Jogo
-```bash
+# 5. Inicie o jogo
 python main.py
 ```
 
