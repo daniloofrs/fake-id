@@ -5,27 +5,27 @@ Arquivo de dados puro (sem lógica de jogo) conforme levels/SCHEMA.md.
 """
 
 HORDA_1 = [
-    {"tipo": "infectado", "x": 160, "y": 50, "vida": 20, "vel": 0.65, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"tipo": "infectado", "x": 240, "y": 90, "vida": 20, "vel": 0.60, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"tipo": "infectado", "x": 190, "y": 140, "vida": 20, "vel": 0.65, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 160, "y": 50, "vida": 20, "vel": 0.65, "dano": 14, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 240, "y": 90, "vida": 20, "vel": 0.56, "dano": 14, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 190, "y": 140, "vida": 20, "vel": 0.58, "dano": 14, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
 ]
 
 HORDA_2 = [
-    {"tipo": "infectado", "x": 140, "y": 45, "vida": 22, "vel": 0.65, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"tipo": "infectado", "x": 270, "y": 50, "vida": 24, "vel": 0.70, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"tipo": "infectado", "x": 165, "y": 85, "vida": 22, "vel": 0.60, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"tipo": "infectado", "x": 190, "y": 145, "vida": 22, "vel": 0.65, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"tipo": "infectado", "x": 280, "y": 150, "vida": 24, "vel": 0.70, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 140, "y": 45, "vida": 22, "vel": 0.58, "dano": 14, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 270, "y": 50, "vida": 22, "vel": 0.60, "dano": 14, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 165, "y": 85, "vida": 22, "vel": 0.56, "dano": 14, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 190, "y": 145, "vida": 22, "vel": 0.58, "dano": 14, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 280, "y": 150, "vida": 24, "vel": 0.62, "dano": 14, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
 ]
 
 HORDA_3 = [
-    {"tipo": "infectado", "x": 130, "y": 45, "vida": 26, "vel": 0.70, "dano": 16, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"tipo": "infectado", "x": 180, "y": 45, "vida": 26, "vel": 0.65, "dano": 16, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"tipo": "infectado", "x": 250, "y": 50, "vida": 28, "vel": 0.72, "dano": 16, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"tipo": "infectado", "x": 285, "y": 90, "vida": 28, "vel": 0.75, "dano": 16, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"tipo": "infectado", "x": 150, "y": 135, "vida": 26, "vel": 0.68, "dano": 16, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"tipo": "infectado", "x": 210, "y": 145, "vida": 26, "vel": 0.68, "dano": 16, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
-    {"tipo": "infectado", "x": 275, "y": 140, "vida": 28, "vel": 0.72, "dano": 16, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 130, "y": 45, "vida": 24, "vel": 0.60, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 180, "y": 45, "vida": 24, "vel": 0.58, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 250, "y": 50, "vida": 26, "vel": 0.62, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 285, "y": 90, "vida": 26, "vel": 0.64, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 150, "y": 135, "vida": 24, "vel": 0.60, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 210, "y": 145, "vida": 24, "vel": 0.60, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
+    {"tipo": "infectado", "x": 275, "y": 140, "vida": 26, "vel": 0.62, "dano": 15, "sprite": "assets/Personagens/Infectado - Fase 1.png"},
 ]
 
 LEVEL_DATA = {

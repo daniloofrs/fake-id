@@ -41,20 +41,20 @@ LEVEL_DATA = {
         (0, 172, 320, 8),     # Borda inferior
         (0, 0, 8, 180),       # Borda esquerda
         (312, 0, 8, 180),     # Borda direita
-        (60, 45, 20, 30),     # Mesa de arcade 1
-        (60, 105, 20, 30),    # Mesa de arcade 2
-        (240, 45, 20, 30),    # Palco / cortina lateral 1
-        (240, 105, 20, 30),   # Palco / cortina lateral 2
+        (65, 45, 28, 22),     # Mesa da pizzaria 1
+        (65, 110, 28, 22),    # Mesa da pizzaria 2
+        (155, 45, 28, 22),    # Mesa da pizzaria 3
+        (155, 110, 28, 22),   # Mesa da pizzaria 4
     ],
     "spawn_jogador": (35, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
-        "x": 280,
-        "y": 90,
-        "largura": 10,
-        "altura": 10,
+        "x": 263,
+        "y": 38,
+        "largura": 24,
+        "altura": 24,
         "cor": (0, 230, 255),
-        "nome": "Fragmento Dimensional 4",
+        "nome": "Fragmento Dimensional 4 (Palco FNAF)",
     },
     "hordas": [HORDA_1, HORDA_2, HORDA_3],
     "inimigos": HORDA_1 + HORDA_2 + HORDA_3,

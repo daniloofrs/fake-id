@@ -41,10 +41,10 @@ LEVEL_DATA = {
         (0, 172, 320, 8),     # Borda inferior
         (0, 0, 8, 180),       # Borda esquerda
         (312, 0, 8, 180),     # Borda direita
-        (65, 40, 18, 40),     # Árvore morta / lápide antiga 1
-        (65, 100, 18, 40),    # Árvore morta / lápide antiga 2
-        (235, 40, 18, 40),    # Mausoléu sombrio 1
-        (235, 100, 18, 40),   # Mausoléu sombrio 2
+        (65, 38, 28, 32),     # Cabana de madeira do acampamento 1
+        (65, 108, 28, 32),    # Cabana de madeira do acampamento 2
+        (225, 38, 28, 32),    # Cabana de madeira do acampamento 3
+        (225, 108, 28, 32),   # Cabana de madeira do acampamento 4
     ],
     "spawn_jogador": (35, 90),
     "objetivo": {

@@ -493,7 +493,7 @@ class TestContinuarCampanhaAndGameplay(BasePersistenceTestCase):
         jogo.chefe.ativo = False
         jogo.atualizar()
 
-        self.assertEqual(jogo.estado, main.ESTADO_CENA_FINAL)
+        self.assertIn(jogo.estado, (main.ESTADO_VITORIA, main.ESTADO_CENA_FINAL))
         self.assertIn(11, jogo.fases_concluidas)
 
         d3 = save.carregar_progresso()

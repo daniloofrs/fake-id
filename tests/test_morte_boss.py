@@ -13,7 +13,7 @@ os.environ["SDL_AUDIODRIVER"] = "dummy"
 import unittest
 import pygame
 
-from main import Jogo, ESTADO_FASE, ESTADO_CENA_FINAL
+from main import Jogo, ESTADO_FASE, ESTADO_CENA_FINAL, ESTADO_VITORIA
 from enemy import Enemy
 from efeitos import OndaChoque
 
@@ -80,7 +80,7 @@ class TestMorteBossFinal(unittest.TestCase):
         self.assertEqual(self.jogo.timer_morte_chefe, 0)
         self.assertFalse(self.jogo.morte_chefe_iniciada)
         self.assertFalse(self.jogo.chefe.ativo)
-        self.assertEqual(self.jogo.estado, ESTADO_CENA_FINAL)
+        self.assertEqual(self.jogo.estado, ESTADO_VITORIA)
         self.assertIn(11, self.jogo.fases_concluidas)
 
     def test_escudo_boss_ativo_enquanto_clones_estiverem_vivos(self) -> None:

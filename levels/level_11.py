@@ -28,7 +28,7 @@ HORDA_3 = [
         "chefe": True,
         "x": 200,
         "y": 95,
-        "vida": 380,
+        "vida": 480,
         "vel": 1.25,
         "dano": 34,
         "sprite": "assets/Personagens/Shadow McLovin - Fase 11.png",

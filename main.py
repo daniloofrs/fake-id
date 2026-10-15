@@ -29,6 +29,7 @@ from player import Player
 from enemy import Enemy
 from ui import UI, FALAS_MCLOVIN_FASES
 from mascote import Mascote, ProjetilMascote
+import recursos
 from recursos import carregar_fundo, carregar_textura_obstaculo
 from audio import get_audio
 from efeitos import GerenciadorEfeitos, ProjetilInimigo, CardFase, FendaDimensional
@@ -61,6 +62,7 @@ ESTADO_HALL_DA_FAMA = "hall_da_fama"
 ESTADO_INICIAIS_ARCADE = "iniciais_arcade"
 ESTADO_SOUND_TEST = "sound_test"
 ESTADO_CREDITOS = "creditos"
+ESTADO_SAFE_ROOM = "safe_room"
 
 FAIXAS_SOUND_TEST = [
     ("menu", "bgm"),
@@ -76,6 +78,7 @@ FAIXAS_SOUND_TEST = [
     ("fase_10", "bgm"),
     ("fase_11", "bgm"),
     ("vitoria", "bgm"),
+    ("safe_room", "bgm"),
     ("sfx_golpe", "sfx"),
     ("sfx_dash", "sfx"),
     ("sfx_fragmento", "sfx"),
@@ -700,6 +703,17 @@ class Jogo:
         self.textura_obstaculo: pygame.Surface | None = None
         self.textura_destrutivel: pygame.Surface | None = None
         self.passo_timer: int = 0
+        self.inimigos_pendentes_horda: list[dict] = []
+        self.safe_room_opcao: int = 0
+        self.safe_room_salvo: bool = False
+        self.rotacao_portal: float = 0.0
+        self.sprite_portal_estranho: pygame.Surface | None = None
+        try:
+            raw_portal = recursos._carregar_imagem("assets/efeitos/portal_dr_estranho.png", alpha=True)
+            if raw_portal:
+                self.sprite_portal_estranho = pygame.transform.scale(raw_portal, (36, 36))
+        except Exception:
+            pass
 
         # Mascotes ativos e projéteis
         self.mascotes_ativos: list[Mascote] = []
@@ -810,7 +824,10 @@ class Jogo:
     def iniciar_fase(self, numero_fase: int) -> None:
         """Carrega e inicia a fase informada (1 a 11)."""
         self.efeitos.resetar_hitstop()
+        self.modo_maratona = False
         self.fase_atual = numero_fase
+        self.inimigos_pendentes_horda.clear()
+        self.rotacao_portal = 0.0
         if hasattr(self.player, "fase_atual"):
             self.player.fase_atual = numero_fase
         self.level_data = carregar_dados_fase(numero_fase)
@@ -1040,38 +1057,54 @@ class Jogo:
         self.audio.tocar_bgm("fase_11", loop=True)
         self.estado = ESTADO_FASE
 
+    def _instanciar_inimigo(self, e: dict) -> Enemy | None:
+        """Instancia um inimigo no campo com fenda dimensional e verifica status de chefe."""
+        if (e.get("tipo") == "shadow_mclovin" or e.get("chefe", False)) and self.chefe in self.inimigos:
+            return None
+        ex = float(e.get("x", 320))
+        ey = float(e.get("y", 180))
+        ex, ey = self._encontrar_posicao_livre(ex, ey)
+        inimigo = Enemy(
+            ex,
+            ey,
+            vida=e.get("vida", 20),
+            vel=e.get("vel", 0.7),
+            dano=e.get("dano", 10),
+            tipo=e.get("tipo", "infectado"),
+            sprite_path=e.get("sprite"),
+        )
+        self._ajustar_posicao_fora_de_paredes(inimigo)
+        if e.get("tipo") == "shadow_mclovin" or e.get("chefe", False):
+            self.chefe = inimigo
+        self.inimigos.append(inimigo)
+        self.efeitos.criar_portal_spawn(inimigo.rect.centerx, inimigo.rect.centery)
+        self.audio.tocar("fenda")
+        if self.chefe and sum(1 for ini in self.inimigos if ini != self.chefe and ini.ativo) > 0:
+            self.chefe.escudo_boss_ativo = True
+        return inimigo
+
+    def _obter_sprite_portal_estranho(self) -> pygame.Surface | None:
+        """Carrega e mantém em cache o sprite do Portal do Doutor Estranho (56x56 px com transparência)."""
+        if getattr(self, "sprite_portal_estranho", None) is None:
+            try:
+                raw_portal = recursos._carregar_imagem("assets/efeitos/portal_dr_estranho.png", alpha=True)
+                if raw_portal:
+                    self.sprite_portal_estranho = pygame.transform.smoothscale(raw_portal, (56, 56))
+            except Exception as erro:
+                print(f"[portal_dr_estranho] Erro ao carregar sprite: {erro}")
+        return self.sprite_portal_estranho
+
     def _spawna_horda(self, numero_horda: int) -> None:
-        """Invoca os inimigos da horda informada (1 a total_hordas) com fendas e portais dimensionais."""
+        """Invoca a horda mantendo 3 a 4 inimigos no campo e enfileirando os pendentes."""
         if not hasattr(self, "hordas_fase") or not self.hordas_fase:
             return
         if not (1 <= numero_horda <= len(self.hordas_fase)):
             return
 
         dados_horda = self.hordas_fase[numero_horda - 1]
+        self.inimigos_pendentes_horda.clear()
         for e in dados_horda:
-            if (e.get("tipo") == "shadow_mclovin" or e.get("chefe", False)) and self.chefe in self.inimigos:
-                continue
-            ex = float(e.get("x", 320))
-            ey = float(e.get("y", 180))
-            ex, ey = self._encontrar_posicao_livre(ex, ey)
-            inimigo = Enemy(
-                ex,
-                ey,
-                vida=e.get("vida", 20),
-                vel=e.get("vel", 0.7),
-                dano=e.get("dano", 10),
-                tipo=e.get("tipo", "infectado"),
-                sprite_path=e.get("sprite"),
-            )
-            self._ajustar_posicao_fora_de_paredes(inimigo)
-            if e.get("tipo") == "shadow_mclovin" or e.get("chefe", False):
-                self.chefe = inimigo
-            self.inimigos.append(inimigo)
-            self.efeitos.criar_portal_spawn(inimigo.rect.centerx, inimigo.rect.centery)
-
-        self.audio.tocar("fenda")
-        if self.chefe and sum(1 for ini in self.inimigos if ini != self.chefe and ini.ativo) > 0:
-            self.chefe.escudo_boss_ativo = True
+            self._instanciar_inimigo(e)
 
     def _spawna_horda_maratona(self, onda: int) -> None:
         """Spawna a horda com múltiplos inimigos variados correspondente à onda informada (1 a 20)."""
@@ -1130,9 +1163,33 @@ class Jogo:
             self.reiniciar_fase_apos_morte()
         elif self.pausa_opcao_selecionada == 2:
             # Sair para o menu principal
+            self.modo_maratona = False
             self.atualizar_status_save()
             self.audio.tocar_bgm("menu", loop=True)
             self.estado = ESTADO_MENU
+
+    def _executar_acao_safe_room(self) -> None:
+        """Executa a opção selecionada na Safe Room Multiversal (Resident Evil / Silent Hill / Alan Wake)."""
+        if self.safe_room_opcao == 0:
+            # Descansar & Curar (recupera 100% da vida)
+            self.player.vida = self.player.vida_max
+            self.audio.tocar("bonus")
+            self.efeitos.criar_faíscas_impacto(self.player.rect.centerx, self.player.rect.centery, qtd=14, cor_base=(80, 255, 140))
+        elif self.safe_room_opcao == 1:
+            # Máquina de Escrever: Salva o progresso
+            self.safe_room_salvo = True
+            self.audio.tocar("som_vitoria")
+            save.salvar_progresso(
+                max(self.maior_fase_desbloqueada, 6),
+                self.fases_concluidas,
+                self.player,
+                self.obter_configuracoes(),
+                conquistas=self.conquistas.obter_desbloqueadas(),
+                ranks=self.historico_ranks_run,
+            )
+        elif self.safe_room_opcao == 2:
+            # Atravessar a Porta para a Fase 6 (Vingadores)
+            self.iniciar_fase(6)
 
     def obter_configuracoes(self) -> dict:
         """Retorna as configurações ativas para serialização no save."""
@@ -1210,6 +1267,8 @@ class Jogo:
         stats = save.reconstruir_atributos_para_fase(numero_fase)
         self.player = Player(80, 180)
         save.aplicar_atributos_no_player(self.player, stats)
+        self.modo_maratona = False
+        self.sincronizar_mascotes()
         self.iniciar_fase(numero_fase)
 
     def _calcular_dano_jogador(self, dano_base: int) -> int:
@@ -1566,13 +1625,32 @@ class Jogo:
 
                 elif self.estado == ESTADO_VITORIA:
                     if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
-                        proxima = self.fase_atual + 1
-                        if proxima <= 11:
-                            self.iniciar_fase(proxima)
+                        if self.fase_atual == 5:
+                            # Transição atmosférica para a Safe Room após a Fase 5
+                            self.estado = ESTADO_SAFE_ROOM
+                            self.safe_room_opcao = 0
+                            self.safe_room_salvo = False
+                            self.audio.tocar_bgm("safe_room", loop=True)
+                        elif self.fase_atual < 11:
+                            self.iniciar_fase(self.fase_atual + 1)
                         else:
                             self.estado = ESTADO_CENA_FINAL
                             self.indice_fala_final = 0
                             self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
+                    elif evento.key == pygame.K_ESCAPE:
+                        self.atualizar_status_save()
+                        self.audio.tocar_bgm("menu", loop=True)
+                        self.estado = ESTADO_MENU
+
+                elif self.estado == ESTADO_SAFE_ROOM:
+                    if evento.key in (pygame.K_UP, pygame.K_w):
+                        self.safe_room_opcao = (self.safe_room_opcao - 1) % 3
+                        self.audio.tocar("menu_navegar")
+                    elif evento.key in (pygame.K_DOWN, pygame.K_s):
+                        self.safe_room_opcao = (self.safe_room_opcao + 1) % 3
+                        self.audio.tocar("menu_navegar")
+                    elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        self._executar_acao_safe_room()
                     elif evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
@@ -1774,13 +1852,19 @@ class Jogo:
                     elif self.estado == ESTADO_CONFIGURACOES:
                         self._executar_acao_configuracoes(direcao=1)
                     elif self.estado == ESTADO_VITORIA:
-                        proxima = self.fase_atual + 1
-                        if proxima <= 11:
-                            self.iniciar_fase(proxima)
+                        if self.fase_atual == 5:
+                            self.estado = ESTADO_SAFE_ROOM
+                            self.safe_room_opcao = 0
+                            self.safe_room_salvo = False
+                            self.audio.tocar_bgm("safe_room", loop=True)
+                        elif self.fase_atual < 11:
+                            self.iniciar_fase(self.fase_atual + 1)
                         else:
                             self.estado = ESTADO_CENA_FINAL
                             self.indice_fala_final = 0
                             self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
+                    elif self.estado == ESTADO_SAFE_ROOM:
+                        self._executar_acao_safe_room()
                     elif self.estado == ESTADO_GAMEOVER:
                         self.reiniciar_fase_apos_morte()
                     elif self.estado == ESTADO_CENA_FINAL:
@@ -1937,6 +2021,13 @@ class Jogo:
                         self.audio.tocar("menu_navegar")
                     elif hy == -1:
                         self.pausa_opcao_selecionada = (self.pausa_opcao_selecionada + 1) % 3
+                        self.audio.tocar("menu_navegar")
+                elif self.estado == ESTADO_SAFE_ROOM:
+                    if hy == 1:
+                        self.safe_room_opcao = (self.safe_room_opcao - 1) % 3
+                        self.audio.tocar("menu_navegar")
+                    elif hy == -1:
+                        self.safe_room_opcao = (self.safe_room_opcao + 1) % 3
                         self.audio.tocar("menu_navegar")
 
     def _encontrar_posicao_livre(self, x: float, y: float, w: int = 24, h: int = 28) -> tuple[float, float]:
@@ -2211,8 +2302,7 @@ class Jogo:
             }
             self.estado = ESTADO_INICIAIS_ARCADE
         else:
-            self.estado = ESTADO_CENA_FINAL
-            self.indice_fala_final = 0
+            self.estado = ESTADO_VITORIA
 
     def _verificar_morte_inimigo(self, inimigo: Enemy) -> None:
         """Verifica se o inimigo morreu e aciona efeito de dissipação exatamente uma vez."""
@@ -2393,9 +2483,15 @@ class Jogo:
                 if self.banner_horda_timer > 0:
                     self.banner_horda_timer -= 1
 
-                # Verifica se a horda atual foi completamente derrotada
+                # Densidade equilibrada de combate: mantém 3 a 4 inimigos vivos no campo enquanto houver pendentes
                 inimigos_vivos_horda = [ini for ini in self.inimigos if ini.ativo and not getattr(ini, "dissipado", False)]
-                if len(inimigos_vivos_horda) == 0:
+                if len(inimigos_vivos_horda) < 3 and len(self.inimigos_pendentes_horda) > 0:
+                    e = self.inimigos_pendentes_horda.pop(0)
+                    self._instanciar_inimigo(e)
+                    inimigos_vivos_horda = [ini for ini in self.inimigos if ini.ativo and not getattr(ini, "dissipado", False)]
+
+                # Verifica se a horda atual foi completamente derrotada (vivos e pendentes zerados)
+                if len(inimigos_vivos_horda) == 0 and len(self.inimigos_pendentes_horda) == 0:
                     if self.horda_atual < self.total_hordas:
                         self.horda_atual += 1
                         if self.horda_atual == self.total_hordas:
@@ -2576,36 +2672,39 @@ class Jogo:
                     self.player.kb_vx = pdx / pdist * 4.5
                     self.player.kb_vy = pdy / pdist * 4.5
 
-            # 5. Atualização dos mascotes ativos
+            # 5. Atualização dos mascotes ativos (bloqueia mira e disparo durante diálogos)
             total_mascotes = len(self.mascotes_ativos)
+            dialogo_em_curso = getattr(self, "dialogo_fase_ativo", False)
             for idx, mascote in enumerate(self.mascotes_ativos):
                 novos = mascote.atualizar(
                     self.player.x,
                     self.player.y,
                     idx,
                     total_mascotes,
-                    self.inimigos,
+                    [] if dialogo_em_curso else self.inimigos,
                     self.player,
                     self.paredes,
                 )
-                self.projeteis_mascotes.extend(novos)
+                if not dialogo_em_curso:
+                    self.projeteis_mascotes.extend(novos)
 
-            # 6. Atualização de projéteis dos mascotes
-            for proj in self.projeteis_mascotes:
-                proj.atualizar(self.paredes)
-                if not proj.ativo:
-                    continue
-                for ini in self.inimigos:
-                    if ini.ativo and proj.rect.colliderect(ini.rect):
-                        self.efeitos.aplicar_hitstop(4 if ini.vida <= proj.dano else 2)
-                        ini.tomar_dano(proj.dano, (proj.vx, proj.vy), self.paredes)
-                        self.audio.tocar("impacto")
-                        self.efeitos.criar_faíscas_impacto(ini.rect.centerx, ini.rect.centery, qtd=3, cor_base=(255, 200, 50))
-                        self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, proj.dano, cor=(255, 200, 50))
-                        self._verificar_morte_inimigo(ini)
-                        proj.ativo = False
-                        break
-            self.projeteis_mascotes = [p for p in self.projeteis_mascotes if p.ativo]
+            # 6. Atualização de projéteis dos mascotes (pausados durante diálogos)
+            if not dialogo_em_curso:
+                for proj in self.projeteis_mascotes:
+                    proj.atualizar(self.paredes)
+                    if not proj.ativo:
+                        continue
+                    for ini in self.inimigos:
+                        if ini.ativo and proj.rect.colliderect(ini.rect):
+                            self.efeitos.aplicar_hitstop(4 if ini.vida <= proj.dano else 2)
+                            ini.tomar_dano(proj.dano, (proj.vx, proj.vy), self.paredes)
+                            self.audio.tocar("impacto")
+                            self.efeitos.criar_faíscas_impacto(ini.rect.centerx, ini.rect.centery, qtd=3, cor_base=(255, 200, 50))
+                            self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, proj.dano, cor=(255, 200, 50))
+                            self._verificar_morte_inimigo(ini)
+                            proj.ativo = False
+                            break
+                self.projeteis_mascotes = [p for p in self.projeteis_mascotes if p.ativo]
 
             # Coleta e atualização dos projéteis inimigos contra paredes e jogador (apenas se combate ativo)
             if not getattr(self, "dialogo_fase_ativo", False):
@@ -2666,6 +2765,8 @@ class Jogo:
                             elif dano_sofrido > 0:
                                 self.dano_sofrido_fase_atual += dano_sofrido
                                 self.audio.tocar("hazard")
+                                if haz.get("tipo") == "cerca_eletrica":
+                                    self.efeitos.criar_choque_cerca(self.player.rect.centerx, self.player.rect.centery)
                                 self.efeitos.screenshake.tremer(intensidade=1.8, duracao=4)
                                 self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 120, 50))
                                 self.cooldown_hazard_jogador = 35 if efeito == "dano_continuo" else 50
@@ -2788,20 +2889,9 @@ class Jogo:
             if not self.chefe.ativo and not self.morte_chefe_iniciada and self.estado == ESTADO_FASE:
                 self._concluir_vitoria_fase11()
         else:
-            # Fases 1 a 10: interação e vitória ao coletar o fragmento
+            # Fases 1 a 10: interação e vitória ao passar pelo portal do Doutor Estranho
             if not self.fragmento_coletado and self.player.rect.colliderect(self.fragmento_rect):
-                if self.fragmento_bloqueado:
-                    # Barreira de energia protege o fragmento até os 15 inimigos serem derrotados
-                    kx = float(self.player.rect.centerx - self.fragmento_rect.centerx)
-                    ky = float(self.player.rect.centery - self.fragmento_rect.centery)
-                    if kx == 0 and ky == 0:
-                        kx = 1.0
-                    mag = max(0.1, math.hypot(kx, ky))
-                    self.player.kb_vx = (kx / mag) * 2.4
-                    self.player.kb_vy = (ky / mag) * 2.4
-                    self.audio.tocar("impacto")
-                    self.efeitos.screenshake.tremer(intensidade=1.2, duracao=3)
-                else:
+                if not self.fragmento_bloqueado:
                     self.efeitos.resetar_hitstop()
                     self.fenda.iniciar()
                     self.fragmento_coletado = True
@@ -2823,14 +2913,18 @@ class Jogo:
                     )
                     self.historico_ranks_run[self.fase_atual] = self.dados_rank_atual
 
-                    # Aplica recompensa permanente da fase apenas se concluída pela primeira vez
-                    if self.fase_atual not in self.fases_concluidas:
+                    # Aplica a recompensa da dimensão no jogador para a continuidade da campanha
+                    if getattr(self.player, "fragmentos", 0) < self.fase_atual:
                         self.player.aplicar_recompensa(self.level_data.get("recompensa", {}))
-                        self.fases_concluidas.add(self.fase_atual)
                         self.recompensa_fase_aplicada = True
-                        self.sincronizar_mascotes()
-                        if len(self.player.mascotes) >= 4:
-                            self.conquistas.desbloquear("zoologico_multiversal")
+                    else:
+                        self.recompensa_fase_aplicada = False
+                    self.sincronizar_mascotes()
+                    if len(self.player.mascotes) >= 4:
+                        self.conquistas.desbloquear("zoologico_multiversal")
+
+                    if self.fase_atual not in self.fases_concluidas:
+                        self.fases_concluidas.add(self.fase_atual)
                         proxima_fase = min(11, self.fase_atual + 1)
                         self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, proxima_fase)
                         save.salvar_progresso(
@@ -2842,7 +2936,6 @@ class Jogo:
                             ranks=self.historico_ranks_run,
                         )
                     else:
-                        self.recompensa_fase_aplicada = False
                         save.registrar_rank_fase(self.fase_atual, self.dados_rank_atual)
 
                     pts_fase = self.dados_rank_atual.get("pontuacao", 0) if self.dados_rank_atual else 0
@@ -2928,10 +3021,47 @@ class Jogo:
         # Objetos interativos de arena (Tijolos da F1, Molas da F5 e Lego da F9)
         self._desenhar_objetos_arena()
 
+        # Cenário Temático da Fase 4 (FNAF): Palco dos Animatrônicos (chão tablado acessível)
+        if self.fase_atual == 4:
+            palco_rect = pygame.Rect(470, 36, 160, 110)
+            # Base do tablado de madeira
+            pygame.draw.rect(self.tela_virtual, (44, 28, 18), palco_rect)
+            pygame.draw.rect(self.tela_virtual, (70, 48, 32), palco_rect, 1)
+            for px in range(palco_rect.x + 10, palco_rect.right - 10, 16):
+                pygame.draw.line(self.tela_virtual, (32, 20, 14), (px, palco_rect.y), (px, palco_rect.bottom - 6), 1)
+            # Borda frontal dourada do palco
+            pygame.draw.rect(self.tela_virtual, (218, 165, 32), (palco_rect.x, palco_rect.bottom - 6, palco_rect.width, 6))
+            pygame.draw.rect(self.tela_virtual, (255, 225, 90), (palco_rect.x, palco_rect.bottom - 3, palco_rect.width, 3))
+            # Cortinas laterais de veludo vermelho do Freddy
+            cortina_esq = pygame.Rect(palco_rect.x, palco_rect.y, 24, palco_rect.height - 6)
+            cortina_dir = pygame.Rect(palco_rect.right - 24, palco_rect.y, 24, palco_rect.height - 6)
+            pygame.draw.rect(self.tela_virtual, (140, 20, 30), cortina_esq)
+            pygame.draw.rect(self.tela_virtual, (180, 25, 40), (cortina_esq.x + 5, cortina_esq.y, 14, cortina_esq.height))
+            pygame.draw.rect(self.tela_virtual, (140, 20, 30), cortina_dir)
+            pygame.draw.rect(self.tela_virtual, (180, 25, 40), (cortina_dir.x + 5, cortina_dir.y, 14, cortina_dir.height))
+            # Faixa superior do palco
+            pygame.draw.rect(self.tela_virtual, (160, 25, 35), (palco_rect.x, palco_rect.y, palco_rect.width, 10))
+            pygame.draw.rect(self.tela_virtual, (255, 215, 0), (palco_rect.x, palco_rect.y + 8, palco_rect.width, 2))
+
         # Paredes sólidas (com suporte a textura ladrilhada e fallback temático)
         cor_parede = self.level_data.get("cor_parede", (50, 56, 46))
         cor_borda = self.level_data.get("cor_borda", (34, 40, 32))
         for p in self.paredes:
+            if self.fase_atual == 4 and p.width == 56 and p.height == 44:
+                # Mesas de pizzaria FNAF com toalha xadrez vermelha e branca
+                pygame.draw.rect(self.tela_virtual, (38, 24, 16), p)
+                pygame.draw.rect(self.tela_virtual, (18, 10, 6), p, 2)
+                toalha = p.inflate(-8, -8)
+                pygame.draw.rect(self.tela_virtual, (240, 240, 245), toalha)
+                for qx in range(toalha.x, toalha.right, 8):
+                    for qy in range(toalha.y, toalha.bottom, 8):
+                        if ((qx - toalha.x) // 8 + (qy - toalha.y) // 8) % 2 == 0:
+                            pygame.draw.rect(self.tela_virtual, (190, 25, 35), (qx, qy, min(8, toalha.right - qx), min(8, toalha.bottom - qy)))
+                # Prato e fatia de pizza sobre a mesa
+                pygame.draw.circle(self.tela_virtual, (220, 220, 230), toalha.center, 7)
+                pygame.draw.polygon(self.tela_virtual, (230, 160, 30), [toalha.center, (toalha.centerx + 5, toalha.centery - 4), (toalha.centerx + 5, toalha.centery + 4)])
+                continue
+
             if p in self.paredes_destrutiveis:
                 if self.textura_destrutivel:
                     tw, th = self.textura_destrutivel.get_size()
@@ -2970,10 +3100,22 @@ class Jogo:
             elif tipo_haz in ("lava", "fogo"):
                 pygame.draw.rect(self.tela_virtual, (220, 60, 20), hr)
                 pygame.draw.rect(self.tela_virtual, (255, 200, 30), hr.inflate(-4, -4))
-            elif tipo_haz == "eletricidade":
-                pygame.draw.rect(self.tela_virtual, (40, 60, 100), hr)
-                if (self.tick_contador // 6) % 2 == 0:
-                    pygame.draw.line(self.tela_virtual, (100, 220, 255), hr.topleft, hr.bottomright, 2)
+            elif tipo_haz == "eletricidade" or tipo_haz == "cerca_eletrica":
+                pygame.draw.rect(self.tela_virtual, (35, 45, 65), hr)
+                pygame.draw.rect(self.tela_virtual, (60, 90, 130), hr, 1)
+                # Fios elétricos e centelhas de alta voltagem
+                if (self.tick_contador // 4) % 2 == 0:
+                    cor_raio = (120, 240, 255) if (self.tick_contador // 8) % 2 == 0 else (255, 235, 80)
+                    pygame.draw.line(self.tela_virtual, cor_raio, (hr.left + 2, hr.centery), (hr.right - 2, hr.centery), 2)
+                    pygame.draw.line(self.tela_virtual, (255, 255, 255), (hr.left + 4, hr.top + 2), (hr.right - 4, hr.bottom - 2), 1)
+            elif tipo_haz == "fogueira":
+                # Lenhas cruzadas e chamas acesas com brasas
+                pygame.draw.rect(self.tela_virtual, (70, 45, 25), (hr.x + 2, hr.bottom - 6, hr.width - 4, 5))
+                pulso_fogo = (self.tick_contador // 4) % 3
+                cor_chama = (255, 80, 20) if pulso_fogo == 0 else ((255, 180, 30) if pulso_fogo == 1 else (255, 230, 80))
+                pygame.draw.circle(self.tela_virtual, cor_chama, (hr.centerx, hr.centery - 2), 6)
+                pygame.draw.circle(self.tela_virtual, (255, 240, 120), (hr.centerx, hr.centery - 3), 3)
+                self.efeitos.criar_brasas_fogueira(hr.centerx, hr.centery - 2)
             elif tipo_haz == "mola":
                 pygame.draw.rect(self.tela_virtual, (220, 40, 40), hr)
                 pygame.draw.circle(self.tela_virtual, (255, 230, 80), hr.center, 4)
@@ -2981,27 +3123,52 @@ class Jogo:
                 pygame.draw.rect(self.tela_virtual, cor_haz, hr)
                 pygame.draw.rect(self.tela_virtual, (255, 255, 255), hr, 1)
 
+        # Fatias e caixas de pizza caídas no chão da pizzaria (FNAF - Fase 4)
+        if self.fase_atual == 4:
+            for px_pz, py_pz in [(170, 240), (290, 260), (440, 230), (210, 160), (390, 160)]:
+                pygame.draw.polygon(self.tela_virtual, (220, 150, 30), [(px_pz, py_pz), (px_pz + 16, py_pz - 8), (px_pz + 18, py_pz + 8)])
+                pygame.draw.polygon(self.tela_virtual, (255, 215, 0), [(px_pz + 3, py_pz), (px_pz + 13, py_pz - 5), (px_pz + 15, py_pz + 5)])
+                pygame.draw.circle(self.tela_virtual, (180, 30, 30), (px_pz + 8, py_pz - 2), 3)
+                pygame.draw.circle(self.tela_virtual, (180, 30, 30), (px_pz + 11, py_pz + 3), 3)
+
         # Pontos de ancoragem de teia (se existirem)
         for pt in self.pontos_teia:
             pygame.draw.circle(self.tela_virtual, (255, 255, 255), pt, 3)
             pygame.draw.circle(self.tela_virtual, (150, 200, 255), pt, 5, 1)
 
-        # Fragmento Dimensional (se ainda não coletado)
+        # Portal Místico do Doutor Estranho (surge apenas após derrotar todos os 15 inimigos)
         if not self.fragmento_coletado and self.fragmento_rect.width > 0:
-            obj = self.level_data.get("objetivo", {})
-            cor_frag = obj.get("cor", (0, 230, 255))
-            pygame.draw.rect(self.tela_virtual, cor_frag, self.fragmento_rect)
-            pygame.draw.rect(self.tela_virtual, (255, 255, 255), self.fragmento_rect, 1)
-            cx, cy = self.fragmento_rect.center
-            pygame.draw.rect(self.tela_virtual, (255, 255, 255), (cx - 1, cy - 1, 2, 2))
+            if not self.fragmento_bloqueado:
+                cx, cy = self.fragmento_rect.center
+                self.rotacao_portal = (self.rotacao_portal + 2.5) % 360.0
 
-            # Barreira mística se o fragmento estiver bloqueado pelos 15 inimigos
-            if self.fragmento_bloqueado:
-                raio_barreira = int(10 + 2 * math.sin(self.tick_contador * 0.15))
-                cor_barreira = (255, 70, 90) if (self.tick_contador // 6) % 2 == 0 else (210, 30, 50)
-                pygame.draw.circle(self.tela_virtual, cor_barreira, (cx, cy), raio_barreira, 1)
-                pygame.draw.line(self.tela_virtual, (255, 210, 210), (cx - 3, cy - 3), (cx + 3, cy + 3), 1)
-                pygame.draw.line(self.tela_virtual, (255, 210, 210), (cx + 3, cy - 3), (cx - 3, cy + 3), 1)
+                sprite_portal = self._obter_sprite_portal_estranho()
+                if sprite_portal is not None:
+                    # Efeito de pulso de respiração cósmica
+                    pulso = 1.0 + 0.05 * math.sin(self.tick_contador * 0.16)
+                    w_p = max(8, int(sprite_portal.get_width() * pulso))
+                    h_p = max(8, int(sprite_portal.get_height() * pulso))
+                    portal_scaled = pygame.transform.scale(sprite_portal, (w_p, h_p))
+                    portal_rot = pygame.transform.rotate(portal_scaled, self.rotacao_portal)
+
+                    # Halo suave alaranjado de fundo
+                    halo_r = (w_p + 14) // 2
+                    surf_halo = pygame.Surface((halo_r * 2, halo_r * 2), pygame.SRCALPHA)
+                    pygame.draw.circle(surf_halo, (255, 140, 20, 40), (halo_r, halo_r), halo_r)
+                    self.tela_virtual.blit(surf_halo, (cx - halo_r, cy - halo_r), special_flags=pygame.BLEND_RGBA_ADD)
+
+                    # Desenha o portal oficial do Doutor Estranho rotacionando
+                    self.tela_virtual.blit(
+                        portal_rot,
+                        (cx - portal_rot.get_width() // 2, cy - portal_rot.get_height() // 2),
+                    )
+                else:
+                    raio_p = int(18 + 2 * math.sin(self.tick_contador * 0.2))
+                    pygame.draw.circle(self.tela_virtual, (255, 140, 20), (cx, cy), raio_p, 2)
+                    pygame.draw.circle(self.tela_virtual, (255, 210, 50), (cx, cy), max(2, raio_p - 4), 1)
+
+                # Faíscas dinâmicas do sling ring orbitando o anel
+                self.efeitos.criar_faiscas_portal_estranho(cx, cy)
 
         # Inimigos
         for ini in self.inimigos:
@@ -3238,6 +3405,16 @@ class Jogo:
                 self.indice_fala_final,
                 len(FALAS_CENA_FINAL),
                 self.tick_contador,
+            )
+
+        elif self.estado == ESTADO_SAFE_ROOM:
+            self.ui.desenhar_safe_room(
+                self.tela_virtual,
+                opcao_sel=self.safe_room_opcao,
+                vida_atual=self.player.vida,
+                vida_max=self.player.vida_max,
+                salvo_recente=self.safe_room_salvo,
+                tick=self.tick_contador,
             )
 
         elif self.estado == ESTADO_CODICE:

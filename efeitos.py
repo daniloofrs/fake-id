@@ -758,6 +758,60 @@ class GerenciadorEfeitos:
         """Ativa flash de tela dramático estilo K.O. de jogo de luta/arcade."""
         self.flash_ko_alpha = float(alpha_inicial)
 
+    def criar_faiscas_portal_estranho(self, cx: float, cy: float, raio: float = 22.0, qtd: int = 3) -> None:
+        """Dispara centelhas místicas giratórias e incandescentes nas bordas do Portal do Dr. Estranho."""
+        cores_faisca = [
+            (255, 140, 20),
+            (255, 190, 40),
+            (255, 230, 80),
+            (255, 255, 160),
+            (240, 90, 10),
+        ]
+        for _ in range(qtd):
+            ang = random.uniform(0, 2 * math.pi)
+            dist = raio + random.uniform(-2.5, 3.5)
+            px = cx + math.cos(ang) * dist
+            py = cy + math.sin(ang) * dist
+            # Velocidade tangencial e levemente ejetada para fora
+            v_tang = ang + math.pi / 2.0 + random.uniform(-0.3, 0.3)
+            vel_mag = random.uniform(1.2, 2.5)
+            vx = math.cos(v_tang) * vel_mag + math.cos(ang) * 0.4
+            vy = math.sin(v_tang) * vel_mag + math.sin(ang) * 0.4 - 0.2
+            cor = random.choice(cores_faisca)
+            self.particulas.append(
+                Particula(px, py, vx, vy, cor, tamanho=random.randint(1, 2), tempo_vida=random.randint(8, 16), gravidade=0.02)
+            )
+
+    def criar_choque_cerca(self, x: float, y: float, qtd: int = 6) -> None:
+        """Gera fagulhas elétricas azuis e brancas de alta voltagem ao tocar nas cercas do Jurassic Park."""
+        cores_eletricas = [
+            (100, 210, 255),
+            (180, 240, 255),
+            (255, 255, 255),
+            (80, 160, 255),
+        ]
+        for _ in range(qtd):
+            ang = random.uniform(0, 2 * math.pi)
+            vel = random.uniform(1.5, 3.2)
+            vx = math.cos(ang) * vel
+            vy = math.sin(ang) * vel
+            cor = random.choice(cores_eletricas)
+            self.particulas.append(
+                Particula(x, y, vx, vy, cor, tamanho=random.randint(1, 2), tempo_vida=random.randint(6, 12), gravidade=0.01)
+            )
+
+    def criar_brasas_fogueira(self, x: float, y: float, qtd: int = 2) -> None:
+        """Gera brasas incandescentes subindo suavemente da fogueira na Fase de Halloween."""
+        for _ in range(qtd):
+            px = x + random.uniform(-6, 6)
+            py = y + random.uniform(-3, 3)
+            vx = random.uniform(-0.4, 0.4)
+            vy = random.uniform(-1.2, -0.5)
+            cor = random.choice([(255, 120, 20), (255, 180, 40), (240, 60, 20)])
+            self.particulas.append(
+                Particula(px, py, vx, vy, cor, tamanho=random.randint(1, 2), tempo_vida=random.randint(14, 26), gravidade=-0.02)
+            )
+
     def limpar_boss_efeitos(self) -> None:
         """Limpa ondas de choque e flashes ao reiniciar ou transicionar."""
         self.ondas_choque.clear()

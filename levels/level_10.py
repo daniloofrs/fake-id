@@ -41,10 +41,10 @@ LEVEL_DATA = {
         (0, 172, 320, 8),     # Borda inferior
         (0, 0, 8, 180),       # Borda esquerda
         (312, 0, 8, 180),     # Borda direita
-        (65, 45, 20, 35),     # Cerca eletrificada rompida 1
-        (65, 105, 20, 35),    # Cerca eletrificada rompida 2
-        (235, 45, 20, 35),    # Jipe destruído do parque 1
-        (235, 105, 20, 35),   # Jipe destruído do parque 2
+        (70, 38, 14, 40),     # Cerca eletrificada alta voltagem 1
+        (70, 105, 14, 40),    # Cerca eletrificada alta voltagem 2
+        (230, 38, 14, 40),    # Cerca eletrificada alta voltagem 3
+        (230, 105, 14, 40),   # Cerca eletrificada alta voltagem 4
     ],
     "spawn_jogador": (35, 90),
     "objetivo": {
@@ -68,6 +68,9 @@ LEVEL_DATA = {
         ],
     },
     "hazards": [
-        {"tipo": "eletricidade", "x": 150, "y": 65, "largura": 22, "altura": 14, "dano": 10, "efeito": "dano_continuo", "cor": (255, 220, 40)}
+        {"tipo": "cerca_eletrica", "x": 68, "y": 36, "largura": 18, "altura": 44, "dano": 8, "efeito": "choque", "cor": (100, 200, 255)},
+        {"tipo": "cerca_eletrica", "x": 68, "y": 103, "largura": 18, "altura": 44, "dano": 8, "efeito": "choque", "cor": (100, 200, 255)},
+        {"tipo": "cerca_eletrica", "x": 228, "y": 36, "largura": 18, "altura": 44, "dano": 8, "efeito": "choque", "cor": (100, 200, 255)},
+        {"tipo": "cerca_eletrica", "x": 228, "y": 103, "largura": 18, "altura": 44, "dano": 8, "efeito": "choque", "cor": (100, 200, 255)},
     ],
 }

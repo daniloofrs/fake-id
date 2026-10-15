@@ -31,7 +31,7 @@ HORDA_3 = [
 LEVEL_DATA = {
     "id": 9,
     "nome": "Toy Story",
-    "background_color": (35, 45, 60),
+    "background_color": (95, 168, 235),
     "background_image": "assets/fases/FASE-9-TOY-STORY.jpg",
     "textura_obstaculo": "assets/obstaculos/obs_fase_09.png",
     "cor_parede": (60, 80, 110),
@@ -45,6 +45,17 @@ LEVEL_DATA = {
         (65, 105, 18, 25),    # Caixa de brinquedos 2
         (235, 45, 18, 25),    # Caminhãozinho de madeira 1
         (235, 105, 18, 25),   # Caminhãozinho de madeira 2
+    ],
+    "paredes_destrutiveis": [
+        (125, 42, 14, 20),    # Bloco Lego Vermelho 1
+        (125, 62, 14, 20),    # Bloco Lego Azul 1
+        (125, 102, 14, 20),   # Bloco Lego Amarelo 1
+        (125, 122, 14, 20),   # Bloco Lego Verde 1
+        (185, 42, 14, 20),    # Bloco Lego Amarelo 2
+        (185, 62, 14, 20),    # Bloco Lego Vermelho 2
+        (185, 102, 14, 20),   # Bloco Lego Verde 2
+        (185, 122, 14, 20),   # Bloco Lego Azul 2
+        (155, 82, 14, 16),    # Bloco Lego Central
     ],
     "spawn_jogador": (35, 90),
     "objetivo": {
