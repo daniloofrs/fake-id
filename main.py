@@ -2639,6 +2639,22 @@ class Jogo:
                 if ini.ativo:
                     ini.separar(self.inimigos, self.paredes)
 
+            # Reflexão de projéteis inimigos no ar com ataque corpo a corpo (Melee Deflect)
+            if self.player.atacando and self.projeteis_inimigos and not getattr(self, "dialogo_fase_ativo", False):
+                deflect_box = self.player.obter_deflect_box()
+                dir_x, dir_y = self.player.olhando_direcao
+                for proj in self.projeteis_inimigos:
+                    if proj.ativo and not getattr(proj, "refletido", False) and deflect_box.colliderect(proj.rect):
+                        v_refletido = max(4.6, math.hypot(proj.vx, proj.vy) * 1.4)
+                        proj.refletir(dir_x * v_refletido, dir_y * v_refletido, multiplicador_dano=2.5)
+                        self.audio.tocar("deflect")
+                        self.efeitos.aplicar_hitstop(3)
+                        self.efeitos.criar_brilho_deflect(proj.x, proj.y)
+                        self.efeitos.adicionar_numero_dano(round(proj.x), round(proj.y - 10), 0, cor=(0, 240, 255), texto="REFLECT!")
+                        self.disparar_rumble(0.4, 0.6, 90)
+                        self.combo_atual += 1
+                        self.combo_timer = self.combo_max_timer
+
             # Atualização de combate de cada inimigo
             for inimigo in self.inimigos:
                 if not inimigo.ativo:
@@ -2670,7 +2686,12 @@ class Jogo:
                         ky = float(inimigo.rect.centery - self.player.rect.centery)
                         if kx == 0 and ky == 0:
                             kx, ky = self.player.olhando_direcao
-                        inimigo.tomar_dano(self.player.ataque, (kx, ky), self.paredes)
+                        eh_pesado = getattr(self.player, "golpe_pesado", False) or ("Martelo de Thor" in self.player.itens)
+                        inimigo.tomar_dano(self.player.ataque, (kx, ky), self.paredes, golpe_pesado=eh_pesado)
+                        if eh_pesado:
+                            self.efeitos.screenshake.tremer(intensidade=2.2, duracao=6)
+                            if inimigo.vida > 0:
+                                self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top - 8, 0, cor=(255, 200, 50), texto="SMASH!")
 
                         # Incrementa Contador de Combo & Style Rank
                         self.combo_atual += 1
@@ -2834,7 +2855,19 @@ class Jogo:
                     proj.atualizar(self.paredes)
                     if not proj.ativo:
                         continue
-                    if proj.rect.colliderect(self.player.rect):
+                    if getattr(proj, "refletido", False):
+                        # Projétil refletido pelo golpe melee do jogador atinge os inimigos
+                        for ini in self.inimigos:
+                            if ini.ativo and proj.rect.colliderect(ini.rect):
+                                proj.ativo = False
+                                ini.tomar_dano(proj.dano, (proj.vx, proj.vy), self.paredes, golpe_pesado=True)
+                                self.audio.tocar("critico")
+                                self.efeitos.criar_faíscas_impacto(ini.rect.centerx, ini.rect.centery, qtd=10, cor_base=(0, 240, 255))
+                                self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, proj.dano, cor=(0, 240, 255))
+                                self.efeitos.screenshake.tremer(intensidade=2.5, duracao=6)
+                                self._verificar_morte_inimigo(ini)
+                                break
+                    elif proj.rect.colliderect(self.player.rect):
                         proj.ativo = False
                         kx = float(self.player.rect.centerx - proj.x)
                         ky = float(self.player.rect.centery - proj.y)
@@ -2855,6 +2888,36 @@ class Jogo:
                             self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 70, 70))
                             self.efeitos.aplicar_hitstop(3)
                 self.projeteis_inimigos = [p for p in self.projeteis_inimigos if p.ativo]
+
+            # Processamento de Wall Splat (impacto em paredes) e Efeito Boliche (dano colateral entre inimigos)
+            if not dialogo_em_curso:
+                for ini in self.inimigos:
+                    if getattr(ini, "evento_wall_splat", None):
+                        ev = ini.evento_wall_splat
+                        ini.evento_wall_splat = None
+                        self.audio.tocar("wall_splat")
+                        self.efeitos.criar_poeira_wall_splat(ev["x"], ev["y"], ev["nx"], ev["ny"])
+                        self.efeitos.screenshake.tremer(intensidade=3.5, duracao=8)
+                        self.efeitos.adicionar_numero_dano(round(ev["x"]), round(ev["y"] - 12), ev["dano"], cor=(255, 190, 60), texto="CRUNCH!")
+                        self.disparar_rumble(0.6, 0.7, 140)
+                        self.efeitos.aplicar_hitstop(3)
+                        self._verificar_morte_inimigo(ini)
+
+                    # Efeito Boliche: Inimigo arremessado colide contra outros inimigos
+                    if ini.ativo and getattr(ini, "voando_knockback", False):
+                        spd_kb = math.hypot(ini.vx_kb, ini.vy_kb)
+                        if spd_kb >= 2.2:
+                            for outro in self.inimigos:
+                                if outro is not ini and outro.ativo and ini.rect.colliderect(outro.rect):
+                                    dano_boliche = 10
+                                    outro.tomar_dano(dano_boliche, (ini.vx_kb * 0.7, ini.vy_kb * 0.7), self.paredes)
+                                    self.audio.tocar("impacto")
+                                    self.efeitos.criar_faíscas_impacto(outro.rect.centerx, outro.rect.centery, qtd=6, cor_base=(255, 200, 80))
+                                    self.efeitos.adicionar_numero_dano(outro.rect.centerx, outro.rect.top, dano_boliche, cor=(255, 210, 60))
+                                    ini.vx_kb *= 0.65
+                                    ini.vy_kb *= 0.65
+                                    self._verificar_morte_inimigo(outro)
+                                    break
 
             # Varredura de dissipação ao final das atualizações de inimigos
             for ini in self.inimigos:

@@ -834,6 +834,36 @@ class AudioManager:
         if s_exp:
             self.sons["explosao"] = s_exp
 
+        # 26. Deflect / Rebate Metálico de Projétil: "PING!" cristalino e ressonante
+        dur_deflect = 0.12
+        n_deflect = int(SAMPLE_RATE * dur_deflect)
+        amostras_deflect = []
+        for i in range(n_deflect):
+            t = i / SAMPLE_RATE
+            p = i / n_deflect
+            onda_metal = math.sin(2.0 * math.pi * 920.0 * t) * 0.55 + math.sin(2.0 * math.pi * 1840.0 * t) * 0.35
+            env = math.exp(-22.0 * p)
+            amostras_deflect.append(onda_metal * env * 0.90)
+        s_deflect = self._criar_som_buffer(amostras_deflect, volume=1.0)
+        if s_deflect:
+            self.sons["deflect"] = s_deflect
+
+        # 27. Wall Splat: Impacto seco, encorpado e crocante de esmagamento contra a parede ("CRUNCH!")
+        dur_splat = 0.15
+        n_splat = int(SAMPLE_RATE * dur_splat)
+        amostras_splat = []
+        for i in range(n_splat):
+            t = i / SAMPLE_RATE
+            p = i / n_splat
+            freq = 140.0 - 95.0 * p
+            onda_grave = math.sin(2.0 * math.pi * freq * t) * 0.65
+            ruido = (random.random() * 2.0 - 1.0) * (0.35 if p < 0.3 else 0.08)
+            env = math.exp(-14.0 * p)
+            amostras_splat.append((onda_grave + ruido) * env * 0.95)
+        s_splat = self._criar_som_buffer(amostras_splat, volume=1.0)
+        if s_splat:
+            self.sons["wall_splat"] = s_splat
+
 
     def _sintetizar_trilha(self, chave: str) -> pygame.mixer.Sound | None:
         """Sintetiza uma trilha específica a partir do catálogo de partituras de ~28-30 segundos."""
@@ -942,6 +972,10 @@ class AudioManager:
     def obter_lista_sfx(self) -> list[str]:
         """Retorna lista de nomes dos efeitos sonoros disponíveis."""
         return list(self.sons.keys())
+
+    def obter_nomes_sons(self) -> list[str]:
+        """Alias para obter_lista_sfx."""
+        return self.obter_lista_sfx()
 
 
 # Instância global reutilizável

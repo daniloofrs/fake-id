@@ -687,6 +687,47 @@ class GerenciadorEfeitos:
                 Particula(x, y, vx, vy, cor=cor, tamanho=random.choice([2, 3]), tempo_vida=random.randint(14, 22), gravidade=0.01)
             )
 
+    def criar_brilho_deflect(self, x: float, y: float, qtd: int = 12) -> None:
+        """Gera centelhas elétricas ciano e brancas brilhantes ao rebater projétil no ar."""
+        self.criar_onda_choque(x, y, raio_max=18.0, cor=(0, 240, 255), duracao=8)
+        for _ in range(qtd):
+            ang = random.uniform(0, 2 * math.pi)
+            vel = random.uniform(1.8, 3.8)
+            cor = random.choice([(0, 240, 255), (140, 255, 255), (255, 255, 255), (0, 180, 255)])
+            self.particulas.append(
+                Particula(
+                    x,
+                    y,
+                    math.cos(ang) * vel,
+                    math.sin(ang) * vel,
+                    cor=cor,
+                    tamanho=random.choice([2, 3]),
+                    tempo_vida=random.randint(10, 18),
+                    gravidade=0.02,
+                )
+            )
+
+    def criar_poeira_wall_splat(self, x: float, y: float, normal_x: float, normal_y: float, qtd: int = 14) -> None:
+        """Gera cone de poeira e estilhaços ao projetar inimigo contra parede sólida."""
+        self.criar_onda_choque(x, y, raio_max=22.0, cor=(210, 210, 220), duracao=10)
+        for _ in range(qtd):
+            espalhamento = random.uniform(-0.8, 0.8)
+            vx = normal_x * random.uniform(1.2, 3.0) + (-normal_y * espalhamento)
+            vy = normal_y * random.uniform(1.2, 3.0) + (normal_x * espalhamento)
+            cor = random.choice([(200, 200, 210), (150, 150, 160), (230, 230, 240), (110, 110, 120)])
+            self.particulas.append(
+                Particula(
+                    x + random.uniform(-4, 4),
+                    y + random.uniform(-4, 4),
+                    vx,
+                    vy,
+                    cor=cor,
+                    tamanho=random.choice([2, 3]),
+                    tempo_vida=random.randint(14, 24),
+                    gravidade=0.08,
+                )
+            )
+
     def criar_explosao_creeper(self, x: float, y: float, raio: float = 55.0) -> None:
         """Explosão 8-bit com fumaça escura, faíscas verdes de pólvora e onda de choque."""
         r_float = float(raio)
@@ -1132,7 +1173,24 @@ class ProjetilInimigo:
         self.raio = raio
         self.tempo_vida = tempo_vida
         self.ativo = True
+        self.refletido: bool = False
         self.rect = pygame.Rect(round(x) - raio, round(y) - raio, raio * 2, raio * 2)
+
+    def refletir(self, novo_vx: float, novo_vy: float, multiplicador_dano: float = 2.5) -> None:
+        """
+        Reverte o projétil contra os inimigos:
+        - Inverte a facção (refletido = True).
+        - Aumenta a velocidade em 1.4x.
+        - Multiplica o dano por 2.5x.
+        - Muda a coloração para ciano elétrico (0, 240, 255).
+        """
+        self.refletido = True
+        self.vx = float(novo_vx) * 1.4
+        self.vy = float(novo_vy) * 1.4
+        self.dano = round(self.dano * multiplicador_dano)
+        self.cor = (0, 240, 255)
+        self.raio = max(self.raio, 4)
+        self.tempo_vida = max(self.tempo_vida, 140)
 
     def atualizar(self, paredes: list[pygame.Rect]) -> None:
         if not self.ativo:
@@ -1154,6 +1212,9 @@ class ProjetilInimigo:
         if not self.ativo:
             return
         cor_valida = tuple(max(0, min(255, int(round(c)))) for c in self.cor[:4]) if isinstance(self.cor, (tuple, list)) else self.cor
+        if self.refletido:
+            # Aura externa luminosa ciano de projétil rebatido pelo jogador
+            pygame.draw.circle(surface, (0, 200, 255), (round(self.x), round(self.y)), self.raio + 2, 1)
         pygame.draw.circle(surface, cor_valida, (round(self.x), round(self.y)), self.raio)
         pygame.draw.circle(surface, (255, 255, 255), (round(self.x), round(self.y)), max(1, self.raio - 2))
 

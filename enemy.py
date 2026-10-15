@@ -78,6 +78,27 @@ class Enemy:
         self.explodindo: bool = False
         self.flanco_angulo: float = 0.0
 
+        # Física de Knockback Pesado & Wall Splat
+        self.voando_knockback: bool = False
+        self.vx_kb: float = 0.0
+        self.vy_kb: float = 0.0
+        self.stun_timer: int = 0
+        self.evento_wall_splat: dict | None = None
+
+    def aplicar_knockback_pesado(self, vx: float, vy: float) -> None:
+        """
+        Arremessa o inimigo em alta velocidade. Se colidir com uma parede sólida,
+        sofre 'Wall Splat' (dano bônus, atordoamento e efeito boliche).
+        """
+        if getattr(self, "escudo_boss_ativo", False):
+            return
+        self.voando_knockback = True
+        self.vx_kb = float(vx)
+        self.vy_kb = float(vy)
+        self.tempo_hit = 10
+        self.escala_x = 0.70
+        self.escala_y = 1.30
+
     def _mover_e_colidir(
         self,
         dx: float,
@@ -161,6 +182,107 @@ class Enemy:
         # Recuperação elástica de squash & stretch
         self.escala_x += (1.0 - self.escala_x) * 0.22
         self.escala_y += (1.0 - self.escala_y) * 0.22
+
+        # 0. Atualização de Knockback Pesado & Detecção de Wall Splat
+        if self.voando_knockback:
+            # Deslocamento e teste de colisão contra paredes no eixo X
+            if self.vx_kb != 0:
+                self.pos_x += self.vx_kb
+                self.rect.centerx = round(self.pos_x)
+                for p in paredes:
+                    if self.rect.colliderect(p):
+                        if abs(self.vx_kb) >= 2.0:
+                            # WALL SPLAT no eixo X!
+                            normal_x = -1.0 if self.vx_kb > 0 else 1.0
+                            dano_splat = 15
+                            self.vida = max(0, self.vida - dano_splat)
+                            self.stun_timer = 55
+                            self.tempo_hit = 14
+                            self.escala_x = 1.45
+                            self.escala_y = 0.65
+                            self.evento_wall_splat = {
+                                "x": float(self.rect.centerx),
+                                "y": float(self.rect.centery),
+                                "nx": normal_x,
+                                "ny": 0.0,
+                                "dano": dano_splat,
+                            }
+                            # Recuo suave anti-entalamento para longe da parede
+                            if self.vx_kb > 0:
+                                self.rect.right = p.left - 6
+                            else:
+                                self.rect.left = p.right + 6
+                            self.pos_x = float(self.rect.centerx)
+                            self.voando_knockback = False
+                            self.vx_kb = 0.0
+                            self.vy_kb = 0.0
+                            if self.vida <= 0:
+                                self.ativo = False
+                            break
+                        else:
+                            if self.vx_kb > 0:
+                                self.rect.right = p.left
+                            else:
+                                self.rect.left = p.right
+                            self.pos_x = float(self.rect.centerx)
+                            self.vx_kb = 0.0
+
+            # Deslocamento e teste de colisão contra paredes no eixo Y
+            if self.voando_knockback and self.vy_kb != 0:
+                self.pos_y += self.vy_kb
+                self.rect.centery = round(self.pos_y)
+                for p in paredes:
+                    if self.rect.colliderect(p):
+                        if abs(self.vy_kb) >= 2.0:
+                            # WALL SPLAT no eixo Y!
+                            normal_y = -1.0 if self.vy_kb > 0 else 1.0
+                            dano_splat = 15
+                            self.vida = max(0, self.vida - dano_splat)
+                            self.stun_timer = 55
+                            self.tempo_hit = 14
+                            self.escala_x = 0.65
+                            self.escala_y = 1.45
+                            self.evento_wall_splat = {
+                                "x": float(self.rect.centerx),
+                                "y": float(self.rect.centery),
+                                "nx": 0.0,
+                                "ny": normal_y,
+                                "dano": dano_splat,
+                            }
+                            # Recuo suave anti-entalamento para longe da parede
+                            if self.vy_kb > 0:
+                                self.rect.bottom = p.top - 6
+                            else:
+                                self.rect.top = p.bottom + 6
+                            self.pos_y = float(self.rect.centery)
+                            self.voando_knockback = False
+                            self.vx_kb = 0.0
+                            self.vy_kb = 0.0
+                            if self.vida <= 0:
+                                self.ativo = False
+                            break
+                        else:
+                            if self.vy_kb > 0:
+                                self.rect.bottom = p.top
+                            else:
+                                self.rect.top = p.bottom
+                            self.pos_y = float(self.rect.centery)
+                            self.vy_kb = 0.0
+
+            # Desaceleração contínua por atrito
+            if self.voando_knockback:
+                self.vx_kb *= 0.88
+                self.vy_kb *= 0.88
+                if abs(self.vx_kb) < 0.35 and abs(self.vy_kb) < 0.35:
+                    self.voando_knockback = False
+                    self.vx_kb = 0.0
+                    self.vy_kb = 0.0
+
+        if self.stun_timer > 0:
+            self.stun_timer -= 1
+            self.animador.definir_estado("hurt")
+            self.animador.atualizar()
+            return
 
         if self.timer_enfraquecido > 0:
             self.timer_enfraquecido -= 1
@@ -330,10 +452,17 @@ class Enemy:
         if empurrao_x or empurrao_y:
             self._mover_e_colidir(empurrao_x, empurrao_y, paredes)
 
-    def tomar_dano(self, qtd: int, knockback_vetor: tuple[float, float], paredes: list[pygame.Rect]) -> None:
+    def tomar_dano(
+        self,
+        qtd: int,
+        knockback_vetor: tuple[float, float],
+        paredes: list[pygame.Rect],
+        golpe_pesado: bool = False,
+    ) -> None:
         """
         Aplica dano ao inimigo, ativa o flash/atordoamento e aplica deslocamento de
         knockback com verificação de colisão com paredes.
+        Se golpe_pesado for True, arremessa o inimigo em alta velocidade com física de Wall Splat.
         """
         if getattr(self, "escudo_boss_ativo", False):
             # Barreira Dimensional ativa: reflete ataque sem sofrer dano
@@ -354,7 +483,10 @@ class Enemy:
         kx, ky = knockback_vetor
         dist = math.hypot(kx, ky)
         if dist > 0:
-            self._mover_e_colidir(kx / dist * FORCA_KNOCKBACK, ky / dist * FORCA_KNOCKBACK, paredes)
+            if golpe_pesado:
+                self.aplicar_knockback_pesado(kx / dist * 8.5, ky / dist * 8.5)
+            else:
+                self._mover_e_colidir(kx / dist * FORCA_KNOCKBACK, ky / dist * FORCA_KNOCKBACK, paredes)
 
         if self.vida <= 0:
             self.ativo = False
@@ -407,8 +539,8 @@ class Enemy:
             pygame.draw.circle(surface, (220, 110, 255), self.rect.center, raio_escudo - 3, 1)
             pygame.draw.arc(surface, (255, 255, 255), (self.rect.centerx - raio_escudo, self.rect.centery - raio_escudo, raio_escudo * 2, raio_escudo * 2), (self._anim_timer * 0.1) % 6.28, ((self._anim_timer * 0.1) % 6.28) + 1.2, 2)
 
-        # Efeito de atordoado / enfraquecido (estrelas orbitando)
-        if getattr(self, "timer_enfraquecido", 0) > 0:
+        # Efeito de atordoado / enfraquecido / Wall Splat stun (estrelas orbitando)
+        if getattr(self, "timer_enfraquecido", 0) > 0 or getattr(self, "stun_timer", 0) > 0:
             ang = self._anim_timer * 0.18
             for delta, cor_star in [(0, (255, 235, 60)), (3.14, (60, 220, 255))]:
                 sx = round(self.rect.centerx + math.cos(ang + delta) * 16)

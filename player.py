@@ -66,6 +66,9 @@ class Player:
         self.tempo_ataque: int = 0
         self.cooldown_ataque: int = 0
         self.hitbox_ataque: pygame.Rect = pygame.Rect(0, 0, 0, 0)
+        self.combo_golpe_atual: int = 1
+        self.timer_combo_golpe: int = 0
+        self.golpe_pesado: bool = False
         self.invulneravel_timer: int = 0
         self.hit_flash_timer: int = 0
         self.inimigos_atingidos: set[int] = set()
@@ -272,13 +275,29 @@ class Player:
     def iniciar_ataque(self) -> None:
         """
         Ativa o estado de ataque com a animação expressiva do Nano Banana:
+        - Combo de socos fluido: golpe 1 -> 2 -> 3 (Finalizador Pesado / Wall Splat).
         - Se possuir 'Faca do Michael Myers': ataque mais rápido (cooldown 10 frames).
         - Senão: cooldown padrão 22 frames.
         """
         self.atacando = True
         self.tempo_ataque = 10
-        self.escala_x = 1.0  # Proporção esguia natural sem esticar horizontalmente
-        self.escala_y = 1.0
+
+        # Progressão de combo de golpes melee (1 -> 2 -> 3)
+        if self.timer_combo_golpe > 0:
+            self.combo_golpe_atual = (self.combo_golpe_atual % 3) + 1
+        else:
+            self.combo_golpe_atual = 1
+        self.timer_combo_golpe = 35
+
+        self.golpe_pesado = (self.combo_golpe_atual == 3) or ("Martelo de Thor" in self.itens)
+
+        if self.golpe_pesado:
+            self.escala_x = 1.15  # Squash & stretch marcante de golpe pesado
+            self.escala_y = 0.88
+        else:
+            self.escala_x = 1.0  # Proporção esguia natural sem esticar horizontalmente
+            self.escala_y = 1.0
+
         if "Faca do Michael Myers" in self.itens:
             self.cooldown_ataque = 10
         else:
@@ -293,6 +312,24 @@ class Player:
             get_audio().tocar("golpe")
         except Exception:
             pass
+
+    def obter_deflect_box(self) -> pygame.Rect:
+        """
+        Retorna uma caixa de interceptação frontal ampliada em 30% em relação à hitbox melee.
+        Permite rebater projéteis inimigos no ar antes que atinjam a hurtbox do jogador.
+        """
+        if not self.atacando or self.hitbox_ataque.width <= 0:
+            return pygame.Rect(0, 0, 0, 0)
+        bw = int(self.hitbox_ataque.width * 1.30)
+        bh = int(self.hitbox_ataque.height * 1.30)
+        box = pygame.Rect(0, 0, bw, bh)
+        offset_proj = 8
+        dir_x, dir_y = self.olhando_direcao
+        box.center = (
+            round(self.hitbox_ataque.centerx + dir_x * offset_proj),
+            round(self.hitbox_ataque.centery + dir_y * offset_proj),
+        )
+        return box
 
     def _posicionar_hitbox(self) -> None:
         dir_x, dir_y = self.olhando_direcao
@@ -361,6 +398,12 @@ class Player:
         """
         if self.timer_rosto_anim > 0:
             self.timer_rosto_anim -= 1
+
+        if self.timer_combo_golpe > 0:
+            self.timer_combo_golpe -= 1
+            if self.timer_combo_golpe == 0:
+                self.combo_golpe_atual = 1
+                self.golpe_pesado = False
 
         if self.atacando:
             self.tempo_ataque -= 1
