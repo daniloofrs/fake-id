@@ -482,7 +482,7 @@ FALAS_CENA_FINAL = [
     {
         "locutor": "Gabriel",
         "texto": "Acho que ele não gostou muito do nosso jogo...",
-        "cor": (255, 160, 80),
+        "cor": (100, 190, 255),
     },
     {
         "locutor": "Narrador",
