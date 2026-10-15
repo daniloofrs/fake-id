@@ -1907,15 +1907,15 @@ class UI:
         pygame.draw.rect(surface, (40, 40, 45), (quadro.x + 190, quadro.bottom - 4, 14, 3))  # Apagador
 
         # Título e status do projeto acadêmico na lousa
-        self._texto(surface, "PROJETO: FAKE ID 8-BIT  |  UNIVERSIDADE 2026", self.fonte_hud_bold, (25, 40, 75),
-                    center=(quadro.x + 170, quadro.y + 12), sombra=False)
-        self._texto(surface, "11 DIMENSOES * 60 FPS * ZERO MEMORY LEAKS", self.fonte_hud, (35, 120, 55),
-                    center=(quadro.x + 170, quadro.y + 27), sombra=False)
+        self._texto(surface, "UNIESP - CIENCIA DA COMPUTACAO 2026", self.fonte_hud_bold, (25, 40, 75),
+                    topleft=(quadro.x + 22, quadro.y + 6), sombra=False)
+        self._texto(surface, "SISTEMAS OPERACIONAIS - PROF. RAVEL VASCONCELOS", self.fonte_hud_bold, (35, 120, 55),
+                    topleft=(quadro.x + 22, quadro.y + 20), sombra=False)
 
         # Micro diagrama dos 11 nós do multiverso desenhados no quadro
         for no_i in range(11):
             nx = quadro.x + 24 + no_i * 28
-            ny = quadro.y + 41
+            ny = quadro.y + 39
             pygame.draw.circle(surface, (45, 95, 180), (nx, ny), 3)
             if no_i < 10:
                 pygame.draw.line(surface, (130, 160, 205), (nx + 3, ny), (nx + 25, ny), 1)
@@ -2386,7 +2386,7 @@ class UI:
             pygame.draw.rect(surface, (180, 140, 20), selo, 1)
             self._texto(surface, "21", self.fonte_hud_bold, (40, 30, 10), center=selo.center, sombra=False)
 
-            texto_legenda = "Fogell cria uma identidade falsa para comprar bebidas: McLovin, 21 anos. Para parecer importante, ele afirma no documento ser um 'Doutor Especialista em Magia Interdimensional — Terra 616'!"
+            texto_legenda = "Fogell cria uma identidade falsa para comprar bebidas na conveniência da BR-230 e ir para a festa da UNIESP em Intermares: McLovin, 21 anos. Para impressionar, ele afirma no documento ser um 'Doutor Especialista em Magia Interdimensional — Terra 616'!"
 
         elif quadro == 1:
             # Quadro 1: A Intervenção do Doutor Estranho

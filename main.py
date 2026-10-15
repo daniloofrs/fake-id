@@ -391,7 +391,7 @@ FALAS_CENA_FINAL = [
     },
     {
         "locutor": "McLovin",
-        "texto": "FINALMENTE! Eu sobrevivi! Cadê o havaiano do caixa que ia me vender as cervejas?!",
+        "texto": "FINALMENTE! Eu sobrevivi! Cadê a conveniência da BR-230?! O pessoal da UNIESP tá me esperando pra festa em Intermares!",
         "cor": (241, 196, 15),
     },
     {
@@ -416,7 +416,7 @@ FALAS_CENA_FINAL = [
     },
     {
         "locutor": "João",
-        "texto": "Parabéns McLovin! Você salvou o multiverso acadêmico e garantiu nota 10 no nosso projeto!",
+        "texto": "Parabéns McLovin! O Professor Ravel Vasconcelos vai ter que dar nota 10 com louvor nessa entrega de Sistemas Operacionais!",
         "cor": (120, 230, 130),
     },
     {
@@ -426,12 +426,12 @@ FALAS_CENA_FINAL = [
     },
     {
         "locutor": "Danilo",
-        "texto": "Nós somos os criadores do seu jogo! Gabriel, Danilo e João. Você está dentro de um software!",
+        "texto": "Nós somos os criadores do seu jogo! Danilo, Gabriel e João, da Ciência da Computação da UNIESP. Você está dentro de um software!",
         "cor": (255, 160, 80),
     },
     {
         "locutor": "McLovin",
-        "texto": "UM SOFTWARE?! Vocês tão me dizendo que eu atravessei 11 DIMENSÕES por causa de um trabalho acadêmico?! É sério isso?!",
+        "texto": "UM SOFTWARE?! Vocês tão me dizendo que eu atravessei 11 DIMENSÕES por causa de um trabalho de Sistemas Operacionais da UNIESP?!",
         "cor": (241, 196, 15),
     },
     {
@@ -486,7 +486,7 @@ FALAS_CENA_FINAL = [
     },
     {
         "locutor": "Narrador",
-        "texto": "O portal se fecha em definitivo. McLovin volta à sua realidade. Multiverso acadêmico concluído com 100% de sucesso!",
+        "texto": "O portal se fecha em definitivo. McLovin volta à conveniência da BR-230 rumo à festa em Intermares. Projeto da UNIESP concluído com 100% de sucesso!",
         "cor": (100, 190, 255),
     },
 ]
