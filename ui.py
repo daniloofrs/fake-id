@@ -1374,7 +1374,8 @@ class UI:
         # Título pulsante
         pulso = 200 + int(55 * math.sin(tick * 0.15))
         cor_titulo = (max(50, pulso // 4), 255, max(80, pulso // 3))
-        self._texto(surface, "VITÓRIA!", self.fonte_grande, cor_titulo, center=(LARGURA // 2, y + 12))
+        titulo_texto = "FASE CONCLUÍDA!" if id_fase == 11 else "VITÓRIA!"
+        self._texto(surface, titulo_texto, self.fonte_grande, cor_titulo, center=(LARGURA // 2, y + 12))
 
         # Selo de Rank no cabeçalho (canto direito)
         if dados_rank:

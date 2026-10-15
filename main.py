@@ -921,7 +921,7 @@ class Jogo:
                 self.chefe = Enemy(
                     float(modelo_chefe["x"]),
                     float(modelo_chefe["y"]),
-                    vida=modelo_chefe.get("vida", 380),
+                    vida=modelo_chefe.get("vida", 550),
                     vel=modelo_chefe.get("vel", 1.25),
                     dano=modelo_chefe.get("dano", 34),
                     tipo="shadow_mclovin",
@@ -1044,16 +1044,20 @@ class Jogo:
         # Carrega a arena definitiva do Torneio (Fase 11)
         self.iniciar_fase(11)
         self.modo_maratona = True
+        self.dialogo_fase_ativo = False
+        self.timer_fala_fase = 0
         self.inimigos.clear()
         self.chefe = None
         self.fila_spawn_inimigos.clear()
         self.fragmento_rect = pygame.Rect(-100, -100, 0, 0)
         self.fragmento_coletado = True
 
-        # Spawna a primeira horda dimensional
+        # Spawna a primeira horda dimensional da maratona
         self._spawna_horda_maratona(1)
         self.card_fase = None
-        self.timer_fala_fase = 0
+        self.banner_horda_texto = "MARATONA ARCADE - ONDA 1 / 20"
+        self.banner_horda_subtexto = "SOBREVIVA ÀS ONDAS MULTIVERSAIS!"
+        self.banner_horda_timer = 120
         self.audio.tocar_bgm("fase_11", loop=True)
         self.estado = ESTADO_FASE
 
@@ -1165,6 +1169,8 @@ class Jogo:
             # Sair para o menu principal
             self.modo_maratona = False
             self.atualizar_status_save()
+            self.fase_atual = self.maior_fase_desbloqueada
+            self.fase_selecionada = self.maior_fase_desbloqueada
             self.audio.tocar_bgm("menu", loop=True)
             self.estado = ESTADO_MENU
 
@@ -1263,10 +1269,27 @@ class Jogo:
         return True
 
     def iniciar_fase_selecionada(self, numero_fase: int) -> None:
-        """Inicia uma fase selecionada aplicando os atributos canônicos correspondentes."""
+        """Inicia uma fase selecionada preservando o inventário completo conquistado pelo jogador no Save."""
         stats = save.reconstruir_atributos_para_fase(numero_fase)
         self.player = Player(80, 180)
         save.aplicar_atributos_no_player(self.player, stats)
+
+        # Se houver save com progresso, preserva os mascotes e itens já conquistados pelo jogador
+        dados_save = save.carregar_progresso()
+        if dados_save and "player" in dados_save:
+            p_save = dados_save["player"]
+            for item in p_save.get("itens", []):
+                if item not in self.player.itens:
+                    self.player.itens.append(item)
+            for mascote in p_save.get("mascotes", []):
+                if mascote not in self.player.mascotes:
+                    self.player.mascotes.append(mascote)
+            self.player.vida_max = max(self.player.vida_max, p_save.get("vida_max", self.player.vida_max))
+            self.player.vida = self.player.vida_max
+            self.player.ataque = max(self.player.ataque, p_save.get("ataque", self.player.ataque))
+            self.player.resistencia = max(self.player.resistencia, float(p_save.get("resistencia", self.player.resistencia)))
+            self.player.vel = max(self.player.vel, float(p_save.get("vel", self.player.vel)))
+
         self.modo_maratona = False
         self.sincronizar_mascotes()
         self.iniciar_fase(numero_fase)
@@ -1480,6 +1503,7 @@ class Jogo:
                         elif self.menu_opcao == 1 and self.tem_save:
                             self.continuar_campanha()
                         elif self.menu_opcao == 2 and self.tem_save:
+                            self.modo_maratona = False
                             self.fase_selecionada = self.maior_fase_desbloqueada
                             self.estado = ESTADO_SELECAO_FASES
                         elif self.menu_opcao == 3:
@@ -1619,7 +1643,10 @@ class Jogo:
                     if evento.key in (pygame.K_r, pygame.K_RETURN, pygame.K_SPACE):
                         self.reiniciar_fase_apos_morte()
                     elif evento.key == pygame.K_ESCAPE:
+                        self.modo_maratona = False
                         self.atualizar_status_save()
+                        self.fase_atual = self.maior_fase_desbloqueada
+                        self.fase_selecionada = self.maior_fase_desbloqueada
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
 
@@ -1732,7 +1759,10 @@ class Jogo:
                 elif self.estado == ESTADO_SOUND_TEST:
                     faixas = FAIXAS_SOUND_TEST
                     if evento.key == pygame.K_ESCAPE:
+                        self.modo_maratona = False
                         self.atualizar_status_save()
+                        self.fase_atual = self.maior_fase_desbloqueada
+                        self.fase_selecionada = self.maior_fase_desbloqueada
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
                     elif evento.key in (pygame.K_q, pygame.K_e):
@@ -1788,6 +1818,7 @@ class Jogo:
                         elif self.menu_opcao == 1 and self.tem_save:
                             self.continuar_campanha()
                         elif self.menu_opcao == 2 and self.tem_save:
+                            self.modo_maratona = False
                             self.fase_selecionada = self.maior_fase_desbloqueada
                             self.estado = ESTADO_SELECAO_FASES
                         elif self.menu_opcao == 3:
@@ -2421,9 +2452,13 @@ class Jogo:
             if gp_teia and "Teia do Homem-Aranha" in self.player.itens and self.player.rastro_teia is None:
                 self.player.usar_teia(self.pontos_teia, self.paredes)
 
-            if getattr(self, "dialogo_fase_ativo", False):
-                # Durante os diálogos da fase, o protagonista não se mexe para o jogador ler com calma
+            dialogo_em_curso = getattr(self, "dialogo_fase_ativo", False) or getattr(self, "timer_fala_fase", 0) > 0
+            if dialogo_em_curso:
+                # Durante os diálogos da fase, o protagonista não se mexe e não ataca para o jogador ler com calma
                 self.player.andando = False
+                self.player.atacando = False
+                self.player.tempo_ataque = 0
+                self.player.cooldown_ataque = 15
                 self.player.animador.definir_estado("idle")
                 self.player.atualizar()
                 if gp_atk:
@@ -2478,8 +2513,8 @@ class Jogo:
             if self.player.atacando and getattr(self, "dialogo_fase_ativo", False):
                 self._dispensar_dialogo_fase()
 
-            # Gerenciamento de 3 Hordas Progressivas por fase
-            if not getattr(self, "dialogo_fase_ativo", False):
+            # Gerenciamento de 3 Hordas Progressivas por fase (apenas na campanha tradicional)
+            if not getattr(self, "modo_maratona", False) and not getattr(self, "dialogo_fase_ativo", False):
                 if self.banner_horda_timer > 0:
                     self.banner_horda_timer -= 1
 
@@ -2596,7 +2631,7 @@ class Jogo:
                             self._verificar_morte_inimigo(inimigo)
 
                 # 2. Inimigo persegue o jogador e causa dano por contato (apenas quando não houver diálogo ativo)
-                if not getattr(self, "dialogo_fase_ativo", False):
+                if not getattr(self, "dialogo_fase_ativo", False) and getattr(self, "timer_fala_fase", 0) <= 0:
                     inimigo.atualizar(self.player.rect, self.paredes, alvo_olhando_direita=self.player.olhando_direita)
 
                     # Detonação do Creeper com dano em área e destruição de blocos
@@ -2672,9 +2707,9 @@ class Jogo:
                     self.player.kb_vx = pdx / pdist * 4.5
                     self.player.kb_vy = pdy / pdist * 4.5
 
-            # 5. Atualização dos mascotes ativos (bloqueia mira e disparo durante diálogos)
+            # 5. Atualização dos mascotes ativos (bloqueia mira e disparo durante diálogos e falas)
             total_mascotes = len(self.mascotes_ativos)
-            dialogo_em_curso = getattr(self, "dialogo_fase_ativo", False)
+            dialogo_em_curso = getattr(self, "dialogo_fase_ativo", False) or getattr(self, "timer_fala_fase", 0) > 0
             for idx, mascote in enumerate(self.mascotes_ativos):
                 novos = mascote.atualizar(
                     self.player.x,
@@ -2707,7 +2742,7 @@ class Jogo:
                 self.projeteis_mascotes = [p for p in self.projeteis_mascotes if p.ativo]
 
             # Coleta e atualização dos projéteis inimigos contra paredes e jogador (apenas se combate ativo)
-            if not getattr(self, "dialogo_fase_ativo", False):
+            if not dialogo_em_curso:
                 for ini in self.inimigos:
                     if getattr(ini, "novos_projeteis", None):
                         self.projeteis_inimigos.extend(ini.novos_projeteis)
@@ -2914,11 +2949,20 @@ class Jogo:
                     self.historico_ranks_run[self.fase_atual] = self.dados_rank_atual
 
                     # Aplica a recompensa da dimensão no jogador para a continuidade da campanha
+                    recompensa_fase = self.level_data.get("recompensa", {})
                     if getattr(self.player, "fragmentos", 0) < self.fase_atual:
-                        self.player.aplicar_recompensa(self.level_data.get("recompensa", {}))
+                        self.player.aplicar_recompensa(recompensa_fase)
                         self.recompensa_fase_aplicada = True
                     else:
+                        # Garante que mascote ou item novo seja integrado mesmo se a fase já tiver sido concluída antes
+                        for m_novo in recompensa_fase.get("mascotes", []):
+                            if m_novo not in self.player.mascotes:
+                                self.player.mascotes.append(m_novo)
+                        for i_novo in recompensa_fase.get("itens", []):
+                            if i_novo not in self.player.itens:
+                                self.player.itens.append(i_novo)
                         self.recompensa_fase_aplicada = False
+
                     self.sincronizar_mascotes()
                     if len(self.player.mascotes) >= 4:
                         self.conquistas.desbloquear("zoologico_multiversal")
@@ -2927,16 +2971,15 @@ class Jogo:
                         self.fases_concluidas.add(self.fase_atual)
                         proxima_fase = min(11, self.fase_atual + 1)
                         self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, proxima_fase)
-                        save.salvar_progresso(
-                            self.maior_fase_desbloqueada,
-                            self.fases_concluidas,
-                            self.player,
-                            self.obter_configuracoes(),
-                            conquistas=self.conquistas.obter_desbloqueadas(),
-                            ranks=self.historico_ranks_run,
-                        )
-                    else:
-                        save.registrar_rank_fase(self.fase_atual, self.dados_rank_atual)
+
+                    save.salvar_progresso(
+                        self.maior_fase_desbloqueada,
+                        self.fases_concluidas,
+                        self.player,
+                        self.obter_configuracoes(),
+                        conquistas=self.conquistas.obter_desbloqueadas(),
+                        ranks=self.historico_ranks_run,
+                    )
 
                     pts_fase = self.dados_rank_atual.get("pontuacao", 0) if self.dados_rank_atual else 0
                     self.audio.parar_bgm()
