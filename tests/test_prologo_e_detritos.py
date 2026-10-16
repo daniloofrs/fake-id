@@ -126,6 +126,37 @@ class TestPrologoEDetritos(unittest.TestCase):
         jogo.atualizar()
         self.assertEqual(jogo.portal_transicao_timer, 109)
 
+    def test_07_fluxo_4_atos_com_video_ato_1(self):
+        """Valida que iniciar_nova_campanha inicia no Ato 1 (com vídeo + legenda) e passa pelos Atos 2, 3, 4 até a Fase 0."""
+        jogo = Jogo()
+        jogo.iniciar_nova_campanha()
+        self.assertEqual(jogo.estado, main.ESTADO_INTRO)
+        self.assertEqual(jogo.intro_quadro, 0)
+        self.assertEqual(jogo.video_intro_frame, 1)
+
+        # Renderiza o Ato 1 com o vídeo e legenda embaixo sem erros
+        jogo.desenhar()
+
+        # Simula fim do vídeo do Ato 1 -> deve avançar automaticamente para o Ato 2 (quadro 1)
+        jogo.video_intro_subframe = 144.0
+        jogo.atualizar()
+        self.assertEqual(jogo.estado, main.ESTADO_INTRO)
+        self.assertEqual(jogo.intro_quadro, 1)
+
+        # Renderiza Ato 2, avança para Ato 3 e Ato 4
+        jogo.desenhar()
+        jogo.intro_quadro = 2
+        jogo.desenhar()
+        jogo.intro_quadro = 3
+        jogo.desenhar()
+
+        # Simula tecla Espaço no Ato 4 -> deve iniciar a Fase 0 (Quarto de Fogell)
+        ev = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
+        pygame.event.post(ev)
+        jogo.processar_eventos()
+        self.assertEqual(jogo.estado, ESTADO_FASE)
+        self.assertEqual(jogo.fase_atual, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

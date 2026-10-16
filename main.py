@@ -812,10 +812,174 @@ class Jogo:
         self.msg_toast_apresentacao: str = ""
         self.cor_toast_apresentacao: tuple[int, int, int] = (0, 230, 255)
 
+        # Pacote Game Feel (Slow-Motion Finisher, Attract Mode & Combo Acadêmico)
+        self.slowmo_timer: int = 0
+        self.slowmo_max_timer: int = 22
+        self.slowmo_texto: str = ""
+        self.slowmo_cor: tuple[int, int, int] = (255, 215, 40)
+        self.attract_mode_ativo: bool = False
+        self.menu_idle_timer: int = 0
+        self.menu_idle_limite: int = 1200  # 20 segundos a 60 FPS
+        self.attract_timer: int = 0
+        self.attract_max_duracao: int = 1500  # 25 segundos de demonstração
+        self._attract_indice_fase: int = 0
+        self._snapshot_attract: dict | None = None
+
         self.estado = ESTADO_MENU
         self.rodando = True
         self.tick_contador = 0
         self.audio.tocar_bgm("menu", loop=True)
+
+    def obter_rank_combo(self, hits: int | None = None) -> str:
+        """Retorna o rank estilizado de combo conforme o número de acertos consecutivos."""
+        c = self.combo_atual if hits is None else hits
+        if c >= 15:
+            return "NOTA 10 DO RAVEL!"
+        if c >= 12:
+            return "McLOVIN!"
+        if c >= 8:
+            return "SUPERBAD!"
+        if c >= 5:
+            return "RADICAL!"
+        if c >= 2:
+            return "NICE!"
+        return ""
+
+    def _incrementar_combo(self) -> None:
+        """Incrementa o contador de combo, atualiza o Style Rank e dispara celebração no marco 15x."""
+        self.combo_atual += 1
+        self.combo_timer = self.combo_max_timer
+        self.combo_rank = self.obter_rank_combo(self.combo_atual)
+        if self.combo_atual == 15:
+            self.audio.tocar("bonus")
+            self.efeitos.criar_faíscas_impacto(
+                self.player.rect.centerx,
+                self.player.rect.centery,
+                qtd=16,
+                cor_base=(255, 215, 0),
+            )
+            self.efeitos.adicionar_numero_dano(
+                self.player.rect.centerx,
+                max(24, self.player.rect.top - 12),
+                0,
+                cor=(255, 215, 0),
+                texto="NOTA 10 DO RAVEL!",
+            )
+
+    def iniciar_attract_mode(self) -> None:
+        """Inicia o modo de demonstração automática arcade após ociosidade no menu principal."""
+        fases_vitrine = [2, 4, 6, 9, 10]
+        fase_escolhida = fases_vitrine[self._attract_indice_fase % len(fases_vitrine)]
+        self._attract_indice_fase += 1
+
+        # Salva snapshot do estado atual para restaurar sem efeitos colaterais ao sair
+        self._snapshot_attract = {
+            "fase_atual": self.fase_atual,
+            "maior_fase_desbloqueada": self.maior_fase_desbloqueada,
+            "fases_concluidas": set(self.fases_concluidas),
+            "menu_opcao": self.menu_opcao,
+            "player_itens": list(getattr(self.player, "itens", [])),
+            "player_mascotes": list(getattr(self.player, "mascotes", [])),
+            "player_vida": getattr(self.player, "vida", 100),
+            "player_vida_max": getattr(self.player, "vida_max", 100),
+            "player_ataque": getattr(self.player, "ataque", 15),
+            "player_resistencia": getattr(self.player, "resistencia", 0.0),
+            "player_vel": getattr(self.player, "vel", 1.5),
+            "player_fragmentos": getattr(self.player, "fragmentos", 0),
+        }
+
+        self.player = Player(80, 180)
+        self.player.vida = self.player.vida_max = 150
+        self.player.ataque = 35
+        self.player.vel = 2.1
+        self.player.itens = ["Lâmina do Caos", "Teia do Homem-Aranha"]
+        self.player.mascotes = ["Mascote do Freddy", "Mascote do Tails"]
+
+        self.iniciar_fase(fase_escolhida)
+        self.attract_mode_ativo = True
+        self.attract_timer = 0
+        self.menu_idle_timer = 0
+        self.dialogo_fase_ativo = False
+        self.timer_fala_fase = 0
+        self.banner_horda_timer = 0
+        if hasattr(self, "fenda"):
+            self.fenda.concluida = True
+            self.fenda.ativa = False
+        if self.card_fase:
+            self.card_fase.timer = 0
+
+    def encerrar_attract_mode(self) -> None:
+        """Encerra a demonstração automática e retorna imediatamente ao Menu Principal."""
+        self.attract_mode_ativo = False
+        self.attract_timer = 0
+        self.menu_idle_timer = 0
+        self.slowmo_timer = 0
+        self.efeitos.resetar_hitstop()
+
+        snap = self._snapshot_attract
+        self._snapshot_attract = None
+        if snap:
+            self.fase_atual = snap["fase_atual"]
+            self.maior_fase_desbloqueada = snap["maior_fase_desbloqueada"]
+            self.fases_concluidas = set(snap["fases_concluidas"])
+            self.menu_opcao = snap["menu_opcao"]
+            self.player = Player(70, 110)
+            self.player.itens = list(snap["player_itens"])
+            self.player.mascotes = list(snap["player_mascotes"])
+            self.player.vida_max = snap["player_vida_max"]
+            self.player.vida = snap["player_vida"]
+            self.player.ataque = snap["player_ataque"]
+            self.player.resistencia = snap["player_resistencia"]
+            self.player.vel = snap["player_vel"]
+            self.player.fragmentos = snap["player_fragmentos"]
+            self.sincronizar_mascotes()
+
+        self.atualizar_status_save()
+        self.fundo_imagem = None
+        self.estado = ESTADO_MENU
+        self.audio.tocar_bgm("menu", loop=True)
+
+    def _obter_input_ia_attract_mode(self) -> tuple[float, float, bool, bool]:
+        """Calcula movimentação, esquiva e ataques autônomos do McLovin durante o Attract Mode."""
+        px, py = float(self.player.rect.centerx), float(self.player.rect.centery)
+
+        # 1. Prioridade: rebater ou esquivar de projéteis inimigos muito próximos
+        for proj in self.projeteis_inimigos:
+            if proj.ativo and not getattr(proj, "refletido", False):
+                dp = math.hypot(proj.x - px, proj.y - py)
+                if dp < 44.0:
+                    dx_p = (proj.x - px) / max(1.0, dp)
+                    dy_p = (proj.y - py) / max(1.0, dp)
+                    return (dx_p, dy_p, True, dp < 24.0)
+
+        # 2. Persegue e combate o inimigo ativo mais próximo na arena
+        vivos = [i for i in self.inimigos if i.ativo and not getattr(i, "dissipado", False)]
+        if not vivos:
+            ang = self.tick_contador * 0.05
+            return (math.cos(ang) * 0.6, math.sin(ang) * 0.6, False, False)
+
+        alvo = min(vivos, key=lambda i: math.hypot(i.rect.centerx - px, i.rect.centery - py))
+        vx = float(alvo.rect.centerx - px)
+        vy = float(alvo.rect.centery - py)
+        dist = math.hypot(vx, vy)
+        if dist < 1.0:
+            return (1.0, 0.0, True, False)
+
+        nx = vx / dist
+        ny = vy / dist
+        # Oscilação lateral suave para contornar obstáculos e dar dinamismo à luta
+        osc = math.sin(self.tick_contador * 0.09) * 0.35
+        dx = max(-1.0, min(1.0, nx - ny * osc))
+        dy = max(-1.0, min(1.0, ny + nx * osc))
+
+        atacar = dist <= 40.0 or (self.tick_contador % 28 == 0 and dist <= 65.0)
+        usar_dash = (38.0 < dist < 96.0) and (self.player.dash_cooldown == 0) and (self.tick_contador % 50 == 0)
+        if dist <= 26.0:
+            # Mantém o olhar na direção do inimigo para acertar os golpes do combo
+            dx = nx * 0.35
+            dy = ny * 0.35
+
+        return (dx, dy, atacar, usar_dash)
 
     def _notificar_apresentacao(self, msg: str, cor: tuple[int, int, int] = (0, 230, 255)) -> None:
         """Exibe um toast temporário na tela informando o estado da apresentação."""
@@ -824,11 +988,12 @@ class Jogo:
         self.timer_toast_apresentacao = 180
 
     def iniciar_video_intro(self) -> None:
-        """Inicia a reprodução do vídeo do Ato 1 com áudio e controle de frames."""
+        """Inicia o Prólogo de 4 Atos começando pelo vídeo do Ato 1 com áudio e legenda."""
+        self.intro_quadro = 0
         self.video_intro_frame = 1
         self.video_intro_subframe = 0.0
         self.audio.tocar_arquivo_som("assets/sounds/intro_ato_1.ogg")
-        self.estado = ESTADO_VIDEO_INTRO
+        self.estado = ESTADO_INTRO
 
     def iniciar_transicao_portal(self, proxima_fase: int) -> None:
         """Inicia animação do Portal do Dr. Estranho rodopiando entre as fases."""
@@ -857,7 +1022,7 @@ class Jogo:
             self.conquistas.carregar_do_save(self.dados_save.get("conquistas", []))
 
     def iniciar_nova_campanha(self) -> None:
-        """Reinicia a campanha com a abertura em vídeo do Ato 1 seguida do Quarto de Fogell (Fase 0)."""
+        """Reinicia a campanha com o prólogo de 4 Atos (Ato 1 em vídeo) seguido do Quarto de Fogell (Fase 0)."""
         self.player = Player(70, 110)
         self.fase_atual = 0
         self.maior_fase_desbloqueada = 1
@@ -868,6 +1033,9 @@ class Jogo:
     def iniciar_fase(self, numero_fase: int) -> None:
         """Carrega e inicia a fase informada (1 a 11)."""
         self.efeitos.resetar_hitstop()
+        self.slowmo_timer = 0
+        self.slowmo_texto = ""
+        self.attract_mode_ativo = False
         self.modo_maratona = False
         self.fase_atual = numero_fase
         self.inimigos_pendentes_horda.clear()
@@ -1521,7 +1689,20 @@ class Jogo:
                         (self.largura_janela, self.altura_janela), pygame.RESIZABLE
                     )
 
+            elif getattr(self, "attract_mode_ativo", False) and evento.type in (
+                pygame.KEYDOWN,
+                pygame.MOUSEBUTTONDOWN,
+                pygame.JOYBUTTONDOWN,
+                pygame.JOYHATMOTION,
+            ):
+                if evento.type == pygame.KEYDOWN and evento.key == pygame.K_F11:
+                    self.alternar_tela_cheia()
+                else:
+                    self.encerrar_attract_mode()
+                return
+
             elif evento.type == pygame.KEYDOWN:
+                self.menu_idle_timer = 0
                 mod = getattr(evento, "mod", 0)
                 if evento.key == pygame.K_F11 or (evento.key == pygame.K_RETURN and (mod & pygame.KMOD_ALT)):
                     self.alternar_tela_cheia()
@@ -1826,14 +2007,18 @@ class Jogo:
 
                 elif self.estado == ESTADO_INTRO:
                     if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        if self.intro_quadro == 0:
+                            self.audio.parar_bgm()
                         self.intro_quadro += 1
                         if self.intro_quadro < 4:
                             loc_intro = "Dr. Estranho" if self.intro_quadro in (1, 3) else "Narrador"
                             self.audio.tocar_voz_dialogo(loc_intro)
                         else:
-                            self.iniciar_fase(1)
+                            self.audio.parar_bgm()
+                            self.iniciar_fase(0)
                     elif evento.key == pygame.K_ESCAPE:
-                        self.iniciar_fase(1)
+                        self.audio.parar_bgm()
+                        self.iniciar_fase(0)
 
                 elif self.estado == ESTADO_HALL_DA_FAMA:
                     if evento.key in (pygame.K_LEFT, pygame.K_a):
@@ -1967,9 +2152,15 @@ class Jogo:
                         elif self.menu_opcao == 8:
                             self.rodando = False
                     elif self.estado == ESTADO_INTRO:
+                        if self.intro_quadro == 0:
+                            self.audio.parar_bgm()
                         self.intro_quadro += 1
-                        if self.intro_quadro >= 4:
-                            self.iniciar_fase(1)
+                        if self.intro_quadro < 4:
+                            loc_intro = "Dr. Estranho" if self.intro_quadro in (1, 3) else "Narrador"
+                            self.audio.tocar_voz_dialogo(loc_intro)
+                        else:
+                            self.audio.parar_bgm()
+                            self.iniciar_fase(0)
                     elif self.estado == ESTADO_HALL_DA_FAMA:
                         self.hall_fase_sel = 1 if self.hall_fase_sel >= 11 else self.hall_fase_sel + 1
                     elif self.estado == ESTADO_INICIAIS_ARCADE:
@@ -2056,7 +2247,8 @@ class Jogo:
                     elif self.estado == ESTADO_HALL_DA_FAMA:
                         self.estado = ESTADO_SOUND_TEST
                     elif self.estado == ESTADO_INTRO:
-                        self.iniciar_fase(1)
+                        self.audio.parar_bgm()
+                        self.iniciar_fase(0)
                     elif self.estado == ESTADO_INICIAIS_ARCADE:
                         self.arcade_cursor_pos = max(0, self.arcade_cursor_pos - 1)
                     elif self.estado == ESTADO_PAUSA:
@@ -2486,6 +2678,45 @@ class Jogo:
                 w=inimigo.rect.width,
                 h=inimigo.rect.height,
             )
+
+            # Finisher Impact: Slow-Motion cinemático ao abater o último inimigo vivo da horda (fases 1 a 10)
+            if 1 <= self.fase_atual <= 10 and not getattr(self, "modo_maratona", False):
+                vivos_horda = [
+                    i for i in self.inimigos
+                    if i != inimigo and i.ativo and i.vida > 0 and not getattr(i, "dissipado", False)
+                ]
+                if len(vivos_horda) == 0 and len(self.inimigos_pendentes_horda) == 0:
+                    eh_ultima_horda = (
+                        self.horda_atual >= self.total_hordas
+                        or self.inimigos_derrotados_fase >= self.total_inimigos_fase
+                    )
+                    self.slowmo_timer = self.slowmo_max_timer
+                    self.slowmo_cor = (0, 240, 255) if eh_ultima_horda else (255, 215, 40)
+                    self.slowmo_texto = "DIMENSAO LIMPA!" if eh_ultima_horda else f"HORDA {self.horda_atual} FINALIZADA!"
+                    cx_f, cy_f = float(inimigo.rect.centerx), float(inimigo.rect.centery)
+                    self.efeitos.criar_onda_choque(
+                        cx_f,
+                        cy_f,
+                        raio_max=68.0 if eh_ultima_horda else 48.0,
+                        velocidade=2.8,
+                        largura_anel=2,
+                        cor=self.slowmo_cor,
+                    )
+                    self.efeitos.criar_faíscas_impacto(
+                        cx_f,
+                        cy_f,
+                        qtd=18 if eh_ultima_horda else 12,
+                        cor_base=self.slowmo_cor,
+                    )
+                    self.efeitos.adicionar_numero_dano(
+                        cx_f,
+                        max(28.0, cy_f - 10.0),
+                        0,
+                        cor=self.slowmo_cor,
+                        texto="CLEAR!" if eh_ultima_horda else "FINISH!",
+                    )
+                    self.efeitos.screenshake.tremer(intensidade=4.2 if eh_ultima_horda else 3.2, duracao=10)
+
             # Drops em tempo real (Opção 2): 24% de chance de loot retrô ao abater inimigos comuns
             if self.fase_atual <= 10 and random.random() < 0.24:
                 r_drop = random.random()
@@ -2535,12 +2766,29 @@ class Jogo:
         if getattr(self, "timer_toast_apresentacao", 0) > 0:
             self.timer_toast_apresentacao -= 1
 
-        # Salvaguarda do Modo Apresentação (God Mode ativo)
-        if getattr(self, "modo_apresentacao_ativo", False) and getattr(self, "god_mode", False):
+        # Salvaguarda do Modo Apresentação (God Mode ativo) ou Attract Mode
+        if (getattr(self, "modo_apresentacao_ativo", False) and getattr(self, "god_mode", False)) or getattr(self, "attract_mode_ativo", False):
             if hasattr(self, "player") and self.player:
                 if self.player.vida < self.player.vida_max * 0.7:
                     self.player.vida = self.player.vida_max
-                self.player.dash_cooldown = 0
+                self.player.dash_cooldown = max(0, self.player.dash_cooldown - 1) if getattr(self, "attract_mode_ativo", False) else 0
+
+        # Controle de ociosidade no Menu Principal para disparo do Attract Mode (20s)
+        if self.estado == ESTADO_MENU and not getattr(self, "attract_mode_ativo", False):
+            self.menu_idle_timer += 1
+            if self.menu_idle_timer >= self.menu_idle_limite:
+                self.iniciar_attract_mode()
+                return
+
+        if self.estado == ESTADO_INTRO:
+            if self.intro_quadro == 0:
+                self.video_intro_subframe += 24.0 / 60.0
+                self.video_intro_frame = int(self.video_intro_subframe) + 1
+                if self.video_intro_frame > 144:
+                    self.audio.parar_bgm()
+                    self.intro_quadro = 1
+                    self.audio.tocar_voz_dialogo("Dr. Estranho")
+            return
 
         if self.estado == ESTADO_VIDEO_INTRO:
             self.video_intro_subframe += 24.0 / 60.0
@@ -2570,6 +2818,13 @@ class Jogo:
         if self.estado != ESTADO_FASE:
             return
 
+        # Gerenciamento do tempo máximo da demonstração automática (Attract Mode)
+        if getattr(self, "attract_mode_ativo", False):
+            self.attract_timer += 1
+            if self.attract_timer >= self.attract_max_duracao or not self.fragmento_bloqueado:
+                self.encerrar_attract_mode()
+                return
+
         # Sequência cinematográfica de colapso e K.O. do Boss Final
         if self.morte_chefe_iniciada:
             self._atualizar_morte_chefe()
@@ -2577,6 +2832,10 @@ class Jogo:
             return
 
         self.tempo_fase_decorrido = (pygame.time.get_ticks() - self.tempo_fase_inicio) / 1000.0
+
+        em_slowmo = getattr(self, "slowmo_timer", 0) > 0
+        if em_slowmo:
+            self.slowmo_timer -= 1
 
         hitstop = self.efeitos.hitstop_ativo()
         if hitstop:
@@ -2615,23 +2874,32 @@ class Jogo:
                 except Exception:
                     pass
 
-            if gp_teia and "Teia do Homem-Aranha" in self.player.itens and self.player.rastro_teia is None:
-                self.player.usar_teia(self.pontos_teia, self.paredes)
-
-            dialogo_em_curso = getattr(self, "dialogo_fase_ativo", False) or getattr(self, "timer_fala_fase", 0) > 0
-            if dialogo_em_curso:
-                # Durante os diálogos da fase, o protagonista não se mexe e não ataca para o jogador ler com calma
-                self.player.andando = False
-                self.player.atacando = False
-                self.player.tempo_ataque = 0
-                self.player.cooldown_ataque = 15
-                self.player.animador.definir_estado("idle")
+            if getattr(self, "attract_mode_ativo", False):
+                # Se o jogador mexer no controle analógico ou botões durante o Attract Mode, sai imediatamente
+                if abs(gp_dx) > 0.3 or abs(gp_dy) > 0.3 or gp_atk or gp_dash or gp_teia:
+                    self.encerrar_attract_mode()
+                    return
+                ai_dx, ai_dy, ai_atk, ai_dash = self._obter_input_ia_attract_mode()
+                self.player.processar_input({}, self.paredes, input_gamepad=(ai_dx, ai_dy, ai_atk, ai_dash))
                 self.player.atualizar()
-                if gp_atk:
-                    self._dispensar_dialogo_fase()
             else:
-                self.player.processar_input(teclas, self.paredes, input_gamepad=(gp_dx, gp_dy, gp_atk, gp_dash))
-                self.player.atualizar()
+                if gp_teia and "Teia do Homem-Aranha" in self.player.itens and self.player.rastro_teia is None:
+                    self.player.usar_teia(self.pontos_teia, self.paredes)
+
+                dialogo_em_curso = getattr(self, "dialogo_fase_ativo", False) or getattr(self, "timer_fala_fase", 0) > 0
+                if dialogo_em_curso:
+                    # Durante os diálogos da fase, o protagonista não se mexe e não ataca para o jogador ler com calma
+                    self.player.andando = False
+                    self.player.atacando = False
+                    self.player.tempo_ataque = 0
+                    self.player.cooldown_ataque = 15
+                    self.player.animador.definir_estado("idle")
+                    self.player.atualizar()
+                    if gp_atk:
+                        self._dispensar_dialogo_fase()
+                else:
+                    self.player.processar_input(teclas, self.paredes, input_gamepad=(gp_dx, gp_dy, gp_atk, gp_dash))
+                    self.player.atualizar()
 
             # Cronômetro de Speedrun Global
             self.tempo_speedrun_frames += 1
@@ -2736,8 +3004,7 @@ class Jogo:
                         self.efeitos.criar_brilho_deflect(proj.x, proj.y)
                         self.efeitos.adicionar_numero_dano(round(proj.x), round(proj.y - 10), 0, cor=(0, 240, 255), texto="REFLECT!")
                         self.disparar_rumble(0.4, 0.6, 90)
-                        self.combo_atual += 1
-                        self.combo_timer = self.combo_max_timer
+                        self._incrementar_combo()
 
             # Atualização de combate de cada inimigo
             for inimigo in self.inimigos:
@@ -2777,17 +3044,8 @@ class Jogo:
                             if inimigo.vida > 0:
                                 self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top - 8, 0, cor=(255, 200, 50), texto="SMASH!")
 
-                        # Incrementa Contador de Combo & Style Rank
-                        self.combo_atual += 1
-                        self.combo_timer = self.combo_max_timer
-                        if self.combo_atual >= 12:
-                            self.combo_rank = "McLOVIN!"
-                        elif self.combo_atual >= 8:
-                            self.combo_rank = "SUPERBAD!"
-                        elif self.combo_atual >= 5:
-                            self.combo_rank = "RADICAL!"
-                        else:
-                            self.combo_rank = "NICE!"
+                        # Incrementa Contador de Combo & Style Rank (com patente Nota 10 no 15x)
+                        self._incrementar_combo()
 
                         # Dispara efeito visual temático da arma empunhada
                         tipo_arma = "padrao"
@@ -2817,9 +3075,10 @@ class Jogo:
                             self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, dano_causado, cor=cor_dano)
                             self._verificar_morte_inimigo(inimigo)
 
-                # 2. Inimigo persegue o jogador e causa dano por contato (apenas quando não houver diálogo ativo)
+                # 2. Inimigo persegue o jogador e causa dano por contato (desacelerado durante Slow-Motion Finisher)
                 if not getattr(self, "dialogo_fase_ativo", False) and getattr(self, "timer_fala_fase", 0) <= 0:
-                    inimigo.atualizar(self.player.rect, self.paredes, alvo_olhando_direita=self.player.olhando_direita)
+                    if not em_slowmo or self.slowmo_timer % 2 == 0:
+                        inimigo.atualizar(self.player.rect, self.paredes, alvo_olhando_direita=self.player.olhando_direita)
 
                     # Detonação do Creeper com dano em área e destruição de blocos
                     if getattr(inimigo, "explodindo", False):
@@ -3692,6 +3951,20 @@ class Jogo:
         if self.chefe is not None and self.chefe.ativo and not self.morte_chefe_iniciada:
             self.ui.desenhar_boss_hud(self.tela_virtual, self.chefe)
 
+        # Efeito cinemático de Slow-Motion no último inimigo da horda
+        if getattr(self, "slowmo_timer", 0) > 0:
+            self.ui.desenhar_efeito_slowmo(
+                self.tela_virtual,
+                self.slowmo_timer,
+                slowmo_max=getattr(self, "slowmo_max_timer", 22),
+                texto=getattr(self, "slowmo_texto", ""),
+                cor=getattr(self, "slowmo_cor", (255, 215, 40)),
+            )
+
+        # Overlay clássico de fliperama quando em Attract Mode (Demonstração Automática)
+        if getattr(self, "attract_mode_ativo", False):
+            self.ui.desenhar_overlay_attract_mode(self.tela_virtual, tick=self.tick_contador)
+
         # Banner de tutorial didático na Fase 0 (Quarto de Fogell)
         if self.fase_atual == 0:
             txt_tut = "TUTORIAL: [W,A,S,D] Mover  •  [ESPAÇO/J] Soco  •  [SHIFT/K] Dash  •  [ESC] Pular"
@@ -3869,6 +4142,7 @@ class Jogo:
                 self.tela_virtual,
                 self.intro_quadro,
                 tick=self.tick_contador,
+                frame_video=self.video_intro_frame,
             )
 
         elif self.estado == ESTADO_HALL_DA_FAMA:

@@ -11,6 +11,7 @@ import math
 import random
 from typing import Any
 import pygame
+import recursos
 
 LARGURA = 640
 ALTURA = 360
@@ -547,26 +548,34 @@ class UI:
             pygame.draw.rect(surface, (45, 65, 95), r_timer, 1)
             self._texto(surface, tempo_speedrun, self.fonte_hud_bold, AMARELO, center=r_timer.center, sombra=False)
 
-        # 5. Contador de Combo & Style Rank no canto superior direito
+        # 5. Contador de Combo & Style Rank Acadêmico no canto superior direito
         if combo >= 2 and combo_timer > 0:
             pct_combo = max(0.0, min(1.0, combo_timer / max(1, combo_max_timer)))
-            w_c, h_c = 92, 20
+            w_c, h_c = 154, 28
             r_combo = pygame.Rect(LARGURA - w_c - 8, 32, w_c, h_c)
-            pygame.draw.rect(surface, (12, 14, 22, 220), r_combo)
+            pygame.draw.rect(surface, (12, 14, 22, 230), r_combo)
 
-            # Classificação de estilo e cores
-            if combo >= 12:
+            # Classificação de estilo e patentes acadêmicas UNIESP
+            if combo >= 15:
                 cor_combo = (255, 215, 0)
+                txt_rank = "NOTA 10 DO RAVEL!"
+                sub_acad = "LENDARIO UNIESP"
+            elif combo >= 12:
+                cor_combo = (0, 235, 255)
                 txt_rank = "McLOVIN!"
+                sub_acad = "CRANIO DA TURMA"
             elif combo >= 8:
-                cor_combo = (255, 60, 60)
+                cor_combo = (255, 65, 65)
                 txt_rank = "SUPERBAD!"
+                sub_acad = "VETERANO"
             elif combo >= 5:
-                cor_combo = (255, 160, 30)
+                cor_combo = (255, 165, 30)
                 txt_rank = "RADICAL!"
+                sub_acad = "MONITOR"
             else:
                 cor_combo = (60, 230, 110)
                 txt_rank = "NICE!"
+                sub_acad = "CALOURO"
             if combo_rank:
                 txt_rank = combo_rank
 
@@ -576,7 +585,8 @@ class UI:
             if w_bar > 0:
                 pygame.draw.rect(surface, cor_combo, (r_combo.x + 2, r_combo.bottom - 3, w_bar, 2))
 
-            self._texto(surface, f"x{combo} {txt_rank}", self.fonte_hud_bold, cor_combo, center=(r_combo.centerx, r_combo.centery - 1))
+            self._texto(surface, f"x{combo} {txt_rank}", self.fonte_hud_bold, cor_combo, center=(r_combo.centerx, r_combo.y + 8))
+            self._texto(surface, f"• {sub_acad} •", self.fonte_pequena, (220, 230, 245), center=(r_combo.centerx, r_combo.y + 19), sombra=False)
 
         # 6. Radar de Borda de Tela (Inimigos distantes e Fragmento Cósmico)
         px = getattr(player, "x", float(LARGURA // 2))
@@ -2347,6 +2357,7 @@ class UI:
         surface: pygame.Surface,
         quadro: int,
         tick: int = 0,
+        frame_video: int = 1,
     ) -> None:
         """Cutscene cinematográfica retrô de abertura estilo NES."""
         surface.fill((8, 10, 16))
@@ -2358,33 +2369,42 @@ class UI:
         pygame.draw.rect(surface, CIANO, painel, 1)
 
         if quadro == 0:
-            # Quadro 0: A Identidade Proibida
-            self._texto(surface, "ATO 1: A IDENTIDADE FALSA DO HAVAÍ", self.fonte_grande, AMARELO, center=(LARGURA // 2, 34), sombra=False)
-            w_doc = 320
-            h_doc = 108
-            doc = pygame.Rect((LARGURA - w_doc) // 2, 54, w_doc, h_doc)
-            pygame.draw.rect(surface, (235, 238, 245), doc)
-            pygame.draw.rect(surface, (30, 70, 140), doc, 2)
-            pygame.draw.rect(surface, (40, 90, 180), (doc.x, doc.y, doc.width, 18))
-            self._texto(surface, "HAWAII DRIVER LICENSE", self.fonte_hud_bold, BRANCO, center=(doc.centerx, doc.y + 9), sombra=False)
-            foto = pygame.Rect(doc.x + 14, doc.y + 26, 40, 56)
-            pygame.draw.rect(surface, (180, 205, 230), foto)
-            pygame.draw.rect(surface, (30, 70, 140), foto, 1)
-            pygame.draw.rect(surface, (36, 112, 130), (foto.x + 6, foto.y + 26, 28, 26))
-            pygame.draw.circle(surface, (240, 210, 175), (foto.centerx, foto.y + 16), 10)
-            pygame.draw.rect(surface, (50, 35, 25), (foto.centerx - 10, foto.y + 8, 20, 6))
-            pygame.draw.rect(surface, (20, 20, 20), (foto.centerx - 7, foto.y + 15, 14, 5), 1)
+            # Quadro 0: A Identidade Proibida (com animação em vídeo do Ato 1)
+            self._texto(surface, "ATO 1: A IDENTIDADE FALSA DO HAVAÍ", self.fonte_grande, AMARELO, center=(LARGURA // 2, 26), sombra=False)
+            frame_surf = recursos.carregar_frame_video_intro(frame_video)
+            if frame_surf is not None:
+                w_vid, h_vid = 306, 172
+                rect_vid = pygame.Rect((LARGURA - w_vid) // 2, 40, w_vid, h_vid)
+                vid_escalado = pygame.transform.smoothscale(frame_surf, (w_vid, h_vid))
+                surface.blit(vid_escalado, rect_vid.topleft)
+                pygame.draw.rect(surface, (30, 190, 235), rect_vid.inflate(4, 4), 2)
+                pygame.draw.rect(surface, AMARELO, rect_vid.inflate(2, 2), 1)
+            else:
+                w_doc = 320
+                h_doc = 108
+                doc = pygame.Rect((LARGURA - w_doc) // 2, 54, w_doc, h_doc)
+                pygame.draw.rect(surface, (235, 238, 245), doc)
+                pygame.draw.rect(surface, (30, 70, 140), doc, 2)
+                pygame.draw.rect(surface, (40, 90, 180), (doc.x, doc.y, doc.width, 18))
+                self._texto(surface, "HAWAII DRIVER LICENSE", self.fonte_hud_bold, BRANCO, center=(doc.centerx, doc.y + 9), sombra=False)
+                foto = pygame.Rect(doc.x + 14, doc.y + 26, 40, 56)
+                pygame.draw.rect(surface, (180, 205, 230), foto)
+                pygame.draw.rect(surface, (30, 70, 140), foto, 1)
+                pygame.draw.rect(surface, (36, 112, 130), (foto.x + 6, foto.y + 26, 28, 26))
+                pygame.draw.circle(surface, (240, 210, 175), (foto.centerx, foto.y + 16), 10)
+                pygame.draw.rect(surface, (50, 35, 25), (foto.centerx - 10, foto.y + 8, 20, 6))
+                pygame.draw.rect(surface, (20, 20, 20), (foto.centerx - 7, foto.y + 15, 14, 5), 1)
 
-            x_txt = doc.x + 64
-            self._texto(surface, "NAME: McLOVIN", self.fonte_hud_bold, (20, 30, 50), topleft=(x_txt, doc.y + 26), sombra=False)
-            self._texto(surface, "MAGO INTERDIMENSIONAL", self.fonte_hud_bold, (180, 30, 45), topleft=(x_txt, doc.y + 46), sombra=False)
-            self._texto(surface, "UNIV: TERRA-616", self.fonte_hud_bold, (30, 70, 140), topleft=(x_txt, doc.y + 66), sombra=False)
+                x_txt = doc.x + 64
+                self._texto(surface, "NAME: McLOVIN", self.fonte_hud_bold, (20, 30, 50), topleft=(x_txt, doc.y + 26), sombra=False)
+                self._texto(surface, "MAGO INTERDIMENSIONAL", self.fonte_hud_bold, (180, 30, 45), topleft=(x_txt, doc.y + 46), sombra=False)
+                self._texto(surface, "UNIV: TERRA-616", self.fonte_hud_bold, (30, 70, 140), topleft=(x_txt, doc.y + 66), sombra=False)
 
-            # Selo dourado "21"
-            selo = pygame.Rect(doc.right - 36, doc.bottom - 26, 26, 18)
-            pygame.draw.rect(surface, (245, 200, 35), selo)
-            pygame.draw.rect(surface, (180, 140, 20), selo, 1)
-            self._texto(surface, "21", self.fonte_hud_bold, (40, 30, 10), center=selo.center, sombra=False)
+                # Selo dourado "21"
+                selo = pygame.Rect(doc.right - 36, doc.bottom - 26, 26, 18)
+                pygame.draw.rect(surface, (245, 200, 35), selo)
+                pygame.draw.rect(surface, (180, 140, 20), selo, 1)
+                self._texto(surface, "21", self.fonte_hud_bold, (40, 30, 10), center=selo.center, sombra=False)
 
             texto_legenda = "Fogell cria uma identidade falsa para comprar bebidas na conveniência da BR-230 e ir para a festa da UNIESP em Intermares: McLovin, 21 anos. Para impressionar, ele afirma no documento ser um 'Doutor Especialista em Magia Interdimensional — Terra 616'!"
 
@@ -2934,3 +2954,81 @@ class UI:
 
         # Rodapé de controles
         self._texto(surface, "[W/S / SETAS] Navegar   [ENTER] Confirmar Ação", self.fonte_hud_bold, (140, 160, 190), center=(LARGURA // 2, 334))
+
+    def desenhar_efeito_slowmo(
+        self,
+        surface: pygame.Surface,
+        slowmo_timer: int,
+        slowmo_max: int = 22,
+        texto: str = "",
+        cor: tuple[int, int, int] = (255, 215, 40),
+    ) -> None:
+        """Renderiza tarjas cinemáticas widescreen e flash de impacto durante o Slow-Motion Finisher."""
+        if slowmo_timer <= 0:
+            return
+
+        prog = max(0.0, min(1.0, slowmo_timer / max(1, slowmo_max)))
+        altura_tarja = max(2, int(round(14 * math.sin(prog * math.pi))))
+
+        # Tarjas widescreen cinemáticas (abaixo do HUD de 28px e na base da tela)
+        pygame.draw.rect(surface, (6, 8, 14), (0, 28, LARGURA, altura_tarja))
+        pygame.draw.rect(surface, (6, 8, 14), (0, ALTURA - altura_tarja, LARGURA, altura_tarja))
+        pygame.draw.line(surface, cor, (0, 28 + altura_tarja), (LARGURA, 28 + altura_tarja), 1)
+        pygame.draw.line(surface, cor, (0, ALTURA - altura_tarja), (LARGURA, ALTURA - altura_tarja), 1)
+
+        # Flash sutil de impacto nos primeiros frames do golpe fatal
+        if slowmo_timer >= slowmo_max - 4:
+            flash = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+            flash.fill((*cor[:3], 38))
+            surface.blit(flash, (0, 0))
+
+        if texto:
+            larg_b = max(140, len(texto) * 7 + 24)
+            rx = (LARGURA - larg_b) // 2
+            ry = ALTURA - altura_tarja - 22
+            pygame.draw.rect(surface, (10, 14, 24), (rx, ry, larg_b, 18))
+            pygame.draw.rect(surface, cor, (rx, ry, larg_b, 18), 1)
+            self._texto(surface, texto, self.fonte_hud_bold, cor, center=(LARGURA // 2, ry + 9))
+
+    def desenhar_overlay_attract_mode(
+        self,
+        surface: pygame.Surface,
+        tick: int = 0,
+    ) -> None:
+        """Renderiza o letreiro retrô de fliperama anos 90 durante a demonstração automática (Attract Mode)."""
+        # Faixa superior de demonstração arcade
+        top_rect = pygame.Rect(LARGURA // 2 - 155, 34, 310, 22)
+        self._desenhar_moldura_pixel_art(
+            surface,
+            top_rect,
+            cor_primaria=AMARELO,
+            cor_fundo=(12, 16, 28),
+            cor_sombra=(4, 6, 12),
+            borda_pixel=2,
+        )
+        self._texto(
+            surface,
+            "[ MODO DEMONSTRACAO ARCADE - UNIESP ]",
+            self.fonte_hud_bold,
+            AMARELO,
+            center=top_rect.center,
+        )
+
+        # Faixa inferior piscante clássica "PRESS START / QUALQUER TECLA"
+        if (tick // 18) % 2 == 0:
+            bot_rect = pygame.Rect(LARGURA // 2 - 170, ALTURA - 34, 340, 22)
+            self._desenhar_moldura_pixel_art(
+                surface,
+                bot_rect,
+                cor_primaria=CIANO,
+                cor_fundo=(10, 14, 24),
+                cor_sombra=(4, 6, 12),
+                borda_pixel=2,
+            )
+            self._texto(
+                surface,
+                "PRESSIONE QUALQUER TECLA PARA JOGAR",
+                self.fonte_hud_bold,
+                BRANCO,
+                center=bot_rect.center,
+            )
