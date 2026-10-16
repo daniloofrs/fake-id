@@ -508,11 +508,15 @@ class Enemy:
         surface.blit(self._sombra, self._sombra.get_rect(center=(self.rect.centerx, self.rect.bottom)))
 
         if self.sprite is not None:
-            img = self.animador.obter_quadro_atual()
-            if abs(self.escala_x - 1.0) > 0.02 or abs(self.escala_y - 1.0) > 0.02:
-                nw = max(2, round(img.get_width() * self.escala_x))
-                nh = max(2, round(img.get_height() * self.escala_y))
-                img = pygame.transform.scale(img, (nw, nh))
+            img_base = self.animador.obter_quadro_atual()
+            tem_escala = abs(self.escala_x - 1.0) > 0.02 or abs(self.escala_y - 1.0) > 0.02
+            if tem_escala:
+                nw = max(2, round(img_base.get_width() * self.escala_x))
+                nh = max(2, round(img_base.get_height() * self.escala_y))
+                img = pygame.transform.scale(img_base, (nw, nh))
+            else:
+                img = img_base
+
             if self.tempo_hit > 0:
                 img = silhueta(img, (255, 255, 255))
             elif self.estado_ia == "telegrafando" and (self.timer_ia // 3) % 2 == 0:
@@ -520,7 +524,8 @@ class Enemy:
             destino = img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1))
 
             # Borda / contorno vermelho tático para destacar o inimigo no terreno
-            borda_vermelha = silhueta(img, (235, 35, 35))
+            borda_base = silhueta(img_base, (235, 35, 35))
+            borda_vermelha = pygame.transform.scale(borda_base, (nw, nh)) if tem_escala else borda_base
             for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
                 surface.blit(borda_vermelha, (destino.x + ox, destino.y + oy))
 

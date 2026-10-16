@@ -159,13 +159,21 @@ def carregar_sprite(
     return sprite
 
 
+_cache_silhuetas: dict[tuple, pygame.Surface] = {}
+
+
 def silhueta(sprite: pygame.Surface, cor: tuple[int, int, int]) -> pygame.Surface:
     """Versão chapada do sprite em uma única cor (usada no flash de dano)."""
     chave = ("silhueta", id(sprite), cor)
-    if chave not in _cache:
-        mascara = pygame.mask.from_surface(sprite)
-        _cache[chave] = mascara.to_surface(setcolor=(*cor, 255), unsetcolor=(0, 0, 0, 0))
-    return _cache[chave]
+    if chave in _cache_silhuetas:
+        return _cache_silhuetas[chave]
+    # Se o cache de silhuetas temporárias crescer, limpa resíduos de IDs reciclados
+    if len(_cache_silhuetas) > 300:
+        _cache_silhuetas.clear()
+    mascara = pygame.mask.from_surface(sprite)
+    surf_silhueta = mascara.to_surface(setcolor=(*cor, 255), unsetcolor=(0, 0, 0, 0))
+    _cache_silhuetas[chave] = surf_silhueta
+    return surf_silhueta
 
 
 def carregar_fundo(

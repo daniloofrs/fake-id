@@ -140,6 +140,8 @@ class UI:
         self.retrato_dr_estranho: pygame.Surface | None = None
         self.sprite_portal_estranho: pygame.Surface | None = None
         self.sprite_mclovin_derrotado: pygame.Surface | None = None
+        self._overlay_surf: pygame.Surface = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+        self._cache_molduras: dict[tuple[int, int], pygame.Surface] = {}
         self._cache_sprites_museu: dict[str, pygame.Surface] = {}
         try:
             from recursos import _carregar_imagem
@@ -267,15 +269,17 @@ class UI:
         return rects
 
     def _overlay(self, surface: pygame.Surface, cor_rgba: tuple[int, int, int, int]) -> None:
-        camada = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
-        camada.fill(cor_rgba)
-        surface.blit(camada, (0, 0))
+        self._overlay_surf.fill(cor_rgba)
+        surface.blit(self._overlay_surf, (0, 0))
 
     def _moldura(self, surface: pygame.Surface, rect: pygame.Rect, cor: tuple[int, int, int]) -> None:
-        """Moldura dupla estilo 8-bit com cantos recortados."""
-        painel = pygame.Surface(rect.size, pygame.SRCALPHA)
-        painel.fill((10, 10, 16, 200))
-        surface.blit(painel, rect)
+        """Moldura dupla estilo 8-bit com cantos recortados e fundo em cache."""
+        tam = (rect.width, rect.height)
+        if tam not in self._cache_molduras:
+            p = pygame.Surface(tam, pygame.SRCALPHA)
+            p.fill((10, 10, 16, 200))
+            self._cache_molduras[tam] = p
+        surface.blit(self._cache_molduras[tam], rect)
         pygame.draw.rect(surface, cor, rect, 1)
         pygame.draw.rect(surface, SOMBRA, rect.inflate(-4, -4), 1)
         for canto in (rect.topleft, (rect.right - 1, rect.top), (rect.left, rect.bottom - 1),
@@ -2851,11 +2855,11 @@ class UI:
         pygame.draw.circle(surface, (255, 240, 160), (cx_luz, 72), 4)
 
         # Cone de luz suave semitransparente sobre a escrivaninha
-        surf_cone = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
         pulso_luz = int(math.sin(tick * 0.05) * 6)
         cor_luz = (255, 235, 170, 28 + pulso_luz)
-        pygame.draw.polygon(surf_cone, cor_luz, [(cx_luz, 72), (cx_luz - raio_cone, 204), (cx_luz + raio_cone, 204)])
-        surface.blit(surf_cone, (0, 0))
+        self._overlay_surf.fill((0, 0, 0, 0))
+        pygame.draw.polygon(self._overlay_surf, cor_luz, [(cx_luz, 72), (cx_luz - raio_cone, 204), (cx_luz + raio_cone, 204)])
+        surface.blit(self._overlay_surf, (0, 0))
 
         # 3. Escrivaninha de Madeira com a Máquina de Escrever (Resident Evil)
         mesa_rect = pygame.Rect(cx_luz - 55, 148, 110, 52)
@@ -2978,9 +2982,8 @@ class UI:
 
         # Flash sutil de impacto nos primeiros frames do golpe fatal
         if slowmo_timer >= slowmo_max - 4:
-            flash = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
-            flash.fill((*cor[:3], 38))
-            surface.blit(flash, (0, 0))
+            self._overlay_surf.fill((*cor[:3], 38))
+            surface.blit(self._overlay_surf, (0, 0))
 
         if texto:
             larg_b = max(140, len(texto) * 7 + 24)

@@ -591,7 +591,7 @@ class GerenciadorEfeitos:
         """Zera qualquer hitstop pendente."""
         self.hitstop_frames = 0
 
-    def criar_faíscas_impacto(
+    def criar_faiscas_impacto(
         self,
         x: float,
         y: float,
@@ -621,6 +621,9 @@ class GerenciadorEfeitos:
                     gravidade=0.08,
                 )
             )
+
+    # Alias de compatibilidade para código legado com acentuação
+    criar_faíscas_impacto = criar_faiscas_impacto
 
     def criar_estilhacos_bloco(self, x: float, y: float, w: int, h: int, qtd: int = 8) -> None:
         """Gera lascas de pedra marrom/cinza ao quebrar blocos."""

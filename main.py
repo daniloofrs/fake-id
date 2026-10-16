@@ -620,6 +620,9 @@ class Jogo:
             )
 
         self.tela_virtual = pygame.Surface((LARGURA_LOGICA, ALTURA_LOGICA))
+        self._buffer_janela_escalada: pygame.Surface | None = None
+        self._tamanho_buffer_escalado: tuple[int, int] = (0, 0)
+        self._cache_halo_portal: dict[int, pygame.Surface] = {}
         self.relogio = pygame.time.Clock()
         self.ui = UI()
         self.audio = get_audio()
@@ -2193,6 +2196,8 @@ class Jogo:
                     elif self.estado == ESTADO_FASE:
                         if getattr(self, "dialogo_fase_ativo", False):
                             self._dispensar_dialogo_fase()
+                        elif self.player.cooldown_ataque == 0 and not self.player.atacando:
+                            self.player.iniciar_ataque()
                     elif self.estado == ESTADO_SELECAO_FASES:
                         if self.fase_selecionada <= self.maior_fase_desbloqueada:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
@@ -2234,9 +2239,6 @@ class Jogo:
                         self.estado = ESTADO_MENU
                     elif self.estado == ESTADO_PAUSA:
                         self._executar_acao_pausa()
-                    elif self.estado == ESTADO_FASE:
-                        if self.player.cooldown_ataque == 0 and not self.player.atacando:
-                            self.player.iniciar_ataque()
 
                 # Botão Leste (1: B / Círculo) - Cancelar / Voltar / Teia
                 elif btn == 1:
@@ -3363,6 +3365,10 @@ class Jogo:
         if not getattr(self, "dialogo_fase_ativo", False) and self.timer_fala_fase > 0:
             self.timer_fala_fase -= 1
 
+        # Faíscas dinâmicas do sling ring orbitando o portal cósmico
+        if not self.fragmento_coletado and self.fragmento_rect.width > 0 and not self.fragmento_bloqueado:
+            self.efeitos.criar_faiscas_portal_estranho(self.fragmento_rect.centerx, self.fragmento_rect.centery)
+
         # 7. Condição de vitória / avanço de fase
         if self.modo_maratona:
             self.tempo_maratona += 1
@@ -3781,11 +3787,13 @@ class Jogo:
                     portal_scaled = pygame.transform.scale(sprite_portal, (w_p, h_p))
                     portal_rot = pygame.transform.rotate(portal_scaled, self.rotacao_portal)
 
-                    # Halo suave alaranjado de fundo
+                    # Halo suave alaranjado de fundo com cache
                     halo_r = (w_p + 14) // 2
-                    surf_halo = pygame.Surface((halo_r * 2, halo_r * 2), pygame.SRCALPHA)
-                    pygame.draw.circle(surf_halo, (255, 140, 20, 40), (halo_r, halo_r), halo_r)
-                    self.tela_virtual.blit(surf_halo, (cx - halo_r, cy - halo_r), special_flags=pygame.BLEND_RGBA_ADD)
+                    if halo_r not in self._cache_halo_portal:
+                        sh = pygame.Surface((halo_r * 2, halo_r * 2), pygame.SRCALPHA)
+                        pygame.draw.circle(sh, (255, 140, 20, 40), (halo_r, halo_r), halo_r)
+                        self._cache_halo_portal[halo_r] = sh
+                    self.tela_virtual.blit(self._cache_halo_portal[halo_r], (cx - halo_r, cy - halo_r), special_flags=pygame.BLEND_RGBA_ADD)
 
                     # Desenha o portal oficial do Doutor Estranho rotacionando
                     self.tela_virtual.blit(
@@ -3796,9 +3804,6 @@ class Jogo:
                     raio_p = int(18 + 2 * math.sin(self.tick_contador * 0.2))
                     pygame.draw.circle(self.tela_virtual, (255, 140, 20), (cx, cy), raio_p, 2)
                     pygame.draw.circle(self.tela_virtual, (255, 210, 50), (cx, cy), max(2, raio_p - 4), 1)
-
-                # Faíscas dinâmicas do sling ring orbitando o anel
-                self.efeitos.criar_faiscas_portal_estranho(cx, cy)
 
         # Inimigos
         for ini in self.inimigos:
@@ -3967,15 +3972,18 @@ class Jogo:
 
         # Banner de tutorial didático na Fase 0 (Quarto de Fogell)
         if self.fase_atual == 0:
-            txt_tut = "TUTORIAL: [W,A,S,D] Mover  •  [ESPAÇO/J] Soco  •  [SHIFT/K] Dash  •  [ESC] Pular"
-            surf_tut = self.ui.fonte_hud_bold.render(txt_tut, False, (255, 230, 80))
-            rect_tut = surf_tut.get_rect(center=(LARGURA_LOGICA // 2, 28))
-            bg_tut = rect_tut.inflate(18, 6)
-            s_bg = pygame.Surface((bg_tut.width, bg_tut.height), pygame.SRCALPHA)
-            s_bg.fill((20, 16, 28, 200))
-            pygame.draw.rect(s_bg, (255, 200, 50, 220), (0, 0, bg_tut.width, bg_tut.height), 1)
-            self.tela_virtual.blit(s_bg, bg_tut)
-            self.tela_virtual.blit(surf_tut, rect_tut)
+            if getattr(self, "_banner_tut_surf", None) is None:
+                txt_tut = "TUTORIAL: [W,A,S,D] Mover  •  [ESPAÇO/J] Soco  •  [SHIFT/K] Dash  •  [ESC] Pular"
+                surf_tut = self.ui.fonte_hud_bold.render(txt_tut, False, (255, 230, 80))
+                rect_tut = surf_tut.get_rect(center=(LARGURA_LOGICA // 2, 28))
+                bg_tut = rect_tut.inflate(18, 6)
+                s_bg = pygame.Surface((bg_tut.width, bg_tut.height), pygame.SRCALPHA)
+                s_bg.fill((20, 16, 28, 200))
+                pygame.draw.rect(s_bg, (255, 200, 50, 220), (0, 0, bg_tut.width, bg_tut.height), 1)
+                s_bg.blit(surf_tut, (9, 3))
+                self._banner_tut_surf = s_bg
+                self._banner_tut_rect = bg_tut
+            self.tela_virtual.blit(self._banner_tut_surf, self._banner_tut_rect)
 
     def desenhar(self) -> None:
         if self.estado == ESTADO_MENU:
@@ -4020,15 +4028,18 @@ class Jogo:
                 self.tela_virtual.blit(frame_surf, (0, 0))
             else:
                 self.tela_virtual.fill((12, 10, 16))
-            # Barra informativa com dica de pular no rodapé
-            txt_skip = "[ESPAÇO / ESC] Pular Abertura"
-            surf_skip = self.ui.fonte_hud_bold.render(txt_skip, False, (255, 235, 120))
-            s_rect = surf_skip.get_rect(center=(LARGURA_LOGICA // 2, ALTURA_LOGICA - 18))
-            bg_skip = s_rect.inflate(14, 6)
-            s_bg = pygame.Surface((bg_skip.width, bg_skip.height), pygame.SRCALPHA)
-            s_bg.fill((0, 0, 0, 170))
-            self.tela_virtual.blit(s_bg, bg_skip)
-            self.tela_virtual.blit(surf_skip, s_rect)
+            # Barra informativa com dica de pular no rodapé (com cache estático)
+            if getattr(self, "_skip_intro_surf", None) is None:
+                txt_skip = "[ESPAÇO / ESC] Pular Abertura"
+                surf_skip = self.ui.fonte_hud_bold.render(txt_skip, False, (255, 235, 120))
+                s_rect = surf_skip.get_rect(center=(LARGURA_LOGICA // 2, ALTURA_LOGICA - 18))
+                bg_skip = s_rect.inflate(14, 6)
+                s_bg = pygame.Surface((bg_skip.width, bg_skip.height), pygame.SRCALPHA)
+                s_bg.fill((0, 0, 0, 170))
+                s_bg.blit(surf_skip, (7, 3))
+                self._skip_intro_surf = s_bg
+                self._skip_intro_rect = bg_skip
+            self.tela_virtual.blit(self._skip_intro_surf, self._skip_intro_rect)
 
         elif self.estado == ESTADO_TRANSICAO_PORTAL:
             # Fundo cósmico escuro
@@ -4190,7 +4201,12 @@ class Jogo:
         fator = max(1, min(win_w // LARGURA_LOGICA, win_h // ALTURA_LOGICA))
         scaled_w = LARGURA_LOGICA * fator
         scaled_h = ALTURA_LOGICA * fator
-        tela_escalada = pygame.transform.scale(self.tela_virtual, (scaled_w, scaled_h))
+
+        if self._tamanho_buffer_escalado != (scaled_w, scaled_h) or self._buffer_janela_escalada is None:
+            self._buffer_janela_escalada = pygame.Surface((scaled_w, scaled_h))
+            self._tamanho_buffer_escalado = (scaled_w, scaled_h)
+
+        pygame.transform.scale(self.tela_virtual, (scaled_w, scaled_h), self._buffer_janela_escalada)
 
         usar_shake = self.estado == ESTADO_FASE and getattr(self, "screenshake_habilitado", True)
         sh_x = self.efeitos.screenshake.offset_x * fator if usar_shake else 0
@@ -4199,7 +4215,7 @@ class Jogo:
         pos_x = (win_w - scaled_w) // 2 + sh_x
         pos_y = (win_h - scaled_h) // 2 + sh_y
         self.janela.fill((0, 0, 0))
-        self.janela.blit(tela_escalada, (pos_x, pos_y))
+        self.janela.blit(self._buffer_janela_escalada, (pos_x, pos_y))
         pygame.display.flip()
 
     def _desenhar_hud_apresentacao(self, surface: pygame.Surface) -> None:
