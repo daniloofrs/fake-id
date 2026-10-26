@@ -677,6 +677,26 @@ class GerenciadorEfeitos:
                 self.particulas.append(
                     Particula(x, y, vx, vy, cor=cor_diamante, tamanho=2, tempo_vida=random.randint(10, 16), gravidade=0.08)
                 )
+        elif tipo_arma == "teia":
+            # Teias adesivas de aranha (teias que desaceleram e somem)
+            for _ in range(6):
+                espalhamento = random.uniform(-0.6, 0.6)
+                vx = dir_x * random.uniform(1.2, 2.2) + espalhamento
+                vy = dir_y * random.uniform(1.2, 2.2) + espalhamento - 0.2
+                cor_teia = random.choice([(230, 240, 255), (180, 215, 245), (255, 255, 255)])
+                self.particulas.append(
+                    Particula(x, y, vx, vy, cor=cor_teia, tamanho=random.choice([2, 3]), tempo_vida=random.randint(12, 18), gravidade=0.03)
+                )
+        elif tipo_arma == "finalizador":
+            # Impacto estelar do 3º golpe de combo (Smash / Finisher)
+            self.criar_onda_choque(x, y, raio_max=18.0, cor=(255, 215, 60), duracao=6)
+            for _ in range(10):
+                ang = random.uniform(0, 2 * math.pi)
+                vel = random.uniform(1.6, 3.4)
+                cor_estrela = random.choice([(255, 220, 50), (255, 245, 140), (255, 140, 40), (255, 255, 255)])
+                self.particulas.append(
+                    Particula(x, y, math.cos(ang) * vel, math.sin(ang) * vel, cor=cor_estrela, tamanho=random.choice([2, 3]), tempo_vida=random.randint(12, 18), gravidade=0.04)
+                )
 
     def criar_brilho_perfect_dash(self, x: float, y: float) -> None:
         """Efeito de carrilhão cósmico estelar ao executar uma Esquiva Perfeita (Perfect Dash)."""

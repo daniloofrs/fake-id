@@ -1012,6 +1012,7 @@ class UI:
         idioma: str = "pt",
         modo_daltonico: str = "padrao",
         assist_mode: str = "desligado",
+        filtro_crt: str = "desligado",
         tick: int = 0,
     ) -> None:
         """Tela de configurações com suporte a abas, áudio e acessibilidade."""
@@ -1044,6 +1045,8 @@ class UI:
         # Montagem dos itens conforme a aba ativa
         if aba_config == 0:
             # Aba JOGO
+            txt_crt = ("OFF" if filtro_crt == "desligado" else "SMOOTH" if filtro_crt == "suave" else "ARCADE TUBE") if idioma == "en" else \
+                      ("DESLIGADO" if filtro_crt == "desligado" else "SUAVE" if filtro_crt == "suave" else "ARCADE TUBÃO")
             itens = [
                 ("SCREENSHAKE" if idioma == "en" else "TREMOR DE TELA",
                  ("ON" if screenshake_ativo else "OFF") if idioma == "en" else ("LIGADO" if screenshake_ativo else "DESLIGADO")),
@@ -1051,6 +1054,7 @@ class UI:
                  ("ON" if vibracao_ativa else "OFF") if idioma == "en" else ("LIGADO" if vibracao_ativa else "DESLIGADO")),
                 ("SPEEDRUN TIMER" if idioma == "en" else "CRONÔMETRO SPEEDRUN",
                  ("ON" if speedrun_ativo else "OFF") if idioma == "en" else ("LIGADO" if speedrun_ativo else "DESLIGADO")),
+                ("RETRO CRT FILTER" if idioma == "en" else "FILTRO RETRÔ CRT", txt_crt),
                 ("FULLSCREEN" if idioma == "en" else "TELA CHEIA", "F11"),
                 ("BACK" if idioma == "en" else "VOLTAR", ""),
             ]
@@ -1074,8 +1078,8 @@ class UI:
                 ("BACK" if idioma == "en" else "VOLTAR", ""),
             ]
 
-        y_base = 96
-        espaco_itens = 38
+        y_base = 90
+        espaco_itens = 32
 
         for idx, (titulo, val) in enumerate(itens):
             y = y_base + idx * espaco_itens
@@ -2863,6 +2867,8 @@ class UI:
         vida_atual: int = 100,
         vida_max: int = 100,
         salvo_recente: bool = False,
+        msg_feedback: str = "",
+        fala_estranho: str = "",
         tick: int = 0,
     ) -> None:
         """
@@ -2943,55 +2949,91 @@ class UI:
         pygame.draw.rect(surface, (30, 34, 42), (bau_rect.x + 2, bau_rect.y + 2, bau_rect.width - 4, 8))
         pygame.draw.circle(surface, (241, 196, 15), (bau_rect.centerx, bau_rect.y + 12), 3)
 
+        # 5.1 Máquina de Café Expresso Cósmica na mesa
+        cafe_x, cafe_y = mesa_rect.x + 14, mesa_rect.y - 12
+        pygame.draw.rect(surface, (180, 50, 50), (cafe_x, cafe_y, 16, 14))
+        pygame.draw.rect(surface, (40, 40, 50), (cafe_x, cafe_y, 16, 14), 1)
+        pygame.draw.rect(surface, (255, 230, 200), (cafe_x + 4, cafe_y + 8, 8, 4))
+        # Vapor/Fumacinha do café quente subindo
+        fum_dy = int((tick * 0.8) % 12)
+        pygame.draw.line(surface, (220, 230, 255), (cafe_x + 7, cafe_y - 2 - fum_dy), (cafe_x + 9, cafe_y - 5 - fum_dy), 1)
+
+        # 5.2 Doutor Estranho de braços cruzados ao lado da estante
+        doc_x, doc_y = 108, 148
+        pygame.draw.ellipse(surface, (0, 0, 0, 110), (doc_x - 12, doc_y + 36, 24, 7))
+        # Capa de Levitação vermelha
+        pygame.draw.polygon(surface, (180, 30, 30), [(doc_x - 10, doc_y + 10), (doc_x + 10, doc_y + 10), (doc_x + 12, doc_y + 36), (doc_x - 12, doc_y + 36)])
+        # Túnica azul do mago supremo
+        pygame.draw.rect(surface, (30, 70, 140), (doc_x - 6, doc_y + 12, 12, 22))
+        # Olho de Agamotto no peito
+        pygame.draw.circle(surface, (255, 215, 0), (doc_x, doc_y + 16), 2)
+        # Cabeça / Cabelo grisalho icônico
+        pygame.draw.rect(surface, (235, 200, 170), (doc_x - 5, doc_y, 10, 10))
+        pygame.draw.rect(surface, (40, 40, 40), (doc_x - 5, doc_y - 3, 10, 4))
+        pygame.draw.rect(surface, (200, 200, 210), (doc_x - 6, doc_y - 1, 2, 4))  # Mecha grisalha
+        pygame.draw.rect(surface, (200, 200, 210), (doc_x + 4, doc_y - 1, 2, 4))
+
+        # Balão de fala do Doutor Estranho
+        if fala_estranho:
+            balao_w = min(280, len(fala_estranho) * 6 + 24)
+            balao_h = 36
+            bx = max(10, min(LARGURA - balao_w - 10, doc_x - balao_w // 2))
+            by = doc_y - balao_h - 10
+            r_balao = pygame.Rect(bx, by, balao_w, balao_h)
+            pygame.draw.rect(surface, (14, 20, 32), r_balao)
+            pygame.draw.rect(surface, (0, 220, 255), r_balao, 1)
+            self._texto_multilinha(surface, fala_estranho, self.fonte_pequena, (230, 245, 255), r_balao.inflate(-10, -6), espacamento=2)
+
         # 6. Painel de Controle e Menu do Refúgio Seguro (Coluna Direita)
-        painel = pygame.Rect(340, 42, 260, 256)
+        painel = pygame.Rect(324, 18, 304, 298)
         self._desenhar_moldura_pixel_art(surface, painel, cor_primaria=(241, 196, 15), cor_fundo=(14, 18, 28), cor_sombra=(6, 8, 14), borda_pixel=2)
 
         # Cabeçalho da Safe Room
-        self._texto(surface, "SALA DE DESCANSO", self.fonte_media, AMARELO, center=(painel.centerx, painel.y + 18))
-        self._texto(surface, "REFÚGIO MULTIVERSAL", self.fonte_hud_bold, CIANO, center=(painel.centerx, painel.y + 36))
-        pygame.draw.line(surface, (40, 55, 80), (painel.x + 14, painel.y + 48), (painel.right - 14, painel.y + 48), 1)
-
-        # Status da Vida
+        self._texto(surface, "SALA DE DESCANSO", self.fonte_media, AMARELO, center=(painel.centerx, painel.y + 15))
         cor_hp = VERDE if vida_atual >= vida_max else AMARELO
-        self._texto(surface, f"SAÚDE: {vida_atual}/{vida_max} HP", self.fonte_hud_bold, cor_hp, center=(painel.centerx, painel.y + 64))
+        self._texto(surface, f"REFÚGIO MULTIVERSAL   |   SAÚDE: {vida_atual}/{vida_max} HP", self.fonte_hud_bold, cor_hp, center=(painel.centerx, painel.y + 32))
+        self._texto(surface, '"A tensão se dissipa... Você está seguro aqui."', self.fonte_pequena, (150, 175, 205), center=(painel.centerx, painel.y + 46), sombra=False)
+        pygame.draw.line(surface, (40, 55, 80), (painel.x + 14, painel.y + 55), (painel.right - 14, painel.y + 55), 1)
 
-        # Mensagem atmosférica
-        self._texto(surface, '"A tensão se dissipa..."', self.fonte_pequena, (180, 200, 220), center=(painel.centerx, painel.y + 82), sombra=False)
-        self._texto(surface, '"Você está seguro aqui."', self.fonte_pequena, (140, 160, 185), center=(painel.centerx, painel.y + 96), sombra=False)
-        pygame.draw.line(surface, (40, 55, 80), (painel.x + 14, painel.y + 112), (painel.right - 14, painel.y + 112), 1)
-
-        # Opções interativas
+        # Opções interativas expandidas (Padrão Hallmark)
         opcoes = [
-            ("1. DESCANSAR & CURAR", "Restaura 100% dos pontos de vida"),
-            ("2. MÁQUINA DE ESCREVER", "Salva o progresso da jornada"),
-            ("3. ATRAVESSAR A PORTA", "Avança para a próxima dimensão"),
+            ("1. CAFÉ EXPRESSO CÓSMICO", "Toma um gole reconfortante (+15 HP)"),
+            ("2. MÁQUINA DE ESCREVER", "Registra o progresso na fita de tinta"),
+            ("3. JUKEBOX MULTIVERSAL", "Sintoniza a trilha sonora das dimensões"),
+            ("4. FALAR COM DR. ESTRANHO", "Conselhos e comentários do Mago Supremo"),
+            ("5. ATRAVESSAR O PORTAL", "Avança para a Dimensão 06 (Vingadores)"),
         ]
 
-        y_opt = painel.y + 124
+        y_opt = painel.y + 61
         for idx_o, (titulo, subtitulo) in enumerate(opcoes):
             sel_o = (idx_o == opcao_sel)
-            r_opt = pygame.Rect(painel.x + 12, y_opt, painel.width - 24, 32)
+            r_opt = pygame.Rect(painel.x + 10, y_opt, painel.width - 20, 32)
 
             if sel_o:
                 pygame.draw.rect(surface, (30, 55, 95), r_opt)
                 pygame.draw.rect(surface, AMARELO, r_opt, 1)
                 blink = (tick // 14) % 2 == 0
                 if blink:
-                    self._texto(surface, "►", self.fonte_hud_bold, AMARELO, topleft=(r_opt.x + 6, r_opt.y + 6), sombra=False)
-                self._texto(surface, titulo, self.fonte_hud_bold, BRANCO, topleft=(r_opt.x + 22, r_opt.y + 4))
-                self._texto(surface, subtitulo, self.fonte_pequena, (255, 230, 120), topleft=(r_opt.x + 22, r_opt.y + 18))
+                    self._texto(surface, "►", self.fonte_hud_bold, AMARELO, topleft=(r_opt.x + 6, r_opt.y + 8), sombra=False)
+                self._texto(surface, titulo, self.fonte_hud_bold, BRANCO, topleft=(r_opt.x + 20, r_opt.y + 5))
+                self._texto(surface, subtitulo, self.fonte_pequena, (255, 230, 120), topleft=(r_opt.x + 20, r_opt.y + 18))
             else:
                 pygame.draw.rect(surface, (18, 22, 34), r_opt)
                 pygame.draw.rect(surface, (35, 45, 65), r_opt, 1)
-                self._texto(surface, titulo, self.fonte_hud_bold, (180, 190, 210), topleft=(r_opt.x + 14, r_opt.y + 4))
+                self._texto(surface, titulo, self.fonte_hud_bold, (180, 190, 210), topleft=(r_opt.x + 14, r_opt.y + 5))
                 self._texto(surface, subtitulo, self.fonte_pequena, (120, 135, 160), topleft=(r_opt.x + 14, r_opt.y + 18))
 
-            y_opt += 38
+            y_opt += 36
 
-        # Feedback de save bem sucedido
-        if salvo_recente:
-            self._texto(surface, "* PROGRESSO REGISTRADO NA FITA DE TINTA! *", self.fonte_pequena, (80, 255, 140), center=(painel.centerx, painel.bottom - 12))
+        pygame.draw.line(surface, (40, 55, 80), (painel.x + 14, painel.y + 246), (painel.right - 14, painel.y + 246), 1)
+
+        # Feedback de ação ou save
+        if msg_feedback:
+            self._texto(surface, msg_feedback, self.fonte_pequena, (80, 255, 140), center=(painel.centerx, painel.y + 266))
+        elif salvo_recente:
+            self._texto(surface, "* PROGRESSO REGISTRADO NA FITA DE TINTA! *", self.fonte_pequena, (80, 255, 140), center=(painel.centerx, painel.y + 266))
+        else:
+            self._texto(surface, "Refugie-se, tome café e prepare-se para a Dimensão 06.", self.fonte_pequena, (120, 145, 175), center=(painel.centerx, painel.y + 266))
 
         # Rodapé de controles
         self._texto(surface, "[W/S / SETAS] Navegar   [ENTER] Confirmar Ação", self.fonte_hud_bold, (140, 160, 190), center=(LARGURA // 2, 334))

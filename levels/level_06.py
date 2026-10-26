@@ -51,7 +51,12 @@ LEVEL_DATA = {
         (160, 90),            # Ponto de ancoragem de teia central
         (245, 135),           # Ponto de ancoragem de teia 3
     ],
-    "spawn_jogador": (40, 90),
+        "props": [
+        {"x": 25, "y": 35},
+        {"x": 225, "y": 35},
+        {"x": 165, "y": 115},
+    ],
+"spawn_jogador": (40, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
         "x": 280,

@@ -46,7 +46,12 @@ LEVEL_DATA = {
         (230, 30, 16, 50),    # Pilar rúnico 3
         (230, 100, 16, 50),   # Pilar rúnico 4
     ],
-    "spawn_jogador": (35, 90),
+        "props": [
+        {"x": 25, "y": 35},
+        {"x": 215, "y": 55},
+        {"x": 165, "y": 115},
+    ],
+"spawn_jogador": (35, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
         "x": 280,

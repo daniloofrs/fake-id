@@ -64,7 +64,12 @@ LEVEL_DATA = {
         (185, 114, 14, 18),   # Bloco Lego Verde Inferior 2
         (185, 132, 14, 18),   # Bloco Lego Amarelo Base 2
     ],
-    "spawn_jogador": (35, 90),
+        "props": [
+        {"x": 25, "y": 35},
+        {"x": 225, "y": 55},
+        {"x": 155, "y": 145},
+    ],
+"spawn_jogador": (35, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
         "x": 280,

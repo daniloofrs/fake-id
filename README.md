@@ -9,7 +9,7 @@
   [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
   [![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
   [![Build Standalone](https://img.shields.io/badge/Windows-Standalone%20EXE-orange)](https://github.com/daniloofrs/Fake-id/releases)
-  [![Test Suite](https://img.shields.io/badge/Tests-209%20Passing-brightgreen)](tests/)
+  [![Test Suite](https://img.shields.io/badge/Tests-215%20Passing-brightgreen)](tests/)
 </div>
 
 ---
@@ -77,7 +77,7 @@ Para fechar as fendas e conseguir voltar para casa, McLovin precisa atravessar *
 
 ## 🏛️ Modos de Jogo, Telas e Salas Retrô
 
-O menu principal oferece **9 opções navegáveis** via teclado e controle:
+O menu principal oferece opções navegáveis e modos retrô completos via teclado e controle:
 
 1. **Nova Campanha**: Inicia a jornada dimensional a partir da cinemática de introdução estilo NES em 4 atos.
 2. **Continuar**: Retoma imediatamente o progresso a partir do arquivo persistente `save.json`.
@@ -97,7 +97,9 @@ O menu principal oferece **9 opções navegáveis** via teclado e controle:
    - Assist Mode (redução de dano recebido em 25% ou 50%).
    - Idioma Bilíngue completo (Português / Inglês).
    - Alternância de Tremor de Tela (Screenshake) e Vibração Hática (Gamepad Rumble).
-9. **Créditos & Agradecimentos**: Homenagem aos desenvolvedores, equipe, professores, monitores e ferramentas acadêmicas.
+9. **Safe Room Multiversal (Capítulo 5.5)**: Refúgio aconchegante inspirado em Resident Evil, Alan Wake e Silent Hill, com Máquina de Escrever para gravação em fita de tinta, Café Expresso reconfortante (+15 HP), Jukebox multiversal e diálogos com o Doutor Estranho.
+10. **Cenários Vivos & Props Destrutíveis**: Caixotes, urnas e barris temáticos em cada dimensão que se quebram em estilhaços pixelados e liberam snacks retrô de cura (+8 a +12 HP) e bônus de pontuação.
+11. **Créditos & Agradecimentos**: Homenagem aos desenvolvedores, equipe, professores, monitores e ferramentas acadêmicas.
 
 ---
 
@@ -184,10 +186,10 @@ python main.py
 
 ## 🧪 Suíte de Testes Automatizados
 
-O projeto conta com uma robusta suíte de 209 testes automatizados cobrindo combate, cálculos de dano, integridade atômica de saves, transições de cena e conformidade de dimensões:
+O projeto conta com uma robusta suíte de 215 testes automatizados cobrindo combate, cálculos de dano, integridade atômica de saves, transições de cena e conformidade de dimensões:
 
 ```bash
-# Executa todos os 209 testes unitários
+# Executa todos os 215 testes unitários
 python -m unittest discover -s tests -p "test_*.py"
 
 # Executa o smoke test ponta-a-ponta em todas as 11 fases

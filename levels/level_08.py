@@ -46,7 +46,12 @@ LEVEL_DATA = {
         (230, 45, 16, 30),    # Coluna do porão 3
         (230, 105, 16, 30),   # Coluna do porão 4
     ],
-    "spawn_jogador": (35, 90),
+        "props": [
+        {"x": 25, "y": 35},
+        {"x": 225, "y": 35},
+        {"x": 165, "y": 115},
+    ],
+"spawn_jogador": (35, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
         "x": 280,

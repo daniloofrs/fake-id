@@ -50,7 +50,12 @@ LEVEL_DATA = {
     "paredes_destrutiveis": [
         (190, 80, 16, 20),    # Bloco de minério que pode ser quebrado com picareta
     ],
-    "spawn_jogador": (40, 90),
+        "props": [
+        {"x": 25, "y": 35},
+        {"x": 255, "y": 55},
+        {"x": 155, "y": 135},
+    ],
+"spawn_jogador": (40, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
         "x": 280,

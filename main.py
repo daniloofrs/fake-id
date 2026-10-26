@@ -38,6 +38,7 @@ import codice
 import save
 import rankings
 import idiomas
+import props
 
 
 # --- Configurações de Resolução e Escala ---
@@ -557,6 +558,15 @@ def carregar_dados_fase(numero_fase: int) -> dict:
     if "pontos_teia" in raw:
         dados["pontos_teia"] = [(tx * 2, ty * 2) for (tx, ty) in raw["pontos_teia"]]
 
+    if "props" in raw:
+        props_escalados = []
+        for p in raw["props"]:
+            p_c = dict(p)
+            p_c["x"] = p.get("x", 0) * 2
+            p_c["y"] = p.get("y", 0) * 2
+            props_escalados.append(p_c)
+        dados["props"] = props_escalados
+
     if "iluminacao" in raw:
         ilum = dict(raw["iluminacao"])
         if "raio_player" in ilum:
@@ -719,6 +729,18 @@ class Jogo:
                 self.sprite_portal_estranho = pygame.transform.scale(raw_portal, (36, 36))
         except Exception:
             pass
+
+        # Props destrutíveis, partículas e snacks de cura (Padrão Hallmark)
+        self.props_destrutiveis: list[props.PropDestrutivel] = []
+        self.snacks_cura: list[props.SnackCura] = []
+        self.particulas_props: list[props.ParticulaEstilhaco] = []
+        self.filtro_crt: str = "desligado"
+        self.safe_room_msg: str = ""
+        self.safe_room_estranho_fala: str = ""
+        self.safe_room_jukebox_idx: int = 0
+        self._idx_fala_estranho: int = 0
+        self._buffer_scanlines_crt: pygame.Surface | None = None
+        self.pontos_total_campanha: int = 0
 
         # Mascotes ativos e projéteis
         self.mascotes_ativos: list[Mascote] = []
@@ -1018,6 +1040,9 @@ class Jogo:
         self.tem_save = self.dados_save is not None
         if self.dados_save:
             f_salva = int(self.dados_save.get("fase_atual", 1))
+            cfg_s = self.dados_save.get("configuracoes", {})
+            if "crt" in cfg_s:
+                self.filtro_crt = str(cfg_s["crt"])
             self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, max(1, min(11, f_salva)))
             fc = self.dados_save.get("fases_concluidas", [])
             if fc:
@@ -1049,6 +1074,18 @@ class Jogo:
         self.recompensa_fase_aplicada = False
         self.card_fase = CardFase(numero_fase, self.level_data.get("nome", ""))
         self.fenda.iniciar()
+        self.props_destrutiveis.clear()
+        for p_d in self.level_data.get("props", []):
+            self.props_destrutiveis.append(
+                props.PropDestrutivel(
+                    x=p_d.get("x", 100),
+                    y=p_d.get("y", 100),
+                    fase=numero_fase,
+                    drop_garantido=p_d.get("drop_garantido", False),
+                )
+            )
+        self.snacks_cura.clear()
+        self.particulas_props.clear()
         if numero_fase in FALAS_MCLOVIN_FASES:
             self.dialogo_fase_ativo = True
             self.timer_fala_fase = 9999
@@ -1400,15 +1437,23 @@ class Jogo:
             self.estado = ESTADO_MENU
 
     def _executar_acao_safe_room(self) -> None:
-        """Executa a opção selecionada na Safe Room Multiversal (Resident Evil / Silent Hill / Alan Wake)."""
+        """Executa a opção selecionada na Safe Room Multiversal (Padrão Hallmark)."""
         if self.safe_room_opcao == 0:
-            # Descansar & Curar (recupera 100% da vida)
-            self.player.vida = self.player.vida_max
-            self.audio.tocar("bonus")
-            self.efeitos.criar_faíscas_impacto(self.player.rect.centerx, self.player.rect.centery, qtd=14, cor_base=(80, 255, 140))
+            # 1. Café Expresso Cósmico (+15 HP)
+            if self.player.vida < self.player.vida_max:
+                cura = min(15, self.player.vida_max - self.player.vida)
+                self.player.vida += cura
+                self.audio.tocar("item")
+                self.safe_room_msg = f"* VOCÊ TOMOU UM GOLE DE CAFÉ EXPRESSO (+{cura} HP) *"
+                self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top - 10, 0, cor=(80, 255, 140), texto=f"+{cura} HP")
+            else:
+                self.safe_room_msg = "* SUA SAÚDE JÁ ESTÁ NO MÁXIMO! *"
+                self.audio.tocar("bonus")
+
         elif self.safe_room_opcao == 1:
-            # Máquina de Escrever: Salva o progresso
+            # 2. Máquina de Escrever: Salva o progresso
             self.safe_room_salvo = True
+            self.safe_room_msg = "* PROGRESSO REGISTRADO NA FITA DE TINTA! *"
             self.audio.tocar("som_vitoria")
             save.salvar_progresso(
                 max(self.maior_fase_desbloqueada, 6),
@@ -1418,8 +1463,31 @@ class Jogo:
                 conquistas=self.conquistas.obter_desbloqueadas(),
                 ranks=self.historico_ranks_run,
             )
+
         elif self.safe_room_opcao == 2:
-            # Atravessar a Porta para a Fase 6 (Vingadores)
+            # 3. Jukebox Multiversal
+            trilhas = ["safe_room", "fase_01", "fase_02", "fase_03", "fase_04", "fase_05"]
+            self.safe_room_jukebox_idx = (self.safe_room_jukebox_idx + 1) % len(trilhas)
+            bgm = trilhas[self.safe_room_jukebox_idx]
+            self.audio.tocar_bgm(bgm, loop=True)
+            self.safe_room_msg = f"* SINTONIZADO NA JUKEBOX: {bgm.upper()} *"
+
+        elif self.safe_room_opcao == 3:
+            # 4. Falar com Dr. Estranho
+            falas = [
+                "Dr. Estranho: 'Um conselho, McLovin: use a esquiva (DASH) para passar por projéteis ileso.'",
+                "Dr. Estranho: 'Falsificar identidade no Havaí é crime. No Sanctum Sanctorum, é burrice cósmica.'",
+                "Dr. Estranho: 'Destrua caixotes e urnas pelo caminho. Você pode achar comida e recuperar vida.'",
+                "Dr. Estranho: 'O Shadow McLovin espera você na Dimensão 11. Esteja preparado para o pior.'",
+            ]
+            self.safe_room_estranho_fala = falas[self._idx_fala_estranho % len(falas)]
+            self._idx_fala_estranho += 1
+            self.audio.tocar_voz_dialogo("Dr. Estranho")
+
+        elif self.safe_room_opcao == 4:
+            # 5. Atravessar a Porta para a Fase 6 (Vingadores)
+            self.safe_room_estranho_fala = ""
+            self.safe_room_msg = ""
             self.iniciar_fase(6)
 
     def obter_configuracoes(self) -> dict:
@@ -1432,6 +1500,7 @@ class Jogo:
             "idioma": getattr(self, "idioma", "pt"),
             "daltonismo": getattr(self, "modo_daltonico", "padrao"),
             "assist": getattr(self, "assist_mode", "desligado"),
+            "crt": getattr(self, "filtro_crt", "desligado"),
             "volume_geral": getattr(self, "volume_geral", 0.7),
             "volume_bgm": getattr(self, "volume_bgm", 0.7),
             "volume_sfx": getattr(self, "volume_sfx", 0.7),
@@ -1540,8 +1609,15 @@ class Jogo:
             elif self.config_opcao == 2:
                 self.speedrun_ativo = not self.speedrun_ativo
             elif self.config_opcao == 3:
-                self.alternar_tela_cheia()
+                # Alternar Filtro Retrô CRT
+                estados_crt = ["desligado", "suave", "arcade"]
+                idx_crt = estados_crt.index(getattr(self, "filtro_crt", "desligado")) if getattr(self, "filtro_crt", "desligado") in estados_crt else 0
+                self.filtro_crt = estados_crt[(idx_crt + direcao) % len(estados_crt)]
+                self._buffer_scanlines_crt = None  # Invalida buffer para recriar
+                self.audio.tocar("menu_selecionar")
             elif self.config_opcao == 4:
+                self.alternar_tela_cheia()
+            elif self.config_opcao == 5:
                 self.atualizar_status_save()
                 self.audio.tocar_bgm("menu", loop=True)
                 self.estado = ESTADO_MENU
@@ -1879,7 +1955,7 @@ class Jogo:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
 
                 elif self.estado == ESTADO_CONFIGURACOES:
-                    limite_opcoes = 5 if self.config_aba == 0 else 4
+                    limite_opcoes = 6 if self.config_aba == 0 else 4
                     if evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
@@ -1979,10 +2055,10 @@ class Jogo:
 
                 elif self.estado == ESTADO_SAFE_ROOM:
                     if evento.key in (pygame.K_UP, pygame.K_w):
-                        self.safe_room_opcao = (self.safe_room_opcao - 1) % 3
+                        self.safe_room_opcao = (self.safe_room_opcao - 1) % 5
                         self.audio.tocar("menu_navegar")
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
-                        self.safe_room_opcao = (self.safe_room_opcao + 1) % 3
+                        self.safe_room_opcao = (self.safe_room_opcao + 1) % 5
                         self.audio.tocar("menu_navegar")
                     elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
                         self._executar_acao_safe_room()
@@ -3025,6 +3101,19 @@ class Jogo:
                             cor_tint=(220, 40, 80),
                         )
 
+                # 0. Jogador atinge Props Destrutíveis (Padrão Hallmark)
+                if self.player.atacando and self.player.tempo_ataque >= 8:
+                    for prop in self.props_destrutiveis:
+                        if not prop.destruido and self.player.hitbox_ataque.colliderect(prop.rect):
+                            parts, snack = prop.acertar()
+                            self.particulas_props.extend(parts)
+                            if snack:
+                                self.snacks_cura.append(snack)
+                            self.efeitos.screenshake.tremer(intensidade=1.4, duracao=4)
+                            self.audio.tocar("impacto_parede")
+                            self.efeitos.adicionar_numero_dano(prop.rect.centerx, prop.rect.top - 6, 0, cor=(255, 230, 80), texto="+150 PTS")
+                            self.pontos_total_campanha += 150
+
                 # 1. Jogador atinge o inimigo com ataque corpo a corpo (cobre alcance e queima-roupa)
                 acertou = self.player.atacando and (
                     self.player.hitbox_ataque.colliderect(inimigo.rect)
@@ -3049,14 +3138,18 @@ class Jogo:
                         # Incrementa Contador de Combo & Style Rank (com patente Nota 10 no 15x)
                         self._incrementar_combo()
 
-                        # Dispara efeito visual temático da arma empunhada
+                        # Dispara efeito visual temático da arma empunhada (Padrão Hallmark)
+                        if eh_pesado:
+                            self.efeitos.criar_efeito_arma(inimigo.rect.centerx, inimigo.rect.centery, self.player.olhando_direcao[0], self.player.olhando_direcao[1], "finalizador")
                         tipo_arma = "padrao"
                         if "Lâmina do Caos" in self.player.itens:
                             tipo_arma = "lamina_caos"
-                        elif "Faca de Caça" in self.player.itens or "Faca" in self.player.itens:
+                        elif "Faca do Michael Myers" in self.player.itens or "Faca" in self.player.itens:
                             tipo_arma = "faca"
                         elif "Picareta de Diamante" in self.player.itens:
                             tipo_arma = "picareta"
+                        elif "Teia do Homem-Aranha" in self.player.itens:
+                            tipo_arma = "teia"
                         self.efeitos.criar_efeito_arma(self.player.rect.centerx, self.player.rect.centery, self.player.olhando_direcao[0], self.player.olhando_direcao[1], tipo_arma)
 
                         # Feedback audiovisual e tátil de acerto
@@ -3137,6 +3230,27 @@ class Jogo:
                         self.audio.tocar("quebrar_bloco")
                         self.efeitos.criar_estilhacos_bloco(p.x, p.y, p.width, p.height, qtd=8)
                         self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
+
+            # Atualização e coleta de Snacks de Cura (Padrão Hallmark)
+            for snack in self.snacks_cura:
+                snack.atualizar()
+                if not snack.coletado and self.player.rect.colliderect(snack.rect):
+                    snack.coletado = True
+                    cura_necessaria = self.player.vida_max - self.player.vida
+                    if cura_necessaria > 0:
+                        cura_real = min(snack.cura, cura_necessaria)
+                        self.player.vida += cura_real
+                        self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top - 10, 0, cor=(50, 240, 120), texto=f"+{cura_real} HP")
+                        self.audio.tocar("item")
+                    else:
+                        self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top - 10, 0, cor=(255, 215, 0), texto="+300 PTS")
+                        self.pontos_total_campanha += 300
+                        self.audio.tocar("item")
+
+            self.snacks_cura = [s for s in self.snacks_cura if not s.expirado]
+            self.particulas_props = [p for p in self.particulas_props if p.ativa]
+            for p in self.particulas_props:
+                p.atualizar()
 
             # Despertar com shockwave do Chefe após expirar o atordoamento
             if self.chefe and self.chefe.ativo and getattr(self.chefe, "timer_enfraquecido", 0) == 1:
@@ -3805,6 +3919,18 @@ class Jogo:
                     pygame.draw.circle(self.tela_virtual, (255, 140, 20), (cx, cy), raio_p, 2)
                     pygame.draw.circle(self.tela_virtual, (255, 210, 50), (cx, cy), max(2, raio_p - 4), 1)
 
+        # Props destrutíveis do cenário (Padrão Hallmark)
+        for prop in self.props_destrutiveis:
+            prop.desenhar(self.tela_virtual, tick=self.tick_contador)
+
+        # Snacks de cura retrô
+        for snack in self.snacks_cura:
+            snack.desenhar(self.tela_virtual, tick=self.tick_contador)
+
+        # Partículas de estilhaços
+        for p in self.particulas_props:
+            p.desenhar(self.tela_virtual)
+
         # Inimigos
         for ini in self.inimigos:
             if ini == self.chefe and self.morte_chefe_iniciada:
@@ -4019,6 +4145,7 @@ class Jogo:
                 idioma=self.idioma,
                 modo_daltonico=self.modo_daltonico,
                 assist_mode=self.assist_mode,
+                filtro_crt=getattr(self, "filtro_crt", "desligado"),
                 tick=self.tick_contador,
             )
 
@@ -4128,6 +4255,8 @@ class Jogo:
                 vida_atual=self.player.vida,
                 vida_max=self.player.vida_max,
                 salvo_recente=self.safe_room_salvo,
+                msg_feedback=getattr(self, "safe_room_msg", ""),
+                fala_estranho=getattr(self, "safe_room_estranho_fala", ""),
                 tick=self.tick_contador,
             )
 
@@ -4205,6 +4334,17 @@ class Jogo:
         if self._tamanho_buffer_escalado != (scaled_w, scaled_h) or self._buffer_janela_escalada is None:
             self._buffer_janela_escalada = pygame.Surface((scaled_w, scaled_h))
             self._tamanho_buffer_escalado = (scaled_w, scaled_h)
+
+        # Efeito Retrô CRT Opcional (Scanlines & Arcade Phosphor)
+        if getattr(self, "filtro_crt", "desligado") != "desligado":
+            if getattr(self, "_buffer_scanlines_crt", None) is None or self._buffer_scanlines_crt.get_size() != (LARGURA_LOGICA, ALTURA_LOGICA):
+                self._buffer_scanlines_crt = pygame.Surface((LARGURA_LOGICA, ALTURA_LOGICA), pygame.SRCALPHA)
+                alfa_scan = 38 if self.filtro_crt == "suave" else 65
+                for sy in range(0, ALTURA_LOGICA, 2):
+                    pygame.draw.line(self._buffer_scanlines_crt, (0, 0, 0, alfa_scan), (0, sy), (LARGURA_LOGICA, sy), 1)
+                if self.filtro_crt == "arcade":
+                    pygame.draw.rect(self._buffer_scanlines_crt, (0, 0, 0, 28), (0, 0, LARGURA_LOGICA, ALTURA_LOGICA), 2)
+            self.tela_virtual.blit(self._buffer_scanlines_crt, (0, 0))
 
         pygame.transform.scale(self.tela_virtual, (scaled_w, scaled_h), self._buffer_janela_escalada)
 

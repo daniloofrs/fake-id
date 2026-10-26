@@ -46,7 +46,12 @@ LEVEL_DATA = {
         (220, 80, 24, 60),    # Carro abandonado
         (130, 110, 60, 16),   # Barricada
     ],
-    "spawn_jogador": (40, 90),
+        "props": [
+        {"x": 25, "y": 35},
+        {"x": 235, "y": 55},
+        {"x": 135, "y": 145},
+    ],
+"spawn_jogador": (40, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
         "x": 280,

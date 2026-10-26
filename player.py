@@ -711,16 +711,18 @@ class Player:
         area = pygame.Rect(0, 0, raio * 2, raio * 2)
         area.center = self.rect.center
 
-        # 1. Desenho do arco de corte
+        # 1. Desenho do arco de corte (Padrão Hallmark: arco reforçado no combo finalizador)
+        eh_pesado = getattr(self, "golpe_pesado", False)
+        larg_arco = 3 if eh_pesado else 2
         if tem_lamina:
             cor = (255, 69, 0) if progresso < 0.5 else (255, 215, 0)
-            pygame.draw.arc(surface, cor, area, angulo - abertura, angulo + abertura, 2)
-            area_ext = area.inflate(4, 4)
+            pygame.draw.arc(surface, cor, area, angulo - abertura, angulo + abertura, larg_arco)
+            area_ext = area.inflate(6 if eh_pesado else 4, 6 if eh_pesado else 4)
             pygame.draw.arc(surface, (220, 20, 60), area_ext, angulo - abertura * 0.7, angulo + abertura * 0.7, 1)
         else:
-            cor = (255, 255, 255) if progresso < 0.5 else (255, 215, 80)
-            pygame.draw.arc(surface, cor, area, angulo - abertura, angulo + abertura, 2)
-            area_ext = area.inflate(4, 4)
+            cor = (255, 235, 80) if eh_pesado else ((255, 255, 255) if progresso < 0.5 else (255, 215, 80))
+            pygame.draw.arc(surface, cor, area, angulo - abertura, angulo + abertura, larg_arco)
+            area_ext = area.inflate(6 if eh_pesado else 4, 6 if eh_pesado else 4)
             pygame.draw.arc(surface, (255, 170, 40), area_ext, angulo - abertura * 0.7, angulo + abertura * 0.7, 1)
 
         # 2. Renderização da arma equipada ao longo do arco

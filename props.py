@@ -1,0 +1,468 @@
+"""
+props.py — Sistema de Objetos Destrutíveis e Snacks de Cura para McLovin: Multiverso 8-Bit.
+
+Implementa cenários vivos e reativos segundo os padrões Hallmark:
+- 11 Props temáticos exclusivos (1 para cada dimensão).
+- Física de estilhaços pixel art ao quebrar.
+- Drops de Snacks de cura retrô temáticos ou pontos de Hall da Fama.
+"""
+
+from __future__ import annotations
+import math
+import random
+from typing import Any
+import pygame
+
+# ----------------------------------------------------------------------
+# Banco de Dados dos Props e Snacks por Dimensão
+# ----------------------------------------------------------------------
+DADOS_PROPS_DIMENSAO: dict[int, dict[str, Any]] = {
+    1: {
+        "nome": "Caixote de Suprimentos TLOU",
+        "tipo": "caixote_tlou",
+        "cor_base": (95, 78, 56),
+        "cor_borda": (55, 42, 28),
+        "cor_detalhe": (145, 120, 80),
+        "cor_estilhaco": [(110, 88, 62), (85, 68, 48), (145, 120, 80), (220, 190, 60)],
+        "snack_nome": "Ração Militar",
+        "snack_cura": 10,
+        "snack_cor": (210, 160, 90),
+        "snack_tipo": "racao",
+    },
+    2: {
+        "nome": "Urna Grega de Cerâmica GoW",
+        "tipo": "urna_gow",
+        "cor_base": (175, 90, 48),
+        "cor_borda": (95, 45, 20),
+        "cor_detalhe": (245, 195, 55),
+        "cor_estilhaco": [(185, 95, 52), (140, 70, 35), (245, 200, 60), (255, 230, 120)],
+        "snack_nome": "Néctar do Olimpo",
+        "snack_cura": 10,
+        "snack_cor": (255, 215, 0),
+        "snack_tipo": "nectar",
+    },
+    3: {
+        "nome": "Bloco de Minério Minecraft",
+        "tipo": "minerio_minecraft",
+        "cor_base": (115, 115, 115),
+        "cor_borda": (60, 60, 60),
+        "cor_detalhe": (0, 230, 240),
+        "cor_estilhaco": [(125, 125, 125), (80, 80, 80), (0, 240, 255), (210, 255, 255)],
+        "snack_nome": "Fatia de Melancia",
+        "snack_cura": 10,
+        "snack_cor": (230, 45, 65),
+        "snack_tipo": "melancia",
+    },
+    4: {
+        "nome": "Caixa de Pizza Freddy Fazbear",
+        "tipo": "pizza_fnaf",
+        "cor_base": (185, 45, 45),
+        "cor_borda": (100, 20, 20),
+        "cor_detalhe": (245, 225, 175),
+        "cor_estilhaco": [(195, 50, 50), (240, 220, 160), (255, 200, 40), (70, 20, 20)],
+        "snack_nome": "Fatia de Pizza Fazbear",
+        "snack_cura": 10,
+        "snack_cor": (255, 195, 45),
+        "snack_tipo": "pizza",
+    },
+    5: {
+        "nome": "Monitor de Item Sonic",
+        "tipo": "monitor_sonic",
+        "cor_base": (45, 55, 75),
+        "cor_borda": (20, 25, 38),
+        "cor_detalhe": (0, 210, 255),
+        "cor_estilhaco": [(50, 65, 90), (0, 220, 255), (240, 250, 255), (255, 215, 0)],
+        "snack_nome": "Anel Dourado",
+        "snack_cura": 8,
+        "snack_cor": (255, 225, 20),
+        "snack_tipo": "anel",
+    },
+    6: {
+        "nome": "Terminal Tecnológico SHIELD",
+        "tipo": "terminal_shield",
+        "cor_base": (35, 48, 65),
+        "cor_borda": (15, 22, 32),
+        "cor_detalhe": (40, 230, 130),
+        "cor_estilhaco": [(45, 60, 80), (50, 240, 140), (0, 200, 255), (180, 200, 220)],
+        "snack_nome": "Energético Stark",
+        "snack_cura": 10,
+        "snack_cor": (0, 235, 255),
+        "snack_tipo": "refri",
+    },
+    7: {
+        "nome": "Abóbora Iluminada de Halloween",
+        "tipo": "abobora_slasher",
+        "cor_base": (235, 105, 25),
+        "cor_borda": (130, 50, 12),
+        "cor_detalhe": (255, 235, 90),
+        "cor_estilhaco": [(245, 115, 30), (255, 235, 90), (145, 60, 15), (75, 160, 45)],
+        "snack_nome": "Doce de Halloween",
+        "snack_cura": 10,
+        "snack_cor": (255, 145, 25),
+        "snack_tipo": "doce",
+    },
+    8: {
+        "nome": "Caixa de Sabão Clube da Luta",
+        "tipo": "sabao_fightclub",
+        "cor_base": (90, 72, 60),
+        "cor_borda": (48, 38, 30),
+        "cor_detalhe": (255, 140, 190),
+        "cor_estilhaco": [(95, 75, 62), (255, 145, 195), (255, 200, 225), (45, 35, 28)],
+        "snack_nome": "Café Amargo do Clube",
+        "snack_cura": 10,
+        "snack_cor": (135, 80, 45),
+        "snack_tipo": "cafe",
+    },
+    9: {
+        "nome": "Bloco de Madeira ABC Toy Story",
+        "tipo": "bloco_toystory",
+        "cor_base": (220, 65, 65),
+        "cor_borda": (120, 30, 30),
+        "cor_detalhe": (255, 235, 85),
+        "cor_estilhaco": [(230, 75, 75), (255, 235, 90), (60, 140, 230), (255, 255, 255)],
+        "snack_nome": "Biscoito do Andy",
+        "snack_cura": 10,
+        "snack_cor": (225, 185, 125),
+        "snack_tipo": "biscoito",
+    },
+    10: {
+        "nome": "Canister Criogênico InGen",
+        "tipo": "canister_jurassic",
+        "cor_base": (55, 75, 95),
+        "cor_borda": (25, 38, 52),
+        "cor_detalhe": (255, 215, 0),
+        "cor_estilhaco": [(65, 85, 110), (255, 220, 30), (0, 240, 255), (190, 210, 230)],
+        "snack_nome": "Suco Tropical InGen",
+        "snack_cura": 10,
+        "snack_cor": (85, 235, 105),
+        "snack_tipo": "suco",
+    },
+    11: {
+        "nome": "Barril de Madeira Street Fighter",
+        "tipo": "barril_sf",
+        "cor_base": (125, 85, 50),
+        "cor_borda": (65, 42, 22),
+        "cor_detalhe": (175, 175, 185),
+        "cor_estilhaco": [(135, 90, 55), (95, 60, 35), (180, 180, 190), (240, 180, 60)],
+        "snack_nome": "Hambúrguer McLovin",
+        "snack_cura": 12,
+        "snack_cor": (245, 185, 65),
+        "snack_tipo": "burger",
+    },
+}
+
+
+class ParticulaEstilhaco:
+    """Partícula de escombro/estilhaço gerada ao quebrar um prop."""
+
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        vx: float,
+        vy: float,
+        cor: tuple[int, int, int],
+        tamanho: int = 3,
+        tempo_vida: int = 24,
+    ) -> None:
+        self.x = float(x)
+        self.y = float(y)
+        self.vx = float(vx)
+        self.vy = float(vy)
+        self.cor = cor
+        self.tamanho = tamanho
+        self.tempo_vida = tempo_vida
+        self.vida_max = tempo_vida
+        self.gravidade = 0.22
+        self.ativa = True
+
+    def atualizar(self) -> None:
+        if not self.ativa:
+            return
+        self.x += self.vx
+        self.y += self.vy
+        self.vy += self.gravidade
+        self.vx *= 0.94
+        self.tempo_vida -= 1
+        if self.tempo_vida <= 0:
+            self.ativa = False
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativa:
+            return
+        tam = max(1, self.tamanho if self.tempo_vida > self.vida_max // 2 else self.tamanho - 1)
+        pygame.draw.rect(surface, self.cor, (round(self.x), round(self.y), tam, tam))
+
+
+class SnackCura:
+    """Item comestível ou relíquia de cura solta ao destruir um prop."""
+
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        nome: str,
+        cura: int,
+        cor: tuple[int, int, int],
+        tipo: str = "burger",
+    ) -> None:
+        self.x = float(x)
+        self.y = float(y)
+        self.nome = nome
+        self.cura = cura
+        self.cor = cor
+        self.tipo = tipo
+        self.rect = pygame.Rect(round(x - 9), round(y - 9), 18, 18)
+        self.tempo_vida = 450  # ~7.5 segundos a 60 FPS
+        self.coletado = False
+
+    def atualizar(self) -> None:
+        if self.coletado:
+            return
+        self.tempo_vida -= 1
+
+    @property
+    def expirado(self) -> bool:
+        return self.tempo_vida <= 0 or self.coletado
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if self.coletado or self.tempo_vida <= 0:
+            return
+
+        # Pisca nos últimos 80 frames antes de sumir
+        if self.tempo_vida < 80 and (self.tempo_vida // 6) % 2 == 0:
+            return
+
+        # Flutuação suave (bobbing)
+        dy = int(math.sin(tick * 0.12) * 2.5)
+        cx = round(self.x)
+        cy = round(self.y) + dy
+        self.rect.center = (cx, cy)
+
+        # Auréola de brilho pulsante no chão
+        raio_aureola = 9 + int(2 * math.sin(tick * 0.15))
+        sombra = pygame.Surface((raio_aureola * 2, 8), pygame.SRCALPHA)
+        pygame.draw.ellipse(sombra, (0, 0, 0, 90), sombra.get_rect())
+        surface.blit(sombra, (cx - raio_aureola, round(self.y) + 8))
+
+        # Desenho do ícone retrô do snack
+        if self.tipo == "pizza":
+            # Fatia triangular de pizza
+            pts = [(cx - 6, cy + 5), (cx + 6, cy + 5), (cx, cy - 6)]
+            pygame.draw.polygon(surface, (255, 205, 50), pts)
+            pygame.draw.line(surface, (180, 85, 30), (cx - 6, cy + 5), (cx + 6, cy + 5), 2)
+            pygame.draw.circle(surface, (200, 35, 35), (cx - 2, cy + 1), 2)
+            pygame.draw.circle(surface, (200, 35, 35), (cx + 2, cy + 3), 1)
+
+        elif self.tipo == "anel":
+            # Anel giratório do Sonic
+            larg_anel = max(2, int(abs(math.cos(tick * 0.14)) * 6) + 2)
+            r_anel = pygame.Rect(cx - larg_anel, cy - 6, larg_anel * 2, 12)
+            pygame.draw.ellipse(surface, (255, 225, 0), r_anel, 2)
+            pygame.draw.ellipse(surface, (255, 255, 200), r_anel.inflate(-2, -2), 1)
+
+        elif self.tipo == "melancia":
+            # Fatia de melancia de Minecraft (cúbica/triangular)
+            pygame.draw.rect(surface, (50, 160, 60), (cx - 6, cy + 2, 12, 4))
+            pygame.draw.rect(surface, (235, 45, 65), (cx - 5, cy - 4, 10, 6))
+            pygame.draw.rect(surface, (20, 20, 20), (cx - 2, cy - 1, 1, 2))
+            pygame.draw.rect(surface, (20, 20, 20), (cx + 2, cy - 1, 1, 2))
+
+        elif self.tipo in ("nectar", "suco", "refri"):
+            # Frasco/Lata energética
+            pygame.draw.rect(surface, self.cor, (cx - 4, cy - 5, 8, 10))
+            pygame.draw.rect(surface, (255, 255, 255), (cx - 2, cy - 4, 2, 8))
+            pygame.draw.rect(surface, (40, 40, 50), (cx - 4, cy - 5, 8, 10), 1)
+            pygame.draw.rect(surface, (200, 200, 210), (cx - 2, cy - 7, 4, 2))
+
+        else:
+            # Hambúrguer clássico retrô
+            pygame.draw.ellipse(surface, (230, 160, 60), (cx - 6, cy - 5, 12, 5))  # Pão cima
+            pygame.draw.rect(surface, (80, 180, 50), (cx - 6, cy - 1, 12, 2))      # Alface
+            pygame.draw.rect(surface, (110, 50, 30), (cx - 6, cy + 1, 12, 3))      # Carne
+            pygame.draw.rect(surface, (240, 180, 40), (cx - 5, cy + 2, 10, 1))     # Queijo
+            pygame.draw.ellipse(surface, (210, 140, 50), (cx - 6, cy + 3, 12, 4))  # Pão baixo
+
+        # Brilho de faísca mística orbital
+        ang = tick * 0.15
+        fx = cx + math.cos(ang) * 9
+        fy = cy + math.sin(ang) * 9
+        pygame.draw.circle(surface, (255, 255, 255), (round(fx), round(fy)), 1)
+
+
+class PropDestrutivel:
+    """Objeto interativo do cenário que quebra ao ser atacado pelo jogador."""
+
+    def __init__(
+        self,
+        x: int,
+        y: int,
+        fase: int = 1,
+        largura: int = 24,
+        altura: int = 24,
+        drop_garantido: bool = False,
+    ) -> None:
+        self.x = int(x)
+        self.y = int(y)
+        self.fase = int(fase)
+        self.largura = largura
+        self.altura = altura
+        self.rect = pygame.Rect(x - largura // 2, y - altura // 2, largura, altura)
+        self.destruido = False
+        self.drop_garantido = drop_garantido
+        self.shake_timer = 0
+        self.shake_offset = 0
+
+        # Recupera dados visuais e temáticos
+        self.info = DADOS_PROPS_DIMENSAO.get(fase, DADOS_PROPS_DIMENSAO[1])
+        self.nome = self.info["nome"]
+        self.tipo = self.info["tipo"]
+
+    def acertar(self) -> tuple[list[ParticulaEstilhaco], SnackCura | None]:
+        """Aplica dano ao prop, gerando estilhaços e chance de drop de cura."""
+        if self.destruido:
+            return [], None
+
+        self.destruido = True
+        particulas: list[ParticulaEstilhaco] = []
+        cores = self.info.get("cor_estilhaco", [(150, 150, 150)])
+
+        # Emite 10 a 14 estilhaços em cone/explosão omnidirecional
+        for _ in range(12):
+            ang = random.uniform(0, 2 * math.pi)
+            vel = random.uniform(1.4, 3.8)
+            vx = math.cos(ang) * vel
+            vy = math.sin(ang) * vel - random.uniform(1.0, 2.5)  # Impulso para cima
+            cor = random.choice(cores)
+            particulas.append(
+                ParticulaEstilhaco(
+                    x=self.rect.centerx + random.uniform(-4, 4),
+                    y=self.rect.centery + random.uniform(-4, 4),
+                    vx=vx,
+                    vy=vy,
+                    cor=cor,
+                    tamanho=random.choice([2, 3, 4]),
+                    tempo_vida=random.randint(20, 32),
+                )
+            )
+
+        # Chance de drop de snack (40% de chance normal, ou 100% se for drop garantido)
+        snack = None
+        if self.drop_garantido or random.random() < 0.40:
+            snack = SnackCura(
+                x=self.rect.centerx,
+                y=self.rect.centery,
+                nome=self.info["snack_nome"],
+                cura=self.info["snack_cura"],
+                cor=self.info["snack_cor"],
+                tipo=self.info["snack_tipo"],
+            )
+
+        return particulas, snack
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        """Renderiza o prop com acabamento artesanal 8-bit conforme sua dimensão."""
+        if self.destruido:
+            return
+
+        r = self.rect
+        c_base = self.info["cor_base"]
+        c_borda = self.info["cor_borda"]
+        c_det = self.info["cor_detalhe"]
+
+        # Sombra no chão
+        sombra = pygame.Surface((r.width + 4, 8), pygame.SRCALPHA)
+        pygame.draw.ellipse(sombra, (0, 0, 0, 110), sombra.get_rect())
+        surface.blit(sombra, (r.x - 2, r.bottom - 4))
+
+        if self.tipo == "caixote_tlou":
+            # Caixote de suprimentos militar
+            pygame.draw.rect(surface, c_base, r)
+            pygame.draw.rect(surface, c_borda, r, 2)
+            # Travessas diagonais de reforço
+            pygame.draw.line(surface, c_borda, (r.left + 2, r.top + 2), (r.right - 3, r.bottom - 3), 2)
+            pygame.draw.line(surface, c_borda, (r.right - 3, r.top + 2), (r.left + 2, r.bottom - 3), 2)
+            # Faixa amarela de suprimento militar
+            pygame.draw.rect(surface, (230, 190, 45), (r.left + 4, r.centery - 2, r.width - 8, 4))
+            pygame.draw.rect(surface, (30, 30, 30), (r.left + 6, r.centery - 1, 2, 2))
+
+        elif self.tipo == "urna_gow":
+            # Urna grega de cerâmica dourada
+            cx, cy = r.centerx, r.centery
+            pygame.draw.polygon(surface, c_base, [
+                (cx - 7, r.top + 2), (cx + 7, r.top + 2),
+                (cx + 10, cy), (cx + 7, r.bottom - 2),
+                (cx - 7, r.bottom - 2), (cx - 10, cy)
+            ])
+            pygame.draw.polygon(surface, c_borda, [
+                (cx - 7, r.top + 2), (cx + 7, r.top + 2),
+                (cx + 10, cy), (cx + 7, r.bottom - 2),
+                (cx - 7, r.bottom - 2), (cx - 10, cy)
+            ], 2)
+            # Grega / Runas douradas
+            pygame.draw.line(surface, c_det, (cx - 6, cy - 2), (cx + 6, cy - 2), 2)
+            pygame.draw.line(surface, (255, 235, 120), (cx - 3, cy), (cx + 3, cy), 1)
+
+        elif self.tipo == "minerio_minecraft":
+            # Bloco cúbico com veios reluzentes de diamante
+            pygame.draw.rect(surface, c_base, r)
+            pygame.draw.rect(surface, c_borda, r, 2)
+            # Veios de diamante
+            for px, py in [(r.x + 4, r.y + 5), (r.x + 12, r.y + 4), (r.x + 8, r.y + 11),
+                           (r.x + 14, r.y + 13), (r.x + 5, r.y + 15)]:
+                pygame.draw.rect(surface, c_det, (px, py, 3, 3))
+                pygame.draw.rect(surface, (255, 255, 255), (px + 1, py + 1, 1, 1))
+
+        elif self.tipo == "pizza_fnaf":
+            # Caixa empilhada de pizza Freddy Fazbear
+            pygame.draw.rect(surface, (230, 230, 240), r)
+            pygame.draw.rect(surface, c_borda, r, 2)
+            # Tampa vermelha xadrez
+            pygame.draw.rect(surface, c_base, (r.x + 2, r.y + 2, r.width - 4, 8))
+            pygame.draw.line(surface, (255, 255, 255), (r.x + 2, r.y + 6), (r.right - 3, r.y + 6), 1)
+            # Logo simplificada de urso
+            pygame.draw.circle(surface, (70, 45, 25), (r.centerx, r.centery + 3), 4)
+
+        elif self.tipo == "monitor_sonic":
+            # Monitor clássico de item retrô
+            pygame.draw.rect(surface, c_base, r)
+            pygame.draw.rect(surface, c_borda, r, 2)
+            # Tela interna azul brilhante com estática retrô
+            r_tela = pygame.Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 8)
+            pygame.draw.rect(surface, (15, 30, 55), r_tela)
+            # Anel / Ícone pulsante na tela
+            pygame.draw.circle(surface, c_det, r_tela.center, 4, 1)
+            if (tick // 12) % 2 == 0:
+                pygame.draw.circle(surface, (255, 255, 255), r_tela.center, 2)
+
+        elif self.tipo == "abobora_slasher":
+            # Abóbora Jack-o'-lantern entalhada e iluminada
+            pygame.draw.ellipse(surface, c_base, r)
+            pygame.draw.ellipse(surface, c_borda, r, 2)
+            # Talo verde no topo
+            pygame.draw.rect(surface, (50, 140, 40), (r.centerx - 2, r.top - 2, 4, 3))
+            # Olhos e boca iluminados de fogo
+            pygame.draw.polygon(surface, c_det, [(r.x + 6, r.y + 7), (r.x + 9, r.y + 7), (r.x + 7, r.y + 10)])
+            pygame.draw.polygon(surface, c_det, [(r.right - 9, r.y + 7), (r.right - 6, r.y + 7), (r.right - 8, r.y + 10)])
+            pygame.draw.polygon(surface, c_det, [
+                (r.x + 7, r.y + 14), (r.x + 9, r.y + 16), (r.x + 11, r.y + 14),
+                (r.x + 13, r.y + 16), (r.x + 15, r.y + 14)
+            ])
+
+        elif self.tipo == "barril_sf":
+            # Barril clássico do Street Fighter
+            pygame.draw.rect(surface, c_base, r)
+            pygame.draw.rect(surface, c_borda, r, 2)
+            # Aros metálicos
+            pygame.draw.line(surface, c_det, (r.left, r.y + 5), (r.right - 1, r.y + 5), 2)
+            pygame.draw.line(surface, c_det, (r.left, r.bottom - 6), (r.right - 1, r.bottom - 6), 2)
+            # Tábuas de madeira verticais
+            pygame.draw.line(surface, c_borda, (r.left + 7, r.top), (r.left + 7, r.bottom), 1)
+            pygame.draw.line(surface, c_borda, (r.right - 8, r.top), (r.right - 8, r.bottom), 1)
+
+        else:
+            # Prop tecnológico / bloco estilizado padrão
+            pygame.draw.rect(surface, c_base, r)
+            pygame.draw.rect(surface, c_borda, r, 2)
+            pygame.draw.rect(surface, c_det, r.inflate(-8, -8), 1)
+            pygame.draw.line(surface, (255, 255, 255), (r.x + 3, r.y + 3), (r.right - 4, r.y + 3), 1)

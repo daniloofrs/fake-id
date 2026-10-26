@@ -46,7 +46,12 @@ LEVEL_DATA = {
         (225, 50, 18, 25),    # Caixa de itens / totem 1
         (225, 105, 18, 25),   # Caixa de itens / totem 2
     ],
-    "spawn_jogador": (35, 90),
+        "props": [
+        {"x": 25, "y": 35},
+        {"x": 235, "y": 35},
+        {"x": 165, "y": 115},
+    ],
+"spawn_jogador": (35, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
         "x": 280,

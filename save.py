@@ -140,6 +140,8 @@ def carregar_progresso() -> dict | None:
             "screenshake": bool(cfg_raw.get("screenshake", True)),
             "tela_cheia": bool(cfg_raw.get("tela_cheia", False)),
         }
+        if "crt" in cfg_raw:
+            configuracoes["crt"] = str(cfg_raw["crt"])
         if "vibracao" in cfg_raw:
             configuracoes["vibracao"] = bool(cfg_raw["vibracao"])
         if "speedrun" in cfg_raw:
@@ -244,6 +246,7 @@ def salvar_progresso(
             "idioma": "pt",
             "daltonismo": "padrao",
             "assist": "desligado",
+            "crt": "desligado",
             "volume_geral": 1.0,
             "volume_bgm": 1.0,
             "volume_sfx": 1.0,

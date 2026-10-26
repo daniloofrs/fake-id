@@ -46,7 +46,12 @@ LEVEL_DATA = {
         (155, 45, 28, 22),    # Mesa da pizzaria 3
         (155, 110, 28, 22),   # Mesa da pizzaria 4
     ],
-    "spawn_jogador": (35, 90),
+        "props": [
+        {"x": 25, "y": 35},
+        {"x": 215, "y": 35},
+        {"x": 165, "y": 145},
+    ],
+"spawn_jogador": (35, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
         "x": 263,

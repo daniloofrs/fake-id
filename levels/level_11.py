@@ -53,7 +53,12 @@ LEVEL_DATA = {
         (250, 40, 20, 20),    # Estátua de pedra tradicional 1
         (250, 125, 20, 20),   # Estátua de pedra tradicional 2
     ],
-    "spawn_jogador": (45, 95),
+        "props": [
+        {"x": 25, "y": 35},
+        {"x": 225, "y": 35},
+        {"x": 145, "y": 155},
+    ],
+"spawn_jogador": (45, 95),
     "objetivo": {
         "tipo": "derrotar_chefe",
         "nome": "Derrotar Shadow McLovin",

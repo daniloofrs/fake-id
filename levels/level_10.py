@@ -46,7 +46,12 @@ LEVEL_DATA = {
         (230, 38, 14, 40),    # Cerca eletrificada alta voltagem 3
         (230, 105, 14, 40),   # Cerca eletrificada alta voltagem 4
     ],
-    "spawn_jogador": (35, 90),
+        "props": [
+        {"x": 25, "y": 35},
+        {"x": 215, "y": 55},
+        {"x": 165, "y": 115},
+    ],
+"spawn_jogador": (35, 90),
     "objetivo": {
         "tipo": "coletar_fragmento",
         "x": 280,
