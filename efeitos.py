@@ -568,7 +568,7 @@ class GerenciadorEfeitos:
         self,
         direcao: str = "abrir",
         modo: str = "iris",
-        centro: tuple[int, int] = (160, 90),
+        centro: tuple[int, int] = (320, 180),
         velocidade: float = 0.055,
     ) -> None:
         """Inicia transição retrô (íris ou fade) entre telas ou fases."""
@@ -1556,13 +1556,13 @@ class TransicaoRetro:
         self.direcao: str = "abrir"
         self.progresso: float = 1.0
         self.velocidade: float = 0.05
-        self.centro: tuple[int, int] = (160, 90)
+        self.centro: tuple[int, int] = (320, 180)
 
     def iniciar(
         self,
         direcao: str = "abrir",
         modo: str = "iris",
-        centro: tuple[int, int] = (160, 90),
+        centro: tuple[int, int] = (320, 180),
         velocidade: float = 0.055,
     ) -> None:
         self.ativa = True

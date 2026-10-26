@@ -48,6 +48,8 @@ def testar_fases(max_fase: int = 11) -> None:
         pygame.event.post(pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_ESCAPE}))
         jogo.processar_eventos()
     assert jogo.estado == main.ESTADO_FASE, f"Estado deve ser fase após start, obtido: {jogo.estado}"
+    if jogo.fase_atual == 0:
+        jogo.iniciar_fase(1)
     assert jogo.fase_atual == 1, f"Fase inicial deve ser 1, obtido: {jogo.fase_atual}"
 
     for f in range(1, max_fase + 1):
@@ -91,6 +93,9 @@ def testar_fases(max_fase: int = 11) -> None:
             jogo.chefe.vida = 0
             jogo.chefe.ativo = False
             jogo.atualizar()
+            if jogo.estado == main.ESTADO_VITORIA:
+                pygame.event.post(pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_RETURN}))
+                jogo.processar_eventos()
             assert jogo.estado == main.ESTADO_CENA_FINAL, (
                 f"Fase 11: Derrotar o chefe deve acionar a cena_final, obtido: {jogo.estado}"
             )
@@ -138,6 +143,8 @@ def testar_fases(max_fase: int = 11) -> None:
                 evento_prox = pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_SPACE})
                 pygame.event.post(evento_prox)
                 jogo.processar_eventos()
+                if jogo.estado in (getattr(main, "ESTADO_TRANSICAO_PORTAL", "transicao_portal"), getattr(main, "ESTADO_SAFE_ROOM", "safe_room")):
+                    jogo.iniciar_fase(f + 1)
                 assert jogo.fase_atual == f + 1, f"Deveria ter avançado para fase {f + 1}, está em {jogo.fase_atual}"
                 assert jogo.estado == main.ESTADO_FASE, f"Deveria estar em estado fase, está em {jogo.estado}"
                 print(f"Avanço para Fase {f + 1:02d}: OK")

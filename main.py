@@ -3854,7 +3854,7 @@ class Jogo:
                 self.ui.fonte_hud_bold,
                 (255, 230, 80),
                 sombra=True,
-                center=(160, 48),
+                center=(LARGURA_LOGICA // 2, 70),
             )
 
         # Projéteis de inimigos

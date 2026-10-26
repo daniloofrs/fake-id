@@ -9,7 +9,7 @@
   [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
   [![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
   [![Build Standalone](https://img.shields.io/badge/Windows-Standalone%20EXE-orange)](https://github.com/daniloofrs/Fake-id/releases)
-  [![Test Suite](https://img.shields.io/badge/Tests-208%20Passing-brightgreen)](tests/)
+  [![Test Suite](https://img.shields.io/badge/Tests-209%20Passing-brightgreen)](tests/)
 </div>
 
 ---
@@ -184,10 +184,10 @@ python main.py
 
 ## 🧪 Suíte de Testes Automatizados
 
-O projeto conta com mais de 170 testes automatizados cobrindo combate, cálculos de dano, integridade de saves, transições de cena e conformidade de dimensões:
+O projeto conta com uma robusta suíte de 209 testes automatizados cobrindo combate, cálculos de dano, integridade atômica de saves, transições de cena e conformidade de dimensões:
 
 ```bash
-# Executa todos os 178 testes unitários
+# Executa todos os 209 testes unitários
 python -m unittest discover -s tests -p "test_*.py"
 
 # Executa o smoke test ponta-a-ponta em todas as 11 fases

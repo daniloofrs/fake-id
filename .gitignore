@@ -7,3 +7,4 @@ save.json
 build/
 dist/
 *.spec
+scratch/

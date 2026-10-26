@@ -269,6 +269,56 @@ class TestMelhoriasMclovinETelas(unittest.TestCase):
         self.assertEqual(p.invulneravel_timer, 55)
 
 
+    def test_hallmark_mclovin_vitorioso_e_modais_expandidos(self):
+        """Valida carregamento de McLovin Vitorioso, modais Hallmark e centros 640x360."""
+        ui = UI()
+        self.assertIsNotNone(ui.sprite_mclovin_vitorioso, "Sprite McLovin Vitorioso deve estar carregado!")
+        self.assertEqual(ui.sprite_mclovin_vitorioso.get_height(), 54)
+
+        surf = pygame.Surface((LARGURA, ALTURA))
+        # 1. desenhar_vitoria sem erro nem overflow com titulo longo
+        ui.desenhar_vitoria(
+            surf,
+            id_fase=4,
+            nome_fase="Five Nights at Freddy's",
+            recompensa={"atributos": {"vida_max": 20, "ataque": 5}, "mascotes": ["Mascote Chica"]},
+            dados_rank={"rank": "S", "tempo_formatado": "01:23.45", "pontos": 1200, "dano_sofrido": 0, "no_damage": True},
+            recompensa_aplicada=True,
+            tick=10,
+        )
+
+        # 2. desenhar_game_over
+        ui.desenhar_game_over(surf, fase_id=4, fase_nome="Five Nights at Freddy's", inimigos_derrotados=12, tick=10)
+
+        # 3. desenhar_scorecard
+        ui.desenhar_scorecard(
+            surf,
+            {f: {"rank": "S", "tempo_formatado": "01:10.00"} for f in range(1, 12)},
+            {"rank_final": "S", "tempo_total_formatado": "12:34.56", "pontos_total": 9999},
+            tick=10,
+        )
+
+        # 4. desenhar_hall_da_fama e entrada_iniciais
+        ui.desenhar_hall_da_fama(surf, [{"tag": "DAN", "pontos": 9999, "tempo": "01:23", "rank": "S"}], fase_sel=1, tick=10)
+        ui.desenhar_entrada_iniciais(surf, ["D", "A", "N"], cursor_pos=1, pontos=9999, rank="S", tick=10)
+
+        # 5. desenhar_codice em todas as abas
+        ui.desenhar_codice(surf, aba_atual=0, indice_selecionado=0, maior_fase_desbloqueada=11, tick=10)
+        ui.desenhar_codice(surf, aba_atual=1, indice_selecionado=3, maior_fase_desbloqueada=11, tick=10)
+        ui.desenhar_codice(surf, aba_atual=2, indice_selecionado=1, maior_fase_desbloqueada=11, tick=10)
+
+        # 6. desenhar_creditos
+        ui.desenhar_creditos(surf, tick=10)
+
+        # 7. Centro canonico de transicao retro (320, 180)
+        import efeitos
+        trans = efeitos.TransicaoRetro()
+        self.assertEqual(trans.centro, (320, 180))
+        ger = efeitos.GerenciadorEfeitos()
+        ger.iniciar_transicao()
+        self.assertEqual(ger.transicao.centro, (320, 180))
+
+
 if __name__ == "__main__":
     unittest.main()
 
