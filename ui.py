@@ -138,6 +138,8 @@ class UI:
         self.retrato_mclovin: pygame.Surface | None = None
         self.sprite_dr_estranho_final: pygame.Surface | None = None
         self.retrato_dr_estranho: pygame.Surface | None = None
+        self.retrato_mclovin_panico: pygame.Surface | None = None
+        self.retrato_shadow_mclovin: pygame.Surface | None = None
         self.sprite_portal_estranho: pygame.Surface | None = None
         self.sprite_mclovin_derrotado: pygame.Surface | None = None
         self._overlay_surf: pygame.Surface = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
@@ -148,20 +150,20 @@ class UI:
             img_d = _carregar_imagem("assets/Personagens/Danilo.png", alpha=True)
             self.sprite_danilo = pygame.transform.scale_by(img_d, 2.0) if img_d else None
             self.retrato_danilo = _carregar_imagem("assets/Personagens/Danilo_Portrait.png", alpha=True)
-            if self.retrato_danilo and self.retrato_danilo.get_size() != (30, 30):
-                self.retrato_danilo = pygame.transform.scale(self.retrato_danilo, (30, 30))
+            if self.retrato_danilo and self.retrato_danilo.get_size() not in ((30, 30), (64, 64)):
+                self.retrato_danilo = pygame.transform.smoothscale(self.retrato_danilo, (64, 64))
 
             img_g = _carregar_imagem("assets/Personagens/Gabriel.png", alpha=True)
             self.sprite_gabriel = pygame.transform.scale_by(img_g, 2.0) if img_g else None
             self.retrato_gabriel = _carregar_imagem("assets/Personagens/Gabriel_Portrait.png", alpha=True)
-            if self.retrato_gabriel and self.retrato_gabriel.get_size() != (30, 30):
-                self.retrato_gabriel = pygame.transform.scale(self.retrato_gabriel, (30, 30))
+            if self.retrato_gabriel and self.retrato_gabriel.get_size() not in ((30, 30), (64, 64)):
+                self.retrato_gabriel = pygame.transform.smoothscale(self.retrato_gabriel, (64, 64))
 
             img_j = _carregar_imagem("assets/Personagens/Joao.png", alpha=True)
             self.sprite_joao = pygame.transform.scale_by(img_j, 2.0) if img_j else None
             self.retrato_joao = _carregar_imagem("assets/Personagens/Joao_Portrait.png", alpha=True)
-            if self.retrato_joao and self.retrato_joao.get_size() != (30, 30):
-                self.retrato_joao = pygame.transform.scale(self.retrato_joao, (30, 30))
+            if self.retrato_joao and self.retrato_joao.get_size() not in ((30, 30), (64, 64)):
+                self.retrato_joao = pygame.transform.smoothscale(self.retrato_joao, (64, 64))
 
             self.sprite_mclovin_final = _carregar_imagem("assets/Personagens/McLovin_Final.png", alpha=True)
             if self.sprite_mclovin_final:
@@ -169,6 +171,12 @@ class UI:
             self.retrato_mclovin = _carregar_imagem("assets/Personagens/McLovin_Portrait.png", alpha=True)
             if self.retrato_mclovin and self.retrato_mclovin.get_size() != (30, 30):
                 self.retrato_mclovin = pygame.transform.scale(self.retrato_mclovin, (30, 30))
+            self.retrato_mclovin_panico = _carregar_imagem("assets/Personagens/McLovin_Portrait_Panico.png", alpha=True)
+            if self.retrato_mclovin_panico and self.retrato_mclovin_panico.get_size() not in ((30, 30), (64, 64)):
+                self.retrato_mclovin_panico = pygame.transform.smoothscale(self.retrato_mclovin_panico, (64, 64))
+            self.retrato_shadow_mclovin = _carregar_imagem("assets/Personagens/Shadow_McLovin_Portrait.png", alpha=True)
+            if self.retrato_shadow_mclovin and self.retrato_shadow_mclovin.get_size() not in ((30, 30), (64, 64)):
+                self.retrato_shadow_mclovin = pygame.transform.smoothscale(self.retrato_shadow_mclovin, (64, 64))
 
             self.sprite_dr_estranho_final = _carregar_imagem("assets/Personagens/Dr_Estranho_Final.png", alpha=True)
             if self.sprite_dr_estranho_final:
@@ -633,6 +641,7 @@ class UI:
         texto: str,
         timer_restante: int,
         timer_max: int = 220,
+        fase: int | None = None,
         tick: int = 0,
     ) -> None:
         """
@@ -665,11 +674,15 @@ class UI:
 
         # Retrato temático do McLovin na lateral esquerda da caixa
         offset_texto_x = 12
-        if getattr(self, "retrato_mclovin", None) is not None:
+        eh_panico = (fase in (4, 7, 10)) or any(p in texto for p in ("animatronics", "slashers", "DINOSSAUROS"))
+        retrato_escolhido = self.retrato_mclovin_panico if (eh_panico and getattr(self, "retrato_mclovin_panico", None) is not None) else getattr(self, "retrato_mclovin", None)
+        if retrato_escolhido is not None:
             mold_ret = pygame.Rect(caixa.x + 8, caixa.y + 10, 38, 38)
             pygame.draw.rect(surface, (14, 18, 30), mold_ret)
             pygame.draw.rect(surface, (241, 196, 15), mold_ret, 1)
-            surface.blit(self.retrato_mclovin, (mold_ret.x + 4, mold_ret.y + 4))
+            pygame.draw.rect(surface, (255, 60, 60) if eh_panico else (241, 196, 15), mold_ret, 1)
+            ret_blit = pygame.transform.smoothscale(retrato_escolhido, (30, 30)) if retrato_escolhido.get_size() != (30, 30) else retrato_escolhido
+            surface.blit(ret_blit, (mold_ret.x + 4, mold_ret.y + 4))
             offset_texto_x = 54
 
         # Badge do locutor estilo Superbad posicionado sobre a borda superior
@@ -677,7 +690,8 @@ class UI:
         badge = pygame.Rect(caixa.x + 12, caixa.y - 9, largura_badge, 15)
         pygame.draw.rect(surface, (15, 22, 38), badge)
         pygame.draw.rect(surface, AMARELO, badge, 1)
-        self._texto(surface, "McLOVIN: 25 ANOS", self.fonte_hud_bold, AMARELO, center=badge.center, sombra=False, antialias=True)
+        pygame.draw.rect(surface, (255, 60, 60) if eh_panico else AMARELO, badge, 1)
+        self._texto(surface, "McLOVIN EM PÂNICO!" if eh_panico else "McLOVIN: 25 ANOS", self.fonte_hud_bold, (255, 80, 80) if eh_panico else AMARELO, center=badge.center, sombra=False, antialias=True)
 
         # Texto multilinha com quebra segura de palavras
         rect_texto = pygame.Rect(caixa.x + offset_texto_x, caixa.y + 8, caixa.width - offset_texto_x - 16, 32)
@@ -872,9 +886,9 @@ class UI:
         self._desenhar_moldura_pixel_art(surface, painel_menu, cor_primaria=(0, 220, 255), cor_fundo=(14, 18, 30), cor_sombra=(6, 8, 14), borda_pixel=2)
 
         opcoes = [
-            ("NOVO JOGO", True),
-            ("CONTINUAR", tem_save),
-            ("SELEÇÃO DE FASES", tem_save),
+            ( __import__("idiomas").t("menu_novo_jogo"), True),
+            (__import__("idiomas").t("menu_continuar"), tem_save),
+            (__import__("idiomas").t("menu_selecao_fases"), tem_save),
             ("CÓDICE MULTIVERSAL", True),
             ("CONQUISTAS", True),
             ("SALA RETRÔ & EXTRAS", True),
@@ -1837,10 +1851,19 @@ class UI:
         """Barra de vida do Chefe Final (Shadow McLovin) no rodapé."""
         if not getattr(boss, "ativo", True):
             return
-        largura_barra = 160
-        altura_barra = 6
-        x = (LARGURA - largura_barra) // 2
-        y = ALTURA - 14
+        largura_barra = 240
+        altura_barra = 10
+        x = (LARGURA - largura_barra) // 2 + 16
+        y = ALTURA - 18
+        if getattr(self, "retrato_shadow_mclovin", None) is not None:
+            mold_b = pygame.Rect(x - 38, y - 16, 32, 32)
+            pygame.draw.rect(surface, (18, 10, 28), mold_b)
+            pygame.draw.rect(surface, (180, 50, 255), mold_b, 1)
+            ret_b = pygame.transform.smoothscale(self.retrato_shadow_mclovin, (28, 28)) if self.retrato_shadow_mclovin.get_size() != (28, 28) else self.retrato_shadow_mclovin
+            surface.blit(ret_b, (mold_b.x + 2, mold_b.y + 2))
+
+
+
 
         vida = max(0, int(getattr(boss, "vida", 0)))
         vida_max = max(1, int(getattr(boss, "vida_max", 1)))
@@ -1871,7 +1894,7 @@ class UI:
             cor_txt = (240, 200, 255)
 
         self._texto(surface, f"{nome} - {vida}/{vida_max}{texto_status}", self.fonte_pequena, cor_txt,
-                    center=(LARGURA // 2, y - 6))
+                    bottomleft=(x, y - 2))
 
     def desenhar_cena_final(self, surface: pygame.Surface, fala: dict, indice: int, total: int, tick: int) -> None:
         """
@@ -2315,6 +2338,9 @@ class UI:
         elif loc_low in ("joão", "joao") and getattr(self, "retrato_joao", None) is not None:
             retrato_atual = self.retrato_joao
             cor_moldura_ret = (50, 175, 90)
+        elif "shadow" in loc_low and getattr(self, "retrato_shadow_mclovin", None) is not None:
+            retrato_atual = self.retrato_shadow_mclovin
+            cor_moldura_ret = (160, 32, 240)
         elif "mclovin" in loc_low and getattr(self, "retrato_mclovin", None) is not None:
             retrato_atual = self.retrato_mclovin
             cor_moldura_ret = (241, 196, 15)
@@ -2323,17 +2349,17 @@ class UI:
             cor_moldura_ret = (255, 110, 110)
 
         if retrato_atual is not None:
-            mold_ret = pygame.Rect(caixa.x + 10, caixa.y + 24, 64, 64)
+            mold_ret = pygame.Rect(caixa.x + 10, caixa.y + 22, 68, 68)
             self._desenhar_moldura_pixel_art(surface, mold_ret, cor_primaria=cor_moldura_ret, cor_fundo=(14, 18, 30), cor_sombra=(6, 8, 14), borda_pixel=2)
             rw, rh = retrato_atual.get_size()
             if rw == 30 and rh == 30:
                 ret_scaled = pygame.transform.scale_by(retrato_atual, 2.0)
-            elif rw != 60 or rh != 60:
-                ret_scaled = pygame.transform.scale(retrato_atual, (60, 60))
+            elif rw != 64 or rh != 64:
+                ret_scaled = pygame.transform.smoothscale(retrato_atual, (64, 64))
             else:
                 ret_scaled = retrato_atual
             surface.blit(ret_scaled, (mold_ret.x + 2, mold_ret.y + 2))
-            rect_texto = pygame.Rect(caixa.x + 82, caixa.y + 24, caixa.width - 94, 64)
+            rect_texto = pygame.Rect(caixa.x + 88, caixa.y + 24, caixa.width - 100, 64)
         else:
             rect_texto = pygame.Rect(caixa.x + 14, caixa.y + 26, caixa.width - 28, 58)
 

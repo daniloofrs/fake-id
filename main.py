@@ -2644,7 +2644,7 @@ class Jogo:
         else:
             save.registrar_rank_fase(11, self.dados_rank_atual)
 
-        pts_fase11 = self.dados_rank_atual.get("pontuacao", 0) if self.dados_rank_atual else 0
+        pts_fase11 = self.dados_rank_atual.get("pontos", 0) if self.dados_rank_atual else 0
         if self.speedrun_ativo and save.eh_novo_recorde_arcade(11, pts_fase11):
             self.arcade_iniciais = ["A", "A", "A"]
             self.arcade_cursor_pos = 0
@@ -2720,7 +2720,7 @@ class Jogo:
                     self.efeitos.screenshake.tremer(intensidade=4.2 if eh_ultima_horda else 3.2, duracao=10)
 
             # Drops em tempo real (Opção 2): 24% de chance de loot retrô ao abater inimigos comuns
-            if self.fase_atual <= 10 and random.random() < 0.24:
+            if self.fase_atual <= 11 and random.random() < 0.35:
                 r_drop = random.random()
                 if r_drop < 0.50:
                     tipo_drop = "cerveja"       # 50% chance: Cerveja (+15 HP)
@@ -3307,14 +3307,14 @@ class Jogo:
                 if drop.ativo and self.player.rect.colliderect(drop.rect):
                     drop.ativo = False
                     if drop.tipo == "cerveja":
-                        curado = self.player.curar(15)
+                        curado = self.player.curar(25)
                         self.audio.tocar("coletar_item")
                         self.efeitos.adicionar_numero_dano(
                             self.player.rect.centerx,
                             self.player.rect.top,
                             15,
                             cor=(100, 255, 100),
-                            texto="+15 HP",
+                            texto="+25 HP",
                         )
                         self.efeitos.criar_faíscas_impacto(
                             self.player.rect.centerx,
@@ -3476,7 +3476,7 @@ class Jogo:
                             ranks=self.historico_ranks_run,
                         )
 
-                    pts_fase = self.dados_rank_atual.get("pontuacao", 0) if self.dados_rank_atual else 0
+                    pts_fase = self.dados_rank_atual.get("pontos", 0) if self.dados_rank_atual else 0
                     self.audio.parar_bgm()
                     self.audio.tocar("som_vitoria")
                     if self.fase_atual == 0:
@@ -3898,7 +3898,7 @@ class Jogo:
                 self.tela_virtual,
                 FALAS_MCLOVIN_FASES[self.fase_atual],
                 self.timer_fala_fase,
-                timer_max=220,
+                timer_max=220, fase=self.fase_atual,
                 tick=self.tick_contador,
             )
 

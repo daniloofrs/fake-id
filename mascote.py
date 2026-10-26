@@ -136,10 +136,10 @@ class Mascote:
                     pass
 
         # 3. Woody: Regeneração passiva periódica (1 HP a cada 180 frames / 3s)
-        elif tipo == "cura" and self.timer_acao >= 180:
+        elif tipo == "cura" and self.timer_acao >= 150:
             self.timer_acao = 0
             if player.vida < player.vida_max:
-                player.vida = min(player.vida_max, player.vida + 1)
+                player.vida = min(player.vida_max, player.vida + 3)
                 try:
                     from audio import get_audio
                     get_audio().tocar("pet_woody")

@@ -13,19 +13,19 @@ HORDA_1 = [
 HORDA_2 = [
     {"tipo": "psicopata_mascarado", "x": 115, "y": 50, "vida": 70, "vel": 0.98, "dano": 28, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
     {"tipo": "stalker_noturno", "x": 260, "y": 50, "vida": 68, "vel": 1.12, "dano": 30, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
-    {"tipo": "assassino_implacavel", "x": 190, "y": 90, "vida": 80, "vel": 0.85, "dano": 32, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+    {"tipo": "assassino_implacavel", "x": 190, "y": 90, "vida": 80, "vel": 0.85, "dano": 28, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
     {"tipo": "psicopata_mascarado", "x": 115, "y": 130, "vida": 70, "vel": 0.98, "dano": 28, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
     {"tipo": "stalker_noturno", "x": 260, "y": 130, "vida": 68, "vel": 1.12, "dano": 30, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
 ]
 
 HORDA_3 = [
-    {"tipo": "stalker_noturno", "x": 110, "y": 45, "vida": 72, "vel": 1.15, "dano": 32, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+    {"tipo": "stalker_noturno", "x": 110, "y": 45, "vida": 72, "vel": 1.15, "dano": 28, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
     {"tipo": "psicopata_mascarado", "x": 170, "y": 45, "vida": 75, "vel": 1.02, "dano": 30, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
-    {"tipo": "assassino_implacavel", "x": 255, "y": 50, "vida": 88, "vel": 0.88, "dano": 34, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
-    {"tipo": "stalker_noturno", "x": 285, "y": 90, "vida": 74, "vel": 1.15, "dano": 32, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+    {"tipo": "assassino_implacavel", "x": 255, "y": 50, "vida": 68, "vel": 0.88, "dano": 28, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+    {"tipo": "stalker_noturno", "x": 285, "y": 90, "vida": 74, "vel": 1.15, "dano": 28, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
     {"tipo": "psicopata_mascarado", "x": 110, "y": 135, "vida": 75, "vel": 1.02, "dano": 30, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
-    {"tipo": "assassino_implacavel", "x": 180, "y": 135, "vida": 88, "vel": 0.88, "dano": 34, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
-    {"tipo": "stalker_noturno", "x": 255, "y": 135, "vida": 74, "vel": 1.15, "dano": 32, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+    {"tipo": "assassino_implacavel", "x": 180, "y": 135, "vida": 68, "vel": 0.88, "dano": 28, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
+    {"tipo": "stalker_noturno", "x": 255, "y": 135, "vida": 74, "vel": 1.15, "dano": 28, "sprite": "assets/Personagens/Slasher - Fase 7.png"},
 ]
 
 LEVEL_DATA = {

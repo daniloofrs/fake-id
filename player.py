@@ -79,7 +79,7 @@ class Player:
         # Dash / Esquiva Rápida com I-Frames
         self.dash_timer: int = 0
         self.dash_cooldown: int = 0
-        self.dash_cooldown_max: int = 40
+        self.dash_cooldown_max: int = 30
         self.dash_vx: float = 0.0
         self.dash_vy: float = 0.0
         self.sombras_dash: list[dict] = []
@@ -252,9 +252,9 @@ class Player:
 
         self.dash_vx = dir_x * 7.6
         self.dash_vy = dir_y * 7.6
-        self.dash_timer = 8
+        self.dash_timer = 10
         self.dash_cooldown = self.dash_cooldown_max
-        self.invulneravel_timer = max(self.invulneravel_timer, 12)
+        self.invulneravel_timer = max(self.invulneravel_timer, 15)
         self.escala_x = 1.05
         self.escala_y = 0.95
 
@@ -513,7 +513,7 @@ class Player:
 
         dano_final = max(1, round(dano_base * (1.0 - min(self.resistencia, 0.60))))
         self.vida = max(0, self.vida - dano_final)
-        self.invulneravel_timer = 40
+        self.invulneravel_timer = 55
         self.hit_flash_timer = 12  # Flash vermelho estilo Minecraft
         self.escala_x = 0.80  # Squash no impacto
         self.escala_y = 1.25

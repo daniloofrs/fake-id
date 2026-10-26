@@ -9,7 +9,7 @@
   [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
   [![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
   [![Build Standalone](https://img.shields.io/badge/Windows-Standalone%20EXE-orange)](https://github.com/daniloofrs/Fake-id/releases)
-  [![Test Suite](https://img.shields.io/badge/Tests-178%20Passing-brightgreen)](tests/)
+  [![Test Suite](https://img.shields.io/badge/Tests-208%20Passing-brightgreen)](tests/)
 </div>
 
 ---
@@ -43,7 +43,7 @@ Para fechar as fendas e conseguir voltar para casa, McLovin precisa atravessar *
 - **Combate de Chefe Épico & K.O. Cinematográfico (Fase 11)**: Enfrente o Shadow McLovin com Hadoukens dimensionais, investidas ágeis e barra inferior estilo Street Fighter. Ao levar o golpe fatal, o jogo aciona uma **sequência cinematográfica de K.O.** com banner arcade, freeze dramático, glitch dimensional revelando o Fogell original sob a sombra, onda de choque 360° dupla, colapso de partículas cósmicas e o Fake ID dourado reluzindo no chão antes da transição para a cena final.
 
 ### 🎁 Drops de Combate em Tempo Real (Loot 8-Bit)
-- 🍺 **Cerveja Gelada**: Recupera instantaneamente +15 HP para manter McLovin vivo no calor da batalha.
+- 🍺 **Cerveja Gelada**: Recupera instantaneamente +25 HP para manter McLovin vivo no calor da batalha.
 - ⚡ **Energético Tático**: Concede +30% de velocidade de locomoção por 5 segundos com indicador `[+VEL]` no HUD superior.
 - 🛡️ **Distintivo Havaiano (Escudo)**: Absorve 100% do próximo dano recebido sem perda de vida, exibindo indicador `[ESC]` no HUD e feedback de bloqueio sonoro/visual.
 

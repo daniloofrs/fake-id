@@ -6,31 +6,31 @@ Recompensa: Multiverso restaurado (sem atributos extras).
 """
 
 HORDA_1 = [
-    {"tipo": "clone_sombrio", "x": 140, "y": 55, "vida": 55, "vel": 1.05, "dano": 24, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
-    {"tipo": "clone_sombrio", "x": 220, "y": 95, "vida": 55, "vel": 1.05, "dano": 24, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
-    {"tipo": "clone_sombrio", "x": 140, "y": 135, "vida": 55, "vel": 1.05, "dano": 24, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 140, "y": 55, "vida": 55, "vel": 1.05, "dano": 20, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 220, "y": 95, "vida": 55, "vel": 1.05, "dano": 20, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 140, "y": 135, "vida": 55, "vel": 1.05, "dano": 20, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
 ]
 
 HORDA_2 = [
-    {"tipo": "clone_sombrio", "x": 120, "y": 50, "vida": 65, "vel": 1.10, "dano": 26, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
-    {"tipo": "clone_sombrio", "x": 240, "y": 50, "vida": 65, "vel": 1.10, "dano": 26, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
-    {"tipo": "clone_sombrio", "x": 180, "y": 95, "vida": 68, "vel": 1.10, "dano": 26, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
-    {"tipo": "clone_sombrio", "x": 120, "y": 140, "vida": 65, "vel": 1.10, "dano": 26, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
-    {"tipo": "clone_sombrio", "x": 240, "y": 140, "vida": 65, "vel": 1.10, "dano": 26, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 120, "y": 50, "vida": 65, "vel": 1.10, "dano": 22, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 240, "y": 50, "vida": 65, "vel": 1.10, "dano": 22, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 180, "y": 95, "vida": 68, "vel": 1.10, "dano": 22, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 120, "y": 140, "vida": 65, "vel": 1.10, "dano": 22, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 240, "y": 140, "vida": 65, "vel": 1.10, "dano": 22, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
 ]
 
 HORDA_3 = [
-    {"tipo": "clone_sombrio", "x": 130, "y": 55, "vida": 70, "vel": 1.10, "dano": 28, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
-    {"tipo": "clone_sombrio", "x": 130, "y": 135, "vida": 70, "vel": 1.10, "dano": 28, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
-    {"tipo": "clone_sombrio", "x": 250, "y": 95, "vida": 70, "vel": 1.10, "dano": 28, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 130, "y": 55, "vida": 70, "vel": 1.10, "dano": 24, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 130, "y": 135, "vida": 70, "vel": 1.10, "dano": 24, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
+    {"tipo": "clone_sombrio", "x": 250, "y": 95, "vida": 70, "vel": 1.10, "dano": 24, "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png"},
     {
         "tipo": "shadow_mclovin",
         "chefe": True,
         "x": 200,
         "y": 95,
-        "vida": 550,
+        "vida": 420,
         "vel": 1.25,
-        "dano": 34,
+        "dano": 30,
         "sprite": "assets/Personagens/Shadow McLovin - Fase 11.png",
     },
 ]

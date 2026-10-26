@@ -19,13 +19,13 @@ HORDA_2 = [
 ]
 
 HORDA_3 = [
-    {"tipo": "lutador_clandestino", "x": 110, "y": 45, "vida": 75, "vel": 1.12, "dano": 32, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
-    {"tipo": "pugilista_pesado", "x": 170, "y": 45, "vida": 90, "vel": 0.90, "dano": 36, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
-    {"tipo": "lutador_clandestino", "x": 255, "y": 50, "vida": 75, "vel": 1.12, "dano": 32, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
-    {"tipo": "pugilista_pesado", "x": 280, "y": 90, "vida": 92, "vel": 0.92, "dano": 36, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
-    {"tipo": "lutador_clandestino", "x": 110, "y": 135, "vida": 75, "vel": 1.12, "dano": 32, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
-    {"tipo": "pugilista_pesado", "x": 180, "y": 135, "vida": 90, "vel": 0.90, "dano": 36, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
-    {"tipo": "lutador_clandestino", "x": 255, "y": 135, "vida": 75, "vel": 1.12, "dano": 32, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "lutador_clandestino", "x": 110, "y": 45, "vida": 75, "vel": 1.12, "dano": 24, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "pugilista_pesado", "x": 170, "y": 45, "vida": 90, "vel": 0.90, "dano": 26, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "lutador_clandestino", "x": 255, "y": 50, "vida": 75, "vel": 1.12, "dano": 24, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "pugilista_pesado", "x": 280, "y": 90, "vida": 92, "vel": 0.92, "dano": 26, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "lutador_clandestino", "x": 110, "y": 135, "vida": 75, "vel": 1.12, "dano": 24, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "pugilista_pesado", "x": 180, "y": 135, "vida": 90, "vel": 0.90, "dano": 26, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
+    {"tipo": "lutador_clandestino", "x": 255, "y": 135, "vida": 75, "vel": 1.12, "dano": 24, "sprite": "assets/Personagens/Lutador - Fase 8.png"},
 ]
 
 LEVEL_DATA = {

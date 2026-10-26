@@ -11,21 +11,21 @@ HORDA_1 = [
 ]
 
 HORDA_2 = [
-    {"tipo": "velociraptor", "x": 115, "y": 50, "vida": 65, "vel": 1.28, "dano": 30, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
-    {"tipo": "dilofossauro", "x": 260, "y": 50, "vida": 72, "vel": 1.15, "dano": 32, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
-    {"tipo": "velociraptor", "x": 185, "y": 90, "vida": 65, "vel": 1.28, "dano": 30, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
-    {"tipo": "velociraptor", "x": 115, "y": 130, "vida": 65, "vel": 1.28, "dano": 30, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
-    {"tipo": "dilofossauro", "x": 260, "y": 130, "vida": 72, "vel": 1.15, "dano": 32, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+    {"tipo": "velociraptor", "x": 115, "y": 50, "vida": 65, "vel": 1.28, "dano": 22, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+    {"tipo": "dilofossauro", "x": 260, "y": 50, "vida": 72, "vel": 1.15, "dano": 23, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+    {"tipo": "velociraptor", "x": 185, "y": 90, "vida": 65, "vel": 1.28, "dano": 22, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+    {"tipo": "velociraptor", "x": 115, "y": 130, "vida": 65, "vel": 1.28, "dano": 22, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+    {"tipo": "dilofossauro", "x": 260, "y": 130, "vida": 72, "vel": 1.15, "dano": 23, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
 ]
 
 HORDA_3 = [
-    {"tipo": "velociraptor", "x": 110, "y": 45, "vida": 70, "vel": 1.30, "dano": 32, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
-    {"tipo": "dilofossauro", "x": 165, "y": 45, "vida": 75, "vel": 1.18, "dano": 34, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+    {"tipo": "velociraptor", "x": 110, "y": 45, "vida": 70, "vel": 1.30, "dano": 23, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+    {"tipo": "dilofossauro", "x": 165, "y": 45, "vida": 75, "vel": 1.18, "dano": 24, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
     {"tipo": "carnotauro_alfa", "x": 255, "y": 90, "vida": 140, "vel": 1.05, "dano": 42, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
-    {"tipo": "velociraptor", "x": 280, "y": 50, "vida": 70, "vel": 1.30, "dano": 32, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
-    {"tipo": "velociraptor", "x": 110, "y": 135, "vida": 70, "vel": 1.30, "dano": 32, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
-    {"tipo": "dilofossauro", "x": 175, "y": 135, "vida": 75, "vel": 1.18, "dano": 34, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
-    {"tipo": "velociraptor", "x": 280, "y": 135, "vida": 70, "vel": 1.30, "dano": 32, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+    {"tipo": "velociraptor", "x": 280, "y": 50, "vida": 70, "vel": 1.30, "dano": 23, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+    {"tipo": "velociraptor", "x": 110, "y": 135, "vida": 70, "vel": 1.30, "dano": 23, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+    {"tipo": "dilofossauro", "x": 175, "y": 135, "vida": 75, "vel": 1.18, "dano": 24, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
+    {"tipo": "velociraptor", "x": 280, "y": 135, "vida": 70, "vel": 1.30, "dano": 23, "sprite": "assets/Personagens/Velociraptor - Fase 10.png"},
 ]
 
 LEVEL_DATA = {

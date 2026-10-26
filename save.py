@@ -423,7 +423,7 @@ def registrar_rank_fase(fase_id: int, rank_info: dict) -> bool:
     if not progresso:
         return False
     ranks = dict(progresso.get("ranks", {}))
-    ranks[str(fase_id)] = rank_info
+    ranks[str(fase_id)] = rank_info if not isinstance(ranks.get(str(fase_id)), dict) or rank_info.get("pontos", 0) >= ranks[str(fase_id)].get("pontos", 0) else ranks[str(fase_id)]
     return salvar_progresso(
         fase_atual=progresso["fase_atual"],
         fases_concluidas=progresso["fases_concluidas"],

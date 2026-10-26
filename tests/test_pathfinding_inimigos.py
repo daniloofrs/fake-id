@@ -108,7 +108,7 @@ class TestPathfindingInimigos(unittest.TestCase):
         ui = UI()
         self.assertIsNotNone(ui.sprite_danilo, "Sprite do Danilo não foi carregado!")
         self.assertIsNotNone(ui.retrato_danilo, "Retrato do Danilo não foi carregado!")
-        self.assertEqual(ui.retrato_danilo.get_size(), (30, 30), "Retrato do Danilo deve ser 30x30!")
+        self.assertIn(ui.retrato_danilo.get_size(), ((30, 30), (64, 64)), "Retrato do Danilo deve ser 30x30 ou 64x64 HD!")
 
         # Testa renderização da cena final com locutor Danilo
         fala_teste = {

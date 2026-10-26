@@ -33,7 +33,7 @@ def verificar_pre_requisitos() -> bool:
     print(f"  [OK] Arquivo principal: {ARQUIVO_PRINCIPAL}")
 
     # 2. 11 Fases canônicas
-    for i in range(1, 12):
+    for i in range(0, 12):
         fase_nome = f"levels/level_{i:02d}.py"
         caminho_fase = os.path.join(BASE_DIR, fase_nome)
         if not os.path.isfile(caminho_fase):
@@ -62,6 +62,8 @@ def verificar_pre_requisitos() -> bool:
         "conquistas.py",
         "rankings.py",
         "idiomas.py",
+        "animacao.py",
+        "mascote.py",
     ]
     for mod in modulos:
         if not os.path.isfile(os.path.join(BASE_DIR, mod)):
@@ -102,7 +104,7 @@ def construir_comando(onefile: bool = True, console: bool = False) -> list[str]:
         comando.extend(["--add-data", f"assets{sep}assets"])
 
     # 3. Hidden imports para as 11 fases importadas via importlib
-    for i in range(1, 12):
+    for i in range(0, 12):
         comando.extend(["--hidden-import", f"levels.level_{i:02d}"])
 
     # 4. Arquivo de entrada

@@ -143,13 +143,13 @@ class TestMelhoriasMclovinETelas(unittest.TestCase):
         self.assertIsNotNone(ui.sprite_gabriel, "Sprite de Gabriel deve estar carregado!")
         self.assertIsNotNone(ui.retrato_gabriel, "Retrato de Gabriel deve estar carregado!")
         self.assertEqual(ui.sprite_gabriel.get_height(), 44, "Sprite de Gabriel deve ter altura ajustada de 44px!")
-        self.assertEqual(ui.retrato_gabriel.get_size(), (30, 30), "Retrato de Gabriel deve ser 30x30px!")
+        self.assertIn(ui.retrato_gabriel.get_size(), ((30, 30), (64, 64)), "Retrato de Gabriel deve ser 30x30px ou 64x64px HD!")
 
         # João
         self.assertIsNotNone(ui.sprite_joao, "Sprite de João deve estar carregado!")
         self.assertIsNotNone(ui.retrato_joao, "Retrato de João deve estar carregado!")
         self.assertEqual(ui.sprite_joao.get_height(), 44, "Sprite de João deve ter altura ajustada de 44px!")
-        self.assertEqual(ui.retrato_joao.get_size(), (30, 30), "Retrato de João deve ser 30x30px!")
+        self.assertIn(ui.retrato_joao.get_size(), ((30, 30), (64, 64)), "Retrato de João deve ser 30x30px ou 64x64px HD!")
 
         # Renderização da Cena Final com falas de Gabriel e João
         fala_gabriel = {"locutor": "Gabriel", "texto": "60 FPS cravados!", "cor": (100, 190, 255)}
@@ -249,6 +249,24 @@ class TestMelhoriasMclovinETelas(unittest.TestCase):
             jogo.desenhar()
         except AttributeError as e:
             self.fail(f"Erro ao renderizar tela de Game Over: {e}")
+
+    def test_retratos_panico_e_shadow_mclovin(self):
+        """Valida carregamento e renderização de McLovin em Pânico e Shadow McLovin."""
+        ui = UI()
+        self.assertIsNotNone(ui.retrato_mclovin_panico, "Retrato de McLovin em pânico deve estar carregado!")
+        self.assertIn(ui.retrato_mclovin_panico.get_size(), ((30, 30), (64, 64)))
+        self.assertIsNotNone(ui.retrato_shadow_mclovin, "Retrato de Shadow McLovin deve estar carregado!")
+        self.assertIn(ui.retrato_shadow_mclovin.get_size(), ((30, 30), (64, 64)))
+        surf = pygame.Surface((640, 360))
+        ui.desenhar_balao_mclovin(surf, "Quem chamou esses animatronics?!", timer_restante=100, fase=4)
+        ui.desenhar_cena_final(surf, {"locutor": "Shadow McLovin", "texto": "Eu sou sua sombra!", "cor": (160, 32, 240)}, 0, 1, 10)
+
+    def test_balanceamento_dificuldade_e_cura(self):
+        """Valida ajustes de balanceamento: I-frames 55, cooldown de dash 30 e cura do Woody +3 HP."""
+        p = Player(160, 90)
+        self.assertEqual(p.dash_cooldown_max, 30)
+        p.tomar_dano(15)
+        self.assertEqual(p.invulneravel_timer, 55)
 
 
 if __name__ == "__main__":

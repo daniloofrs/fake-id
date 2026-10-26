@@ -19,13 +19,13 @@ HORDA_2 = [
 ]
 
 HORDA_3 = [
-    {"tipo": "brinquedo_mutante", "x": 110, "y": 45, "vida": 78, "vel": 0.96, "dano": 30, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "brinquedo_mutante", "x": 110, "y": 45, "vida": 78, "vel": 0.96, "dano": 23, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
     {"tipo": "soldado_plastico", "x": 170, "y": 45, "vida": 68, "vel": 0.94, "dano": 26, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
-    {"tipo": "robo_pilhas", "x": 255, "y": 50, "vida": 95, "vel": 0.85, "dano": 34, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
-    {"tipo": "brinquedo_mutante", "x": 280, "y": 90, "vida": 80, "vel": 0.96, "dano": 30, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "robo_pilhas", "x": 255, "y": 50, "vida": 95, "vel": 0.85, "dano": 25, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "brinquedo_mutante", "x": 280, "y": 90, "vida": 80, "vel": 0.96, "dano": 23, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
     {"tipo": "soldado_plastico", "x": 110, "y": 135, "vida": 68, "vel": 0.94, "dano": 26, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
-    {"tipo": "robo_pilhas", "x": 180, "y": 135, "vida": 95, "vel": 0.85, "dano": 34, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
-    {"tipo": "brinquedo_mutante", "x": 255, "y": 135, "vida": 80, "vel": 0.96, "dano": 30, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "robo_pilhas", "x": 180, "y": 135, "vida": 95, "vel": 0.85, "dano": 25, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
+    {"tipo": "brinquedo_mutante", "x": 255, "y": 135, "vida": 80, "vel": 0.96, "dano": 23, "sprite": "assets/Personagens/Soldadinho - Fase 9.png"},
 ]
 
 LEVEL_DATA = {
