@@ -40,5 +40,11 @@ class TestMenuPausaUI(unittest.TestCase):
         self.ui.desenhar_menu(self.surface, tick=15, opcao_selecionada=0, tem_save=True, dados_save={"fase_atual": 3, "player": {"fragmentos": 2}})
         self.assertEqual(self.surface.get_size(), (LARGURA, ALTURA))
 
+    def test_desenhar_pausa_minimalista(self):
+        """Pausa minimalista compacta centralizada deve renderizar com e sem player."""
+        self.ui.desenhar_pausa(self.surface, opcao_sel=0, fase_id=3, fase_nome="Minecraft", inimigos_derrotados=15, total_inimigos=15, fragmento_bloqueado=False, tick=20)
+        self.ui.desenhar_pausa(self.surface, opcao_sel=1, fase_id=1, fase_nome="The Last of Us", inimigos_derrotados=2, total_inimigos=10, fragmento_bloqueado=True, tick=20)
+        self.assertEqual(self.surface.get_size(), (LARGURA, ALTURA))
+
 if __name__ == "__main__":
     unittest.main()

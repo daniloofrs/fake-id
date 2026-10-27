@@ -2045,142 +2045,100 @@ class UI:
         tick: int = 0,
         player: Any = None,
     ) -> None:
-        """Menu de pausa retrô 8-bit com status da dimensão e Ficha Oficial do McLovin (Hawaii ID)."""
-        self._overlay(surface, (6, 10, 18, 185))
+        """
+        Menu de pausa estilo Arcade Cyber-Glass Minimalista Compacto (better-ui):
+        - Modal centralizado flutuante translúcido (280x216) sobre a arena de jogo.
+        - Borda e cabeçalho temático iluminado pela cor da dimensão atual.
+        - Chips modernos com LED para contagem de inimigos e status do portal.
+        - Botões de ação cyber-glass com cantos arredondados, micro-ícones e feedback tátil.
+        - Rodapé limpo de navegação e atalhos.
+        """
+        # 1. Escurecimento translúcido suave sobre a cena de gameplay
+        self._overlay(surface, (6, 10, 18, 175))
 
-        if player is not None:
-            # Layout enriquecido em 2 colunas para 640x360
-            w_esq, h_esq = 250, 246
-            x_esq = 44
-            y_esq = 52
-            painel = pygame.Rect(x_esq, y_esq, w_esq, h_esq)
+        # 2. Dimensões e posicionamento do modal centralizado
+        w_modal, h_modal = 280, 216
+        x_modal = (LARGURA - w_modal) // 2
+        y_modal = (ALTURA - h_modal) // 2
+        modal_rect = pygame.Rect(x_modal, y_modal, w_modal, h_modal)
 
-            # Coluna Direita: Ficha Havaiana do McLovin
-            w_dir, h_dir = 280, 246
-            x_dir = 316
-            y_dir = 52
-            card_id = pygame.Rect(x_dir, y_dir, w_dir, h_dir)
+        # 3. Sombra de elevação escura projetada
+        s_modal = pygame.Surface((w_modal, h_modal), pygame.SRCALPHA)
+        pygame.draw.rect(s_modal, (0, 0, 0, 110), s_modal.get_rect(), border_radius=8)
+        surface.blit(s_modal, (x_modal + 3, y_modal + 4))
 
-            # Sombra e corpo da Ficha Havaiana Retrô Pixel Art
-            self._desenhar_moldura_pixel_art(surface, card_id, cor_primaria=(241, 196, 15), cor_fundo=(20, 26, 44), cor_sombra=(6, 8, 14), borda_pixel=2)
+        # 4. Fundo de vidro escuro translúcido e borda concêntrica (better-ui)
+        pygame.draw.rect(surface, (12, 17, 30), modal_rect, border_radius=8)
+        # Identificação de cor temática da fase atual
+        tema = CORES_TEMAS_FASES.get(fase_id, {})
+        cor_tema = tema.get("cor", (0, 220, 255))
+        pygame.draw.rect(surface, (36, 52, 82), modal_rect, 1, border_radius=8)
 
-            # Faixa colorida do Havaí
-            y_arc = card_id.y + 3
-            w_arc = card_id.width - 6
-            pygame.draw.rect(surface, (220, 50, 50), (card_id.x + 3, y_arc, w_arc, 3))
-            pygame.draw.rect(surface, (245, 200, 30), (card_id.x + 3, y_arc + 3, w_arc, 3))
-            pygame.draw.rect(surface, (30, 90, 180), (card_id.x + 3, y_arc + 6, w_arc, 16))
-            self._texto(surface, "HAWAII DRIVER LICENSE", self.fonte_hud_bold, BRANCO, center=(card_id.centerx, y_arc + 14), sombra=False)
+        # 5. Faixa de Cabeçalho Integrada
+        faixa_cabecalho = pygame.Rect(x_modal + 2, y_modal + 2, w_modal - 4, 38)
+        pygame.draw.rect(surface, (16, 24, 42), faixa_cabecalho, border_top_left_radius=7, border_top_right_radius=7)
+        pygame.draw.line(surface, cor_tema, (x_modal + 6, faixa_cabecalho.bottom), (modal_rect.right - 6, faixa_cabecalho.bottom), 1)
 
-            # Foto do McLovin
-            foto_rect = pygame.Rect(card_id.x + 12, card_id.y + 30, 52, 60)
-            pygame.draw.rect(surface, (12, 16, 28), foto_rect)
-            pygame.draw.rect(surface, (100, 140, 190), foto_rect, 1)
-            if getattr(player, "sprite", None):
-                spr = player.sprite
-                surface.blit(spr, (foto_rect.centerx - spr.get_width() // 2, foto_rect.bottom - spr.get_height() - 2))
-            elif getattr(self, "retrato_mclovin", None) is not None:
-                surface.blit(self.retrato_mclovin, (foto_rect.centerx - 15, foto_rect.centery - 15))
+        self._texto(surface, "|| JOGO PAUSADO ||", self.fonte_media, AMARELO, center=(modal_rect.centerx, y_modal + 12))
+        nome_exibir = fase_nome.upper() if fase_nome else tema.get("nome", f"FASE {fase_id:02d}")
+        txt_dimensao = f"DIMENSÃO {fase_id:02d}: {nome_exibir}"
+        self._texto(surface, txt_dimensao, self.fonte_pequena, cor_tema, center=(modal_rect.centerx, y_modal + 28), sombra=False)
 
-            # Dados Pessoais
-            dx_info = foto_rect.right + 10
-            self._texto(surface, "McLOVIN", self.fonte_media, AMARELO, topleft=(dx_info, card_id.y + 30))
-            self._texto(surface, "DOB: 06/03/1981", self.fonte_hud_bold, (230, 240, 255), topleft=(dx_info, card_id.y + 47))
-            self._texto(surface, "HONOLULU, HI", self.fonte_pequena, (180, 210, 240), topleft=(dx_info, card_id.y + 61))
-            self._texto(surface, "EXP: 06/03/2008", self.fonte_pequena, (160, 190, 220), topleft=(dx_info, card_id.y + 74))
+        # 6. Chips Modernos de Status da Missão
+        y_chips = y_modal + 46
+        w_chip = 120
+        h_chip = 20
 
-            # Divisória de Atributos
-            pygame.draw.line(surface, (40, 60, 95), (card_id.x + 10, card_id.y + 96), (card_id.right - 10, card_id.y + 96), 1)
-            self._texto(surface, "- ATRIBUTOS MULTIVERSAIS -", self.fonte_pequena, CIANO, center=(card_id.centerx, card_id.y + 104))
-
-            # Grid de Atributos 8-bit
-            stats = [
-                ("HP MAX", f"{getattr(player, 'vida', 0)}/{getattr(player, 'vida_max', 0)}"),
-                ("ATAQUE", f"{getattr(player, 'ataque', 10)}"),
-                ("VELOCIDADE", f"{getattr(player, 'vel', 1.0):.1f}"),
-                ("FRAGMENTOS", f"{getattr(player, 'fragmentos', 0)}/10"),
-            ]
-            for idx_s, (nome_s, val_s) in enumerate(stats):
-                sx = card_id.x + 14 if idx_s % 2 == 0 else card_id.x + 145
-                sy = card_id.y + 116 + (idx_s // 2) * 16
-                self._texto(surface, f"{nome_s}:", self.fonte_pequena, (170, 190, 215), topleft=(sx, sy))
-                self._texto(surface, val_s, self.fonte_hud_bold, AMARELO, topleft=(sx + 72, sy - 1))
-
-            # Equipamentos & Mascotes
-            pygame.draw.line(surface, (40, 60, 95), (card_id.x + 10, card_id.y + 154), (card_id.right - 10, card_id.y + 154), 1)
-            itens = getattr(player, "itens", [])
-            txt_itens = ", ".join(itens[:3]) if itens else "Punhos Limpos"
-            if len(itens) > 3:
-                txt_itens += f" (+{len(itens) - 3})"
-            self._texto(surface, "ARSENAL:", self.fonte_pequena, (170, 190, 215), topleft=(card_id.x + 14, card_id.y + 160))
-            self._texto(surface, txt_itens, self.fonte_pequena, (255, 230, 110), topleft=(card_id.x + 72, card_id.y + 160))
-
-            # Mascotes Ativos
-            mascotes = getattr(player, "mascotes", [])
-            txt_masc = ", ".join(mascotes[:2]) if mascotes else "Nenhum"
-            self._texto(surface, "SUPORTE:", self.fonte_pequena, (170, 190, 215), topleft=(card_id.x + 14, card_id.y + 176))
-            self._texto(surface, txt_masc, self.fonte_pequena, (120, 240, 255), topleft=(card_id.x + 72, card_id.y + 176))
-
-            # Código de barras estilizado e citação cômica
-            y_bar = card_id.bottom - 27
-            for bx_i in range(card_id.x + 14, card_id.right - 14, 4):
-                if (bx_i * 7) % 3 != 0:
-                    pygame.draw.line(surface, (180, 210, 240), (bx_i, y_bar), (bx_i, y_bar + 12), 2)
-            self._texto(surface, '"It was either that or Muhammad!"', self.fonte_pequena, (110, 140, 175), center=(card_id.centerx, card_id.bottom - 7), sombra=False)
-        else:
-            w_esq, h_esq = 250, 220
-            x_esq = (LARGURA - w_esq) // 2
-            y_esq = (ALTURA - h_esq) // 2
-            painel = pygame.Rect(x_esq, y_esq, w_esq, h_esq)
-
-        # Fundo sólido retrô pixel art do painel
-        self._desenhar_moldura_pixel_art(surface, painel, cor_primaria=(0, 220, 255), cor_fundo=(12, 16, 26), cor_sombra=(6, 8, 14), borda_pixel=2)
-
-        # Faixa superior de cabeçalho
-        faixa_cabecalho = pygame.Rect(painel.x + 3, painel.y + 3, painel.width - 6, 22)
-        pygame.draw.rect(surface, (18, 28, 48), faixa_cabecalho)
-        pygame.draw.line(surface, (35, 60, 95), (painel.x + 3, painel.y + 25), (painel.right - 3, painel.y + 25), 1)
-        self._texto(surface, "|| JOGO PAUSADO ||", self.fonte_media, AMARELO, center=(painel.centerx, painel.y + 14))
-
-        # Identificação da fase atual
-        txt_fase = f"DIMENSÃO {fase_id:02d}: {fase_nome.upper()}" if fase_nome else f"DIMENSÃO {fase_id:02d}"
-        self._texto(surface, txt_fase, self.fonte_hud_bold, BRANCO, center=(painel.centerx, painel.y + 36))
-
-        # Status rápido da fase (Inimigos restantes e estado da barreira)
-        pygame.draw.line(surface, (30, 45, 70), (painel.x + 12, painel.y + 50), (painel.right - 12, painel.y + 50), 1)
+        # Chip Esquerdo: Inimigos Derrotados
+        chip_inim = pygame.Rect(x_modal + 16, y_chips, w_chip, h_chip)
+        pygame.draw.rect(surface, (16, 22, 36), chip_inim, border_radius=4)
+        pygame.draw.rect(surface, (32, 46, 72), chip_inim, 1, border_radius=4)
+        # Mini ícone de espada/alvo
+        self._desenhar_icone_pixel_art(surface, "espada", chip_inim.x + 8, chip_inim.centery, (190, 210, 240))
         txt_inim = f"Inimigos: {inimigos_derrotados}/{total_inimigos}"
-        self._texto(surface, txt_inim, self.fonte_pequena, (200, 215, 235), topleft=(painel.x + 14, painel.y + 56))
+        self._texto(surface, txt_inim, self.fonte_pequena, (215, 230, 250), midleft=(chip_inim.x + 18, chip_inim.centery))
 
+        # Chip Direito: Estado do Portal Cósmico
+        chip_portal = pygame.Rect(modal_rect.right - 16 - w_chip, y_chips, w_chip, h_chip)
+        pygame.draw.rect(surface, (16, 22, 36), chip_portal, border_radius=4)
         if fragmento_bloqueado:
-            self._texto(surface, "Portal: SELADO", self.fonte_pequena, (255, 90, 90), topright=(painel.right - 14, painel.y + 56))
+            pygame.draw.rect(surface, (95, 30, 42), chip_portal, 1, border_radius=4)
+            # LED Vermelho Selado
+            pygame.draw.rect(surface, (245, 65, 75), (chip_portal.x + 6, chip_portal.centery - 2, 4, 4), border_radius=1)
+            self._texto(surface, "Portal: SELADO", self.fonte_pequena, (255, 140, 150), midleft=(chip_portal.x + 16, chip_portal.centery))
         else:
-            self._texto(surface, "Portal: ABERTO!", self.fonte_pequena, (60, 240, 140), topright=(painel.right - 14, painel.y + 56))
+            pygame.draw.rect(surface, (32, 85, 55), chip_portal, 1, border_radius=4)
+            # LED Verde Esmeralda Aberto (com pulso suave)
+            cor_led = (60, 255, 140) if (tick // 16) % 2 == 0 else (40, 200, 110)
+            pygame.draw.rect(surface, cor_led, (chip_portal.x + 6, chip_portal.centery - 2, 4, 4), border_radius=1)
+            self._texto(surface, "Portal: ABERTO!", self.fonte_pequena, (160, 255, 190), midleft=(chip_portal.x + 16, chip_portal.centery))
 
-        pygame.draw.line(surface, (30, 45, 70), (painel.x + 12, painel.y + 72), (painel.right - 12, painel.y + 72), 1)
-
-        # Botões de opção selecionáveis com botões chanfrados pixel art 8-bit
-        opcoes = ["CONTINUAR", "REINICIAR FASE", "MENU PRINCIPAL"]
-        y_base = painel.y + 84
-        for i, texto in enumerate(opcoes):
-            by = y_base + i * 26
-            bx = painel.x + 16
-            bw = painel.width - 32
-            bh = 22
-            btn_rect = pygame.Rect(bx, by, bw, bh)
-            self._desenhar_botao_pixel_art(
+        # 7. Botões de Ação Cyber-Glass
+        opcoes = [
+            ("CONTINUAR", "continuar"),
+            ("REINICIAR FASE", "reiniciar"),
+            ("MENU PRINCIPAL", "sair"),
+        ]
+        y_botoes = y_modal + 74
+        for i, (texto_btn, icone_btn) in enumerate(opcoes):
+            btn_rect = pygame.Rect(x_modal + 16, y_botoes + i * 28, w_modal - 32, 22)
+            self._desenhar_botao_cyber_glass(
                 surface,
                 btn_rect,
-                texto,
+                texto_btn,
                 selecionado=(i == opcao_sel),
                 habilitado=True,
+                icone=icone_btn,
                 tick=tick,
                 fonte=self.fonte_hud_bold,
                 mostrar_cursor=True,
             )
 
-        # Linha divisória e guia de atalhos e comandos no rodapé
-        pygame.draw.line(surface, (25, 45, 75), (painel.x + 12, painel.bottom - 32), (painel.right - 12, painel.bottom - 32), 1)
-        self._texto(surface, "WASD: Mover • J: Atacar • F11: Tela Cheia", self.fonte_pequena, (130, 155, 185), center=(painel.centerx, painel.bottom - 16))
+        # 8. Rodapé com Instruções de Atalhos
+        y_rodape = modal_rect.bottom - 22
+        pygame.draw.line(surface, (25, 38, 60), (x_modal + 12, y_rodape - 4), (modal_rect.right - 12, y_rodape - 4), 1)
+        self._texto(surface, "[WASD] Navegar • [ENTER] Selecionar • [ESC] Voltar",
+                    self.fonte_pequena, (120, 145, 175), center=(modal_rect.centerx, y_rodape + 6))
 
     def desenhar_boss_hud(self, surface: pygame.Surface, boss: Any) -> None:
         """Barra de vida do Chefe Final (Shadow McLovin) no rodapé."""
