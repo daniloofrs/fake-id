@@ -1158,147 +1158,105 @@ class UI:
                 cor_est = (max(40, pulso - 60), max(40, pulso - 60), pulso - 20)
             surface.set_at((sx, sy), cor_est)
 
-        # 2. Grade cibernética retrô na base (perspectiva de horizonte)
-        for gy in range(260, ALTURA, 10):
-            opac = min(90, (gy - 250) * 8)
-            cor_linha = (18 + opac // 4, 26 + opac // 3, 50 + opac // 2)
+        # 2. Grade cibernética retrô na base (perspectiva de horizonte limpa)
+        for gy in range(270, ALTURA, 10):
+            opac = min(80, (gy - 260) * 8)
+            cor_linha = (16 + opac // 4, 24 + opac // 3, 48 + opac // 2)
             pygame.draw.line(surface, cor_linha, (0, gy), (LARGURA, gy), 1)
 
-        # 3. Moldura externa de arcade com cantos de neon
-        pygame.draw.rect(surface, (30, 44, 72), (6, 6, LARGURA - 12, ALTURA - 12), 1)
-        for cx, cy in [(6, 6), (LARGURA - 10, 6), (6, ALTURA - 10), (LARGURA - 10, ALTURA - 10)]:
-            pygame.draw.rect(surface, CIANO, (cx, cy, 4, 4))
-            pygame.draw.rect(surface, BRANCO, (cx + 1, cy + 1, 2, 2))
-
-        # 4. Título Principal estilizado ("Fake ID")
+        # 3. Logotipo Principal Arcade 3D ("FAKE ID") com Relevo em Camadas
         flutua = 1 if (tick // 24) % 2 else 0
-        y_logo = 26 + flutua
+        y_logo = 24 + flutua
+        x_logo = LARGURA // 2
 
-        self._texto(surface, "FAKE ID", self.fonte_titulo, (6, 8, 14), center=(LARGURA // 2 + 1, y_logo + 2), sombra=False)
-        self._texto(surface, "FAKE ID", self.fonte_titulo, AMARELO, center=(LARGURA // 2, y_logo + 1), sombra=False)
+        # Sombra profunda em camadas de pixels (estilo arcade coin-op)
+        for offset_s in (3, 2):
+            self._texto(surface, "FAKE ID", self.fonte_titulo, (4, 6, 12), center=(x_logo + offset_s, y_logo + offset_s), sombra=False)
+        # Borda de contraste
+        self._texto(surface, "FAKE ID", self.fonte_titulo, (180, 110, 10), center=(x_logo + 1, y_logo + 1), sombra=False)
+        # Face frontal amarelo-ouro vibrante
+        self._texto(surface, "FAKE ID", self.fonte_titulo, (255, 215, 0), center=(x_logo, y_logo), sombra=False)
+        # Subtítulo multiversal arcade
+        self._texto(surface, "• MULTIVERSE ADVENTURE •", self.fonte_pequena, (140, 180, 230), center=(x_logo, y_logo + 16), sombra=True)
 
-        # Badge comemorativa no canto direito
-        badge = pygame.Rect(LARGURA - 92, 10, 80, 16)
-        pygame.draw.rect(surface, (180, 30, 45), badge)
-        pygame.draw.rect(surface, (255, 180, 180), badge, 1)
-        self._texto(surface, "DOC. 616", self.fonte_hud_bold, BRANCO, center=badge.center, sombra=False)
-
-        # ------------------------------------------------------------------
-        # 5. Ilustração Autêntica da Carteira Falsa do Havaí (Hawaii Fake ID)
-        # ------------------------------------------------------------------
-        id_rect = pygame.Rect(44, 54, 150, 240)
-        self._desenhar_moldura_pixel_art(surface, id_rect, cor_primaria=(241, 196, 15), cor_fundo=(22, 28, 46), cor_sombra=(6, 8, 14), borda_pixel=2)
-
-        # Cabeçalho: Faixa de arco-íris oficial estilizada do Havaí
-        y_cb = id_rect.y + 3
-        w_cb = id_rect.width - 6
-        pygame.draw.rect(surface, (220, 50, 50), (id_rect.x + 3, y_cb, w_cb, 3))
-        pygame.draw.rect(surface, (245, 200, 30), (id_rect.x + 3, y_cb + 3, w_cb, 3))
-        pygame.draw.rect(surface, (30, 90, 180), (id_rect.x + 3, y_cb + 6, w_cb, 14))
-
-        self._texto(surface, "HAWAII", self.fonte_hud_bold, BRANCO, center=(id_rect.centerx, y_cb + 12), sombra=False)
-
-        # Foto / Retrato do McLovin centralizado
-        foto_rect = pygame.Rect(id_rect.centerx - 26, id_rect.y + 26, 52, 58)
-        pygame.draw.rect(surface, (14, 18, 30), foto_rect)
-        pygame.draw.rect(surface, (100, 140, 190), foto_rect, 1)
-
-        # Animação suave de respiração do sprite
-        if player and getattr(player, "sprite", None):
-            spr = player.sprite
-            bob = 1 if (tick // 28) % 2 else 0
-            spr_pos = (foto_rect.centerx - spr.get_width() // 2, foto_rect.bottom - spr.get_height() - 2 + bob)
-            surface.blit(spr, spr_pos)
-        elif getattr(self, "retrato_mclovin", None) is not None:
-            surface.blit(self.retrato_mclovin, (foto_rect.centerx - 15, foto_rect.centery - 15))
-        else:
-            pygame.draw.circle(surface, AMARELO, (foto_rect.centerx, foto_rect.y + 16), 10)
-            pygame.draw.rect(surface, AMARELO, (foto_rect.centerx - 14, foto_rect.y + 28, 28, 26))
-
-        # Campos de texto da carteira organizados verticalmente (sem vazamento)
-        self._texto(surface, "McLOVIN", self.fonte_hud_bold, AMARELO, center=(id_rect.centerx, id_rect.y + 96), sombra=False)
-        self._texto(surface, "06/03/81", self.fonte_hud_bold, (230, 240, 255), center=(id_rect.centerx, id_rect.y + 116), sombra=False)
-        self._texto(surface, "SEX: M", self.fonte_hud_bold, (190, 215, 245), center=(id_rect.centerx, id_rect.y + 134), sombra=False)
-
-        # Faixa inferior de autenticidade (Organ Donor)
-        pygame.draw.rect(surface, (20, 26, 42), (id_rect.x + 8, id_rect.y + 152, id_rect.width - 16, 20))
-        pygame.draw.rect(surface, (45, 60, 90), (id_rect.x + 8, id_rect.y + 152, id_rect.width - 16, 20), 1)
-        pygame.draw.rect(surface, (230, 50, 70), (id_rect.x + 14, id_rect.y + 158, 8, 8))
-        self._texto(surface, "DONOR: YES", self.fonte_hud_bold, (255, 220, 220), center=(id_rect.centerx + 6, id_rect.y + 162), sombra=False)
-
-        # Código de barras 8-bit na base da carteira
-        for bx in range(id_rect.x + 10, id_rect.right - 10, 4):
-            tam_b = 14 if (bx // 4) % 2 == 0 else 9
-            pygame.draw.line(surface, BRANCO if (bx // 4) % 3 != 0 else (120, 130, 150),
-                             (bx, id_rect.bottom - 24), (bx, id_rect.bottom - 24 + tam_b))
-
-        # Efeito de Brilho Holográfico (Sheen) periódico que cruza a carteira
-        periodo_sheen = 160
-        fase_sheen = tick % periodo_sheen
-        if fase_sheen < 40:
-            sheen_prog = fase_sheen / 40.0
-            sheen_x = id_rect.x - 14 + int(sheen_prog * (id_rect.width + 30))
-            sheen_surf = pygame.Surface((12, id_rect.height - 2), pygame.SRCALPHA)
-            for lx in range(12):
-                alfa_l = int(120 * math.sin((lx / 11.0) * math.pi))
-                pygame.draw.line(sheen_surf, (220, 245, 255, alfa_l), (lx, 0), (lx, id_rect.height - 2))
-            surface.blit(sheen_surf, (sheen_x, id_rect.y + 1), special_flags=pygame.BLEND_RGBA_ADD)
+        # Badge "DOC. 616" metálica arredondada no topo direito
+        badge = pygame.Rect(LARGURA - 96, 12, 84, 18)
+        pygame.draw.rect(surface, (140, 24, 38), badge, border_radius=4)
+        pygame.draw.rect(surface, (230, 90, 105), badge, 1, border_radius=4)
+        self._texto(surface, "DOC. 616", self.fonte_pequena, (255, 230, 230), center=badge.center, sombra=False)
 
         # ------------------------------------------------------------------
-        # 6. Painel de Opções do Menu Retrô Pixelizado 8-bit
+        # 4. Carteira Falsa do Havaí (Hawaii Fake ID) em Dock Físico Neon
         # ------------------------------------------------------------------
-        painel_menu = pygame.Rect(214, 54, 382, 240)
-        self._desenhar_moldura_pixel_art(surface, painel_menu, cor_primaria=(0, 220, 255), cor_fundo=(14, 18, 30), cor_sombra=(6, 8, 14), borda_pixel=2)
+        id_rect = pygame.Rect(44, 54, 150, 242)
+        self._desenhar_cartao_fake_id(surface, id_rect, player=player, tick=tick, modo_detalhado=False)
+
+        # ------------------------------------------------------------------
+        # 5. Painel de Opções do Menu Cyber-Glass
+        # ------------------------------------------------------------------
+        painel_menu = pygame.Rect(214, 54, 382, 242)
+        # Sombra de elevação do painel
+        s_menu = pygame.Surface((painel_menu.width, painel_menu.height), pygame.SRCALPHA)
+        pygame.draw.rect(s_menu, (0, 0, 0, 85), s_menu.get_rect(), border_radius=8)
+        surface.blit(s_menu, (painel_menu.x + 2, painel_menu.y + 3))
+
+        # Corpo translúcido e borda concêntrica (better-ui)
+        pygame.draw.rect(surface, (12, 17, 30), painel_menu, border_radius=8)
+        pygame.draw.rect(surface, (36, 52, 80), painel_menu, 1, border_radius=8)
 
         opcoes = [
-            (idiomas.t("menu_novo_jogo"), True),
-            (idiomas.t("menu_continuar"), tem_save),
-            (idiomas.t("menu_selecao_fases"), tem_save),
-            (idiomas.t("menu_codice"), True),
-            (idiomas.t("menu_conquistas"), True),
-            (idiomas.t("menu_sala_retro"), True),
-            (idiomas.t("menu_configuracoes"), True),
-            (idiomas.t("menu_creditos"), True),
-            (idiomas.t("menu_sair"), True),
+            (idiomas.t("menu_novo_jogo"), True, "novo_jogo"),
+            (idiomas.t("menu_continuar"), tem_save, "continuar"),
+            (idiomas.t("menu_selecao_fases"), tem_save, "selecao_fases"),
+            (idiomas.t("menu_codice"), True, "codice"),
+            (idiomas.t("menu_conquistas"), True, "conquistas"),
+            (idiomas.t("menu_sala_retro"), True, "sala_retro"),
+            (idiomas.t("menu_configuracoes"), True, "configuracoes"),
+            (idiomas.t("menu_creditos"), True, "creditos"),
+            (idiomas.t("menu_sair"), True, "sair"),
         ]
 
-        y_base = 68
-        espaco_opcoes = 20
+        y_base = 67
+        espaco_opcoes = 21
 
-        for idx, (nome, habilitada) in enumerate(opcoes):
+        for idx, (nome, habilitada, icone_id) in enumerate(opcoes):
             y_item = y_base + idx * espaco_opcoes
             selecionado = (idx == opcao_selecionada)
-            btn_rect = pygame.Rect(painel_menu.x + 14, y_item - 9, painel_menu.width - 28, 18)
-            self._desenhar_botao_pixel_art(
+            btn_rect = pygame.Rect(painel_menu.x + 12, y_item - 9, painel_menu.width - 24, 19)
+            self._desenhar_botao_cyber_glass(
                 surface,
                 btn_rect,
                 nome,
                 selecionado=selecionado,
                 habilitado=habilitada,
+                icone=icone_id,
                 tick=tick,
                 fonte=self.fonte_hud_bold,
                 mostrar_cursor=True,
             )
 
-        # Status do progresso salvo no rodapé do painel
-        badge_save = pygame.Rect(painel_menu.x + 10, painel_menu.bottom - 24, painel_menu.width - 20, 18)
-        pygame.draw.rect(surface, (10, 14, 24), badge_save)
-        pygame.draw.rect(surface, (25, 40, 65), badge_save, 1)
+        # Status do progresso salvo no rodapé do painel (Memory Card Retrô)
+        badge_save = pygame.Rect(painel_menu.x + 12, painel_menu.bottom - 24, painel_menu.width - 24, 18)
+        pygame.draw.rect(surface, (10, 14, 24), badge_save, border_radius=4)
+        pygame.draw.rect(surface, (28, 42, 68), badge_save, 1, border_radius=4)
+        # Mini LED do memory card
+        cor_led = (60, 240, 120) if tem_save else (120, 140, 165)
+        pygame.draw.rect(surface, cor_led, (badge_save.x + 6, badge_save.centery - 2, 4, 4), border_radius=1)
 
         if tem_save and dados_save:
             fase_salva = dados_save.get("fase_atual", 1)
             frags = dados_save.get("player", {}).get("fragmentos", 0)
             txt_prog = idiomas.t("menu_dimensao_progresso", fase=fase_salva, frags=frags)
-            self._texto(surface, txt_prog, self.fonte_hud_bold, VERDE, center=badge_save.center)
+            self._texto(surface, txt_prog, self.fonte_pequena, (180, 255, 195), midleft=(badge_save.x + 16, badge_save.centery))
         else:
             self._texto(surface, idiomas.t("menu_sem_permadeath"),
-                        self.fonte_hud_bold, (135, 160, 190), center=badge_save.center)
+                        self.fonte_pequena, (135, 160, 190), midleft=(badge_save.x + 16, badge_save.centery))
 
         # ------------------------------------------------------------------
-        # 7. Rodapé de Instruções e Controles
+        # 6. Rodapé de Instruções e Controles
         # ------------------------------------------------------------------
         self._texto(surface, idiomas.t("menu_rodape"),
-                    self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
+                    self.fonte_pequena, (130, 150, 180), center=(LARGURA // 2, 336))
 
     def desenhar_selecao_fases(
         self,

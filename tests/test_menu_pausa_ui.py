@@ -35,5 +35,10 @@ class TestMenuPausaUI(unittest.TestCase):
             adjacente_dir = self.surface.get_at((rect_card.right + 4, rect_card.centery))
             self.assertEqual(adjacente_dir[:3], (0, 0, 0), f"Vazamento detectado no tick {tick}: {adjacente_dir}")
 
+    def test_desenhar_menu_completo(self):
+        """Menu principal deve desenhar todos os botoes, logotipo e cartao sem erros."""
+        self.ui.desenhar_menu(self.surface, tick=15, opcao_selecionada=0, tem_save=True, dados_save={"fase_atual": 3, "player": {"fragmentos": 2}})
+        self.assertEqual(self.surface.get_size(), (LARGURA, ALTURA))
+
 if __name__ == "__main__":
     unittest.main()
