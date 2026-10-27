@@ -1,113 +1,45 @@
 <div align="center">
   <img src="assets/banner_fake_id.png" alt="Fake ID" width="100%">
 
-  # 🎮 Fake ID
+  # Fake ID
 
-  > **Um simples documento falso. Um multiverso destruído. Onze fases para voltar para casa.**
+  > McLovin usa uma identidade falsa mágica, rompe as barreiras do multiverso e precisa atravessar 11 dimensões para voltar para casa.
 
   [![Release](https://img.shields.io/badge/Release-v1.5.0-blueviolet?logo=github)](https://github.com/daniloofrs/Fake-id/releases)
   [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
   [![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
+  [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](https://github.com/daniloofrs/Fake-id)
   [![Build Standalone](https://img.shields.io/badge/Windows-Standalone%20EXE-orange)](https://github.com/daniloofrs/Fake-id/releases)
-  [![Test Suite](https://img.shields.io/badge/Tests-222%20Passing-brightgreen)](tests/)
+  [![Test Suite](https://img.shields.io/badge/Tests-230%20Passing-brightgreen)](tests/)
+  [![Licença](https://img.shields.io/badge/Licen%C3%A7a-Acad%C3%AAmica-purple)](README.md#licenca-e-aviso-legal)
 </div>
 
 ---
 
-## 📖 Sobre o Jogo
+## Sobre o jogo
 
-**Fake ID** é um jogo de ação e aventura **top-down 2D em pixel art 8-bit retrô**, com **progressão linear por fases canônicas fixas**, desenvolvido como projeto acadêmico de Ciência da Computação / Game Design.
+Fake ID é um jogo de ação top-down em pixel art 2D com progressão linear por 11 fases fixas, desenvolvido como projeto acadêmico nos cursos de Ciência da Computação e Game Design.
 
-O jogo acompanha **McLovin (Fogell)**, clássico personagem de *Superbad*, em uma odisseia dimensional através de universos icônicos de jogos e filmes da cultura pop.
+A trama acompanha McLovin (Fogell), de *Superbad*. Ao tentar criar uma carteira de identidade falsa do Havaí, ele inclui dados exagerados afirmando ser um feiticeiro interdimensional residente na Terra-616. O artefato chama a atenção do Doutor Estranho, que tenta desfazer o feitiço e acidentalmente rasga o tecido dimensional.
 
-Tudo começa quando McLovin resolve criar uma identidade falsa do Havaí um pouco mais elaborada do que deveria. No documento, ele afirma categoricamente ser um **doutor e mago especializado em feitiçaria e viagens interdimensionais**, declarando domicílio cósmico no universo **Terra-616**.
-
-O documento mágico acaba interceptado pelo verdadeiro **Doutor Estranho**. Ao tentar revogar o documento falso usando encantamentos místicos, o Doutor Estranho causa uma fissura catastrófica no tecido do multiverso.
-
-Para fechar as fendas e conseguir voltar para casa, McLovin precisa atravessar **11 dimensões**, derrotar hordas de inimigos, coletar os 10 fragmentos dimensionais e triunfar no torneio cósmico final contra sua própria versão sombria: o temível **Shadow McLovin**.
+Para fechar os portais e retornar para casa, McLovin precisa percorrer 11 dimensões inspiradas em clássicos dos games e do cinema, derrotar os inimigos de cada arena, juntar os 10 fragmentos dimensionais e vencer o Shadow McLovin no confronto final.
 
 ---
 
-## 🕹️ Características & Mecânicas Principais
+## Regras de design e especificações técnicas
 
-### 🎨 Pixel Art e Sprites Autênticos (100% das 11 Fases)
-- **Elenco Completo de Personagens**: Todas as 11 dimensões contam com sprites dedicados com silhueta e contorno retrô 8-bit:
-  - *Infectado TLOU*, *Draugr Nórdico*, *Creeper Cúbico*, *Animatrônico Freddy*, *Badnik Moto Bug*, *Guerreiro Chitauri*, *Slasher Mascarado*, *Lutador Clandestino*, *Soldadinho de Plástico*, *Velociraptor Voraz* e o próprio *Shadow McLovin* com olhos rubros e casaco de couro sombrio.
-- **Animações Procedurais de Squash & Stretch**: Deformação elástica no passo, corrida, ataque com espada/punhos e impacto de dano com silhueta translúcida (hit flash).
+O projeto adota regras de desenvolvimento canônicas:
 
-### ⚔️ Combate e Movimento Fluido
-- **Ataque Direcional com Squash & Stretch**: Golpe dinâmico na direção do olhar com arco visual pixel-art, impacto com recuo (knockback) e hitbox aprimorada (`20x20px` base e `28x28px` com a Lâmina do Caos).
-- **Esquiva Rápida (Dash)**: Mecânica de impulso tático (`ESPAÇO` / `Gatilho`) com quadros de invulnerabilidade (I-frames), rastro de sombras e cooldown visual.
-- **Spawn Progressivo em Ondas**: Os 15 inimigos de cada dimensão invadem a arena em levas através de **portais dimensionais animados** com efeito sonoro de fenda e inteligência de posicionamento livre de paredes.
-- **Game Feel & Feedback de Combate**: Números de dano com arco balístico parabólico, faíscas dinâmicas, números em destaque para golpes críticos e partículas temáticas exclusivas de dissipação para cada inimigo (esporos fúngicos, gelo nórdico, fagulhas elétricas, faíscas de redstone, plasma cósmico, sangue de slasher e confetes).
-- **Combate de Chefe Épico & K.O. Cinematográfico (Fase 11)**: Enfrente o Shadow McLovin com Hadoukens dimensionais, investidas ágeis e barra inferior estilo Street Fighter. Ao levar o golpe fatal, o jogo aciona uma **sequência cinematográfica de K.O.** com banner arcade, freeze dramático, glitch dimensional revelando o Fogell original sob a sombra, onda de choque 360° dupla, colapso de partículas cósmicas e o Fake ID dourado reluzindo no chão antes da transição para a cena final.
-
-### 🎁 Drops de Combate em Tempo Real (Loot 8-Bit)
-- 🍺 **Cerveja Gelada**: Recupera instantaneamente +25 HP para manter McLovin vivo no calor da batalha.
-- ⚡ **Energético Tático**: Concede +30% de velocidade de locomoção por 5 segundos com indicador `[+VEL]` no HUD superior.
-- 🛡️ **Distintivo Havaiano (Escudo)**: Absorve 100% do próximo dano recebido sem perda de vida, exibindo indicador `[ESC]` no HUD e feedback de bloqueio sonoro/visual.
-
-### 🌧️ Clima & Atmosfera Dinâmica para as 11 Dimensões
-- Partículas climáticas procedurais em 100% dos cenários:
-  - *Fase 1*: Esporos flutuantes e névoa tóxica.
-  - *Fase 2*: Nevasca nórdica gélida de Midgard.
-  - *Fase 3*: Poeira cúbica e partículas de redstone.
-  - *Fase 4*: Estática CRT e ruído de câmeras de segurança.
-  - *Fase 5*: Rajadas aerodinâmicas de velocidade hipersônica.
-  - *Fase 6*: Poeira cósmica violeta e resíduos de portal.
-  - *Fase 7*: Chuva pesada noturna de terror com relâmpagos dinâmicos.
-  - *Fase 8*: Fumaça densa de porão clandestino.
-  - *Fase 9*: Confetes coloridos de brinquedo flutuando suavemente.
-  - *Fase 10*: Chuva torrencial tropical da selva com relâmpagos estroboscópicos.
-  - *Fase 11*: Brasas cósmicas e distorção do vazio multiversal.
-
-### 🎒 Arsenal Mítico Interativo
-- **Lâmina do Caos (God of War)**: Aumenta o dano base de 10 para 20 e gera faíscas incandescentes em cada golpe.
-- **Picareta de Diamante (Minecraft)**: Permite esmagar e demolir blocos e paredes rachadas do cenário.
-- **Teia do Homem-Aranha (Vingadores)**: Disparada com a tecla `E` / botão `B`, puxa o jogador instantaneamente até pontos de ancoragem para reposicionamento ágil.
-- **Faca do Michael Myers (Slasher)**: Ataque de cadência acelerada (cooldown cortado de 22 para 10 frames).
-
-### 🐾 Mascotes de Suporte Passivo (Simultâneos)
-- **Mascote do Freddy (FNAF)**: Orbita o jogador e dispara micro-lasers sonoros automáticos à distância.
-- **Mascote do Tails (Sonic)**: Voa com caudas giratórias e projeta esferas de energia cinética contra ameaças.
-- **Mascote do Woody (Toy Story)**: Xerife em miniatura que protege o perímetro com disparos de precisão.
-- **Mascote Mini Dino (Jurassic Park)**: Pequeno velociraptor carnívoro voraz que cospe projéteis dentados contínuos.
+- **Resolução lógica fixa:** 640x360 pixels (proporção 16:9), escalada em múltiplos inteiros (3x = 1920x1080) na janela para manter nitidez pixel-perfect e visão ampla da arena.
+- **Progressão linear determinística:** 11 fases fixas em ordem estrita. O jogo não é roguelike: não há permadeath nem geração procedural de mapas.
+- **Separação estrita entre dados e lógica:** Cada fase é representada por um arquivo declarativo em `levels/level_XX.py` contendo apenas dados (cenário, lista de inimigos, ondas de spawn, perigos e recompensas), sem regras de execução no arquivo de dados.
+- **Taxa de quadros e animação:** Game loop calibrado a 60 FPS com delta-time, animações procedurais de squash e stretch e partículas dinâmicas em todas as fases.
 
 ---
 
-## 🏛️ Modos de Jogo, Telas e Salas Retrô
+## Dimensões e recompensas
 
-O menu principal oferece opções navegáveis e modos retrô completos via teclado e controle:
-
-1. **Nova Campanha**: Inicia a jornada dimensional a partir da cinemática de introdução estilo NES em 4 atos.
-2. **Continuar**: Retoma imediatamente o progresso a partir do arquivo persistente `save.json`.
-3. **Seleção de Fases**: Escolha qualquer uma das dimensões já desbloqueadas para jogar novamente.
-4. **Códice Multiversal**: Enciclopédia interativa completa com 3 abas temáticas:
-   - *Bestiário*: Fichas técnicas de todos os tipos de inimigos.
-   - *Dimensões*: Lore detalhada de cada uma das 11 fases e perigos.
-   - *Arsenal & Mascotes*: Efeitos passivos e curiosidades dos itens coletados.
-5. **Galeria de Conquistas 8-Bit**: 8 conquistas desbloqueáveis (Primeiro Sangue, Intocável, Speedrunner, Herói do Bairro, etc.) com notificações *toast* animadas na tela.
-6. **Sala Retrô (Sound Test & Museu)**:
-   - *Jukebox*: Tocador de todas as trilhas e efeitos sonoros chiptune com equalizador de áudio procedural animado em tempo real.
-   - *Museu do Multiverso*: Estátuas e pedestais com curiosidades históricas dos personagens.
-7. **Hall da Fama Arcade**: Placar de líderes por dimensão com registro de iniciais clássico de fliperama (3 letras), pontuação e tempo recorde.
-8. **Configurações & Acessibilidade**:
-   - Ajuste de volume de Áudio Mixer independente (Geral, BGM e SFX).
-   - Modo Daltônico com paletas calibradas (Padrão, Deuteranopia, Protanopia e Tritanopia).
-   - Assist Mode (redução de dano recebido em 25% ou 50%).
-   - Idioma Bilíngue completo (Português / Inglês).
-   - Alternância de Tremor de Tela (Screenshake) e Vibração Hática (Gamepad Rumble).
-9. **Safe Room Multiversal (Capítulo 5.5)**: Refúgio aconchegante inspirado em Resident Evil, Alan Wake e Silent Hill, com Máquina de Escrever para gravação em fita de tinta, Café Expresso reconfortante (+15 HP), Jukebox multiversal e diálogos com o Doutor Estranho.
-10. **Cenários Vivos & Props Destrutíveis**: Caixotes, urnas e barris temáticos em cada dimensão que se quebram em estilhaços pixelados e liberam snacks retrô de cura (+8 a +12 HP) e bônus de pontuação.
-11. **Transmissões Dinâmicas em Tempo Real (Codec)**: Sistema de rádio em 2 atos durante o gameplay (sem congelar o jogador) onde o Doutor Estranho estabelece o perigo cósmico e o McLovin responde com humor, além de alertas dos criadores (Danilo, Gabriel e João).
-12. **Sistemas de Clima Dinâmico**: 11 atmosferas personalizadas (esporos fúngicos, cinzas de Midgard, chuva tropical, névoa densa, poeira mágica e centelhas de energia) a 60 FPS.
-13. **Créditos & Agradecimentos**: Homenagem aos desenvolvedores, equipe, professores, monitores e ferramentas acadêmicas.
-
----
-
-## 📈 Tabela Canônica de Dimensões e Recompensas
-
-A progressão do jogo é estritamente linear, sem permadeath e sem geração procedural de layout:
+A progressão do jogo é linear, com recompensas permanentes concedidas ao fim de cada fase:
 
 | Fase | Dimensão | Universo Inspirador | Perigo Principal | Recompensa Canônica Permanente |
 | :---: | :--- | :--- | :--- | :--- |
@@ -125,44 +57,129 @@ A progressão do jogo é estritamente linear, sem permadeath e sem geração pro
 
 ---
 
-## 🎮 Controles
+## Mecânicas de combate e exploração
 
-O jogo conta com suporte nativo a Teclado e Gamepads USB/Bluetooth (Xbox, PlayStation, 8BitDo e genéricos):
+### Combate e movimentação
+- **Ataque direcional:** Desferido na direção do olhar com recuo (knockback). A área de acerto (hitbox) é de 20x20px e sobe para 28x28px com a Lâmina do Caos.
+- **Esquiva (dash):** Impulso rápido acionado por `Espaço` ou gatilho do controle, com quadros de invulnerabilidade e recarga visível na interface.
+- **Ondas de inimigos:** 15 oponentes por dimensão chegam em levas através de portais dimensionais animados, surgindo fora do alcance das paredes.
+- **Feedback de impacto:** Números de dano balísticos, avisos de acerto crítico e partículas temáticas na derrota de cada tipo de inimigo (esporos, gelo, fagulhas elétricas, redstone, plasma cósmico, sangue e confetes).
+- **Confronto final (fase 11):** Batalha contra o Shadow McLovin com Hadoukens dimensionais, investidas e barra inferior de chefe. A vitória dispara sequência com congelamento de tela, falha visual revelando o Fogell original e o Fake ID dourado no chão.
 
-| Ação | Teclado | Gamepad (Xbox / PlayStation) |
-| :--- | :--- | :--- |
-| **Mover McLovin** | `W`, `A`, `S`, `D` ou Setas | Analógico Esquerdo / D-Pad |
-| **Golpear / Atacar** | `Espaço` ou `J` | Botão `A` / `X` (Sul) |
-| **Esquiva (Dash)** | `Shift` ou `K` | Gatilho `RT` / `R2` ou Botão `X` / `Quadrado` |
-| **Usar Teia de Aranha** | `E` (Fase 6+) | Botão `B` / `Círculo` (Leste) |
-| **Pausar Jogo** | `Esc` ou `P` | Botão `Start` / `Menu` |
-| **Navegar Menus** | `W`/`S` ou Setas | D-Pad Vertical |
-| **Confirmar / Avançar Diálogo**| `Enter` ou `Espaço` | Botão `A` / `X` (Sul) |
-| **Voltar / Cancelar** | `Esc` | Botão `B` / `Círculo` (Leste) |
-| **Alternar Abas (Códice/Config)**| `Q` e `E` | Bumpers `LB` e `RB` (L1/R1) |
-| **Alternar Tela Cheia** | `F11` | — |
+### Armas coletáveis
+- **Lâmina do Caos (fase 2):** Eleva o dano base de 10 para 20 e produz faíscas a cada golpe.
+- **Picareta de Diamante (fase 3):** Permite quebrar blocos e paredes rachadas do cenário.
+- **Teia do Homem-Aranha (fase 6):** Acionada pela tecla `E` ou botão `B` do controle para puxar o personagem até pontos de fixação.
+- **Faca do Michael Myers (fase 7):** Acelera a cadência de golpes, reduzindo o tempo de espera entre ataques de 22 para 10 quadros.
+
+### Mascotes de suporte passivo
+Os mascotes desbloqueados acompanham o jogador e atacam de forma autônoma:
+- **Freddy (fase 4):** Dispara micro-lasers sonoros à distância.
+- **Tails (fase 5):** Solta esferas de energia cinética contra ameaças.
+- **Woody (fase 9):** Oferece cobertura com tiros de precisão.
+- **Mini Dino (fase 10):** Corre perto do jogador e cospe projéteis repetidos.
+
+### Consumíveis e destruição de props
+- **Cerveja:** Restaura 25 pontos de vida.
+- **Energético:** Concede 30% a mais de velocidade por 5 segundos, indicado por `[+VEL]` no topo da tela.
+- **Distintivo havaiano:** Absorve o próximo dano sofrido sem perda de vida, indicado por `[ESC]`.
+- **Objetos destrutíveis:** Caixas, urnas e barris liberam lanches de cura (+8 a +12 HP) ou pontos.
+
+### Clima dinâmico
+Todas as 11 fases têm partículas climáticas rodando a 60 FPS:
+- *Fase 1:* Esporos flutuantes e névoa tóxica.
+- *Fase 2:* Nevasca nórdica.
+- *Fase 3:* Poeira de blocos e partículas de redstone.
+- *Fase 4:* Estática e ruído de monitor de segurança.
+- *Fase 5:* Linhas de vento em alta velocidade.
+- *Fase 6:* Poeira cósmica violeta.
+- *Fase 7:* Chuva noturna com relâmpagos.
+- *Fase 8:* Fumaça densa de porão.
+- *Fase 9:* Confetes coloridos caindo pela tela.
+- *Fase 10:* Chuva tropical intensa.
+- *Fase 11:* Brasas e distorções cósmicas.
 
 ---
 
-## 💻 Requisitos e Instalação
+## Arquitetura modular e estrutura de arquivos
+
+O código-fonte é estruturado em módulos com separação clara de responsabilidades:
+
+```text
+Fake-id/
+├── main.py              # Ponto de entrada, loop principal a 60 FPS e máquina de estados
+├── player.py            # Controle do McLovin, física, esquiva, combate e inventário
+├── enemy.py             # IA de perseguição vetorial, projéteis e comportamentos de chefe
+├── mascote.py           # Sistema de mascotes de suporte com disparo autônomo
+├── recursos.py          # Gerenciamento e cache centralizado de imagens, fontes e áudios
+├── audio.py             # Mixer de canais de áudio, reprodução de BGM e efeitos sonoros
+├── animacao.py          # Animações procedurais (squash and stretch) e quadros de sprite
+├── efeitos.py           # Sistema de partículas, números de dano flutuantes e hit flash
+├── clima.py             # Geradores de efeitos climáticos específicos para cada fase
+├── props.py             # Elementos destrutíveis de cenário e drops de itens
+├── ui.py                # Telas de menu, HUD de vida e itens, caixas de diálogo e transições
+├── save.py              # Persistência atômica e sanitização de dados no save.json
+├── codice.py            # Enciclopédia interativa (bestiário, lore das dimensões e arsenal)
+├── conquistas.py        # Sistema de 8 conquistas desbloqueáveis e notificações em tela
+├── rankings.py          # Quadro de recordes de pontuação e tempo por fase estilo arcade
+├── codec.py             # Transmissões de rádio com diálogos narrativos durante o jogo
+├── idiomas.py           # Suporte bilíngue completo (Português e Inglês)
+├── build.py             # Script de compilação automatizada com PyInstaller
+├── levels/              # Arquivos de dados puros das fases (level_01.py a level_11.py)
+├── assets/              # Sprites, efeitos sonoros, músicas e fontes tipográficas
+└── tests/               # 230 testes automatizados cobrindo combate, saves e progressão
+```
+
+---
+
+## Modos de jogo e menus
+
+O menu inicial oferece acesso a todos os modos e recursos:
+
+1. **Nova Campanha:** Inicia a história pela introdução em 4 quadros.
+2. **Continuar:** Carrega o progresso salvo em `save.json`.
+3. **Seleção de Fases:** Permite rejogar qualquer dimensão já desbloqueada.
+4. **Códice Multiversal:** Enciclopédia com fichas de inimigos, história das dimensões, armas e mascotes.
+5. **Galeria de Conquistas:** 8 objetivos secundários com avisos na tela ao serem alcançados.
+6. **Sala de Som e Museu:** Reprodutor de faixas sonoras com visualizador gráfico animado e galeria de estátuas com curiosidades.
+7. **Placar Arcade:** Quadro de pontuações e recordes de tempo por fase com registro clássico de 3 iniciais.
+8. **Configurações e Acessibilidade:** Volumes independentes (Geral, Música e Efeitos), modos para daltônicos (Deuteranopia, Protanopia e Tritanopia), Assist Mode (redução de dano em 25% ou 50%), seleção de idioma (Português/Inglês) e opções para ligar ou desligar tremor de tela e vibração no controle.
+9. **Sala Segura (Capítulo 5.5):** Refúgio entre as fases 5 e 6 com máquina de escrever para salvar o jogo, café reconfortante (+15 HP) e conversas com o Doutor Estranho.
+10. **Rádio Comunicador (Codec):** Transmissões de áudio durante as fases entre McLovin, Doutor Estranho e alertas da equipe de desenvolvimento.
+
+---
+
+## Controles
+
+O jogo suporta teclado e controles USB ou Bluetooth (Xbox, PlayStation, 8BitDo e genéricos):
+
+| Ação | Teclado | Controle (Xbox / PlayStation) |
+| :--- | :--- | :--- |
+| Mover McLovin | `W`, `A`, `S`, `D` ou Setas | Analógico esquerdo / Direcional |
+| Golpear / Atacar | `Espaço` ou `J` | Botão `A` / `X` (Sul) |
+| Esquiva (Dash) | `Shift` ou `K` | Gatilho `RT` / `R2` ou Botão `X` / `Quadrado` |
+| Usar Teia de Aranha | `E` (Fase 6+) | Botão `B` / `Círculo` (Leste) |
+| Pausar Jogo | `Esc` ou `P` | Botão `Start` / `Menu` |
+| Navegar Menus | `W` / `S` ou Setas | Direcional vertical |
+| Confirmar / Avançar Diálogo | `Enter` ou `Espaço` | Botão `A` / `X` (Sul) |
+| Voltar / Cancelar | `Esc` | Botão `B` / `Círculo` (Leste) |
+| Alternar Abas (Códice/Config) | `Q` e `E` | Botões de ombro `LB` e `RB` (L1 / R1) |
+| Alternar Tela Cheia | `F11` | - |
+
+---
+
+## Requisitos e instalação
 
 ### Pré-requisitos
-- **Python 3.10+** (recomendado Python 3.11 ou 3.12)
-- **Git** (ou apenas baixar o ZIP do repositório)
+- Python 3.11 ou 3.12 (compatível com Python 3.10+)
+- Git (ou o download do arquivo ZIP do repositório)
 
----
+### Execução rápida no Windows (arquivo batch)
+No Windows, execute o arquivo `jogar.bat`:
+- Na primeira execução, o script localiza o Python instalado, cria o ambiente virtual e instala as dependências automaticamente.
+- Nas execuções seguintes, o jogo abre diretamente pelo ambiente configurado.
 
-### 🚀 Modo Rápido (Recomendado para Windows - 2 Cliques)
-Não quer digitar comandos? É só dar dois cliques:
-
-1. Baixe ou clone a pasta do jogo.
-2. Dê **dois cliques no arquivo `jogar.bat`**.
-   - **Na 1ª vez**: O script detecta o Python no seu computador, configura o ambiente e baixa as bibliotecas necessárias sozinho.
-   - **Nas próximas vezes**: Abre o jogo **instantaneamente** em 1 segundo!
-
----
-
-### 🐧 Modo Manual via Terminal (Linux / macOS / Devs)
+### Instalação manual pelo terminal (Linux, macOS ou Windows)
 ```bash
 # 1. Clone o repositório
 git clone https://github.com/daniloofrs/Fake-id.git
@@ -174,7 +191,7 @@ cd Fake-id
 python -m venv .venv
 # No Windows:
 .venv\Scripts\activate
-# No Linux ou Mac:
+# No Linux ou macOS:
 source .venv/bin/activate
 
 # 4. Instale as dependências
@@ -186,23 +203,23 @@ python main.py
 
 ---
 
-## 🧪 Suíte de Testes Automatizados
+## Testes automatizados
 
-O projeto conta com uma robusta suíte de 222 testes automatizados cobrindo combate, cálculos de dano, integridade atômica de saves, transições de cena e conformidade de dimensões:
+O projeto tem 230 testes automatizados cobrindo combate, cálculo de dano, integridade atômica de saves, transições de cena e conformidade das fases:
 
 ```bash
-# Executa todos os 222 testes unitários
+# Executa todos os testes unitários
 python -m unittest discover -s tests -p "test_*.py"
 
-# Executa o smoke test ponta-a-ponta em todas as 11 fases
+# Executa o teste de ponta a ponta nas 11 fases
 python tests/smoke_test.py --max-fase 11
 ```
 
 ---
 
-## 📦 Compilação do Executável Standalone (Build)
+## Compilação do executável (build)
 
-O script [build.py](build.py) automatiza o empacotamento com o **PyInstaller**, incluindo resolução resiliente de caminhos (`sys._MEIPASS`), hidden-imports de todas as 11 fases e inclusão de dados:
+O script [build.py](build.py) empacota o jogo com o PyInstaller, incluindo a resolução de caminhos (`sys._MEIPASS`) e as importações das 11 fases:
 
 ```bash
 # Instala o PyInstaller
@@ -215,20 +232,20 @@ python build.py --executar --onedir
 python build.py --executar
 ```
 
-O binário final é gerado na pasta `dist/` e pode ser distribuído para execução em qualquer computador Windows sem necessidade de Python instalado.
+O binário final fica na pasta `dist/` e pode ser executado no Windows sem necessidade de Python instalado.
 
 ---
 
-## 👥 Equipe de Desenvolvimento
+## Equipe de desenvolvimento
 
 Projeto acadêmico desenvolvido por:
 
-- **Danilo Marques**
-- **Gabriel Costa**
-- **João Marcelo**
+- Danilo Marques
+- Gabriel Costa
+- João Marcelo
 
 ---
 
-## ⚖️ Licença e Aviso Legal
+## Licença e aviso legal
 
-Este é um projeto acadêmico de cunho experimental e educacional, sem qualquer fim lucrativo ou comercial. O jogo homenageia obras clássicas da cultura pop, jogos retrô e o cinema como parte do aprendizado de arquitetura de software, computação gráfica 2D e game design.
+Este é um projeto acadêmico de cunho experimental e educacional, sem fins lucrativos ou comerciais. O jogo faz homenagens a obras da cultura pop, jogos retrô e cinema para estudo de arquitetura de software, computação gráfica 2D e game design.

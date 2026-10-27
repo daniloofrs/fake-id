@@ -26,5 +26,14 @@ class TestMenuPausaUI(unittest.TestCase):
                 self.ui._desenhar_botao_cyber_glass(self.surface, rect, "TESTE", selecionado=sel, habilitado=hab, icone="espada", tick=15)
         self.assertEqual(self.surface.get_size(), (LARGURA, ALTURA))
 
+    def test_cartao_fake_id_sem_vazamento_de_pixels(self):
+        """Garante que nenhum pixel do efeito sheen seja desenhado fora dos limites do cartao."""
+        rect_card = pygame.Rect(40, 50, 160, 240)
+        self.surface.fill((0, 0, 0))
+        for tick in range(0, 160, 10):
+            self.ui._desenhar_cartao_fake_id(self.surface, rect_card, player=None, tick=tick)
+            adjacente_dir = self.surface.get_at((rect_card.right + 4, rect_card.centery))
+            self.assertEqual(adjacente_dir[:3], (0, 0, 0), f"Vazamento detectado no tick {tick}: {adjacente_dir}")
+
 if __name__ == "__main__":
     unittest.main()

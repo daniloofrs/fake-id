@@ -482,6 +482,152 @@ class UI:
         # Renderização do texto com alinhamento óptico
         self._texto(surface, texto, fonte_usar, c_texto, midleft=(x_texto, b_rect.centery), sombra=True)
 
+    def _desenhar_cartao_fake_id(
+        self,
+        surface: pygame.Surface,
+        rect: pygame.Rect,
+        player: Any = None,
+        tick: int = 0,
+        modo_detalhado: bool = False,
+    ) -> None:
+        """
+        Cédula de Identificação do Havaí (Fake ID do McLovin) em alta fidelidade:
+        - Cantos arredondados físicos de cartão de crédito (r=6).
+        - Cabeçalho arco-íris oficial tricolor integrado suavemente.
+        - Chip EMV inteligente dourado e selo de segurança circular do Estado do Havaí.
+        - Foto 3x4 do McLovin em moldura rebaixada metálica.
+        - Faixa de Organ Donor, código de barras e quote icônica.
+        - Feixe reflexivo holográfico (sheen) com clipping estrito (zero vazamentos).
+        - Dock de apoio com iluminação neon sutil.
+        """
+        # 1. Dock / Suporte de neon onde o cartão repousa
+        y_dock = rect.bottom - 4
+        dock_rect = pygame.Rect(rect.x - 3, y_dock, rect.width + 6, 8)
+        pygame.draw.rect(surface, (10, 14, 24), dock_rect, border_radius=3)
+        pygame.draw.rect(surface, (25, 38, 60), dock_rect, 1, border_radius=3)
+        # Linha de brilho neon no dock
+        pygame.draw.line(surface, (60, 130, 225), (rect.x + 2, y_dock + 1), (rect.right - 2, y_dock + 1), 1)
+
+        # 2. Sombra projetada de elevação
+        sombra_card = pygame.Rect(rect.x + 2, rect.y + 3, rect.width, rect.height)
+        s_surf = pygame.Surface((sombra_card.width, sombra_card.height), pygame.SRCALPHA)
+        pygame.draw.rect(s_surf, (0, 0, 0, 85), s_surf.get_rect(), border_radius=6)
+        surface.blit(s_surf, sombra_card.topleft)
+
+        # 3. Corpo do Cartão em plástico laminado
+        cor_plastico = (22, 28, 46)
+        pygame.draw.rect(surface, cor_plastico, rect, border_radius=6)
+        # Borda laminada externa
+        pygame.draw.rect(surface, (65, 95, 145), rect, 1, border_radius=6)
+
+        # 4. Cabeçalho Oficial do Havaí com Faixa Arco-íris Integrada
+        # Clipping para manter o arco-íris e o brilho dentro dos limites do cartão
+        orig_clip = surface.get_clip()
+        surface.set_clip(rect)
+
+        y_top = rect.y
+        w_top = rect.width
+        # Faixas sutis do arco-íris
+        pygame.draw.rect(surface, (215, 55, 65), (rect.x, y_top + 1, w_top, 3))
+        pygame.draw.rect(surface, (245, 195, 35), (rect.x, y_top + 4, w_top, 3))
+        pygame.draw.rect(surface, (35, 105, 205), (rect.x, y_top + 7, w_top, 16))
+
+        # Texto do cabeçalho
+        self._texto(surface, "HAWAII", self.fonte_hud_bold, BRANCO, center=(rect.centerx, y_top + 13), sombra=False)
+        self._texto(surface, "DRIVER LICENSE", self.fonte_pequena, (200, 230, 255), center=(rect.centerx, y_top + 20), sombra=False)
+
+        # 5. Selo Holográfico D'água do Estado do Havaí (Marca D'água)
+        selo_cx = rect.centerx + 20
+        selo_cy = rect.y + 115
+        selo_surf = pygame.Surface((44, 44), pygame.SRCALPHA)
+        pygame.draw.circle(selo_surf, (55, 80, 125, 45), (22, 22), 20, 1)
+        pygame.draw.circle(selo_surf, (55, 80, 125, 35), (22, 22), 16, 1)
+        pygame.draw.circle(selo_surf, (55, 80, 125, 25), (22, 22), 10)
+        surface.blit(selo_surf, (selo_cx - 22, selo_cy - 22))
+
+        # 6. Moldura 3x4 da Foto do McLovin
+        foto_rect = pygame.Rect(rect.x + 10, rect.y + 28, 48, 54)
+        pygame.draw.rect(surface, (14, 18, 30), foto_rect, border_radius=3)
+        pygame.draw.rect(surface, (85, 120, 175), foto_rect, 1, border_radius=3)
+
+        # Retrato com sutil animação de respiração
+        if player and getattr(player, "sprite", None):
+            spr = player.sprite
+            bob = 1 if (tick // 28) % 2 else 0
+            spr_pos = (foto_rect.centerx - spr.get_width() // 2, foto_rect.bottom - spr.get_height() - 2 + bob)
+            surface.blit(spr, spr_pos)
+        elif getattr(self, "retrato_mclovin", None) is not None:
+            surface.blit(self.retrato_mclovin, (foto_rect.centerx - 15, foto_rect.centery - 15))
+        else:
+            pygame.draw.circle(surface, AMARELO, (foto_rect.centerx, foto_rect.y + 16), 9)
+            pygame.draw.rect(surface, AMARELO, (foto_rect.centerx - 12, foto_rect.y + 26, 24, 24), border_radius=2)
+
+        # Cantinhos de metal na foto
+        for mx, my in [(foto_rect.left, foto_rect.top), (foto_rect.right - 2, foto_rect.top),
+                       (foto_rect.left, foto_rect.bottom - 2), (foto_rect.right - 2, foto_rect.bottom - 2)]:
+            pygame.draw.rect(surface, (170, 195, 235), (mx, my, 2, 2))
+
+        # 7. Chip de Segurança EMV Dourado
+        chip_rect = pygame.Rect(rect.right - 34, rect.y + 28, 22, 16)
+        pygame.draw.rect(surface, (212, 175, 55), chip_rect, border_radius=2)
+        pygame.draw.rect(surface, (145, 115, 30), chip_rect, 1, border_radius=2)
+        pygame.draw.line(surface, (145, 115, 30), (chip_rect.left + 7, chip_rect.top), (chip_rect.left + 7, chip_rect.bottom - 1))
+        pygame.draw.line(surface, (145, 115, 30), (chip_rect.right - 7, chip_rect.top), (chip_rect.right - 7, chip_rect.bottom - 1))
+        pygame.draw.line(surface, (145, 115, 30), (chip_rect.left, chip_rect.centery), (chip_rect.right - 1, chip_rect.centery))
+
+        # 8. Campos de Texto Principais (Tipografia DMV)
+        dx_txt = foto_rect.right + 7
+        self._texto(surface, "4a LIC: 01-47-87441", self.fonte_pequena, (130, 160, 200), topleft=(dx_txt, rect.y + 46))
+        self._texto(surface, "McLOVIN", self.fonte_hud_bold, AMARELO, topleft=(dx_txt, rect.y + 57))
+        self._texto(surface, "HONOLULU, HI", self.fonte_pequena, (180, 205, 235), topleft=(dx_txt, rect.y + 70))
+
+        # 9. Dados Complementares em Grid
+        y_grid = rect.y + 88
+        pygame.draw.line(surface, (35, 48, 75), (rect.x + 8, y_grid), (rect.right - 8, y_grid), 1)
+
+        self._texto(surface, "3 DOB: 06/03/1981", self.fonte_pequena, (220, 235, 255), topleft=(rect.x + 10, y_grid + 5))
+        self._texto(surface, "4b EXP: 06/03/2008", self.fonte_pequena, (160, 185, 215), topleft=(rect.x + 10, y_grid + 18))
+        self._texto(surface, "15 SEX: M", self.fonte_pequena, (175, 200, 230), topleft=(rect.x + 10, y_grid + 31))
+        self._texto(surface, "16 HGT: 5-10", self.fonte_pequena, (175, 200, 230), topleft=(rect.x + 76, y_grid + 31))
+
+        # 10. Tag Organ Donor
+        donor_rect = pygame.Rect(rect.x + 10, y_grid + 46, rect.width - 20, 18)
+        pygame.draw.rect(surface, (26, 20, 30), donor_rect, border_radius=3)
+        pygame.draw.rect(surface, (120, 45, 60), donor_rect, 1, border_radius=3)
+        # Coração pixel art
+        cx_cor = donor_rect.x + 10
+        cy_cor = donor_rect.centery
+        pygame.draw.rect(surface, (235, 55, 75), (cx_cor - 3, cy_cor - 2, 2, 3))
+        pygame.draw.rect(surface, (235, 55, 75), (cx_cor + 1, cy_cor - 2, 2, 3))
+        pygame.draw.rect(surface, (235, 55, 75), (cx_cor - 2, cy_cor - 1, 4, 3))
+        surface.set_at((cx_cor, cy_cor + 2), (235, 55, 75))
+        self._texto(surface, "ORGAN DONOR: YES", self.fonte_pequena, (255, 210, 220), center=(donor_rect.centerx + 8, donor_rect.centery))
+
+        # 11. Código de Barras Autêntico
+        y_bar = rect.bottom - 24
+        for bx in range(rect.x + 12, rect.right - 12, 3):
+            tam_b = 11 if (bx // 3) % 2 == 0 else 7
+            cor_b = BRANCO if (bx // 3) % 4 != 0 else (100, 125, 160)
+            pygame.draw.line(surface, cor_b, (bx, y_bar), (bx, y_bar + tam_b), 1)
+
+        # Citação Cômica
+        self._texto(surface, '"It was either that or Muhammad!"', self.fonte_pequena, (115, 145, 180), center=(rect.centerx, rect.bottom - 6), sombra=False)
+
+        # 12. Efeito de Brilho Holográfico (Sheen) com Recorte Estrito (SEM VAZAMENTOS)
+        periodo_sheen = 160
+        fase_sheen = tick % periodo_sheen
+        if fase_sheen < 40:
+            sheen_prog = fase_sheen / 40.0
+            sheen_x = rect.x - 16 + int(sheen_prog * (rect.width + 32))
+            sheen_surf = pygame.Surface((14, rect.height), pygame.SRCALPHA)
+            for lx in range(14):
+                alfa_l = int(95 * math.sin((lx / 13.0) * math.pi))
+                pygame.draw.line(sheen_surf, (220, 245, 255, alfa_l), (lx, 0), (lx, rect.height))
+            surface.blit(sheen_surf, (sheen_x, rect.y), special_flags=pygame.BLEND_RGBA_ADD)
+
+        # Restaura o recorte original da surface com segurança
+        surface.set_clip(orig_clip)
+
     def _desenhar_botao_pixel_art(
         self,
         surface: pygame.Surface,
