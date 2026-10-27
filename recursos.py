@@ -389,4 +389,14 @@ def carregar_fundo_cena_final_vacuo(tamanho: tuple[int, int] = (640, 360)) -> py
     return carregar_fundo(caminho_absoluto("assets/backgrounds/cena_final_vacuo_multiversal.jpg"), tamanho=tamanho)
 
 
+def carregar_logo_fake_id(tamanho: tuple[int, int] = (156, 48)) -> pygame.Surface | None:
+    """Carrega o logotipo oficial do jogo no estilo Superbad (Cooper Black 2D Flat)."""
+    img = _carregar_imagem(caminho_absoluto("assets/ui/logo_fake_id_superbad.png"), alpha=True)
+    if img:
+        if tamanho and img.get_size() != tamanho:
+            return pygame.transform.smoothscale(img, tamanho)
+        return img
+    return None
+
+
 

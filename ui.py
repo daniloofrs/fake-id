@@ -160,6 +160,8 @@ class UI:
         self.sprite_mclovin_derrotado: pygame.Surface | None = None
         self.bg_cena_uniesp: pygame.Surface | None = None
         self.bg_cena_vacuo: pygame.Surface | None = None
+        self.logo_fake_id: pygame.Surface | None = None
+        self._sombra_logo_fake_id: pygame.Surface | None = None
         self._overlay_surf: pygame.Surface = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
         self._cache_molduras: dict[tuple[int, int], pygame.Surface] = {}
         self._cache_sprites_museu: dict[str, pygame.Surface] = {}
@@ -211,6 +213,7 @@ class UI:
             self.sprite_mclovin_vitorioso = carregar_sprite("assets/Personagens/mclovin_vitorioso.png", altura=54, contorno=False)
             self.bg_cena_uniesp = recursos.carregar_fundo_cena_final_uniesp()
             self.bg_cena_vacuo = recursos.carregar_fundo_cena_final_vacuo()
+            self.logo_fake_id = recursos.carregar_logo_fake_id((156, 48))
         except Exception:
             pass
 
@@ -1168,20 +1171,32 @@ class UI:
             cor_linha = (16 + opac // 4, 24 + opac // 3, 48 + opac // 2)
             pygame.draw.line(surface, cor_linha, (0, gy), (LARGURA, gy), 1)
 
-        # 3. Logotipo Principal Arcade 3D ("FAKE ID") com Relevo em Camadas
+        # 3. Logotipo Principal Oficial estilo Superbad ("FAKE ID: MULTIVERSE ADVENTURE")
         flutua = 1 if (tick // 24) % 2 else 0
-        y_logo = 24 + flutua
+        y_logo = 26 + flutua
         x_logo = LARGURA // 2
 
-        # Sombra profunda em camadas de pixels (estilo arcade coin-op)
-        for offset_s in (3, 2):
-            self._texto(surface, "FAKE ID", self.fonte_titulo, (4, 6, 12), center=(x_logo + offset_s, y_logo + offset_s), sombra=False)
-        # Borda de contraste
-        self._texto(surface, "FAKE ID", self.fonte_titulo, (180, 110, 10), center=(x_logo + 1, y_logo + 1), sombra=False)
-        # Face frontal amarelo-ouro vibrante
-        self._texto(surface, "FAKE ID", self.fonte_titulo, (255, 215, 0), center=(x_logo, y_logo), sombra=False)
-        # Subtítulo multiversal arcade
-        self._texto(surface, "• MULTIVERSE ADVENTURE •", self.fonte_pequena, (140, 180, 230), center=(x_logo, y_logo + 16), sombra=True)
+        if getattr(self, "logo_fake_id", None) is not None:
+            rect_logo = self.logo_fake_id.get_rect(center=(x_logo, y_logo))
+            # Sombra suave sob o logo
+            sombra_surf = getattr(self, "_sombra_logo_fake_id", None)
+            if sombra_surf is None or sombra_surf.get_size() != self.logo_fake_id.get_size():
+                sombra_surf = pygame.Surface(self.logo_fake_id.get_size(), pygame.SRCALPHA)
+                for sx in range(self.logo_fake_id.get_width()):
+                    for sy in range(self.logo_fake_id.get_height()):
+                        _, _, _, a = self.logo_fake_id.get_at((sx, sy))
+                        if a > 40:
+                            sombra_surf.set_at((sx, sy), (0, 0, 0, int(a * 0.75)))
+                self._sombra_logo_fake_id = sombra_surf
+            surface.blit(sombra_surf, (rect_logo.x + 2, rect_logo.y + 2))
+            surface.blit(self.logo_fake_id, rect_logo)
+        else:
+            # Fallback procedural retrô
+            for offset_s in (3, 2):
+                self._texto(surface, "FAKE ID", self.fonte_titulo, (4, 6, 12), center=(x_logo + offset_s, y_logo + offset_s), sombra=False)
+            self._texto(surface, "FAKE ID", self.fonte_titulo, (180, 110, 10), center=(x_logo + 1, y_logo + 1), sombra=False)
+            self._texto(surface, "FAKE ID", self.fonte_titulo, (255, 215, 0), center=(x_logo, y_logo), sombra=False)
+            self._texto(surface, "• MULTIVERSE ADVENTURE •", self.fonte_pequena, (140, 180, 230), center=(x_logo, y_logo + 16), sombra=True)
 
         # Badge "DOC. 616" metálica arredondada no topo direito
         badge = pygame.Rect(LARGURA - 96, 12, 84, 18)

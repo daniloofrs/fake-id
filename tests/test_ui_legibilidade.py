@@ -51,6 +51,16 @@ class TestUILegibilidade(unittest.TestCase):
         # Testa conquistas
         self.ui.desenhar_conquistas(surf, conquistas_desbloqueadas=["conq_01"], indice_selecionado=0)
 
+    def test_logo_superbad_menu(self):
+        """Valida que o logotipo oficial Superbad carrega e desenha no menu."""
+        import recursos
+        logo = recursos.carregar_logo_fake_id()
+        self.assertIsNotNone(logo, "Logotipo oficial Superbad deve ser carregado com sucesso")
+        self.assertEqual(logo.get_size(), (156, 48))
+        surf = pygame.Surface((LARGURA, ALTURA))
+        self.ui.desenhar_menu(surf, tick=60)
+        self.assertEqual(surf.get_size(), (LARGURA, ALTURA))
+
     def test_sem_caracteres_tofu_em_textos_principais(self):
         """Garante que strings literais nao usem simbolos que viram tofu retangular."""
         caminho_ui = ROOT_DIR / "ui.py"
