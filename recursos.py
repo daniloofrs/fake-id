@@ -379,3 +379,14 @@ def carregar_frame_video_intro(indice: int) -> pygame.Surface | None:
         return None
 
 
+def carregar_fundo_cena_final_uniesp(tamanho: tuple[int, int] = (640, 360)) -> pygame.Surface | None:
+    """Carrega o fundo cinematográfico do Laboratório da UNIESP (gerado pelo Nano Banana)."""
+    return carregar_fundo(caminho_absoluto("assets/backgrounds/cena_final_uniesp_lab.jpg"), tamanho=tamanho)
+
+
+def carregar_fundo_cena_final_vacuo(tamanho: tuple[int, int] = (640, 360)) -> pygame.Surface | None:
+    """Carrega o fundo cinematográfico do Vácuo Cósmico Multiversal (gerado pelo Nano Banana)."""
+    return carregar_fundo(caminho_absoluto("assets/backgrounds/cena_final_vacuo_multiversal.jpg"), tamanho=tamanho)
+
+
+

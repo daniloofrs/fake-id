@@ -759,6 +759,7 @@ class Jogo:
 
         # Cena Final
         self.indice_fala_final = 0
+        self.typewriter_chars = 0
 
         # Sistema de Conquistas e Códice Multiversal
         self.conquistas: GerenciadorConquistas = GerenciadorConquistas()
@@ -1777,6 +1778,7 @@ class Jogo:
         self.dialogo_fase_ativo = False
         self.timer_fala_fase = 0
         self.indice_fala_final = 0
+        self.typewriter_chars = 0
         self.tick_cena_final = 0
         self.estado = ESTADO_CENA_FINAL
 
@@ -1852,6 +1854,7 @@ class Jogo:
                             else:
                                 self.estado = ESTADO_CENA_FINAL
                                 self.indice_fala_final = 0
+                                self.typewriter_chars = 0
                                 self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
                         return
 
@@ -1859,6 +1862,7 @@ class Jogo:
                         self._notificar_apresentacao("TELEPORTE: CENA FINAL UNIESP", (255, 160, 80))
                         self.estado = ESTADO_CENA_FINAL
                         self.indice_fala_final = 0
+                        self.typewriter_chars = 0
                         self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
                         return
 
@@ -2080,6 +2084,7 @@ class Jogo:
                         else:
                             self.estado = ESTADO_CENA_FINAL
                             self.indice_fala_final = 0
+                            self.typewriter_chars = 0
                             self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
                     elif evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
@@ -2101,11 +2106,27 @@ class Jogo:
                         self.estado = ESTADO_MENU
 
                 elif self.estado == ESTADO_CENA_FINAL:
-                    if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                    if evento.key == pygame.K_SPACE:
+                        fala_atual = FALAS_CENA_FINAL[min(self.indice_fala_final, len(FALAS_CENA_FINAL) - 1)]
+                        texto_fala = fala_atual.get("texto", "")
+                        if self.typewriter_chars < len(texto_fala):
+                            self.typewriter_chars = len(texto_fala)
+                        else:
+                            self.indice_fala_final += 1
+                            self.typewriter_chars = 0
+                            if self.indice_fala_final < len(FALAS_CENA_FINAL):
+                                fala_nova = FALAS_CENA_FINAL[self.indice_fala_final]
+                                self.audio.tocar_voz_dialogo(fala_nova.get("locutor", "Narrador"))
+                            else:
+                                self.atualizar_status_save()
+                                self.audio.tocar_bgm("vitoria", loop=True)
+                                self.estado = ESTADO_CREDITOS
+                    elif evento.key == pygame.K_RETURN:
                         self.indice_fala_final += 1
+                        self.typewriter_chars = 0
                         if self.indice_fala_final < len(FALAS_CENA_FINAL):
-                            fala_atual = FALAS_CENA_FINAL[self.indice_fala_final]
-                            self.audio.tocar_voz_dialogo(fala_atual.get("locutor", "Narrador"))
+                            fala_nova = FALAS_CENA_FINAL[self.indice_fala_final]
+                            self.audio.tocar_voz_dialogo(fala_nova.get("locutor", "Narrador"))
                         else:
                             self.atualizar_status_save()
                             self.audio.tocar_bgm("vitoria", loop=True)
@@ -2330,20 +2351,27 @@ class Jogo:
                         else:
                             self.estado = ESTADO_CENA_FINAL
                             self.indice_fala_final = 0
+                            self.typewriter_chars = 0
                             self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
                     elif self.estado == ESTADO_SAFE_ROOM:
                         self._executar_acao_safe_room()
                     elif self.estado == ESTADO_GAMEOVER:
                         self.reiniciar_fase_apos_morte()
                     elif self.estado == ESTADO_CENA_FINAL:
-                        self.indice_fala_final += 1
-                        if self.indice_fala_final < len(FALAS_CENA_FINAL):
-                            fala_atual = FALAS_CENA_FINAL[self.indice_fala_final]
-                            self.audio.tocar_voz_dialogo(fala_atual.get("locutor", "Narrador"))
+                        fala_atual = FALAS_CENA_FINAL[min(self.indice_fala_final, len(FALAS_CENA_FINAL) - 1)]
+                        texto_fala = fala_atual.get("texto", "")
+                        if self.typewriter_chars < len(texto_fala):
+                            self.typewriter_chars = len(texto_fala)
                         else:
-                            self.atualizar_status_save()
-                            self.audio.tocar_bgm("vitoria", loop=True)
-                            self.estado = ESTADO_CREDITOS
+                            self.indice_fala_final += 1
+                            self.typewriter_chars = 0
+                            if self.indice_fala_final < len(FALAS_CENA_FINAL):
+                                fala_nova = FALAS_CENA_FINAL[self.indice_fala_final]
+                                self.audio.tocar_voz_dialogo(fala_nova.get("locutor", "Narrador"))
+                            else:
+                                self.atualizar_status_save()
+                                self.audio.tocar_bgm("vitoria", loop=True)
+                                self.estado = ESTADO_CREDITOS
                     elif self.estado == ESTADO_CREDITOS:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
@@ -2937,6 +2965,13 @@ class Jogo:
             self.efeitos.atualizar()
             if self.portal_transicao_timer <= 0:
                 self.iniciar_fase(self.portal_transicao_fase_alvo)
+            return
+
+        if self.estado == ESTADO_CENA_FINAL:
+            fala_atual = FALAS_CENA_FINAL[min(self.indice_fala_final, len(FALAS_CENA_FINAL) - 1)]
+            texto_fala = fala_atual.get("texto", "")
+            if self.typewriter_chars < len(texto_fala):
+                self.typewriter_chars += 2
             return
 
         if self.estado != ESTADO_FASE:
@@ -4307,6 +4342,7 @@ class Jogo:
                 self.indice_fala_final,
                 len(FALAS_CENA_FINAL),
                 self.tick_contador,
+                chars_visiveis=self.typewriter_chars,
             )
 
         elif self.estado == ESTADO_SAFE_ROOM:
