@@ -39,6 +39,10 @@ import save
 import rankings
 import idiomas
 import props
+import codec
+from codec import GerenciadorCodec
+import clima
+from clima import SistemaClima
 
 
 # --- Configurações de Resolução e Escala ---
@@ -741,6 +745,9 @@ class Jogo:
         self._idx_fala_estranho: int = 0
         self._buffer_scanlines_crt: pygame.Surface | None = None
         self.pontos_total_campanha: int = 0
+        self.gerenciador_codec: GerenciadorCodec = GerenciadorCodec()
+        self.sistema_clima: SistemaClima = SistemaClima()
+        self.clima_dinamico: bool = True
 
         # Mascotes ativos e projéteis
         self.mascotes_ativos: list[Mascote] = []
@@ -1043,6 +1050,10 @@ class Jogo:
             cfg_s = self.dados_save.get("configuracoes", {})
             if "crt" in cfg_s:
                 self.filtro_crt = str(cfg_s["crt"])
+            if "clima_dinamico" in cfg_s:
+                self.clima_dinamico = bool(cfg_s["clima_dinamico"])
+                if hasattr(self, "sistema_clima"):
+                    self.sistema_clima.habilitado = self.clima_dinamico
             self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, max(1, min(11, f_salva)))
             fc = self.dados_save.get("fases_concluidas", [])
             if fc:
@@ -1086,13 +1097,12 @@ class Jogo:
             )
         self.snacks_cura.clear()
         self.particulas_props.clear()
-        if numero_fase in FALAS_MCLOVIN_FASES:
-            self.dialogo_fase_ativo = True
-            self.timer_fala_fase = 9999
-            self.audio.tocar_voz_dialogo("McLovin")
-        else:
-            self.dialogo_fase_ativo = False
-            self.timer_fala_fase = 0
+        self.dialogo_fase_ativo = False
+        self.timer_fala_fase = 0
+        if hasattr(self, "sistema_clima"):
+            self.sistema_clima.iniciar_dimensao(numero_fase)
+        if hasattr(self, "gerenciador_codec"):
+            self.gerenciador_codec.iniciar_conversa_dupla(numero_fase)
         self.projeteis_inimigos.clear()
         self.hazards = self.level_data.get("hazards", [])
         self.cooldown_hazard_jogador = 0
@@ -1283,6 +1293,8 @@ class Jogo:
 
     def _dispensar_dialogo_fase(self) -> None:
         """Dispensa o diálogo inicial da dimensão e inicia o combate contra as criaturas."""
+        if getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo:
+            self.gerenciador_codec.avancar_ou_fechar()
         if not getattr(self, "dialogo_fase_ativo", False):
             return
         self.dialogo_fase_ativo = False
@@ -1501,6 +1513,7 @@ class Jogo:
             "daltonismo": getattr(self, "modo_daltonico", "padrao"),
             "assist": getattr(self, "assist_mode", "desligado"),
             "crt": getattr(self, "filtro_crt", "desligado"),
+            "clima_dinamico": getattr(self, "clima_dinamico", True),
             "volume_geral": getattr(self, "volume_geral", 0.7),
             "volume_bgm": getattr(self, "volume_bgm", 0.7),
             "volume_sfx": getattr(self, "volume_sfx", 0.7),
@@ -1554,6 +1567,12 @@ class Jogo:
         if "volume_sfx" in cfg:
             self.volume_sfx = float(cfg["volume_sfx"])
             self.audio.definir_volume_sfx(self.volume_sfx)
+        if "crt" in cfg:
+            self.filtro_crt = str(cfg["crt"])
+        if "clima_dinamico" in cfg:
+            self.clima_dinamico = bool(cfg["clima_dinamico"])
+            if hasattr(self, "sistema_clima"):
+                self.sistema_clima.habilitado = self.clima_dinamico
         if "tela_cheia" in cfg and bool(cfg["tela_cheia"]) != self.tela_cheia:
             if os.environ.get("SDL_VIDEODRIVER") != "dummy":
                 self.alternar_tela_cheia()
@@ -1616,8 +1635,14 @@ class Jogo:
                 self._buffer_scanlines_crt = None  # Invalida buffer para recriar
                 self.audio.tocar("menu_selecionar")
             elif self.config_opcao == 4:
-                self.alternar_tela_cheia()
+                # Alternar Clima Dinâmico
+                self.clima_dinamico = not getattr(self, "clima_dinamico", True)
+                if hasattr(self, "sistema_clima"):
+                    self.sistema_clima.habilitado = self.clima_dinamico
+                self.audio.tocar("menu_selecionar")
             elif self.config_opcao == 5:
+                self.alternar_tela_cheia()
+            elif self.config_opcao == 6:
                 self.atualizar_status_save()
                 self.audio.tocar_bgm("menu", loop=True)
                 self.estado = ESTADO_MENU
@@ -1955,7 +1980,7 @@ class Jogo:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
 
                 elif self.estado == ESTADO_CONFIGURACOES:
-                    limite_opcoes = 6 if self.config_aba == 0 else 4
+                    limite_opcoes = 7 if self.config_aba == 0 else 4
                     if evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
@@ -2002,9 +2027,17 @@ class Jogo:
                         self.pausa_opcao_selecionada = 0
                         self.audio.tocar("menu_selecionar")
                         self.estado = ESTADO_PAUSA
-                    elif getattr(self, "dialogo_fase_ativo", False):
-                        if evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_z, pygame.K_j):
+                    elif evento.key == pygame.K_c:
+                        if hasattr(self, "gerenciador_codec"):
+                            self.gerenciador_codec.disparar_chamada_manual()
+                    elif evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_z, pygame.K_j, pygame.K_e):
+                        if getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo:
+                            self.gerenciador_codec.avancar_ou_fechar()
+                        if getattr(self, "dialogo_fase_ativo", False):
                             self._dispensar_dialogo_fase()
+                        if evento.key == pygame.K_e and "Teia do Homem-Aranha" in self.player.itens:
+                            self.player.usar_teia(self.pontos_teia, self.paredes)
+                            self.conquistas.desbloquear("heroi_do_bairro")
                     else:
                         if evento.key == pygame.K_e and "Teia do Homem-Aranha" in self.player.itens:
                             self.player.usar_teia(self.pontos_teia, self.paredes)
@@ -3476,6 +3509,12 @@ class Jogo:
         if self.card_fase:
             self.card_fase.atualizar()
         self.fenda.atualizar()
+        if hasattr(self, "sistema_clima"):
+            self.sistema_clima.atualizar(1.0)
+        if hasattr(self, "gerenciador_codec"):
+            self.gerenciador_codec.atualizar(1.0)
+            if self.player.vida < self.player.vida_max * 0.3:
+                self.gerenciador_codec.disparar_alerta_vida_baixa(self.player.vida, self.tick_contador)
         if not getattr(self, "dialogo_fase_ativo", False) and self.timer_fala_fase > 0:
             self.timer_fala_fase -= 1
 
@@ -4011,6 +4050,10 @@ class Jogo:
                 cor_escuridao=self.iluminacao_data.get("cor_escuridao", (10, 12, 22, 230)),
             )
 
+        # Clima dinâmico e atmosfera viva da dimensão
+        if hasattr(self, "sistema_clima"):
+            self.sistema_clima.desenhar(self.tela_virtual)
+
         # Efeito de Fenda Dimensional (transição cósmica)
         self.fenda.desenhar(self.tela_virtual)
 
@@ -4111,6 +4154,10 @@ class Jogo:
                 self._banner_tut_rect = bg_tut
             self.tela_virtual.blit(self._banner_tut_surf, self._banner_tut_rect)
 
+        # Painel de Rádio Multiversal (Codec) estilo Metal Gear / Star Fox
+        if hasattr(self, "gerenciador_codec"):
+            self.gerenciador_codec.desenhar(self.tela_virtual, self.ui)
+
     def desenhar(self) -> None:
         if self.estado == ESTADO_MENU:
             self.ui.desenhar_menu(
@@ -4146,6 +4193,7 @@ class Jogo:
                 modo_daltonico=self.modo_daltonico,
                 assist_mode=self.assist_mode,
                 filtro_crt=getattr(self, "filtro_crt", "desligado"),
+                clima_ativo=getattr(self, "clima_dinamico", True),
                 tick=self.tick_contador,
             )
 

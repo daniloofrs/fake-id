@@ -1013,6 +1013,7 @@ class UI:
         modo_daltonico: str = "padrao",
         assist_mode: str = "desligado",
         filtro_crt: str = "desligado",
+        clima_ativo: bool = True,
         tick: int = 0,
     ) -> None:
         """Tela de configurações com suporte a abas, áudio e acessibilidade."""
@@ -1047,6 +1048,7 @@ class UI:
             # Aba JOGO
             txt_crt = ("OFF" if filtro_crt == "desligado" else "SMOOTH" if filtro_crt == "suave" else "ARCADE TUBE") if idioma == "en" else \
                       ("DESLIGADO" if filtro_crt == "desligado" else "SUAVE" if filtro_crt == "suave" else "ARCADE TUBÃO")
+            txt_clima = ("ON" if clima_ativo else "OFF") if idioma == "en" else ("LIGADO" if clima_ativo else "DESLIGADO")
             itens = [
                 ("SCREENSHAKE" if idioma == "en" else "TREMOR DE TELA",
                  ("ON" if screenshake_ativo else "OFF") if idioma == "en" else ("LIGADO" if screenshake_ativo else "DESLIGADO")),
@@ -1055,6 +1057,7 @@ class UI:
                 ("SPEEDRUN TIMER" if idioma == "en" else "CRONÔMETRO SPEEDRUN",
                  ("ON" if speedrun_ativo else "OFF") if idioma == "en" else ("LIGADO" if speedrun_ativo else "DESLIGADO")),
                 ("RETRO CRT FILTER" if idioma == "en" else "FILTRO RETRÔ CRT", txt_crt),
+                ("DYNAMIC WEATHER" if idioma == "en" else "CLIMA DINÂMICO", txt_clima),
                 ("FULLSCREEN" if idioma == "en" else "TELA CHEIA", "F11"),
                 ("BACK" if idioma == "en" else "VOLTAR", ""),
             ]
@@ -1078,8 +1081,8 @@ class UI:
                 ("BACK" if idioma == "en" else "VOLTAR", ""),
             ]
 
-        y_base = 90
-        espaco_itens = 32
+        y_base = 84
+        espaco_itens = 28
 
         for idx, (titulo, val) in enumerate(itens):
             y = y_base + idx * espaco_itens

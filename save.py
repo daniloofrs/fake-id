@@ -142,6 +142,8 @@ def carregar_progresso() -> dict | None:
         }
         if "crt" in cfg_raw:
             configuracoes["crt"] = str(cfg_raw["crt"])
+        if "clima_dinamico" in cfg_raw:
+            configuracoes["clima_dinamico"] = bool(cfg_raw["clima_dinamico"])
         if "vibracao" in cfg_raw:
             configuracoes["vibracao"] = bool(cfg_raw["vibracao"])
         if "speedrun" in cfg_raw:
@@ -247,6 +249,7 @@ def salvar_progresso(
             "daltonismo": "padrao",
             "assist": "desligado",
             "crt": "desligado",
+            "clima_dinamico": True,
             "volume_geral": 1.0,
             "volume_bgm": 1.0,
             "volume_sfx": 1.0,

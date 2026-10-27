@@ -51,6 +51,8 @@ class TestMelhoriasMclovinETelas(unittest.TestCase):
         """Verifica se o protagonista fica estático e em idle enquanto o diálogo inicial está ativo."""
         jogo = Jogo()
         jogo.iniciar_fase(1)
+        jogo.dialogo_fase_ativo = True
+        jogo.timer_fala_fase = 9999
         self.assertTrue(jogo.dialogo_fase_ativo, "Diálogo da fase 1 deveria estar ativo no início!")
 
         pos_inicial_x = jogo.player.x

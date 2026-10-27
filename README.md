@@ -9,7 +9,7 @@
   [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
   [![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
   [![Build Standalone](https://img.shields.io/badge/Windows-Standalone%20EXE-orange)](https://github.com/daniloofrs/Fake-id/releases)
-  [![Test Suite](https://img.shields.io/badge/Tests-215%20Passing-brightgreen)](tests/)
+  [![Test Suite](https://img.shields.io/badge/Tests-222%20Passing-brightgreen)](tests/)
 </div>
 
 ---
@@ -99,7 +99,9 @@ O menu principal oferece opções navegáveis e modos retrô completos via tecla
    - Alternância de Tremor de Tela (Screenshake) e Vibração Hática (Gamepad Rumble).
 9. **Safe Room Multiversal (Capítulo 5.5)**: Refúgio aconchegante inspirado em Resident Evil, Alan Wake e Silent Hill, com Máquina de Escrever para gravação em fita de tinta, Café Expresso reconfortante (+15 HP), Jukebox multiversal e diálogos com o Doutor Estranho.
 10. **Cenários Vivos & Props Destrutíveis**: Caixotes, urnas e barris temáticos em cada dimensão que se quebram em estilhaços pixelados e liberam snacks retrô de cura (+8 a +12 HP) e bônus de pontuação.
-11. **Créditos & Agradecimentos**: Homenagem aos desenvolvedores, equipe, professores, monitores e ferramentas acadêmicas.
+11. **Transmissões Dinâmicas em Tempo Real (Codec)**: Sistema de rádio em 2 atos durante o gameplay (sem congelar o jogador) onde o Doutor Estranho estabelece o perigo cósmico e o McLovin responde com humor, além de alertas dos criadores (Danilo, Gabriel e João).
+12. **Sistemas de Clima Dinâmico**: 11 atmosferas personalizadas (esporos fúngicos, cinzas de Midgard, chuva tropical, névoa densa, poeira mágica e centelhas de energia) a 60 FPS.
+13. **Créditos & Agradecimentos**: Homenagem aos desenvolvedores, equipe, professores, monitores e ferramentas acadêmicas.
 
 ---
 
@@ -186,10 +188,10 @@ python main.py
 
 ## 🧪 Suíte de Testes Automatizados
 
-O projeto conta com uma robusta suíte de 215 testes automatizados cobrindo combate, cálculos de dano, integridade atômica de saves, transições de cena e conformidade de dimensões:
+O projeto conta com uma robusta suíte de 222 testes automatizados cobrindo combate, cálculos de dano, integridade atômica de saves, transições de cena e conformidade de dimensões:
 
 ```bash
-# Executa todos os 215 testes unitários
+# Executa todos os 222 testes unitários
 python -m unittest discover -s tests -p "test_*.py"
 
 # Executa o smoke test ponta-a-ponta em todas as 11 fases

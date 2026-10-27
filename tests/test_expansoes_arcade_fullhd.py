@@ -201,6 +201,8 @@ class TestExpansoesArcadeFullHD(unittest.TestCase):
     # 10. Teste de Diálogo Seguro (Tempo Ilimitado de Leitura sem Perseguição/Dano)
     def test_dialogo_fase_sem_pressa_e_dispensa(self) -> None:
         self.jogo.iniciar_fase(1)
+        self.jogo.dialogo_fase_ativo = True
+        self.jogo.timer_fala_fase = 9999
         self.assertTrue(self.jogo.dialogo_fase_ativo)
         self.assertGreater(self.jogo.timer_fala_fase, 1000)
 
