@@ -292,6 +292,8 @@ class AudioManager:
         self.volume_geral: float = 0.7  # Multiplicador Master padrão (70%)
         self.volume_bgm: float = 0.7    # Volume BGM nativo padrão (70%)
         self.volume_sfx: float = 0.7    # Volume SFX nativo padrão (70%)
+        self.ducking_ativo: bool = False
+        self.ducking_fator: float = 1.0
 
         try:
             if not pygame.mixer.get_init():
@@ -433,20 +435,24 @@ class AudioManager:
             return None
 
     def _gerar_sons(self) -> None:
-        # 1. Golpe / Ataque (deslocamento de ar suave e aveludado: 220Hz -> 110Hz)
+        # 1. Golpe / Ataque (com 3 variações de pitch para evitar repetição mecânica)
         dur_golpe = 0.08
         n_golpe = int(SAMPLE_RATE * dur_golpe)
-        amostras_golpe = []
-        for i in range(n_golpe):
-            t = i / SAMPLE_RATE
-            prog = i / n_golpe
-            freq = 220.0 - 110.0 * prog
-            onda = math.sin(2.0 * math.pi * freq * t)
-            envelope = math.exp(-14.0 * prog)
-            amostras_golpe.append(onda * envelope * 0.65)
-        som = self._criar_som_buffer(amostras_golpe, volume=1.0)
-        if som:
-            self.sons["golpe"] = som
+        freqs_base = [210.0, 225.0, 240.0]
+        for idx, f_base in enumerate(freqs_base):
+            amostras_golpe = []
+            for i in range(n_golpe):
+                t = i / SAMPLE_RATE
+                prog = i / n_golpe
+                freq = f_base - (f_base * 0.5) * prog
+                onda = math.sin(2.0 * math.pi * freq * t)
+                envelope = math.exp(-14.0 * prog)
+                amostras_golpe.append(onda * envelope * 0.65)
+            som_g = self._criar_som_buffer(amostras_golpe, volume=1.0)
+            if som_g:
+                self.sons[f"golpe_{idx}"] = som_g
+                if idx == 1:
+                    self.sons["golpe"] = som_g
 
         # 2. Impacto ("thud" macio e acolchoado com ruído bem atenuado)
         dur_impacto = 0.09
@@ -880,14 +886,36 @@ class AudioManager:
         if "menu" in PARTITURAS_BGM:
             _ = self.bgm_trilhas["menu"]
 
-    def tocar(self, nome: str) -> None:
-        """Toca efeito sonoro com polifonia em canais secundários."""
+    def duck_bgm(self, ativo: bool, fator: float = 0.60) -> None:
+        """
+        Sidechain Ducking de BGM (skill audio-design):
+        Atenua o volume da música durante falas do Codec e slow-mo sem sobrescrever o volume base.
+        """
+        if not self.disponivel or not self.canal_bgm:
+            return
+        self.ducking_ativo = ativo
+        self.ducking_fator = fator if ativo else 1.0
+        try:
+            self.canal_bgm.set_volume(self.volume_bgm * self.volume_geral * self.ducking_fator)
+        except Exception:
+            pass
+
+    def tocar(self, nome: str, variacao: bool = True) -> None:
+        """Toca efeito sonoro com polifonia e variação sutil para evitar efeito metralhadora (skill audio-design)."""
         if not self.disponivel:
             return
-        som = self.sons.get(nome)
+        chave_som = nome
+        if variacao:
+            candidatos = [k for k in self.sons.keys() if k.startswith(f"{nome}_")]
+            if candidatos:
+                chave_som = random.choice(candidatos)
+
+        som = self.sons.get(chave_som) or self.sons.get(nome)
         if som:
             try:
-                som.set_volume(self.volume_sfx * self.volume_geral)
+                fator_var = random.uniform(0.94, 1.04) if variacao else 1.0
+                vol_final = max(0.0, min(1.0, self.volume_sfx * self.volume_geral * fator_var))
+                som.set_volume(vol_final)
                 som.play()
             except Exception:
                 pass

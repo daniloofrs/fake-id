@@ -368,29 +368,47 @@ class Enemy:
                     self.timer_ia = 15  # Telegrafa por 15 frames (~0.25s)
                     return
 
-        # 2. Comportamento: Shooter (Disparo de projétil esquivável)
+        # 2. Comportamento: Shooter (Disparo com telegrafia de fairness - skill game-ai)
         if eh_shooter:
-            self.cooldown_especial -= 1
-            if self.cooldown_especial <= 0 and dist < 280.0:
-                self.cooldown_especial = 110
-                if dist > 0:
-                    from efeitos import ProjetilInimigo
-                    v_proj = 3.2
-                    self.novos_projeteis.append(
-                        ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=14, cor=(80, 220, 80))
-                    )
+            if self.estado_ia == "telegrafando_tiro":
+                self.timer_ia -= 1
+                if self.timer_ia <= 0:
+                    self.estado_ia = "normal"
+                    self.cooldown_especial = 110
+                    if dist > 0:
+                        from efeitos import ProjetilInimigo
+                        v_proj = 3.2
+                        self.novos_projeteis.append(
+                            ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=14, cor=(80, 220, 80))
+                        )
+                return
+            elif self.estado_ia == "normal":
+                self.cooldown_especial -= 1
+                if self.cooldown_especial <= 0 and dist < 280.0:
+                    self.estado_ia = "telegrafando_tiro"
+                    self.timer_ia = 14  # Telegrafa tiro por 14 frames
+                    return
 
-        # 3. Shadow McLovin (Fase 2: Modo Fúria com Hadouken sombrio)
+        # 3. Shadow McLovin (Fase 2: Modo Fúria com Hadouken sombrio telegrafado)
         if eh_boss and self.vida <= self.vida_max * 0.5:
-            self.cooldown_especial -= 1
-            if self.cooldown_especial <= 0:
-                self.cooldown_especial = 130
-                if dist > 0:
-                    from efeitos import ProjetilInimigo
-                    v_proj = 3.6
-                    self.novos_projeteis.append(
-                        ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=20, cor=(180, 30, 220), raio=8)
-                    )
+            if self.estado_ia == "telegrafando_boss":
+                self.timer_ia -= 1
+                if self.timer_ia <= 0:
+                    self.estado_ia = "normal"
+                    self.cooldown_especial = 130
+                    if dist > 0:
+                        from efeitos import ProjetilInimigo
+                        v_proj = 3.6
+                        self.novos_projeteis.append(
+                            ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=20, cor=(180, 30, 220), raio=8)
+                        )
+                return
+            elif self.estado_ia == "normal":
+                self.cooldown_especial -= 1
+                if self.cooldown_especial <= 0:
+                    self.estado_ia = "telegrafando_boss"
+                    self.timer_ia = 16
+                    return
 
         # Componente tangencial para Velociraptor (flanqueamento lateral)
         tang_x, tang_y = 0.0, 0.0
@@ -422,7 +440,7 @@ class Enemy:
             self.animador.definir_estado("hurt")
         elif self.estado_ia == "dash":
             self.animador.definir_estado("attack")
-        elif self.estado_ia == "telegrafando" or self.timer_fusivel > 0:
+        elif self.estado_ia.startswith("telegrafando") or self.timer_fusivel > 0:
             self.animador.definir_estado("idle")
         else:
             self.animador.definir_estado("walk")
@@ -519,7 +537,7 @@ class Enemy:
 
             if self.tempo_hit > 0:
                 img = silhueta(img, (255, 255, 255))
-            elif self.estado_ia == "telegrafando" and (self.timer_ia // 3) % 2 == 0:
+            elif self.estado_ia.startswith("telegrafando") and (self.timer_ia // 3) % 2 == 0:
                 img = silhueta(img, (255, 50, 50))  # Flash vermelho de telegrafia
             destino = img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1))
 
@@ -558,11 +576,11 @@ class Enemy:
             pygame.draw.circle(surface, (150, 30, 200), self.rect.center, raio_aura, 1)
 
         # Indicador de telegrafia em placeholder
-        if self.estado_ia == "telegrafando" and self.sprite is None:
+        if self.estado_ia.startswith("telegrafando") and self.sprite is None:
             pygame.draw.rect(surface, (255, 50, 50), self.rect, 2)
 
         # Alerta telegrafado de perigo / Perfect Dash window ('!')
-        if self.estado_ia == "telegrafando" or self.timer_fusivel > 0:
+        if self.estado_ia.startswith("telegrafando") or self.timer_fusivel > 0:
             alerta_x = self.rect.centerx
             alerta_y = topo - 14
             cor_alerta = (255, 50, 50) if self.timer_fusivel > 0 else (255, 235, 40)

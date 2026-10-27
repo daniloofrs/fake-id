@@ -51,6 +51,7 @@ class Player:
         self.olhando_direita: bool = True
         self.vida_max: int = 100
         self.vida: int = 100
+        self.vida_ghost: float = 100.0
         self.resistencia: float = 0.0
         self.ataque: int = 15
         self.vel: float = 1.5
@@ -66,6 +67,7 @@ class Player:
         self.tempo_ataque: int = 0
         self.cooldown_ataque: int = 0
         self.hitbox_ataque: pygame.Rect = pygame.Rect(0, 0, 0, 0)
+        self.buffer_ataque_timer: int = 0
         self.combo_golpe_atual: int = 1
         self.timer_combo_golpe: int = 0
         self.golpe_pesado: bool = False
@@ -223,9 +225,13 @@ class Player:
         if abs(self.kb_vy) < 0.05:
             self.kb_vy = 0.0
 
-        # Disparo de golpe/ataque
-        if (_tecla(pygame.K_SPACE) or gp_ataque) and self.cooldown_ataque == 0 and not self.atacando:
-            self.iniciar_ataque()
+        # Disparo de golpe/ataque com Input Buffer (skill input-systems)
+        quer_atacar = _tecla(pygame.K_SPACE) or gp_ataque
+        if quer_atacar:
+            if self.cooldown_ataque == 0 and not self.atacando and self.dash_timer == 0:
+                self.iniciar_ataque()
+            else:
+                self.buffer_ataque(8)
 
         # Teia do Homem-Aranha (acionada com E se possuir o item)
         if _tecla(pygame.K_e) and "Teia do Homem-Aranha" in self.itens:
@@ -292,8 +298,8 @@ class Player:
         self.golpe_pesado = (self.combo_golpe_atual == 3) or ("Martelo de Thor" in self.itens)
 
         if self.golpe_pesado:
-            self.escala_x = 1.15  # Squash & stretch marcante de golpe pesado
-            self.escala_y = 0.88
+            self.escala_x = 1.28  # Squash & stretch enérgico (skill game-feel)
+            self.escala_y = 0.78
         else:
             self.escala_x = 1.0  # Proporção esguia natural sem esticar horizontalmente
             self.escala_y = 1.0
@@ -344,6 +350,10 @@ class Player:
 
         hitbox.center = (round(centro_x), round(centro_y))
         self.hitbox_ataque = hitbox
+
+    def buffer_ataque(self, frames: int = 8) -> None:
+        """Enfileira comando de ataque por uma janela de tolerância de frames (Input Buffer)."""
+        self.buffer_ataque_timer = frames
 
     def usar_teia(self, pontos_teia: list[tuple[int, int]], paredes: list[pygame.Rect]) -> bool:
         """
@@ -436,6 +446,20 @@ class Player:
             if self.perfect_dash_timer <= 0:
                 self.perfect_dash_ativo = False
 
+        # Input Buffering de ataque (janela de tolerância para combos fluidos)
+        if hasattr(self, "buffer_ataque_timer") and self.buffer_ataque_timer > 0:
+            self.buffer_ataque_timer -= 1
+            if not self.atacando and self.cooldown_ataque <= 0 and self.dash_timer <= 0:
+                self.iniciar_ataque()
+                self.buffer_ataque_timer = 0
+
+        # Decaimento suave da Ghost Bar de vida (estilo beat em up / fighting game)
+        if hasattr(self, 'vida_ghost'):
+            if self.vida_ghost > self.vida:
+                self.vida_ghost = max(float(self.vida), self.vida_ghost - 0.45)
+            elif self.vida_ghost < self.vida:
+                self.vida_ghost = float(self.vida)
+
         # Atenuação das sombras fantasma da esquiva
         for s in self.sombras_dash:
             s["alpha"] -= 20.0
@@ -481,6 +505,8 @@ class Player:
         """Cura a vida do jogador respeitando vida_max. Retorna a quantidade efetiva curada."""
         vida_antiga = self.vida
         self.vida = min(self.vida_max, self.vida + max(0, quantidade))
+        if hasattr(self, 'vida_ghost') and self.vida_ghost < self.vida:
+            self.vida_ghost = float(self.vida)
         return self.vida - vida_antiga
 
     def tomar_dano(self, dano_base: int, knockback_vetor: tuple[float, float] | None = None) -> int:
@@ -551,6 +577,8 @@ class Player:
 
         self.fragmentos = min(10, self.fragmentos + 1)
         self.vida = self.vida_max
+        if hasattr(self, 'vida_ghost'):
+            self.vida_ghost = float(self.vida_max)
 
     def reset_fase(self, pos_spawn: tuple[int, int]) -> None:
         """
@@ -561,6 +589,8 @@ class Player:
         self.x = float(self.rect.centerx)
         self.y = float(self.rect.centery)
         self.vida = self.vida_max
+        if hasattr(self, 'vida_ghost'):
+            self.vida_ghost = float(self.vida_max)
         self.atacando = False
         self.tempo_ataque = 0
         self.cooldown_ataque = 0

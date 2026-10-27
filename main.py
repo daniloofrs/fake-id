@@ -2305,8 +2305,10 @@ class Jogo:
                     elif self.estado == ESTADO_FASE:
                         if getattr(self, "dialogo_fase_ativo", False):
                             self._dispensar_dialogo_fase()
-                        elif self.player.cooldown_ataque == 0 and not self.player.atacando:
+                        elif self.player.cooldown_ataque == 0 and not self.player.atacando and self.player.dash_timer <= 0:
                             self.player.iniciar_ataque()
+                        else:
+                            self.player.buffer_ataque(8)
                     elif self.estado == ESTADO_SELECAO_FASES:
                         if self.fase_selecionada <= self.maior_fase_desbloqueada:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
@@ -2873,6 +2875,17 @@ class Jogo:
     def atualizar(self) -> None:
         self.tick_contador += 1
 
+        # Sidechain Ducking de áudio (skill audio-design):
+        # Atenua a BGM durante Codec, balão de fala ou slowmo
+        precisa_duck = (
+            bool(getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo)
+            or bool(getattr(self, "balao_mclovin_timer", 0) > 0)
+            or bool(getattr(self, "slowmo_timer", 0) > 0)
+        )
+        if hasattr(self, "audio") and hasattr(self.audio, "duck_bgm"):
+            if precisa_duck != getattr(self.audio, "ducking_ativo", False):
+                self.audio.duck_bgm(precisa_duck)
+
         # Decaimento do toast do Modo Apresentação
         if getattr(self, "timer_toast_apresentacao", 0) > 0:
             self.timer_toast_apresentacao -= 1
@@ -3163,8 +3176,8 @@ class Jogo:
                             kx, ky = self.player.olhando_direcao
                         eh_pesado = getattr(self.player, "golpe_pesado", False) or ("Martelo de Thor" in self.player.itens)
                         inimigo.tomar_dano(self.player.ataque, (kx, ky), self.paredes, golpe_pesado=eh_pesado)
+                        self.efeitos.adicionar_trauma(0.42 if eh_pesado else 0.16)
                         if eh_pesado:
-                            self.efeitos.screenshake.tremer(intensidade=2.2, duracao=6)
                             if inimigo.vida > 0:
                                 self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top - 8, 0, cor=(255, 200, 50), texto="SMASH!")
 
@@ -3189,7 +3202,7 @@ class Jogo:
                         if getattr(inimigo, "escudo_boss_ativo", False):
                             # Golpe defletido pela Barreira Dimensional
                             self.audio.tocar("bonus")
-                            self.efeitos.criar_faíscas_impacto(inimigo.rect.centerx, inimigo.rect.centery, qtd=8, cor_base=(160, 40, 230))
+                            self.efeitos.criar_faiscas_impacto(inimigo.rect.centerx, inimigo.rect.centery, qtd=8, cor_base=(160, 40, 230), dir_x=kx, dir_y=ky)
                             self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, 0, cor=(180, 80, 255), texto="BLOQUEADO!")
                         else:
                             eh_vulneravel = getattr(inimigo, "timer_enfraquecido", 0) > 0

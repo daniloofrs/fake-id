@@ -243,29 +243,52 @@ class NumeroDano:
 
 
 class GerenciadorScreenshake:
+    """
+    Gerenciador de Screenshake por Trauma Quadrático (skill game-feel):
+    - O trauma acumula entre 0.0 e 1.0 (clamped).
+    - O deslocamento efetivo é proporcional a trauma^2 (pequenos impactos mal vibram,
+      grandes impactos causam pancadas vigorosas com amortecimento orgânico).
+    - Usa oscilações senoidais/cossenoidais combinadas para evitar zumbido estático.
+    - Mantém compatibilidade total com tremer(intensidade, duracao).
+    """
     def __init__(self) -> None:
+        self.trauma: float = 0.0
+        self.decaimento: float = 0.05
+        self.tempo: float = 0.0
         self.intensidade: float = 0.0
         self.duracao: int = 0
         self.offset_x: int = 0
         self.offset_y: int = 0
 
+    def adicionar_trauma(self, valor: float) -> None:
+        """Adiciona trauma (0.0 a 1.0) acumulativo."""
+        self.trauma = max(0.0, min(1.0, self.trauma + max(0.0, valor)))
+
     def tremer(self, intensidade: float = 2.0, duracao: int = 5) -> None:
-        """Inicia screenshake suave (intensidade em pixels, duração em frames)."""
+        """Compatibilidade retroativa: converte intensidade em trauma."""
         self.intensidade = max(self.intensidade, intensidade)
         self.duracao = max(self.duracao, duracao)
+        trauma_equiv = min(1.0, intensidade / 5.0)
+        self.adicionar_trauma(trauma_equiv)
 
     def atualizar(self) -> None:
-        if self.duracao > 0:
-            self.duracao -= 1
-            # Gera deslocamento aleatório suave de até 'intensidade' pixels
-            dx = round((random.random() * 2.0 - 1.0) * self.intensidade)
-            dy = round((random.random() * 2.0 - 1.0) * self.intensidade)
-            self.offset_x = dx
-            self.offset_y = dy
-            self.intensidade = max(0.0, self.intensidade * 0.8)
+        if self.trauma > 0.001:
+            self.tempo += 1.0
+            shake = self.trauma * self.trauma  # Relação quadrática do game-feel
+            max_offset = 7.0  # Em 640x360, 7px é nítido e vigoroso sem enjoar
+            self.offset_x = round(max_offset * shake * math.sin(self.tempo * 1.7))
+            self.offset_y = round(max_offset * shake * math.cos(self.tempo * 2.3))
+            self.trauma = max(0.0, self.trauma - self.decaimento)
         else:
             self.offset_x = 0
             self.offset_y = 0
+            self.trauma = 0.0
+            self.tempo = 0.0
+
+        if self.duracao > 0:
+            self.duracao -= 1
+            self.intensidade = max(0.0, self.intensidade * 0.8)
+        else:
             self.intensidade = 0.0
 
 
@@ -591,17 +614,28 @@ class GerenciadorEfeitos:
         """Zera qualquer hitstop pendente."""
         self.hitstop_frames = 0
 
+    def adicionar_trauma(self, valor: float) -> None:
+        """Injeta trauma no screenshake (0.0 a 1.0)."""
+        self.screenshake.adicionar_trauma(valor)
+
     def criar_faiscas_impacto(
         self,
         x: float,
         y: float,
         qtd: int = 5,
         cor_base: tuple[int, int, int] = (255, 215, 60),
+        dir_x: float = 0.0,
+        dir_y: float = 0.0,
     ) -> None:
-        """Gera faíscas ao golpear inimigos."""
+        """Gera faíscas ao golpear inimigos com bias direcional de impacto."""
         for _ in range(qtd):
-            angulo = random.uniform(0, 2 * math.pi)
-            vel = random.uniform(0.6, 1.8)
+            if dir_x != 0.0 or dir_y != 0.0:
+                ang_base = math.atan2(dir_y, dir_x)
+                angulo = ang_base + random.uniform(-0.85, 0.85)
+                vel = random.uniform(1.2, 2.6)
+            else:
+                angulo = random.uniform(0, 2 * math.pi)
+                vel = random.uniform(0.6, 1.8)
             vx = math.cos(angulo) * vel
             vy = math.sin(angulo) * vel - 0.4
             variacao_cor = (
