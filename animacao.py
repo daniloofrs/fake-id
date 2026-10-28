@@ -169,7 +169,11 @@ def gerar_frame_dano(sprite_base: pygame.Surface) -> pygame.Surface:
     return f_dano
 
 
-def criar_animador_entidade(sprite_base: pygame.Surface | None, tipo: str = "comum") -> AnimadorSprite:
+def criar_animador_entidade(
+    sprite_base: pygame.Surface | None,
+    tipo: str = "comum",
+    sprite_path: str | None = None,
+) -> AnimadorSprite:
     """Fábrica de AnimadorSprite configurado com idle, walk, attack e hurt."""
     animador = AnimadorSprite()
 
@@ -199,6 +203,16 @@ def criar_animador_entidade(sprite_base: pygame.Surface | None, tipo: str = "com
                 if f:
                     fw.append(f)
             if len(fw) == 4:
+                frames_walk = fw
+        except Exception:
+            pass
+
+    elif sprite_path:
+        try:
+            from recursos import carregar_frames_walk_inimigo
+            altura_alvo = sprite_base.get_height() if sprite_base else 42
+            fw = carregar_frames_walk_inimigo(sprite_path, altura_alvo)
+            if fw and len(fw) >= 2:
                 frames_walk = fw
         except Exception:
             pass

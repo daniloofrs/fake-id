@@ -202,11 +202,13 @@ class NumeroDano:
         cor: tuple[int, int, int] = (255, 230, 80),
         tempo_vida: int = 28,
         texto: str | None = None,
+        critico: bool = False,
     ) -> None:
         self.x = float(x)
         self.y = float(y)
         self.valor = valor
         self.texto_custom = texto
+        self.critico = critico
         if isinstance(cor, (tuple, list)):
             self.cor = tuple(max(0, min(255, int(round(c)))) for c in cor[:4])
         else:
@@ -215,7 +217,15 @@ class NumeroDano:
         self.vida_max = tempo_vida
         # Arco parabólico dinâmico 8-bit com dispersão horizontal e gravidade
         self.vx = random.uniform(-0.55, 0.55)
-        self.vy = random.uniform(-1.25, -0.75)
+        if critico:
+            self.cor = (255, 225, 40)
+            self.tempo_vida = tempo_vida + 8
+            self.vida_max = self.tempo_vida
+            self.vx = random.uniform(-0.85, 0.85)
+            self.vy = random.uniform(-1.85, -1.35)
+            self.gravidade = 0.055
+        else:
+            self.vy = random.uniform(-1.25, -0.75)
         self.gravidade = 0.045
         self.ativa = True
 
@@ -233,6 +243,8 @@ class NumeroDano:
         if not self.ativa:
             return
         texto = self.texto_custom if self.texto_custom is not None else f"{self.valor}"
+        if getattr(self, "critico", False) and not self.texto_custom:
+            texto = f"!{self.valor}!"
         # Sombra 8-bit
         sombra = fonte.render(texto, False, (10, 10, 15))
         surface.blit(sombra, (round(self.x) + 1, round(self.y) + 1))
@@ -1001,10 +1013,11 @@ class GerenciadorEfeitos:
         valor: int,
         cor: tuple[int, int, int] = (255, 220, 80),
         texto: str | None = None,
+        critico: bool = False,
     ) -> None:
         px = x + random.uniform(-4, 4) - 4
         py = y - 4
-        self.numeros_dano.append(NumeroDano(px, py, valor, cor=cor, texto=texto))
+        self.numeros_dano.append(NumeroDano(px, py, valor, cor=cor, texto=texto, critico=critico))
 
     def criar_portal_spawn(self, x: float, y: float, duracao: int = 24) -> None:
         """Invoca uma fenda dimensional 8-bit onde o inimigo materializa."""

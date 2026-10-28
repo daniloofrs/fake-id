@@ -162,6 +162,64 @@ def carregar_sprite(
 _cache_silhuetas: dict[tuple, pygame.Surface] = {}
 
 
+def carregar_frames_walk_inimigo(
+    caminho_base: str | None,
+    altura: int = 42,
+    max_frames: int = 4,
+) -> list[pygame.Surface] | None:
+    """
+    Carrega o ciclo de caminhada (walk frames) dedicado para um inimigo.
+    Procura por variações de arquivo com sufixos _walk_0, _walk_1, etc.
+    Exemplos:
+      assets/Personagens/walk/infectado_walk_0.png
+      assets/Personagens/walk/Infectado - Fase 1_walk_0.png
+      assets/Personagens/Infectado - Fase 1_walk_0.png
+    Retorna a lista de frames carregados (se houver pelo menos 2 frames válidos) ou None.
+    """
+    if not caminho_base:
+        return None
+
+    nome_completo = os.path.basename(caminho_base)
+    nome_sem_ext = os.path.splitext(nome_completo)[0]
+    diretorio = os.path.dirname(caminho_base) or "assets/Personagens"
+
+    prefixos = [
+        nome_sem_ext,
+        nome_sem_ext.lower(),
+        nome_sem_ext.split(" - ")[0].strip().lower(),
+        nome_sem_ext.split(" - ")[0].strip().lower().replace(" ", "_"),
+        nome_sem_ext.replace(" - ", "_").replace(" ", "_").lower(),
+    ]
+    pastas = [
+        os.path.join(diretorio, "walk").replace("\\", "/"),
+        diretorio.replace("\\", "/"),
+        "assets/Personagens/walk",
+        "assets/Personagens",
+    ]
+
+    for pasta in pastas:
+        for pref in prefixos:
+            frames: list[pygame.Surface] = []
+            for i in range(max_frames):
+                cand1 = f"{pasta}/{pref}_walk_{i}.png"
+                cand2 = f"{pasta}/{pref}_{i}.png"
+                f = None
+                if os.path.isfile(caminho_absoluto(cand1)):
+                    f = carregar_sprite(cand1, altura)
+                elif os.path.isfile(caminho_absoluto(cand2)):
+                    f = carregar_sprite(cand2, altura)
+
+                if f is not None:
+                    frames.append(f)
+                else:
+                    break
+
+            if len(frames) >= 2:
+                return frames
+
+    return None
+
+
 def silhueta(sprite: pygame.Surface, cor: tuple[int, int, int]) -> pygame.Surface:
     """Versão chapada do sprite em uma única cor (usada no flash de dano)."""
     chave = ("silhueta", id(sprite), cor)

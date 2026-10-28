@@ -3204,7 +3204,9 @@ class Jogo:
                     if getattr(self, "dialogo_fase_ativo", False):
                         self._dispensar_dialogo_fase()
                     if self.player.registrar_acerto(inimigo):
-                        self.efeitos.aplicar_hitstop(4 if inimigo.vida <= self.player.ataque else 2)
+                        eh_pesado = getattr(self.player, "golpe_pesado", False) or ("Martelo de Thor" in self.player.itens)
+                        eh_fatal = inimigo.vida <= self.player.ataque
+                        self.efeitos.aplicar_hitstop(5 if eh_fatal else (4 if eh_pesado else 2))
                         kx = float(inimigo.rect.centerx - self.player.rect.centerx)
                         ky = float(inimigo.rect.centery - self.player.rect.centery)
                         if kx == 0 and ky == 0:
@@ -3248,7 +3250,7 @@ class Jogo:
                             cor_faísca = (255, 235, 60) if eh_vulneravel else ((255, 120, 30) if "Lâmina do Caos" in self.player.itens else (255, 220, 80))
                             self.efeitos.criar_faíscas_impacto(inimigo.rect.centerx, inimigo.rect.centery, qtd=8 if eh_vulneravel else 5, cor_base=cor_faísca)
                             cor_dano = (255, 230, 40) if eh_vulneravel else ((255, 110, 30) if ("Lâmina do Caos" in self.player.itens or self.player.ataque >= 25) else (255, 235, 100))
-                            self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, dano_causado, cor=cor_dano)
+                            self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, dano_causado, cor=cor_dano, critico=(eh_vulneravel or eh_pesado))
                             self._verificar_morte_inimigo(inimigo)
 
                 # 2. Inimigo persegue o jogador e causa dano por contato (desacelerado durante Slow-Motion Finisher)

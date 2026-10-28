@@ -52,7 +52,11 @@ class Enemy:
             pygame.transform.flip(self.sprite, True, False) if self.sprite else None
         )
         from animacao import criar_animador_entidade, AnimadorSprite
-        self.animador: AnimadorSprite = criar_animador_entidade(self.sprite, tipo="boss" if tipo == "shadow_mclovin" else "comum")
+        self.animador: AnimadorSprite = criar_animador_entidade(
+            self.sprite,
+            tipo="boss" if tipo == "shadow_mclovin" else "comum",
+            sprite_path=sprite_path,
+        )
         self._anim_timer: int = 0
         self.escala_x: float = 1.0
         self.escala_y: float = 1.0
