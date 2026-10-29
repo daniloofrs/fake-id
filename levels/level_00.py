@@ -43,7 +43,7 @@ LEVEL_DATA = {
         "largura": 16,
         "altura": 16,
         "cor": (255, 215, 0),
-        "nome": "Portal Dimensional (Saída do Quarto)"
+        "nome": "Identidade Falsa (Fake ID / Portal Dimensional)"
     },
     "hordas": [INIMIGOS_PROLOGO],
     "inimigos": INIMIGOS_PROLOGO,
