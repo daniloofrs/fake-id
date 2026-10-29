@@ -86,6 +86,19 @@ TEXTOS: dict[str, dict[str, str]] = {
         "scorecard_tempo_total": "TEMPO",
         "scorecard_pontos": "PTS",
         "scorecard_continuar": "[ENTER / ESPAÇO] Continuar",
+
+        # Códice / Bestiário CCGS
+        "codice_rodape_bestiario": "Q/E: Abas   W/S: Inimigo   ESPAÇO: Pose/Walk   ENTER: Tema   ESC: Voltar",
+        "codice_nota_mclovin": "NOTA DO McLOVIN:",
+        "menu_dica_0": "Inicie uma nova jornada pelas 11 dimensões do multiverso!",
+        "menu_dica_1": "Retome sua campanha do último ponto de salvamento.",
+        "menu_dica_2": "Rejogue qualquer dimensão desbloqueada em busca do Rank S.",
+        "menu_dica_3": "Explore o Bestiário animado em 4 quadros, dimensões e relíquias.",
+        "menu_dica_4": "Confira seus troféus de bronze, prata e ouro conquistados.",
+        "menu_dica_5": "Ouça a Jukebox 8-bit, visite o Museu e jogue a Maratona Arcade.",
+        "menu_dica_6": "Ajuste áudio, filtro CRT, clima dinâmico e acessibilidade.",
+        "menu_dica_7": "Conheça os criadores do projeto acadêmico Fake ID.",
+        "menu_dica_8": "Salva configurações e encerra a sessão multiversal.",
     },
     "en": {
         # Main Menu
@@ -160,6 +173,19 @@ TEXTOS: dict[str, dict[str, str]] = {
         "scorecard_tempo_total": "TIME",
         "scorecard_pontos": "PTS",
         "scorecard_continuar": "[ENTER / SPACE] Continue",
+
+        # Codex / Bestiary CCGS
+        "codice_rodape_bestiario": "Q/E: Tabs   W/S: Enemy   SPACE: Pose/Walk   ENTER: Theme   ESC: Back",
+        "codice_nota_mclovin": "McLOVIN'S NOTE:",
+        "menu_dica_0": "Start a brand new journey across all 11 dimensions!",
+        "menu_dica_1": "Resume your campaign from the last checkpoint.",
+        "menu_dica_2": "Replay any unlocked dimension to chase Rank S.",
+        "menu_dica_3": "Inspect the 4-frame animated Bestiary, dimensions and relics.",
+        "menu_dica_4": "View your unlocked bronze, silver and gold trophies.",
+        "menu_dica_5": "Listen to the 8-bit Jukebox, visit the Museum and play Boss Rush.",
+        "menu_dica_6": "Customize audio, CRT filter, weather and accessibility.",
+        "menu_dica_7": "Meet the creators of the Fake ID academic project.",
+        "menu_dica_8": "Save settings and exit the multiverse session.",
     },
 }
 

@@ -767,6 +767,7 @@ class Jogo:
             self.conquistas.carregar_do_save(self.dados_save.get("conquistas", []))
         self.codice_aba: int = 0
         self.codice_item: int = 0
+        self.codice_modo_anim: int = 0
         self.conquista_selecionada: int = 0
         self.blocos_destruidos_total: int = 0
         self.dano_sofrido_fase_atual: int = 0
@@ -1946,6 +1947,18 @@ class Jogo:
                         self.codice_item = (self.codice_item - 1) % max(1, total_itens_aba)
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
                         self.codice_item = (self.codice_item + 1) % max(1, total_itens_aba)
+                    elif evento.key == pygame.K_SPACE:
+                        self.codice_modo_anim = (getattr(self, "codice_modo_anim", 0) + 1) % 3
+                        self.audio.tocar("impacto" if self.codice_modo_anim == 2 else "menu_navegar")
+                    elif evento.key == pygame.K_RETURN:
+                        if self.codice_aba == 0 and 0 <= self.codice_item < len(codice.BESTIARIO):
+                            item_b = codice.BESTIARIO[self.codice_item]
+                            if item_b.fase_minima <= self.maior_fase_desbloqueada:
+                                self.audio.tocar_bgm(getattr(item_b, "bgm_tema", f"fase_{item_b.fase_minima:02d}"), loop=True)
+                        elif self.codice_aba == 1 and 0 <= self.codice_item < len(codice.DIMENSOES):
+                            item_d = codice.DIMENSOES[self.codice_item]
+                            if item_d.numero <= self.maior_fase_desbloqueada:
+                                self.audio.tocar_bgm(f"fase_{item_d.numero:02d}", loop=True)
 
                 elif self.estado == ESTADO_CONQUISTAS:
                     if evento.key == pygame.K_ESCAPE:
@@ -4366,6 +4379,7 @@ class Jogo:
                 self.codice_item,
                 self.maior_fase_desbloqueada,
                 tick=self.tick_contador,
+                modo_anim=getattr(self, "codice_modo_anim", 0),
             )
 
         elif self.estado == ESTADO_CONQUISTAS:

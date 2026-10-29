@@ -15,6 +15,9 @@ class EntradaInimigo:
     dano_aprox: int
     fase_minima: int
     descricao: str
+    velocidade_aprox: float = 0.85
+    bgm_tema: str = "fase_01"
+    comentario_mclovin: str = ""
 
 
 @dataclass
@@ -47,6 +50,9 @@ BESTIARIO: list[EntradaInimigo] = [
         dano_aprox=10,
         fase_minima=1,
         descricao="Vítima de esporos fúngicos com sede de sangue. Não aceita documento de identidade do Havaí em hipótese alguma.",
+        velocidade_aprox=0.80,
+        bgm_tema="fase_01",
+        comentario_mclovin="Cara, esse cogumelo na cabeça dele parece a lasanha esquecida na geladeira do Seth!",
     ),
     EntradaInimigo(
         tipo="guerreiro_nordico",
@@ -56,6 +62,9 @@ BESTIARIO: list[EntradaInimigo] = [
         dano_aprox=14,
         fase_minima=2,
         descricao="Bárbaro musculoso de Midgard. Grita ordens em nórdico arcaico e possui resistência corporal colossal.",
+        velocidade_aprox=0.80,
+        bgm_tema="fase_02",
+        comentario_mclovin="Se o Kratos aparecer atrás desse esqueleto com machado, eu finjo que sou estátua de gelo!",
     ),
     EntradaInimigo(
         tipo="creeper",
@@ -65,6 +74,9 @@ BESTIARIO: list[EntradaInimigo] = [
         dano_aprox=18,
         fase_minima=3,
         descricao="Entidade verde silenciosa que odeia arquitetos e jovens do Havaí. Se aproxima furtivamente e causa estragos.",
+        velocidade_aprox=0.85,
+        bgm_tema="fase_03",
+        comentario_mclovin="Por que ele faz 'tssss' quando chega perto?! Afasta da minha carteira plastificada, seu arbusto quadrado!",
     ),
     EntradaInimigo(
         tipo="freddy_animatronico",
@@ -74,6 +86,9 @@ BESTIARIO: list[EntradaInimigo] = [
         dano_aprox=20,
         fase_minima=4,
         descricao="Animatrônicos metálicos abandonados em uma pizzaria decadente. Atacam no escuro guiados por risadas sinistras.",
+        velocidade_aprox=0.75,
+        bgm_tema="fase_04",
+        comentario_mclovin="Um urso de cartola e gravata borboleta... Ainda se veste melhor que eu na foto do RG!",
     ),
     EntradaInimigo(
         tipo="robo_pilhas",
@@ -83,6 +98,9 @@ BESTIARIO: list[EntradaInimigo] = [
         dano_aprox=15,
         fase_minima=5,
         descricao="Autômato mecânico criado pelo Dr. Eggman com engrenagens baratas e investidas hipervelozes.",
+        velocidade_aprox=1.10,
+        bgm_tema="fase_05",
+        comentario_mclovin="Essa joaninha turbinada corre quase tão rápido quanto a viatura dos policiais Slater e Michaels!",
     ),
     EntradaInimigo(
         tipo="soldado_thanos",
@@ -92,6 +110,9 @@ BESTIARIO: list[EntradaInimigo] = [
         dano_aprox=18,
         fase_minima=6,
         descricao="Tropa de choque cósmica leal ao Titã Louco. Dispara projéteis de plasma energético em formação cerrada.",
+        velocidade_aprox=0.85,
+        bgm_tema="fase_06",
+        comentario_mclovin="Armadura dourada alienígena e rifle laser? Rebato tudo no estilo beisebol de Honolulu!",
     ),
     EntradaInimigo(
         tipo="slasher_assassino",
@@ -101,6 +122,9 @@ BESTIARIO: list[EntradaInimigo] = [
         dano_aprox=24,
         fase_minima=7,
         descricao="Assassino imortal que caminha devagar na escuridão, mas parece se teletransportar quando você pisca.",
+        velocidade_aprox=0.75,
+        bgm_tema="fase_07",
+        comentario_mclovin="Regra número 1 dos filmes de terror: nunca correr pra cabana escura! Regra 2: proteger o colete!",
     ),
     EntradaInimigo(
         tipo="lutador_clube",
@@ -110,6 +134,9 @@ BESTIARIO: list[EntradaInimigo] = [
         dano_aprox=22,
         fase_minima=8,
         descricao="Pugilista clandestino sem camisa. Quebra as duas primeiras regras do clube sempre que vê o McLovin.",
+        velocidade_aprox=0.90,
+        bgm_tema="fase_08",
+        comentario_mclovin="Eu tentei explicar que sou doador de órgãos no Havaí, mas ele levou isso literal demais!",
     ),
     EntradaInimigo(
         tipo="soldado_plastico",
@@ -119,6 +146,9 @@ BESTIARIO: list[EntradaInimigo] = [
         dano_aprox=16,
         fase_minima=9,
         descricao="Tropa de brinquedo ultra-disciplinada. Mantém vigilância perimetral e dispara pequenos dardos de precisão.",
+        velocidade_aprox=0.85,
+        bgm_tema="fase_09",
+        comentario_mclovin="Como que ele anda tão rápido com os dois pés colados numa base de plástico verde?!",
     ),
     EntradaInimigo(
         tipo="velociraptor",
@@ -128,6 +158,9 @@ BESTIARIO: list[EntradaInimigo] = [
         dano_aprox=26,
         fase_minima=10,
         descricao="Predador jurássico de inteligência perturbadora. Abre portas, salta paredes e caça em bando veloz.",
+        velocidade_aprox=1.15,
+        bgm_tema="fase_10",
+        comentario_mclovin="Clever girl coisa nenhuma! Esse calango pré-histórico quase rasgou meu bolso da carteira!",
     ),
     EntradaInimigo(
         tipo="shadow_mclovin",
@@ -137,6 +170,9 @@ BESTIARIO: list[EntradaInimigo] = [
         dano_aprox=30,
         fase_minima=11,
         descricao="A antítese sombria de Fogell. Possui uma identidade falsa perfeita, domina o Hadouken e quer reinar no Multiverso.",
+        velocidade_aprox=1.05,
+        bgm_tema="fase_11",
+        comentario_mclovin="Ele tem meu corte de cabelo, meus óculos e solta Hadouken roxo?! Só existe UM McLovin neste multiverso!",
     ),
 ]
 

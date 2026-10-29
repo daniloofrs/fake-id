@@ -77,7 +77,7 @@ MAPA_SPRITES_BESTIARIO: dict[int, str] = {
     8: "assets/Personagens/Lutador - Fase 8.png",
     9: "assets/Personagens/Soldadinho - Fase 9.png",
     10: "assets/Personagens/Velociraptor - Fase 10.png",
-    11: "assets/Personagens/Shadow McLovin - Fase 11.png",
+    11: "assets/Personagens/Clone Sombrio - Fase 11.png",
 }
 
 CORES_TEMAS_FASES: dict[int, dict[str, Any]] = {
@@ -165,6 +165,7 @@ class UI:
         self._overlay_surf: pygame.Surface = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
         self._cache_molduras: dict[tuple[int, int], pygame.Surface] = {}
         self._cache_sprites_museu: dict[str, pygame.Surface] = {}
+        self._cache_walk_bestiario: dict[tuple[str, int], list[pygame.Surface]] = {}
         try:
             from recursos import _carregar_imagem, carregar_sprite
             img_d = _carregar_imagem("assets/Personagens/Danilo.png", alpha=True)
@@ -225,6 +226,40 @@ class UI:
         self.cor_amarelo = pal["amarelo"]
         self.cor_vermelho = pal["vermelho"]
         self.cor_ciano = pal["ciano"]
+
+    def _obter_frames_walk_bestiario(
+        self,
+        caminho_sprite: str | None,
+        altura: int = 38,
+    ) -> list[pygame.Surface] | None:
+        """
+        Carrega e cacheia os 4 quadros de caminhada do Nano Banana para o Bestiário/Museu.
+        Se frames dedicados não existirem, constrói 4 quadros procedurais a partir do sprite base.
+        """
+        if not caminho_sprite:
+            return None
+        chave = (caminho_sprite, altura)
+        if chave in self._cache_walk_bestiario:
+            return self._cache_walk_bestiario[chave]
+
+        frames = recursos.carregar_frames_walk_inimigo(caminho_sprite, altura=altura, max_frames=4)
+        if frames and len(frames) >= 4:
+            self._cache_walk_bestiario[chave] = frames
+            return frames
+
+        # Fallback para sprite estático transformado em 4 quadros de caminhada procedural
+        base = recursos.carregar_sprite(caminho_sprite, altura=altura)
+        if base is not None:
+            w, h = base.get_size()
+            q0 = pygame.transform.scale(base, (max(4, w + 1), max(4, h - 1)))
+            q1 = base.copy()
+            q2 = pygame.transform.scale(base, (max(4, w - 1), max(4, h + 1)))
+            q3 = base.copy()
+            frames_fb = [q0, q1, q2, q3]
+            self._cache_walk_bestiario[chave] = frames_fb
+            return frames_fb
+
+        return None
 
     # ------------------------------------------------------------------ utilitários
     def _texto(
@@ -1283,11 +1318,37 @@ class UI:
                 cor_est = (max(40, pulso - 60), max(40, pulso - 60), pulso - 20)
             surface.set_at((sx, sy), cor_est)
 
-        # 2. Grade cibernética retrô na base (perspectiva de horizonte limpa)
-        for gy in range(270, ALTURA, 10):
+        # 2. Fenda Dimensional Viva no fundo + Grade cibernética 3D com perspectiva
+        cores_fenda = [
+            (0, 210, 255),
+            (80, 240, 150),
+            (180, 120, 255),
+            (255, 200, 50),
+            (255, 140, 60),
+            (240, 90, 180),
+            (100, 200, 255),
+            (255, 215, 0),
+            (235, 80, 80),
+        ]
+        cor_fenda = cores_fenda[opcao_selecionada % len(cores_fenda)]
+        cx_fenda, cy_fenda = 118, 175
+        for r_anel in (84, 72, 60):
+            ang_f = tick * 0.04 + r_anel * 0.1
+            ox = int(math.cos(ang_f) * 3)
+            oy = int(math.sin(ang_f) * 3)
+            cor_anel = (cor_fenda[0] // 5, cor_fenda[1] // 5, cor_fenda[2] // 5)
+            pygame.draw.circle(surface, cor_anel, (cx_fenda + ox, cy_fenda + oy), r_anel, 1)
+
+        # Grade horizontal animada
+        offset_grid = (tick // 3) % 10
+        for gy in range(270 + offset_grid, ALTURA, 10):
             opac = min(80, (gy - 260) * 8)
             cor_linha = (16 + opac // 4, 24 + opac // 3, 48 + opac // 2)
             pygame.draw.line(surface, cor_linha, (0, gy), (LARGURA, gy), 1)
+        # Raios de perspectiva 3D convergindo no horizonte
+        vx_horizonte, vy_horizonte = LARGURA // 2, 265
+        for rx_base in range(-160, LARGURA + 161, 80):
+            pygame.draw.line(surface, (20, 32, 58), (vx_horizonte, vy_horizonte), (rx_base, ALTURA), 1)
 
         # 3. Logotipo Principal Oficial estilo Superbad ("FAKE ID: MULTIVERSE ADVENTURE")
         flutua = 1 if (tick // 24) % 2 else 0
@@ -1323,10 +1384,17 @@ class UI:
         self._texto(surface, "DOC. 616", self.fonte_pequena, (255, 230, 230), center=badge.center, sombra=False)
 
         # ------------------------------------------------------------------
-        # 4. Carteira Falsa do Havaí (Hawaii Fake ID) em Dock Físico Neon
+        # 4. Carteira Falsa do Havaí (Hawaii Fake ID) em Dock Físico Neon + Orbe Mascote
         # ------------------------------------------------------------------
         id_rect = pygame.Rect(44, 54, 150, 242)
         self._desenhar_cartao_fake_id(surface, id_rect, player=player, tick=tick, modo_detalhado=False)
+
+        # Mini Orbe / Mascote Cósmico orbitando o topo da carteira
+        ang_orb = tick * 0.08
+        mx_orb = id_rect.right - 14 + int(math.cos(ang_orb) * 6)
+        my_orb = id_rect.y + 12 + int(math.sin(ang_orb * 1.5) * 3)
+        pygame.draw.circle(surface, cor_fenda, (mx_orb, my_orb), 4)
+        pygame.draw.circle(surface, BRANCO, (mx_orb - 1, my_orb - 1), 1)
 
         # ------------------------------------------------------------------
         # 5. Painel de Opções do Menu Cyber-Glass
@@ -1390,10 +1458,16 @@ class UI:
                         self.fonte_pequena, (135, 160, 190), midleft=(badge_save.x + 16, badge_save.centery))
 
         # ------------------------------------------------------------------
-        # 6. Rodapé de Instruções e Controles
+        # 6. Barra de Descrição Contextual (CCGS Live UI) + Rodapé de Controles
         # ------------------------------------------------------------------
+        barra_dica = pygame.Rect(44, 302, 552, 20)
+        pygame.draw.rect(surface, (10, 15, 26), barra_dica, border_radius=4)
+        pygame.draw.rect(surface, (32, 48, 76), barra_dica, 1, border_radius=4)
+        chave_dica = f"menu_dica_{opcao_selecionada % 9}"
+        self._texto(surface, idiomas.t(chave_dica), self.fonte_pequena, self.cor_ciano, center=barra_dica.center)
+
         self._texto(surface, idiomas.t("menu_rodape"),
-                    self.fonte_pequena, (130, 150, 180), center=(LARGURA // 2, 336))
+                    self.fonte_pequena, (130, 150, 180), center=(LARGURA // 2, 338))
 
     def desenhar_selecao_fases(
         self,
@@ -1565,8 +1639,9 @@ class UI:
         indice_selecionado: int,
         maior_fase_desbloqueada: int,
         tick: int = 0,
+        modo_anim: int = 0,
     ) -> None:
-        """Renderiza a enciclopédia interativa do Códice Multiversal com abas e fichas."""
+        """Renderiza a enciclopédia interativa do Códice Multiversal com abas, ciclo walk 4Q e notas do McLovin."""
         import codice
 
         surface.fill((10, 13, 22))
@@ -1672,37 +1747,100 @@ class UI:
         else:
             # Estado revelado detalhado com vitrine holográfica animada
             if aba_atual == 0:
-                # Pedestal Holográfico da Criatura
-                pedestal = pygame.Rect(p_dir.right - 58, p_dir.y + 6, 52, 54)
-                pygame.draw.rect(surface, (10, 16, 28), pedestal)
-                pygame.draw.rect(surface, (0, 200, 255), pedestal, 1)
+                # Pedestal Holográfico Ampliado da Criatura (Ciclo 4 Quadros Nano Banana)
+                pedestal = pygame.Rect(p_dir.right - 74, p_dir.y + 6, 68, 66)
+                pygame.draw.rect(surface, (10, 16, 28), pedestal, border_radius=4)
+                cor_borda_ped = (255, 110, 110) if modo_anim == 2 else self.cor_ciano
+                pygame.draw.rect(surface, cor_borda_ped, pedestal, 1, border_radius=4)
 
-                # Base luminosa
-                pygame.draw.ellipse(surface, (0, 180, 255), (pedestal.centerx - 18, pedestal.bottom - 7, 36, 6))
-                pygame.draw.ellipse(surface, (200, 245, 255), (pedestal.centerx - 8, pedestal.bottom - 6, 16, 3))
+                # Base luminosa tipo esteira holográfica
+                pygame.draw.ellipse(surface, (0, 160, 225), (pedestal.centerx - 24, pedestal.bottom - 14, 48, 8))
+                pygame.draw.ellipse(surface, (200, 245, 255), (pedestal.centerx - 12, pedestal.bottom - 12, 24, 4))
+                if modo_anim == 0:
+                    # Marcas de esteira em movimento sob os pés
+                    for m_idx in range(4):
+                        mx_t = pedestal.centerx - 18 + ((m_idx * 10 - (tick // 2)) % 36)
+                        pygame.draw.line(surface, (120, 235, 255), (mx_t, pedestal.bottom - 10), (mx_t + 3, pedestal.bottom - 10), 1)
 
                 # Scanlines holográficas animadas
-                scan_y = pedestal.y + int((tick * 1.5) % pedestal.height)
-                pygame.draw.line(surface, (0, 240, 255), (pedestal.x + 2, scan_y), (pedestal.right - 2, scan_y))
+                scan_y = pedestal.y + 2 + int((tick * 1.2) % (pedestal.height - 14))
+                pygame.draw.line(surface, (0, 220, 255), (pedestal.x + 2, scan_y), (pedestal.right - 2, scan_y))
 
-                # Sprite do inimigo ampliado com flutuação (idle bobbing)
+                # Ciclo de caminhada de 4 quadros ou modos de inspeção
                 caminho_sprite = MAPA_SPRITES_BESTIARIO.get(item_atual.fase_minima)
-                if caminho_sprite:
-                    try:
-                        import recursos
-                        sp = recursos.carregar_sprite(caminho_sprite, altura=34)
-                        if sp:
-                            dy = int(math.sin(tick * 0.12) * 2)
-                            surface.blit(sp, (pedestal.centerx - sp.get_width() // 2, pedestal.centery - sp.get_height() // 2 + dy - 2))
-                    except Exception:
-                        pass
+                frames_walk = self._obter_frames_walk_bestiario(caminho_sprite, altura=38) if caminho_sprite else []
+                txt_badge_anim = "WALK 1/4"
+                if frames_walk:
+                    if modo_anim == 0:
+                        idx_f = (tick // 8) % len(frames_walk)
+                        sp = frames_walk[idx_f]
+                        dy = -1 if idx_f in (1, 3) else 0
+                        surface.blit(sp, (pedestal.centerx - sp.get_width() // 2, pedestal.centery - sp.get_height() // 2 + dy - 5))
+                        txt_badge_anim = f"WALK Q{idx_f + 1}/4"
+                    elif modo_anim == 1:
+                        sp = frames_walk[1 if len(frames_walk) > 1 else 0]
+                        dy = int(math.sin(tick * 0.12) * 2)
+                        surface.blit(sp, (pedestal.centerx - sp.get_width() // 2, pedestal.centery - sp.get_height() // 2 + dy - 5))
+                        txt_badge_anim = "IDLE POSE"
+                    else:
+                        idx_f = (tick // 6) % len(frames_walk)
+                        sp_base = frames_walk[idx_f]
+                        sp = sp_base.copy()
+                        if (tick // 4) % 2 == 0:
+                            sp.fill((190, 190, 190, 0), special_flags=pygame.BLEND_RGB_ADD)
+                        shake_x = 1 if (tick // 2) % 2 == 0 else -1
+                        surface.blit(sp, (pedestal.centerx - sp.get_width() // 2 + shake_x, pedestal.centery - sp.get_height() // 2 - 5))
+                        # Faíscas de impacto
+                        pygame.draw.circle(surface, AMARELO, (pedestal.centerx + shake_x * 10, pedestal.centery - 8), 2)
+                        txt_badge_anim = "HIT FLASH!"
 
+                # Mini badge do modo de animação na base do pedestal
+                r_badge_anim = pygame.Rect(pedestal.x + 2, pedestal.bottom - 11, pedestal.width - 4, 9)
+                pygame.draw.rect(surface, (16, 26, 44), r_badge_anim)
+                self._texto(surface, txt_badge_anim, self.fonte_pequena, AMARELO if modo_anim != 2 else (255, 130, 130), center=r_badge_anim.center, sombra=False)
+
+                # Cabeçalho e Barras Visuais de Atributos (CCGS Stat Bars)
                 self._texto(surface, item_atual.nome, self.fonte_hud_bold, AMARELO, topleft=(p_dir.x + 6, p_dir.y + 6))
-                self._texto(surface, f"Universo: {item_atual.universo}", self.fonte_hud, CIANO, topleft=(p_dir.x + 6, p_dir.y + 18))
-                self._texto(surface, f"Vida: ~{item_atual.vida_aprox}  |  Dano: ~{item_atual.dano_aprox}", self.fonte_hud_bold, (255, 120, 60), topleft=(p_dir.x + 6, p_dir.y + 30))
-                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 50), (p_dir.right - 6, p_dir.y + 50))
-                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 54, p_dir.width - 12, 68)
+                self._texto(surface, f"Orig: {item_atual.universo}", self.fonte_pequena, self.cor_ciano, topleft=(p_dir.x + 6, p_dir.y + 19))
+
+                vel_val = getattr(item_atual, "velocidade_aprox", 0.85)
+                barras_stats = [
+                    ("HP", min(1.0, item_atual.vida_aprox / 120.0), f"{item_atual.vida_aprox}", self.cor_verde),
+                    ("ATK", min(1.0, item_atual.dano_aprox / 24.0), f"{item_atual.dano_aprox}", self.cor_vermelho),
+                    ("VEL", min(1.0, vel_val / 1.35), f"{vel_val:.2f}", self.cor_ciano),
+                ]
+                for idx_b, (rotulo_b, razao_b, val_str, cor_b) in enumerate(barras_stats):
+                    yb = p_dir.y + 32 + idx_b * 13
+                    self._texto(surface, rotulo_b, self.fonte_pequena, (190, 205, 225), topleft=(p_dir.x + 6, yb))
+                    r_fundo_b = pygame.Rect(p_dir.x + 34, yb + 1, 136, 7)
+                    pygame.draw.rect(surface, (22, 30, 46), r_fundo_b, border_radius=2)
+                    larg_preench = max(4, int(r_fundo_b.width * max(0.05, razao_b)))
+                    pygame.draw.rect(surface, cor_b, (r_fundo_b.x, r_fundo_b.y, larg_preench, r_fundo_b.height), border_radius=2)
+                    pygame.draw.rect(surface, (48, 64, 92), r_fundo_b, 1, border_radius=2)
+                    self._texto(surface, val_str, self.fonte_pequena, BRANCO, topleft=(r_fundo_b.right + 5, yb))
+
+                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 74), (p_dir.right - 6, p_dir.y + 74))
+                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 78, p_dir.width - 12, 104)
                 self._texto_multilinha(surface, item_atual.descricao, self.fonte_hud, (215, 225, 240), r_desc, espacamento=2)
+
+                # Cartão de Comentário do McLovin (Lore & Humor Superbad)
+                comentario_mc = getattr(item_atual, "comentario_mclovin", "")
+                if comentario_mc:
+                    r_nota = pygame.Rect(p_dir.x + 6, p_dir.bottom - 58, p_dir.width - 12, 52)
+                    pygame.draw.rect(surface, (18, 24, 40), r_nota, border_radius=4)
+                    pygame.draw.rect(surface, (241, 196, 15), r_nota, 1, border_radius=4)
+                    x_texto_nota = r_nota.x + 6
+                    if getattr(self, "retrato_mclovin", None) is not None:
+                        mini_ret = getattr(self, "_mini_retrato_codice", None)
+                        if mini_ret is None:
+                            mini_ret = pygame.transform.scale(self.retrato_mclovin, (32, 32))
+                            self._mini_retrato_codice = mini_ret
+                        surface.blit(mini_ret, (r_nota.x + 5, r_nota.y + 10))
+                        pygame.draw.rect(surface, AMARELO, (r_nota.x + 5, r_nota.y + 10, 32, 32), 1)
+                        x_texto_nota = r_nota.x + 42
+                    self._texto(surface, idiomas.t("codice_nota_mclovin"), self.fonte_pequena, AMARELO, topleft=(x_texto_nota, r_nota.y + 3))
+                    r_txt_mc = pygame.Rect(x_texto_nota, r_nota.y + 14, r_nota.right - x_texto_nota - 4, 35)
+                    self._texto_multilinha(surface, comentario_mc, self.fonte_pequena, (235, 240, 250), r_txt_mc, espacamento=1)
 
             elif aba_atual == 1:
                 # Pedestal Holográfico do Vórtice Dimensional
@@ -1768,7 +1906,8 @@ class UI:
                 self._texto_multilinha(surface, item_atual.lore, self.fonte_hud, (215, 225, 240), r_desc, espacamento=2)
 
         # Rodapé de Instruções
-        self._texto(surface, "Q/E: Abas   W/S: Navegar   ESC: Voltar",
+        txt_rodape_codice = idiomas.t("codice_rodape_bestiario") if aba_atual == 0 else "Q/E: Abas   W/S: Navegar   ESC: Voltar"
+        self._texto(surface, txt_rodape_codice,
                     self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
 
     def desenhar_conquistas(
@@ -3179,7 +3318,7 @@ class UI:
                 sel = (idx_real == item_sel)
                 tocando_este = (tocando == chave)
                 cor = AMARELO if sel else ((0, 230, 255) if tocando_este else (180, 190, 210))
-                prefixo = "▶ " if tocando_este else ("> " if sel else "  ")
+                prefixo = ">> " if tocando_este else ("> " if sel else "  ")
                 self._texto(surface, f"{prefixo}{titulo}", self.fonte_hud, cor, midleft=(54, y))
 
             eq_rect = pygame.Rect(386, 72, 210, 246)
@@ -3215,7 +3354,7 @@ class UI:
                 {"nome": "Lutador Clandestino", "dim": "Clube da Luta", "sprite": "assets/Personagens/Lutador - Fase 8.png", "desc": "Combatente obstinado do porão industrial. Desfere ganchos e cruzados viscerais, desdenhando da dor pela filosofia de Tyler Durden."},
                 {"nome": "Soldadinho Verde", "dim": "Toy Story", "sprite": "assets/Personagens/Soldadinho - Fase 9.png", "desc": "Tropa de plástico militar do quarto do Andy. Patrulham entre blocos de Lego coloridos e obedecem a rigorosas formações de combate."},
                 {"nome": "Velociraptor Alfa", "dim": "Jurassic Park", "sprite": "assets/Personagens/Velociraptor - Fase 10.png", "desc": "Predador pré-histórico letal do parque jurássico. Extremamente veloz, cerca as vítimas contornando cercas de alta voltagem."},
-                {"nome": "Shadow McLovin", "dim": "Street Fighter (Boss Final)", "sprite": "assets/Personagens/Shadow McLovin - Fase 11.png", "desc": "Nêmese definitiva do multiverso. Clone sombrio corrompido que domina projeções astrais, ondas de Hadouken e golpes devastadores."},
+                {"nome": "Shadow McLovin", "dim": "Street Fighter (Boss Final)", "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png", "desc": "Nêmese definitiva do multiverso. Clone sombrio corrompido que domina projeções astrais, ondas de Hadouken e golpes devastadores."},
                 {"nome": "Doutor Estranho", "dim": "Sanctum Sanctorum", "sprite": "assets/Personagens/Dr_Estranho_Final.png", "desc": "Mago Supremo e Guardião das Realidades. Abre fendas místicas incandescentes e comanda a restauração das linhas temporais."},
                 {"nome": "Danilo (Lead Developer)", "dim": "Universidade 2026", "sprite": "assets/Personagens/Danilo_Portrait.png", "desc": "Arquiteto-chefe de Fake ID. Desenvolveu a engine 60 FPS, os sistemas de combate, menus arcade e a navegação dimensional das 11 realidades."},
                 {"nome": "Gabriel (Game Designer)", "dim": "Universidade 2026", "sprite": "assets/Personagens/Gabriel_Portrait.png", "desc": "Co-criador e game designer. Idealizou as temáticas hilárias das fases, a progressão das relíquias e os mascotes de suporte cósmico."},
@@ -3234,10 +3373,16 @@ class UI:
             pygame.draw.ellipse(surface, (25, 45, 75), (cx - 40, cy + 34, 80, 24))
             pygame.draw.ellipse(surface, (0, 210, 240), (cx - 32, cy + 38, 64, 16), 1)
 
-            # Carrega e exibe a imagem real do personagem com escala pixel-perfect
+            # Carrega e exibe a imagem real do personagem (com ciclo de caminhada 4Q para os 11 inimigos)
             spr = None
             img_caminho = info.get("sprite")
-            if img_caminho:
+            eh_inimigo_animado = (1 <= idx <= 11)
+            if img_caminho and eh_inimigo_animado:
+                frames_museu = self._obter_frames_walk_bestiario(img_caminho, altura=74)
+                if frames_museu:
+                    idx_f_museu = (tick // 8) % len(frames_museu)
+                    spr = frames_museu[idx_f_museu]
+            if spr is None and img_caminho:
                 if img_caminho not in self._cache_sprites_museu:
                     from recursos import _carregar_imagem, carregar_sprite
                     raw_img = _carregar_imagem(img_caminho, alpha=True)
@@ -3253,12 +3398,15 @@ class UI:
                         self._cache_sprites_museu[img_caminho] = None
                 spr = self._cache_sprites_museu.get(img_caminho)
 
-            float_y = int(math.sin(tick * 0.09) * 4)
+            float_y = (-2 if ((tick // 8) % 2 == 1) else 0) if eh_inimigo_animado else int(math.sin(tick * 0.09) * 4)
             if spr is not None:
                 # Sombra dinâmica projetada no pedestal
                 w_sombra = max(16, spr.get_width() - 10)
                 pygame.draw.ellipse(surface, (12, 18, 30), (cx - w_sombra // 2, cy + 40, w_sombra, 12))
                 surface.blit(spr, (cx - spr.get_width() // 2, cy - spr.get_height() // 2 + float_y))
+                if eh_inimigo_animado:
+                    q_atual = ((tick // 8) % 4) + 1
+                    self._texto(surface, f"ANIM 4Q [{q_atual}/4]", self.fonte_pequena, self.cor_ciano, center=(pedestal.centerx, pedestal.bottom - 18))
             else:
                 # Fallback estético
                 pygame.draw.rect(surface, (40, 60, 90), (cx - 18, cy - 20 + float_y, 36, 48))
