@@ -387,6 +387,76 @@ HORDAS_MARATONA: list[dict] = [
 # Alias para retrocompatibilidade
 CAMPEOES_MARATONA = HORDAS_MARATONA
 
+# Catálogo CCGS (/team-level + /team-combat): Eventos Dinâmicos de Arena & Anomalias por Dimensão (1 a 11)
+EVENTOS_ARENA_DIMENSAO: dict[int, dict] = {
+    1: {
+        "nome": "CHUVA DE ESPOROS",
+        "subtitulo": "Zonas Fúngicas + Suprimento do Sanctum",
+        "cor": (120, 225, 90),
+        "dano_zona": 18,
+    },
+    2: {
+        "nome": "IRA DE FIMBULWINTER",
+        "subtitulo": "Impactos Gélidos + Suprimento do Sanctum",
+        "cor": (90, 205, 255),
+        "dano_zona": 18,
+    },
+    3: {
+        "nome": "CHUVA DE REDSTONE",
+        "subtitulo": "Detonações Cúbicas + Suprimento do Sanctum",
+        "cor": (255, 95, 95),
+        "dano_zona": 20,
+    },
+    4: {
+        "nome": "CURTO FAZBEAR",
+        "subtitulo": "Surtos Elétricos + Suprimento do Sanctum",
+        "cor": (255, 200, 55),
+        "dano_zona": 18,
+    },
+    5: {
+        "nome": "BOMBARDEIO EGGMAN",
+        "subtitulo": "Mísseis Orbitais + Suprimento do Sanctum",
+        "cor": (70, 185, 255),
+        "dano_zona": 18,
+    },
+    6: {
+        "nome": "ARTILHARIA CHITAURI",
+        "subtitulo": "Feixes Alienígenas + Suprimento do Sanctum",
+        "cor": (0, 235, 255),
+        "dano_zona": 20,
+    },
+    7: {
+        "nome": "LUA DE SANGUE",
+        "subtitulo": "Fendas Sombrias + Suprimento do Sanctum",
+        "cor": (255, 75, 95),
+        "dano_zona": 20,
+    },
+    8: {
+        "nome": "PROJETO MAYHEM",
+        "subtitulo": "Química Instável + Suprimento do Sanctum",
+        "cor": (255, 130, 195),
+        "dano_zona": 20,
+    },
+    9: {
+        "nome": "CAIXA DO ANDY",
+        "subtitulo": "Chuva de Peças + Suprimento do Sanctum",
+        "cor": (255, 220, 65),
+        "dano_zona": 18,
+    },
+    10: {
+        "nome": "TEMPESTADE INGEN",
+        "subtitulo": "Raios de Contenção + Suprimento do Sanctum",
+        "cor": (85, 240, 130),
+        "dano_zona": 22,
+    },
+    11: {
+        "nome": "COLAPSO MULTIVERSAL",
+        "subtitulo": "Fendas de Hadouken + Suprimento do Sanctum",
+        "cor": (210, 95, 255),
+        "dano_zona": 24,
+    },
+}
+
 # --- Diálogos da Cena Final (conforme README.md e roteiro acadêmico) ---
 FALAS_CENA_FINAL = [
     {
@@ -832,6 +902,9 @@ class Jogo:
         self.combo_rank: str = ""
         self.tempo_speedrun_frames: int = 0
         self.objetos_arena: list[dict] = []
+        self.evento_arena_ativo: dict | None = None
+        self.evento_arena_timer: int = 0
+        self.zonas_anomalia: list[dict] = []
 
         # Variáveis da Intro em Vídeo e Transição Dimensional do Dr. Estranho
         self.video_intro_frame: int = 1
@@ -1244,14 +1317,35 @@ class Jogo:
         self.combo_timer = 0
         self.combo_rank = ""
 
-        # Inicializa objetos interativos da arena (640x360)
+        # Inicializa objetos interativos da arena para TODAS as 11 dimensões (CCGS /team-level + /team-combat)
         self.objetos_arena = []
+        self.evento_arena_ativo = None
+        self.evento_arena_timer = 0
+        self.zonas_anomalia = []
         if numero_fase == 1:
             # Fase 1 (TLOU): Tijolos arremessáveis/chutáveis
             self.objetos_arena = [
                 {"tipo": "tijolo", "x": 220.0, "y": 140.0, "vx": 0.0, "vy": 0.0, "voando": False, "ativo": True},
                 {"tipo": "tijolo", "x": 420.0, "y": 230.0, "vx": 0.0, "vy": 0.0, "voando": False, "ativo": True},
                 {"tipo": "tijolo", "x": 300.0, "y": 270.0, "vx": 0.0, "vy": 0.0, "voando": False, "ativo": True},
+            ]
+        elif numero_fase == 2:
+            # Fase 2 (God of War): Totens de Runa de Gelo de Midgard
+            self.objetos_arena = [
+                {"tipo": "runa_gelo", "rect": pygame.Rect(200, 138, 20, 24), "cooldown": 0, "ativo": True},
+                {"tipo": "runa_gelo", "rect": pygame.Rect(420, 228, 20, 24), "cooldown": 0, "ativo": True},
+            ]
+        elif numero_fase == 3:
+            # Fase 3 (Minecraft): Blocos de TNT acionáveis por golpe
+            self.objetos_arena = [
+                {"tipo": "bloco_tnt", "rect": pygame.Rect(218, 144, 22, 22), "pavio_timer": 0, "ativo": True},
+                {"tipo": "bloco_tnt", "rect": pygame.Rect(410, 224, 22, 22), "pavio_timer": 0, "ativo": True},
+            ]
+        elif numero_fase == 4:
+            # Fase 4 (FNAF): Gabinetes Fliperama Fazbear em curto-circuito
+            self.objetos_arena = [
+                {"tipo": "fliperama_fnaf", "rect": pygame.Rect(195, 134, 20, 26), "cooldown": 0, "ativo": True},
+                {"tipo": "fliperama_fnaf", "rect": pygame.Rect(430, 226, 20, 26), "cooldown": 0, "ativo": True},
             ]
         elif numero_fase == 5:
             # Fase 5 (Sonic): Molas vermelhas retrô
@@ -1260,6 +1354,25 @@ class Jogo:
                 {"tipo": "mola", "rect": pygame.Rect(470, 170, 20, 20), "dir": (-1.0, 0.0), "cooldown": 0},
                 {"tipo": "mola", "rect": pygame.Rect(320, 280, 20, 20), "dir": (0.0, -1.0), "cooldown": 0},
             ]
+        elif numero_fase == 6:
+            # Fase 6 (Vingadores): Baterias de Núcleo Stark / Reator Arc
+            self.objetos_arena = [
+                {"tipo": "nucleo_stark", "rect": pygame.Rect(210, 145, 20, 20), "cooldown": 0, "ativo": True},
+                {"tipo": "nucleo_stark", "rect": pygame.Rect(415, 225, 20, 20), "cooldown": 0, "ativo": True},
+            ]
+        elif numero_fase == 7:
+            # Fase 7 (Halloween / Slasher): Armadilhas de Caça no piso
+            self.objetos_arena = [
+                {"tipo": "armadilha_urso", "rect": pygame.Rect(220, 152, 18, 14), "cooldown": 0, "ativo": True},
+                {"tipo": "armadilha_urso", "rect": pygame.Rect(320, 226, 18, 14), "cooldown": 0, "ativo": True},
+                {"tipo": "armadilha_urso", "rect": pygame.Rect(425, 172, 18, 14), "cooldown": 0, "ativo": True},
+            ]
+        elif numero_fase == 8:
+            # Fase 8 (Clube da Luta): Tambores Químicos de Lixívia/Sabão
+            self.objetos_arena = [
+                {"tipo": "tambor_quimico", "rect": pygame.Rect(210, 148, 18, 24), "ativo": True},
+                {"tipo": "tambor_quimico", "rect": pygame.Rect(415, 224, 18, 24), "ativo": True},
+            ]
         elif numero_fase == 9:
             # Fase 9 (Toy Story): Blocos Lego destrutíveis
             self.objetos_arena = [
@@ -1267,6 +1380,18 @@ class Jogo:
                 {"tipo": "lego", "rect": pygame.Rect(224, 140, 24, 24), "cor": (40, 120, 220), "ativo": True},
                 {"tipo": "lego", "rect": pygame.Rect(400, 210, 24, 24), "cor": (240, 200, 30), "ativo": True},
                 {"tipo": "lego", "rect": pygame.Rect(424, 210, 24, 24), "cor": (40, 180, 60), "ativo": True},
+            ]
+        elif numero_fase == 10:
+            # Fase 10 (Jurassic Park): Bobinas de Contenção Elétrica InGen
+            self.objetos_arena = [
+                {"tipo": "bobina_ingen", "rect": pygame.Rect(210, 142, 18, 26), "cooldown": 0, "ativo": True},
+                {"tipo": "bobina_ingen", "rect": pygame.Rect(420, 226, 18, 26), "cooldown": 0, "ativo": True},
+            ]
+        elif numero_fase == 11:
+            # Fase 11 (Street Fighter): Gongos Sagrados do Dojo
+            self.objetos_arena = [
+                {"tipo": "gongo_dojo", "rect": pygame.Rect(190, 134, 24, 26), "cooldown": 0, "ativo": True},
+                {"tipo": "gongo_dojo", "rect": pygame.Rect(430, 134, 24, 26), "cooldown": 0, "ativo": True},
             ]
 
         # Reseta o jogador para o spawn da fase, restaurando vida = vida_max (com bônus acumulados)
@@ -1400,6 +1525,46 @@ class Jogo:
             ini_criado = self._instanciar_inimigo(e)
             if ini_criado is not None:
                 criados_horda.append(ini_criado)
+
+        # Nas Hordas 2 e 3 (Fases 1 a 11), ativa Evento Dinâmico de Arena + Cápsula do Sanctum (CCGS /team-level)
+        if numero_horda in (2, 3) and 1 <= self.fase_atual <= 11:
+            ev_cfg = EVENTOS_ARENA_DIMENSAO.get(self.fase_atual, EVENTOS_ARENA_DIMENSAO[1])
+            self.evento_arena_ativo = dict(ev_cfg)
+            self.evento_arena_timer = 480
+            cx_cap, cy_cap = self._encontrar_posicao_livre(320.0, 185.0, 20, 20)
+            # Remove cápsulas antigas inativas e adiciona uma nova Cápsula Mística do Sanctum
+            self.objetos_arena = [o for o in self.objetos_arena if o.get("tipo") != "capsula_sanctum" or o.get("ativo")]
+            if not any(o.get("tipo") == "capsula_sanctum" and o.get("ativo") for o in self.objetos_arena):
+                self.objetos_arena.append(
+                    {
+                        "tipo": "capsula_sanctum",
+                        "rect": pygame.Rect(round(cx_cap - 10), round(cy_cap - 10), 20, 20),
+                        "ativo": True,
+                    }
+                )
+            # Gera 2 zonas de anomalia tática iniciais na arena
+            cor_z = ev_cfg.get("cor", (0, 235, 255))
+            dano_z = int(ev_cfg.get("dano_zona", 18))
+            self.zonas_anomalia = [
+                {
+                    "x": 250.0,
+                    "y": 195.0,
+                    "raio": 32.0,
+                    "timer": 45,
+                    "timer_max": 45,
+                    "cor": cor_z,
+                    "dano": dano_z,
+                },
+                {
+                    "x": 395.0,
+                    "y": 215.0,
+                    "raio": 32.0,
+                    "timer": 60,
+                    "timer_max": 60,
+                    "cor": cor_z,
+                    "dano": dano_z,
+                },
+            ]
 
         # Na Horda 3 (Final) das fases 1 a 10, promove o líder a Campeão Alfa com VS Splash e Banter no Codec!
         if numero_horda == 3 and 1 <= self.fase_atual <= 10 and criados_horda:
@@ -2691,9 +2856,194 @@ class Jogo:
                     self.audio.tocar("quebrar_bloco")
                     self.efeitos.criar_quebra_blocos_lego(lr.centerx, lr.centery)
                     self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
+                    for ini in self.inimigos:
+                        if ini.ativo and math.hypot(ini.rect.centerx - lr.centerx, ini.rect.centery - lr.centery) <= 56.0:
+                            ini.tomar_dano(12, (ini.rect.centerx - lr.centerx, ini.rect.centery - lr.centery), self.paredes)
+                            self._verificar_morte_inimigo(ini)
+
+            elif tipo in ("runa_gelo", "fliperama_fnaf", "nucleo_stark", "bobina_ingen", "gongo_dojo") and obj.get("ativo", True):
+                if obj.get("cooldown", 0) > 0:
+                    obj["cooldown"] -= 1
+                elif self.player.atacando and self.player.hitbox_ataque.colliderect(obj["rect"]):
+                    r_obj = obj["rect"]
+                    cx_o, cy_o = float(r_obj.centerx), float(r_obj.centery)
+                    obj["cooldown"] = 140
+                    mapa_pulso = {
+                        "runa_gelo": ((90, 210, 255), 16, 60, "CONGELADO!"),
+                        "fliperama_fnaf": ((255, 210, 50), 16, 50, "CURTO-CIRCUITO!"),
+                        "nucleo_stark": ((0, 240, 255), 18, 45, "PULSO STARK!"),
+                        "bobina_ingen": ((80, 255, 130), 20, 50, "ALTA TENSAO!"),
+                        "gongo_dojo": ((255, 215, 0), 18, 55, "ONDA SONICA!"),
+                    }
+                    cor_p, dano_p, stun_p, txt_p = mapa_pulso.get(tipo, ((0, 230, 255), 16, 45, "IMPACTO!"))
+                    self.audio.tocar("critico")
+                    self.efeitos.screenshake.tremer(intensidade=3.0, duracao=8)
+                    self.efeitos.criar_onda_choque(cx_o, cy_o, raio_max=72.0, velocidade=3.2, largura_anel=2, cor=cor_p)
+                    self.efeitos.criar_faíscas_impacto(int(cx_o), int(cy_o), qtd=12, cor_base=cor_p)
+                    self.efeitos.adicionar_numero_dano(int(cx_o), int(r_obj.top - 6), 0, cor=cor_p, texto=txt_p)
+                    if tipo == "gongo_dojo":
+                        self._incrementar_combo()
+                    for ini in self.inimigos:
+                        if ini.ativo and math.hypot(ini.rect.centerx - cx_o, ini.rect.centery - cy_o) <= 74.0:
+                            ini.tomar_dano(dano_p, (ini.rect.centerx - cx_o, ini.rect.centery - cy_o), self.paredes)
+                            ini.tempo_hit = max(getattr(ini, "tempo_hit", 0), stun_p)
+                            self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, dano_p, cor=cor_p)
+                            self._verificar_morte_inimigo(ini)
+
+            elif tipo == "bloco_tnt" and obj.get("ativo", True):
+                r_tnt = obj["rect"]
+                if obj.get("pavio_timer", 0) > 0:
+                    obj["pavio_timer"] -= 1
+                    if obj["pavio_timer"] <= 0:
+                        obj["ativo"] = False
+                        cx_t, cy_t = float(r_tnt.centerx), float(r_tnt.centery)
+                        self.audio.tocar("explosao")
+                        self.efeitos.criar_explosao_creeper(cx_t, cy_t, raio=52.0)
+                        self.efeitos.criar_onda_choque(cx_t, cy_t, raio_max=74.0, velocidade=3.4, largura_anel=3, cor=(255, 90, 40))
+                        self.efeitos.screenshake.tremer(intensidade=4.5, duracao=12)
+                        for ini in self.inimigos:
+                            if ini.ativo and math.hypot(ini.rect.centerx - cx_t, ini.rect.centery - cy_t) <= 76.0:
+                                ini.tomar_dano(28, (ini.rect.centerx - cx_t, ini.rect.centery - cy_t), self.paredes)
+                                ini.tempo_hit = max(getattr(ini, "tempo_hit", 0), 50)
+                                self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, 28, cor=(255, 90, 40), texto="BOOM!")
+                                self._verificar_morte_inimigo(ini)
+                        for p in self.paredes_destrutiveis[:]:
+                            if math.hypot(p.centerx - cx_t, p.centery - cy_t) < 64.0:
+                                self.paredes_destrutiveis.remove(p)
+                                if p in self.paredes:
+                                    self.paredes.remove(p)
+                                self.efeitos.criar_estilhacos_bloco(p.x, p.y, p.width, p.height, qtd=8)
+                elif self.player.atacando and self.player.hitbox_ataque.colliderect(r_tnt):
+                    obj["pavio_timer"] = 35
+                    self.audio.tocar("impacto")
+                    self.efeitos.adicionar_numero_dano(r_tnt.centerx, r_tnt.top - 6, 0, cor=(255, 80, 80), texto="TNT ATIVADA!")
+
+            elif tipo == "tambor_quimico" and obj.get("ativo", True):
+                r_tb = obj["rect"]
+                if self.player.atacando and self.player.hitbox_ataque.colliderect(r_tb):
+                    obj["ativo"] = False
+                    cx_q, cy_q = float(r_tb.centerx), float(r_tb.centery)
+                    self.audio.tocar("explosao")
+                    self.efeitos.criar_onda_choque(cx_q, cy_q, raio_max=68.0, velocidade=3.0, largura_anel=2, cor=(255, 130, 195))
+                    self.efeitos.criar_faíscas_impacto(int(cx_q), int(cy_q), qtd=14, cor_base=(255, 130, 195))
+                    self.efeitos.screenshake.tremer(intensidade=3.2, duracao=9)
+                    for ini in self.inimigos:
+                        if ini.ativo and math.hypot(ini.rect.centerx - cx_q, ini.rect.centery - cy_q) <= 72.0:
+                            ini.tomar_dano(20, (ini.rect.centerx - cx_q, ini.rect.centery - cy_q), self.paredes)
+                            ini.tempo_hit = max(getattr(ini, "tempo_hit", 0), 50)
+                            self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, 20, cor=(255, 130, 195), texto="CAUSTICO!")
+                            self._verificar_morte_inimigo(ini)
+
+            elif tipo == "armadilha_urso" and obj.get("ativo", True):
+                if obj.get("cooldown", 0) > 0:
+                    obj["cooldown"] -= 1
+                else:
+                    r_arm = obj["rect"].inflate(6, 6)
+                    for ini in self.inimigos:
+                        if ini.ativo and r_arm.colliderect(ini.rect):
+                            ini.tomar_dano(22, (0.0, 0.0), self.paredes)
+                            ini.tempo_hit = max(getattr(ini, "tempo_hit", 0), 65)
+                            obj["cooldown"] = 150
+                            self.audio.tocar("critico")
+                            self.efeitos.criar_faíscas_impacto(r_arm.centerx, r_arm.centery, qtd=8, cor_base=(255, 70, 70))
+                            self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, 22, cor=(255, 70, 70), texto="PRESO!")
+                            self._verificar_morte_inimigo(ini)
+                            break
+
+            elif tipo == "capsula_sanctum" and obj.get("ativo", True):
+                r_cap = obj["rect"]
+                coletou = self.player.rect.colliderect(r_cap) or (self.player.atacando and self.player.hitbox_ataque.colliderect(r_cap))
+                if coletou:
+                    obj["ativo"] = False
+                    self.player.vida = min(self.player.vida_max, self.player.vida + 20)
+                    self.player.boost_vel_timer = max(getattr(self.player, "boost_vel_timer", 0), 240)
+                    self.player.dash_cooldown = 0
+                    self.audio.tocar("bonus")
+                    cx_c, cy_c = float(r_cap.centerx), float(r_cap.centery)
+                    self.efeitos.criar_onda_choque(cx_c, cy_c, raio_max=76.0, velocidade=3.2, largura_anel=2, cor=(255, 200, 50))
+                    self.efeitos.criar_faíscas_impacto(int(cx_c), int(cy_c), qtd=14, cor_base=(255, 215, 0))
+                    self.efeitos.adicionar_numero_dano(
+                        self.player.rect.centerx,
+                        self.player.rect.top - 10,
+                        0,
+                        cor=(255, 220, 60),
+                        texto="SUPRIMENTO DO SANCTUM!",
+                    )
+                    for ini in self.inimigos:
+                        if ini.ativo and math.hypot(ini.rect.centerx - cx_c, ini.rect.centery - cy_c) <= 78.0:
+                            ini.tomar_dano(16, (ini.rect.centerx - cx_c, ini.rect.centery - cy_c), self.paredes)
+                            ini.tempo_hit = max(getattr(ini, "tempo_hit", 0), 40)
+                            self._verificar_morte_inimigo(ini)
+
+        self._atualizar_eventos_arena()
+
+    def _atualizar_eventos_arena(self) -> None:
+        """Atualiza o timer do evento dimensional de arena e as zonas de anomalia tática (CCGS /team-level)."""
+        if getattr(self, "evento_arena_timer", 0) > 0:
+            self.evento_arena_timer -= 1
+            if self.evento_arena_timer % 110 == 0 and len(self.zonas_anomalia) < 2 and self.evento_arena_ativo:
+                zx = float(random.randint(150, 490))
+                zy = float(random.randint(110, 270))
+                zx, zy = self._encontrar_posicao_livre(zx, zy, 24, 24)
+                self.zonas_anomalia.append(
+                    {
+                        "x": zx,
+                        "y": zy,
+                        "raio": 32.0,
+                        "timer": 45,
+                        "timer_max": 45,
+                        "cor": self.evento_arena_ativo.get("cor", (0, 235, 255)),
+                        "dano": int(self.evento_arena_ativo.get("dano_zona", 18)),
+                    }
+                )
+            if self.evento_arena_timer <= 0:
+                self.evento_arena_ativo = None
+
+        if not getattr(self, "zonas_anomalia", None):
+            return
+
+        restantes: list[dict] = []
+        for z in self.zonas_anomalia:
+            z["timer"] = int(z.get("timer", 0)) - 1
+            if z["timer"] <= 0:
+                zx, zy = float(z["x"]), float(z["y"])
+                raio_z = float(z.get("raio", 32.0))
+                cor_z = tuple(z.get("cor", (0, 235, 255)))
+                dano_z = int(z.get("dano", 18))
+                self.audio.tocar("fenda")
+                self.efeitos.criar_onda_choque(zx, zy, raio_max=raio_z + 10.0, velocidade=3.0, largura_anel=2, cor=cor_z)
+                self.efeitos.criar_faíscas_impacto(int(zx), int(zy), qtd=10, cor_base=cor_z)
+                for ini in self.inimigos:
+                    if ini.ativo and math.hypot(ini.rect.centerx - zx, ini.rect.centery - zy) <= raio_z + 16.0:
+                        ini.tomar_dano(dano_z, (ini.rect.centerx - zx, ini.rect.centery - zy), self.paredes)
+                        ini.tempo_hit = max(getattr(ini, "tempo_hit", 0), 35)
+                        self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, dano_z, cor=cor_z)
+                        self._verificar_morte_inimigo(ini)
+            else:
+                restantes.append(z)
+        self.zonas_anomalia = restantes
 
     def _desenhar_objetos_arena(self) -> None:
-        """Renderiza os objetos interativos da arena na tela virtual."""
+        """Renderiza os objetos interativos das 11 arenas e os telegraphs de anomalia na tela virtual."""
+        # 1. Zonas de Telegraph das Anomalias Dimensionais (no piso da arena)
+        for z in getattr(self, "zonas_anomalia", []):
+            zx, zy = int(z["x"]), int(z["y"])
+            raio_z = max(8, int(z.get("raio", 32)))
+            cor_z = tuple(z.get("cor", (0, 235, 255)))
+            t_rest = max(0, int(z.get("timer", 1)))
+            t_max = max(1, int(z.get("timer_max", 45)))
+            prog = 1.0 - (t_rest / t_max)
+            surf_z = pygame.Surface((raio_z * 2 + 4, raio_z * 2 + 4), pygame.SRCALPHA)
+            cz = raio_z + 2
+            pygame.draw.circle(surf_z, (*cor_z[:3], 45), (cz, cz), raio_z)
+            pygame.draw.circle(surf_z, (*cor_z[:3], 210), (cz, cz), raio_z, 1)
+            r_interno = max(2, int(raio_z * prog))
+            pygame.draw.circle(surf_z, (*cor_z[:3], 140), (cz, cz), r_interno, 1)
+            pygame.draw.line(surf_z, (*cor_z[:3], 180), (cz - 6, cz), (cz + 6, cz), 1)
+            pygame.draw.line(surf_z, (*cor_z[:3], 180), (cz, cz - 6), (cz, cz + 6), 1)
+            self.tela_virtual.blit(surf_z, (zx - cz, zy - cz))
+
+        # 2. Objetos Interativos Táticos por Dimensão
         for obj in self.objetos_arena:
             tipo = obj.get("tipo")
             if tipo == "tijolo" and obj.get("ativo", True):
@@ -2717,6 +3067,69 @@ class Jogo:
                 pygame.draw.circle(self.tela_virtual, pino_cor, (lr.right - 6, lr.y + 6), 3)
                 pygame.draw.circle(self.tela_virtual, pino_cor, (lr.x + 6, lr.bottom - 6), 3)
                 pygame.draw.circle(self.tela_virtual, pino_cor, (lr.right - 6, lr.bottom - 6), 3)
+            elif tipo == "runa_gelo" and obj.get("ativo", True):
+                rr = obj["rect"]
+                cd = obj.get("cooldown", 0)
+                cor_r = (70, 110, 140) if cd > 0 else (90, 220, 255)
+                pygame.draw.rect(self.tela_virtual, (24, 34, 48), rr, border_radius=3)
+                pygame.draw.rect(self.tela_virtual, cor_r, rr, 1, border_radius=3)
+                pygame.draw.polygon(self.tela_virtual, cor_r, [(rr.centerx, rr.y + 3), (rr.right - 4, rr.centery), (rr.centerx, rr.bottom - 3), (rr.x + 4, rr.centery)], 1)
+            elif tipo == "bloco_tnt" and obj.get("ativo", True):
+                tr = obj["rect"]
+                pavio = obj.get("pavio_timer", 0)
+                piscar = pavio > 0 and (pavio // 3) % 2 == 1
+                cor_tnt = (255, 255, 255) if piscar else (215, 45, 35)
+                pygame.draw.rect(self.tela_virtual, cor_tnt, tr, border_radius=2)
+                pygame.draw.rect(self.tela_virtual, (240, 240, 245), (tr.x + 1, tr.centery - 4, tr.width - 2, 8))
+                pygame.draw.rect(self.tela_virtual, (25, 15, 15), tr, 1, border_radius=2)
+            elif tipo == "fliperama_fnaf" and obj.get("ativo", True):
+                fr = obj["rect"]
+                cd = obj.get("cooldown", 0)
+                cor_tela = (60, 70, 90) if cd > 0 else ((255, 220, 60) if (self.tick_contador // 6) % 2 == 0 else (0, 230, 255))
+                pygame.draw.rect(self.tela_virtual, (38, 24, 58), fr, border_radius=2)
+                pygame.draw.rect(self.tela_virtual, cor_tela, (fr.x + 3, fr.y + 4, fr.width - 6, 9))
+                pygame.draw.rect(self.tela_virtual, (180, 90, 240), fr, 1, border_radius=2)
+            elif tipo == "nucleo_stark" and obj.get("ativo", True):
+                nr = obj["rect"]
+                cd = obj.get("cooldown", 0)
+                cor_arc = (60, 100, 120) if cd > 0 else (0, 240, 255)
+                pygame.draw.circle(self.tela_virtual, (20, 32, 48), nr.center, 10)
+                pygame.draw.circle(self.tela_virtual, cor_arc, nr.center, 8, 2)
+                pygame.draw.circle(self.tela_virtual, (220, 255, 255) if cd == 0 else cor_arc, nr.center, 4)
+            elif tipo == "armadilha_urso" and obj.get("ativo", True):
+                ar = obj["rect"]
+                cd = obj.get("cooldown", 0)
+                cor_m = (75, 80, 90) if cd > 0 else (165, 175, 190)
+                pygame.draw.ellipse(self.tela_virtual, (25, 28, 34), ar)
+                pygame.draw.ellipse(self.tela_virtual, cor_m, ar, 2)
+                if cd == 0:
+                    pygame.draw.circle(self.tela_virtual, (235, 55, 55), ar.center, 2)
+            elif tipo == "tambor_quimico" and obj.get("ativo", True):
+                qr = obj["rect"]
+                pygame.draw.rect(self.tela_virtual, (55, 42, 62), qr, border_radius=3)
+                pygame.draw.rect(self.tela_virtual, (255, 125, 190), (qr.x + 2, qr.y + 6, qr.width - 4, 8))
+                pygame.draw.rect(self.tela_virtual, (255, 190, 225), qr, 1, border_radius=3)
+            elif tipo == "bobina_ingen" and obj.get("ativo", True):
+                br = obj["rect"]
+                cd = obj.get("cooldown", 0)
+                cor_b = (70, 95, 80) if cd > 0 else (85, 250, 135)
+                pygame.draw.rect(self.tela_virtual, (28, 38, 46), br, border_radius=2)
+                pygame.draw.rect(self.tela_virtual, cor_b, br, 1, border_radius=2)
+                pygame.draw.circle(self.tela_virtual, (255, 220, 40) if cd == 0 else cor_b, (br.centerx, br.y + 5), 4)
+            elif tipo == "gongo_dojo" and obj.get("ativo", True):
+                gr = obj["rect"]
+                cd = obj.get("cooldown", 0)
+                cor_g = (130, 105, 45) if cd > 0 else (255, 215, 35)
+                pygame.draw.rect(self.tela_virtual, (95, 30, 25), (gr.x, gr.y, gr.width, 4))
+                pygame.draw.circle(self.tela_virtual, cor_g, (gr.centerx, gr.centery + 2), 9)
+                pygame.draw.circle(self.tela_virtual, (255, 245, 170), (gr.centerx, gr.centery + 2), 4)
+            elif tipo == "capsula_sanctum" and obj.get("ativo", True):
+                cr = obj["rect"]
+                pulso = 2 if (self.tick_contador // 8) % 2 == 0 else 0
+                pygame.draw.circle(self.tela_virtual, (255, 150, 30), cr.center, 10 + pulso, 1)
+                pygame.draw.circle(self.tela_virtual, (35, 24, 52), cr.center, 8)
+                pygame.draw.circle(self.tela_virtual, (255, 220, 65), cr.center, 8, 2)
+                pygame.draw.circle(self.tela_virtual, (0, 240, 255), cr.center, 3)
 
     def _iniciar_morte_boss(self, inimigo: Enemy) -> None:
         """Inicia a sequência épica de K.O. e colapso dimensional do Shadow McLovin."""
@@ -4219,6 +4632,15 @@ class Jogo:
                 fragmento_pos=pos_frag,
                 horda_atual=self.horda_atual,
                 total_hordas=self.total_hordas,
+            )
+
+        # Chip HUD de Evento / Anomalia Dimensional de Arena (CCGS Opção 3)
+        if getattr(self, "evento_arena_timer", 0) > 0 and getattr(self, "evento_arena_ativo", None) is not None:
+            self.ui.desenhar_evento_arena_hud(
+                self.tela_virtual,
+                self.evento_arena_ativo,
+                timer=self.evento_arena_timer,
+                tick=self.tick_contador,
             )
 
         # VS Splash Card de Campeão Alfa (Horda 3) / Chefe Final ou Banner de Horda

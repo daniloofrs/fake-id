@@ -2485,6 +2485,53 @@ class UI:
         self._texto(surface, "[WASD] Navegar • [ENTER] Selecionar • [ESC] Voltar",
                     self.fonte_pequena, (120, 145, 175), center=(modal_rect.centerx, y_rodape + 6))
 
+    def desenhar_evento_arena_hud(
+        self,
+        surface: pygame.Surface,
+        evento: dict | None,
+        timer: int = 0,
+        tick: int = 0,
+    ) -> None:
+        """
+        Renderiza o chip Cyber-Glass de Evento / Anomalia Dimensional de Arena (CCGS /team-level + /team-ui).
+        Exibido no canto superior direito abaixo da Ilha 3 do HUD (640x360), sem caracteres tofu.
+        """
+        if not evento or timer <= 0:
+            return
+
+        nome_ev = str(evento.get("nome", "ANOMALIA DIMENSIONAL"))
+        cor_ev = tuple(evento.get("cor", (0, 235, 255)))
+        txt_badge = f"[EVENTO: {nome_ev}]"
+        larg_txt = self.fonte_pequena.size(txt_badge)[0]
+        w_b = max(172, min(252, larg_txt + 22))
+        h_b = 16
+        bx = LARGURA - w_b - 8
+        by = 38
+
+        surf_b = pygame.Surface((w_b, h_b), pygame.SRCALPHA)
+        pygame.draw.rect(surf_b, (12, 16, 28, 225), (0, 0, w_b, h_b), border_radius=4)
+        cor_borda = cor_ev if (tick // 10) % 2 == 0 else (255, 255, 255)
+        pygame.draw.rect(surf_b, (*cor_borda[:3], 235), (0, 0, w_b, h_b), 1, border_radius=4)
+
+        # Barra de progresso sutil na base do chip
+        pct = max(0.0, min(1.0, timer / 480.0))
+        w_prog = int((w_b - 6) * pct)
+        if w_prog > 0:
+            pygame.draw.rect(surf_b, (*cor_ev[:3], 190), (3, h_b - 3, w_prog, 2), border_radius=1)
+
+        surface.blit(surf_b, (bx, by))
+        # LED piscante de alerta tático
+        led_cor = (255, 230, 80) if (tick // 8) % 2 == 0 else cor_ev
+        pygame.draw.circle(surface, led_cor, (bx + 8, by + h_b // 2 - 1), 3)
+        self._texto(
+            surface,
+            txt_badge,
+            self.fonte_pequena,
+            cor_ev,
+            midleft=(bx + 15, by + h_b // 2 - 1),
+            sombra=False,
+        )
+
     def desenhar_vs_campeao(
         self,
         surface: pygame.Surface,
