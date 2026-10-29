@@ -3315,48 +3315,75 @@ class UI:
             texto_legenda = "Fogell cria uma identidade falsa para comprar bebidas na conveniência da BR-230 e ir para a festa da UNIESP em Intermares: McLovin, 21 anos. Para impressionar, ele afirma no documento ser um 'Doutor Especialista em Magia Interdimensional — Terra 616'!"
 
         elif quadro == 1:
-            # Quadro 1: A Intervenção do Doutor Estranho
-            self._texto(surface, "ATO 2: A IRA DO DOUTOR ESTRANHO", self.fonte_grande, (255, 140, 40), center=(LARGURA // 2, 34), sombra=False)
-            cx, cy = LARGURA // 2, 116
-            # Círculos místicos giratórios de fogo arcano (Olho de Agamotto)
-            for ang in range(0, 360, 24):
-                rad = math.radians(ang + tick * 3)
-                r_arc = 42 + 4 * math.sin(tick * 0.1)
-                px = cx + math.cos(rad) * r_arc
-                py = cy + math.sin(rad) * r_arc
-                pygame.draw.rect(surface, (255, 160, 30), (px, py, 3, 3))
-            pygame.draw.circle(surface, (255, 100, 20), (cx, cy), 28, 1)
-            # Silhueta estilizada do Dr. Estranho
-            pygame.draw.polygon(surface, (200, 30, 40), [(cx - 24, cy + 28), (cx + 24, cy + 28), (cx, cy - 10)]) # Capa de levitação
-            pygame.draw.rect(surface, (30, 60, 140), (cx - 10, cy - 4, 20, 28)) # Túnica
-            pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 12), 8) # Cabeça
-            pygame.draw.circle(surface, (0, 230, 255), (cx, cy + 6), 4) # Olho de Agamotto
+            # Quadro 1: A Intervenção do Doutor Estranho (com animação em vídeo do Ato 2)
+            self._texto(surface, "ATO 2: A IRA DO DOUTOR ESTRANHO", self.fonte_grande, (255, 140, 40), center=(LARGURA // 2, 26), sombra=False)
+            frame_surf = recursos.carregar_frame_video_intro(frame_video, ato=2)
+            if frame_surf is not None:
+                w_vid, h_vid = 306, 172
+                rect_vid = pygame.Rect((LARGURA - w_vid) // 2, 40, w_vid, h_vid)
+                vid_escalado = pygame.transform.smoothscale(frame_surf, (w_vid, h_vid))
+                surface.blit(vid_escalado, rect_vid.topleft)
+                pygame.draw.rect(surface, (255, 140, 40), rect_vid.inflate(4, 4), 2)
+                pygame.draw.rect(surface, AMARELO, rect_vid.inflate(2, 2), 1)
+            else:
+                cx, cy = LARGURA // 2, 116
+                # Círculos místicos giratórios de fogo arcano (Olho de Agamotto)
+                for ang in range(0, 360, 24):
+                    rad = math.radians(ang + tick * 3)
+                    r_arc = 42 + 4 * math.sin(tick * 0.1)
+                    px = cx + math.cos(rad) * r_arc
+                    py = cy + math.sin(rad) * r_arc
+                    pygame.draw.rect(surface, (255, 160, 30), (px, py, 3, 3))
+                pygame.draw.circle(surface, (255, 100, 20), (cx, cy), 28, 1)
+                # Silhueta estilizada do Dr. Estranho
+                pygame.draw.polygon(surface, (200, 30, 40), [(cx - 24, cy + 28), (cx + 24, cy + 28), (cx, cy - 10)]) # Capa de levitação
+                pygame.draw.rect(surface, (30, 60, 140), (cx - 10, cy - 4, 20, 28)) # Túnica
+                pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 12), 8) # Cabeça
+                pygame.draw.circle(surface, (0, 230, 255), (cx, cy + 6), 4) # Olho de Agamotto
             texto_legenda = "O documento profano chega às mãos do verdadeiro DOUTOR ESTRANHO! Indignado com a audácia do garoto, o Feiticeiro Supremo conjura magia arcana para anular a falsificação cósmica!"
 
         elif quadro == 2:
-            # Quadro 2: O Rasgo no Tecido da Realidade
-            self._texto(surface, "ATO 3: A RUPTURA DO MULTIVERSO!", self.fonte_grande, (255, 60, 60), center=(LARGURA // 2, 34), sombra=False)
-            cx = LARGURA // 2
-            w_fenda = int(24 + 14 * math.sin(tick * 0.25))
-            pygame.draw.polygon(surface, (0, 230, 255), [(cx - w_fenda, 48), (cx + w_fenda, 48), (cx + 4, 184), (cx - 4, 184)])
-            pygame.draw.polygon(surface, BRANCO, [(cx - w_fenda // 2, 54), (cx + w_fenda // 2, 54), (cx, 178)])
-            for f_i in range(11):
-                rad_f = math.radians(f_i * 32.7 + tick * 2)
-                fx = cx + math.cos(rad_f) * (52 + (f_i * 4) % 24)
-                fy = 116 + math.sin(rad_f) * (28 + (f_i * 3) % 20)
-                pygame.draw.rect(surface, (0, 230, 255) if f_i % 2 == 0 else AMARELO, (fx, fy, 5, 5))
+            # Quadro 2: O Rasgo no Tecido da Realidade (com animação em vídeo do Ato 3)
+            self._texto(surface, "ATO 3: A RUPTURA DO MULTIVERSO!", self.fonte_grande, (255, 60, 60), center=(LARGURA // 2, 26), sombra=False)
+            frame_surf = recursos.carregar_frame_video_intro(frame_video, ato=3)
+            if frame_surf is not None:
+                w_vid, h_vid = 306, 172
+                rect_vid = pygame.Rect((LARGURA - w_vid) // 2, 40, w_vid, h_vid)
+                vid_escalado = pygame.transform.smoothscale(frame_surf, (w_vid, h_vid))
+                surface.blit(vid_escalado, rect_vid.topleft)
+                pygame.draw.rect(surface, (255, 60, 60), rect_vid.inflate(4, 4), 2)
+                pygame.draw.rect(surface, AMARELO, rect_vid.inflate(2, 2), 1)
+            else:
+                cx = LARGURA // 2
+                w_fenda = int(24 + 14 * math.sin(tick * 0.25))
+                pygame.draw.polygon(surface, (0, 230, 255), [(cx - w_fenda, 48), (cx + w_fenda, 48), (cx + 4, 184), (cx - 4, 184)])
+                pygame.draw.polygon(surface, BRANCO, [(cx - w_fenda // 2, 54), (cx + w_fenda // 2, 54), (cx, 178)])
+                for f_i in range(11):
+                    rad_f = math.radians(f_i * 32.7 + tick * 2)
+                    fx = cx + math.cos(rad_f) * (52 + (f_i * 4) % 24)
+                    fy = 116 + math.sin(rad_f) * (28 + (f_i * 3) % 20)
+                    pygame.draw.rect(surface, (0, 230, 255) if f_i % 2 == 0 else AMARELO, (fx, fy, 5, 5))
             texto_legenda = "DESASTRE! O feitiço arcano ricocheteia no documento e ROMPE O TECIDO DA REALIDADE! Onze universos pop colidem e os 11 Fragmentos de Energia são espalhados pelo caos dimensional!"
 
         else:
-            # Quadro 3: A Convocação e Queda no Multiverso
-            self._texto(surface, "ATO 4: A JORNADA PARA VOLTAR PARA CASA", self.fonte_grande, CIANO, center=(LARGURA // 2, 34), sombra=False)
-            cx, cy = LARGURA // 2, 116
-            # Vórtice de entrada para Dimensão 01 (verde The Last of Us)
-            for r_esp in (14, 28, 42, 56):
-                pygame.draw.circle(surface, (46, 160, 70) if r_esp % 28 == 0 else (0, 230, 255), (cx, cy), r_esp, 1)
-            pygame.draw.rect(surface, (36, 112, 130), (cx - 10, cy - 6, 20, 26))
-            pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 14), 8)
-            self._texto(surface, "McLovin!", self.fonte_hud_bold, AMARELO, center=(cx, cy - 30), sombra=False)
+            # Quadro 3: A Convocação e Queda no Multiverso (com animação em vídeo do Ato 4)
+            self._texto(surface, "ATO 4: A JORNADA PARA VOLTAR PARA CASA", self.fonte_grande, CIANO, center=(LARGURA // 2, 26), sombra=False)
+            frame_surf = recursos.carregar_frame_video_intro(frame_video, ato=4)
+            if frame_surf is not None:
+                w_vid, h_vid = 306, 172
+                rect_vid = pygame.Rect((LARGURA - w_vid) // 2, 40, w_vid, h_vid)
+                vid_escalado = pygame.transform.smoothscale(frame_surf, (w_vid, h_vid))
+                surface.blit(vid_escalado, rect_vid.topleft)
+                pygame.draw.rect(surface, (30, 190, 235), rect_vid.inflate(4, 4), 2)
+                pygame.draw.rect(surface, AMARELO, rect_vid.inflate(2, 2), 1)
+            else:
+                cx, cy = LARGURA // 2, 116
+                # Vórtice de entrada para Dimensão 01 (verde The Last of Us)
+                for r_esp in (14, 28, 42, 56):
+                    pygame.draw.circle(surface, (46, 160, 70) if r_esp % 28 == 0 else (0, 230, 255), (cx, cy), r_esp, 1)
+                pygame.draw.rect(surface, (36, 112, 130), (cx - 10, cy - 6, 20, 26))
+                pygame.draw.circle(surface, (240, 210, 175), (cx, cy - 14), 8)
+                self._texto(surface, "McLovin!", self.fonte_hud_bold, AMARELO, center=(cx, cy - 30), sombra=False)
             texto_legenda = "Dr. Estranho decreta: 'Você causou isso, garoto! Atravesse as 11 dimensões, derrote as ameaças e recupere todos os 11 Fragmentos se quiser voltar para casa!' Queda na Dimensão 01!"
 
         caixa_leg = pygame.Rect(40, 230, LARGURA - 80, 84)

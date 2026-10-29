@@ -480,19 +480,29 @@ def carregar_portal_dr_estranho(tamanho: tuple[int, int] = (128, 128), angulo: f
     return base
 
 
-def carregar_frame_video_intro(indice: int) -> pygame.Surface | None:
-    """Carrega um quadro pré-renderizado do vídeo de abertura do Ato 1 (1 a 144)."""
-    idx_seguro = max(1, min(144, indice))
-    caminho_rel = f"assets/videos/intro_frames/frame_{idx_seguro:04d}.jpg"
+def carregar_frame_video_intro(indice: int, ato: int = 1) -> pygame.Surface | None:
+    """Carrega um quadro pré-renderizado dos vídeos de abertura dos Atos 1 a 4."""
+    if ato == 1:
+        max_frames = 144
+        pasta = "assets/videos/intro_frames"
+    else:
+        max_frames = 192
+        pasta = f"assets/videos/intro_ato_{ato}_frames"
+    idx_seguro = max(1, min(max_frames, indice))
+    caminho_rel = f"{pasta}/frame_{idx_seguro:04d}.jpg"
     caminho_abs = caminho_absoluto(caminho_rel)
     if not os.path.isfile(caminho_abs):
         return None
-    chave = ("video_intro_frame", idx_seguro)
+    chave = ("video_intro_frame", ato, idx_seguro)
     if chave in _cache:
         return _cache[chave]
     try:
         img = pygame.image.load(caminho_abs)
         surf = img.convert() if pygame.display.get_surface() else img
+        chaves_video = [k for k in _cache if isinstance(k, tuple) and k[0] == "video_intro_frame"]
+        if len(chaves_video) > 60:
+            for k_antiga in chaves_video[:30]:
+                _cache.pop(k_antiga, None)
         _cache[chave] = surf
         return surf
     except Exception:

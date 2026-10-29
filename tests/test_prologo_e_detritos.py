@@ -157,6 +157,42 @@ class TestPrologoEDetritos(unittest.TestCase):
         self.assertEqual(jogo.estado, ESTADO_FASE)
         self.assertEqual(jogo.fase_atual, 0)
 
+    def test_08_videos_atos_2_3_4_e_progressao_automatica(self):
+        """Valida o carregamento dos quadros de vídeo dos Atos 2, 3 e 4 e o avanço automático entre todos os atos."""
+        for ato in (2, 3, 4):
+            f_ini = recursos.carregar_frame_video_intro(1, ato=ato)
+            f_fim = recursos.carregar_frame_video_intro(192, ato=ato)
+            self.assertIsNotNone(f_ini, f"Frame inicial do Ato {ato} não encontrado")
+            self.assertIsNotNone(f_fim, f"Frame final do Ato {ato} não encontrado")
+            self.assertEqual(f_ini.get_size(), (640, 360))
+            self.assertEqual(f_fim.get_size(), (640, 360))
+
+        jogo = Jogo()
+        jogo.iniciar_nova_campanha()
+        # Ato 1 -> Ato 2
+        jogo.video_intro_subframe = 144.0
+        jogo.atualizar()
+        self.assertEqual(jogo.intro_quadro, 1)
+        self.assertEqual(jogo.video_intro_frame, 1)
+
+        # Ato 2 -> Ato 3 (após 192 frames)
+        jogo.video_intro_subframe = 192.0
+        jogo.atualizar()
+        self.assertEqual(jogo.intro_quadro, 2)
+        self.assertEqual(jogo.video_intro_frame, 1)
+
+        # Ato 3 -> Ato 4 (após 192 frames)
+        jogo.video_intro_subframe = 192.0
+        jogo.atualizar()
+        self.assertEqual(jogo.intro_quadro, 3)
+        self.assertEqual(jogo.video_intro_frame, 1)
+
+        # Ato 4 -> Fase 0 (após 192 frames)
+        jogo.video_intro_subframe = 192.0
+        jogo.atualizar()
+        self.assertEqual(jogo.estado, ESTADO_FASE)
+        self.assertEqual(jogo.fase_atual, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
