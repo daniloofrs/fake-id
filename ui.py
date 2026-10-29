@@ -166,6 +166,7 @@ class UI:
         self._cache_molduras: dict[tuple[int, int], pygame.Surface] = {}
         self._cache_sprites_museu: dict[str, pygame.Surface] = {}
         self._cache_walk_bestiario: dict[tuple[str, int], list[pygame.Surface]] = {}
+        self._cache_attack_bestiario: dict[tuple[str, int], list[pygame.Surface]] = {}
         try:
             from recursos import _carregar_imagem, carregar_sprite
             img_d = _carregar_imagem("assets/Personagens/Danilo.png", alpha=True)
@@ -257,6 +258,40 @@ class UI:
             q3 = base.copy()
             frames_fb = [q0, q1, q2, q3]
             self._cache_walk_bestiario[chave] = frames_fb
+            return frames_fb
+
+        return None
+
+    def _obter_frames_attack_bestiario(
+        self,
+        caminho_sprite: str | None,
+        altura: int = 38,
+    ) -> list[pygame.Surface] | None:
+        """
+        Carrega e cacheia os 4 quadros de ataque do Nano Banana para o Bestiário/Museu.
+        Se frames dedicados não existirem, recorre aos frames procedurais de ataque.
+        """
+        if not caminho_sprite:
+            return None
+        chave = (caminho_sprite, altura)
+        if hasattr(self, "_cache_attack_bestiario") and chave in self._cache_attack_bestiario:
+            return self._cache_attack_bestiario[chave]
+
+        frames = recursos.carregar_frames_attack_inimigo(caminho_sprite, altura=altura, max_frames=4)
+        if frames and len(frames) >= 2:
+            if not hasattr(self, "_cache_attack_bestiario"):
+                self._cache_attack_bestiario = {}
+            self._cache_attack_bestiario[chave] = frames
+            return frames
+
+        # Fallback procedural
+        base = recursos.carregar_sprite(caminho_sprite, altura=altura)
+        if base is not None:
+            from animacao import gerar_frames_ataque
+            frames_fb = gerar_frames_ataque(base)
+            if not hasattr(self, "_cache_attack_bestiario"):
+                self._cache_attack_bestiario = {}
+            self._cache_attack_bestiario[chave] = frames_fb
             return frames_fb
 
         return None
@@ -1750,7 +1785,7 @@ class UI:
                 # Pedestal Holográfico Ampliado da Criatura (Ciclo 4 Quadros Nano Banana)
                 pedestal = pygame.Rect(p_dir.right - 74, p_dir.y + 6, 68, 66)
                 pygame.draw.rect(surface, (10, 16, 28), pedestal, border_radius=4)
-                cor_borda_ped = (255, 110, 110) if modo_anim == 2 else self.cor_ciano
+                cor_borda_ped = (255, 165, 0) if modo_anim == 1 else ((255, 110, 110) if modo_anim == 3 else self.cor_ciano)
                 pygame.draw.rect(surface, cor_borda_ped, pedestal, 1, border_radius=4)
 
                 # Base luminosa tipo esteira holográfica
@@ -1766,23 +1801,33 @@ class UI:
                 scan_y = pedestal.y + 2 + int((tick * 1.2) % (pedestal.height - 14))
                 pygame.draw.line(surface, (0, 220, 255), (pedestal.x + 2, scan_y), (pedestal.right - 2, scan_y))
 
-                # Ciclo de caminhada de 4 quadros ou modos de inspeção
+                # Ciclo de animação (Caminhada, Ataque 4Q, Idle Pose, Hit Flash)
                 caminho_sprite = MAPA_SPRITES_BESTIARIO.get(item_atual.fase_minima)
                 frames_walk = self._obter_frames_walk_bestiario(caminho_sprite, altura=38) if caminho_sprite else []
+                frames_atk = self._obter_frames_attack_bestiario(caminho_sprite, altura=38) if caminho_sprite else []
                 txt_badge_anim = "WALK 1/4"
-                if frames_walk:
-                    if modo_anim == 0:
-                        idx_f = (tick // 8) % len(frames_walk)
-                        sp = frames_walk[idx_f]
-                        dy = -1 if idx_f in (1, 3) else 0
+                if modo_anim == 0 and frames_walk:
+                    idx_f = (tick // 8) % len(frames_walk)
+                    sp = frames_walk[idx_f]
+                    dy = -1 if idx_f in (1, 3) else 0
+                    surface.blit(sp, (pedestal.centerx - sp.get_width() // 2, pedestal.centery - sp.get_height() // 2 + dy - 5))
+                    txt_badge_anim = f"WALK Q{idx_f + 1}/4"
+                elif modo_anim == 1:
+                    alvo_atk = frames_atk if frames_atk else frames_walk
+                    if alvo_atk:
+                        idx_f = (tick // 8) % len(alvo_atk)
+                        sp = alvo_atk[idx_f]
+                        dy = -1 if idx_f == 1 else 0
                         surface.blit(sp, (pedestal.centerx - sp.get_width() // 2, pedestal.centery - sp.get_height() // 2 + dy - 5))
-                        txt_badge_anim = f"WALK Q{idx_f + 1}/4"
-                    elif modo_anim == 1:
+                        txt_badge_anim = f"ATK Q{idx_f + 1}/4"
+                elif modo_anim == 2:
+                    if frames_walk:
                         sp = frames_walk[1 if len(frames_walk) > 1 else 0]
                         dy = int(math.sin(tick * 0.12) * 2)
                         surface.blit(sp, (pedestal.centerx - sp.get_width() // 2, pedestal.centery - sp.get_height() // 2 + dy - 5))
                         txt_badge_anim = "IDLE POSE"
-                    else:
+                else:
+                    if frames_walk:
                         idx_f = (tick // 6) % len(frames_walk)
                         sp_base = frames_walk[idx_f]
                         sp = sp_base.copy()

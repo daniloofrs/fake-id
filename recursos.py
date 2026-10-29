@@ -190,6 +190,8 @@ def carregar_frames_walk_inimigo(
         nome_sem_ext.split(" - ")[0].strip().lower().replace(" ", "_"),
         nome_sem_ext.replace(" - ", "_").replace(" ", "_").lower(),
     ]
+    if "shadow" in nome_sem_ext.lower() or "clone" in nome_sem_ext.lower():
+        prefixos.extend(["clone_sombrio", "shadow_mclovin", "shadow"])
     pastas = [
         os.path.join(diretorio, "walk").replace("\\", "/"),
         diretorio.replace("\\", "/"),
@@ -248,6 +250,8 @@ def carregar_frames_attack_inimigo(
         nome_sem_ext.split(" - ")[0].strip().lower().replace(" ", "_"),
         nome_sem_ext.replace(" - ", "_").replace(" ", "_").lower(),
     ]
+    if "shadow" in nome_sem_ext.lower() or "clone" in nome_sem_ext.lower():
+        prefixos.extend(["clone_sombrio", "shadow_mclovin", "shadow"])
     pastas = [
         os.path.join(diretorio, "attack").replace("\\", "/"),
         diretorio.replace("\\", "/"),

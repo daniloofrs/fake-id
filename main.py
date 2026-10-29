@@ -2152,8 +2152,8 @@ class Jogo:
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
                         self.codice_item = (self.codice_item + 1) % max(1, total_itens_aba)
                     elif evento.key == pygame.K_SPACE:
-                        self.codice_modo_anim = (getattr(self, "codice_modo_anim", 0) + 1) % 3
-                        self.audio.tocar("impacto" if self.codice_modo_anim == 2 else "menu_navegar")
+                        self.codice_modo_anim = (getattr(self, "codice_modo_anim", 0) + 1) % 4
+                        self.audio.tocar("bonus" if self.codice_modo_anim == 1 else ("impacto" if self.codice_modo_anim == 3 else "menu_navegar"))
                     elif evento.key == pygame.K_RETURN:
                         if self.codice_aba == 0 and 0 <= self.codice_item < len(codice.BESTIARIO):
                             item_b = codice.BESTIARIO[self.codice_item]
