@@ -2357,14 +2357,15 @@ class Jogo:
 
                 elif self.estado == ESTADO_INTRO:
                     if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
-                        if self.intro_quadro == 0:
-                            self.audio.parar_bgm()
+                        self.audio.parar_bgm()
                         self.intro_quadro += 1
+                        self.video_intro_frame = 1
+                        self.video_intro_subframe = 0.0
                         if self.intro_quadro < 4:
+                            self.audio.tocar_arquivo_som(f"assets/sounds/intro_ato_{self.intro_quadro + 1}.ogg")
                             loc_intro = "Dr. Estranho" if self.intro_quadro in (1, 3) else "Narrador"
                             self.audio.tocar_voz_dialogo(loc_intro)
                         else:
-                            self.audio.parar_bgm()
                             self.iniciar_fase(0)
                     elif evento.key == pygame.K_ESCAPE:
                         self.audio.parar_bgm()
@@ -2502,14 +2503,15 @@ class Jogo:
                         elif self.menu_opcao == 8:
                             self.rodando = False
                     elif self.estado == ESTADO_INTRO:
-                        if self.intro_quadro == 0:
-                            self.audio.parar_bgm()
+                        self.audio.parar_bgm()
                         self.intro_quadro += 1
+                        self.video_intro_frame = 1
+                        self.video_intro_subframe = 0.0
                         if self.intro_quadro < 4:
+                            self.audio.tocar_arquivo_som(f"assets/sounds/intro_ato_{self.intro_quadro + 1}.ogg")
                             loc_intro = "Dr. Estranho" if self.intro_quadro in (1, 3) else "Narrador"
                             self.audio.tocar_voz_dialogo(loc_intro)
                         else:
-                            self.audio.parar_bgm()
                             self.iniciar_fase(0)
                     elif self.estado == ESTADO_HALL_DA_FAMA:
                         self.hall_fase_sel = 1 if self.hall_fase_sel >= 11 else self.hall_fase_sel + 1
@@ -3398,13 +3400,20 @@ class Jogo:
                 return
 
         if self.estado == ESTADO_INTRO:
-            if self.intro_quadro == 0:
-                self.video_intro_subframe += 24.0 / 60.0
-                self.video_intro_frame = int(self.video_intro_subframe) + 1
-                if self.video_intro_frame > 144:
-                    self.audio.parar_bgm()
-                    self.intro_quadro = 1
-                    self.audio.tocar_voz_dialogo("Dr. Estranho")
+            limite_frames = 144 if self.intro_quadro == 0 else 192
+            self.video_intro_subframe += 24.0 / 60.0
+            self.video_intro_frame = int(self.video_intro_subframe) + 1
+            if self.video_intro_frame > limite_frames:
+                self.audio.parar_bgm()
+                self.intro_quadro += 1
+                self.video_intro_frame = 1
+                self.video_intro_subframe = 0.0
+                if self.intro_quadro < 4:
+                    self.audio.tocar_arquivo_som(f"assets/sounds/intro_ato_{self.intro_quadro + 1}.ogg")
+                    loc_intro = "Dr. Estranho" if self.intro_quadro in (1, 3) else "Narrador"
+                    self.audio.tocar_voz_dialogo(loc_intro)
+                else:
+                    self.iniciar_fase(0)
             return
 
         if self.estado == ESTADO_VIDEO_INTRO:
@@ -4263,6 +4272,8 @@ class Jogo:
         cor_parede = self.level_data.get("cor_parede", (50, 56, 46))
         cor_borda = self.level_data.get("cor_borda", (34, 40, 32))
         for p in self.paredes:
+            if self.fase_atual == 0:
+                continue
             if self.fase_atual == 4 and p.width == 56 and p.height == 44:
                 # Mesas de pizzaria FNAF com toalha xadrez vermelha e branca
                 pygame.draw.rect(self.tela_virtual, (38, 24, 16), p)

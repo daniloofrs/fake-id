@@ -8,8 +8,8 @@ INIMIGOS_PROLOGO = [
     {
         "tipo": "caixa_treino",
         "nome": "Caixa de Treino",
-        "x": 130,
-        "y": 100,
+        "x": 235,
+        "y": 120,
         "vida": 10,
         "vel": 0.0,
         "dano": 0,
@@ -30,16 +30,16 @@ LEVEL_DATA = {
         (0, 172, 320, 8),     # Borda inferior
         (0, 0, 8, 180),       # Borda esquerda
         (312, 0, 8, 180),     # Borda direita
-        (20, 24, 44, 48),     # Cama de solteiro
-        (170, 24, 54, 24),    # Escrivaninha de computador
-        (250, 24, 42, 22),    # Guarda-roupa
-        (20, 126, 36, 38),    # Estante de quadrinhos e jogos
+        (65, 20, 100, 70),    # Cama de solteiro e criado-mudo
+        (185, 20, 55, 65),    # Escrivaninha de computador
+        (240, 5, 45, 80),     # Guarda-roupa
+        (5, 105, 48, 70),     # Estante de quadrinhos e jogos
     ],
-    "spawn_jogador": (70, 110),
+    "spawn_jogador": (130, 125),
     "objetivo": {
         "tipo": "coletar_fragmento",
-        "x": 192,
-        "y": 62,
+        "x": 210,
+        "y": 60,
         "largura": 10,
         "altura": 10,
         "cor": (255, 215, 0),
