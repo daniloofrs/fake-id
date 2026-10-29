@@ -38,9 +38,14 @@ class Enemy:
 
         self.vida_max: int = vida
         self.vida: int = vida
+        self.vida_ghost: float = float(vida)
         self.vel: float = vel
         self.dano: int = dano
         self.tipo: str = tipo
+        self.sprite_path: str | None = sprite_path
+        self.eh_campeao_alfa: bool = False
+        self.nome_campeao: str = ""
+        self.subtitulo_campeao: str = ""
         self.ativo: bool = True
         self.dissipado: bool = False
         self.tempo_hit: int = 0
@@ -448,6 +453,10 @@ class Enemy:
             self.animador.definir_estado("idle")
         else:
             self.animador.definir_estado("walk")
+        if self.vida_ghost > self.vida:
+            self.vida_ghost = max(float(self.vida), self.vida_ghost - max(0.35, (self.vida_ghost - self.vida) * 0.12))
+        else:
+            self.vida_ghost = float(self.vida)
         self.animador.olhando_direita = self.olhando_direita
         self.animador.atualizar()
 
@@ -528,6 +537,10 @@ class Enemy:
             return
 
         surface.blit(self._sombra, self._sombra.get_rect(center=(self.rect.centerx, self.rect.bottom)))
+        if getattr(self, "eh_campeao_alfa", False):
+            pulso_c = (self._anim_timer // 4) % 2
+            cor_anel_c = (255, 215, 40) if pulso_c == 0 else (255, 120, 40)
+            pygame.draw.ellipse(surface, cor_anel_c, (self.rect.centerx - 16, self.rect.bottom - 5, 32, 9), 1)
 
         if self.sprite is not None:
             img_base = self.animador.obter_quadro_atual()
@@ -573,6 +586,22 @@ class Enemy:
                 sx = round(self.rect.centerx + math.cos(ang + delta) * 16)
                 sy = round(topo - 6 + math.sin(ang + delta) * 5)
                 pygame.draw.circle(surface, cor_star, (sx, sy), 3)
+
+        # Coroa Pixel Art de Campeão Alfa (Horda 3)
+        if getattr(self, "eh_campeao_alfa", False) and not (self.estado_ia.startswith("telegrafando") or self.timer_fusivel > 0):
+            cx_coroa = self.rect.centerx
+            cy_coroa = topo - 12 - (1 if (self._anim_timer // 10) % 2 == 0 else 0)
+            pts_coroa = [
+                (cx_coroa - 5, cy_coroa + 4),
+                (cx_coroa - 5, cy_coroa),
+                (cx_coroa - 2, cy_coroa + 2),
+                (cx_coroa, cy_coroa - 1),
+                (cx_coroa + 2, cy_coroa + 2),
+                (cx_coroa + 5, cy_coroa),
+                (cx_coroa + 5, cy_coroa + 4),
+            ]
+            pygame.draw.polygon(surface, (255, 215, 0), pts_coroa)
+            pygame.draw.polygon(surface, (40, 25, 5), pts_coroa, 1)
 
         # Aura de fúria no Shadow McLovin quando HP <= 50%
         if self.tipo == "shadow_mclovin" and self.vida <= self.vida_max * 0.5:

@@ -2485,53 +2485,173 @@ class UI:
         self._texto(surface, "[WASD] Navegar • [ENTER] Selecionar • [ESC] Voltar",
                     self.fonte_pequena, (120, 145, 175), center=(modal_rect.centerx, y_rodape + 6))
 
-    def desenhar_boss_hud(self, surface: pygame.Surface, boss: Any) -> None:
-        """Barra de vida do Chefe Final (Shadow McLovin) no rodapé."""
+    def desenhar_vs_campeao(
+        self,
+        surface: pygame.Surface,
+        boss: Any,
+        fase_id: int = 1,
+        timer: int = 0,
+        duracao_total: int = 110,
+        tick: int = 0,
+    ) -> None:
+        """
+        Banner Arcade de Confronto Pré-Combate ('VS Splash Card' — CCGS /team-ui + /team-combat):
+        Exibe McLovin vs Campeão Alfa da Horda 3 (ou Shadow McLovin na Fase 11) com retrato animado em 4 quadros.
+        """
+        if timer <= 0 or boss is None:
+            return
+
+        import codec
+        dados_c = codec.CONFRONTOS_CAMPEOES.get(fase_id, {})
+        cor_tema = dados_c.get("cor_tema", (255, 195, 40))
+        nome_c = getattr(boss, "nome_campeao", "") or dados_c.get("nome_campeao", "CAMPEÃO ALFA")
+        sub_c = getattr(boss, "subtitulo_campeao", "") or dados_c.get("subtitulo", "Ameaça Dimensional")
+        sp_path = getattr(boss, "sprite_path", None) or dados_c.get("sprite")
+
+        # Animação de slide/fade nos extremos do timer
+        if timer > duracao_total - 12:
+            prog_in = (duracao_total - timer) / 12.0
+            alfa = int(245 * max(0.1, min(1.0, prog_in)))
+        elif timer < 15:
+            alfa = int(245 * max(0.1, min(1.0, timer / 15.0)))
+        else:
+            alfa = 245
+
+        w_b, h_b = 436, 54
+        bx = (LARGURA - w_b) // 2
+        by = 92
+        surf_vs = pygame.Surface((w_b, h_b), pygame.SRCALPHA)
+        pygame.draw.rect(surf_vs, (10, 14, 24, alfa), (0, 0, w_b, h_b), border_radius=6)
+
+        # Faixas diagonais de velocidade estilo Street Fighter / Scott Pilgrim
+        for lx in range(-40, w_b + 40, 28):
+            offset_l = (tick * 3) % 28
+            x1 = lx + offset_l
+            pygame.draw.line(surf_vs, (cor_tema[0] // 4, cor_tema[1] // 4, cor_tema[2] // 4, alfa // 2), (x1, 2), (x1 - 18, h_b - 2), 2)
+
+        pygame.draw.rect(surf_vs, (*cor_tema, alfa), (0, 0, w_b, h_b), 2, border_radius=6)
+        pygame.draw.rect(surf_vs, (255, 255, 255, min(130, alfa)), (2, 2, w_b - 4, h_b - 4), 1, border_radius=5)
+        surface.blit(surf_vs, (bx, by))
+
+        # Lado Esquerdo: McLovin
+        mold_mc = pygame.Rect(bx + 8, by + 9, 36, 36)
+        pygame.draw.rect(surface, (14, 20, 34), mold_mc, border_radius=4)
+        pygame.draw.rect(surface, AMARELO, mold_mc, 1, border_radius=4)
+        if getattr(self, "retrato_mclovin", None) is not None:
+            ret_mc = pygame.transform.scale(self.retrato_mclovin, (32, 32))
+            surface.blit(ret_mc, (mold_mc.x + 2, mold_mc.y + 2))
+        self._texto(surface, "McLOVIN", self.fonte_hud_bold, AMARELO, topleft=(mold_mc.right + 6, by + 11))
+        self._texto(surface, "25 ANOS [HI]", self.fonte_pequena, self.cor_ciano, topleft=(mold_mc.right + 6, by + 26))
+
+        # Centro: Emblema VS faiscante
+        cx_vs = bx + 158
+        cy_vs = by + h_b // 2
+        r_vs = pygame.Rect(cx_vs - 16, cy_vs - 11, 32, 22)
+        pygame.draw.rect(surface, (35, 18, 12), r_vs, border_radius=4)
+        pygame.draw.rect(surface, AMARELO if (tick // 6) % 2 == 0 else BRANCO, r_vs, 1, border_radius=4)
+        self._texto(surface, "VS", self.fonte_grande, AMARELO, center=r_vs.center)
+
+        # Lado Direito: Retrato Animado 4Q do Campeão + Nome e Subtítulo
+        mold_in = pygame.Rect(bx + w_b - 44, by + 9, 36, 36)
+        pygame.draw.rect(surface, (16, 14, 28), mold_in, border_radius=4)
+        pygame.draw.rect(surface, cor_tema, mold_in, 1, border_radius=4)
+
+        desenhou_ret_ini = False
+        if getattr(boss, "tipo", "") == "shadow_mclovin" and getattr(self, "retrato_shadow_mclovin", None) is not None:
+            ret_sh = pygame.transform.scale(self.retrato_shadow_mclovin, (32, 32))
+            surface.blit(ret_sh, (mold_in.x + 2, mold_in.y + 2))
+            desenhou_ret_ini = True
+        elif sp_path:
+            frames_vs = self._obter_frames_walk_bestiario(sp_path, altura=30)
+            if frames_vs:
+                sp_vs = frames_vs[(tick // 7) % len(frames_vs)]
+                surface.blit(sp_vs, (mold_in.centerx - sp_vs.get_width() // 2, mold_in.centery - sp_vs.get_height() // 2))
+                desenhou_ret_ini = True
+        if not desenhou_ret_ini:
+            self._texto(surface, "!", self.fonte_grande, cor_tema, center=mold_in.center)
+
+        tag_topo = "[CHEFE FINAL MULTIVERSAL]" if fase_id == 11 else f"[HORDA 3/3 • CAMPEÃO DIMENSÃO {fase_id:02d}]"
+        self._texto(surface, tag_topo, self.fonte_pequena, cor_tema, topright=(mold_in.left - 8, by + 6))
+        self._texto(surface, nome_c, self.fonte_hud_bold, BRANCO, topright=(mold_in.left - 8, by + 19))
+        self._texto(surface, sub_c, self.fonte_pequena, (205, 220, 240), topright=(mold_in.left - 8, by + 33))
+
+    def desenhar_boss_hud(self, surface: pygame.Surface, boss: Any, tick: int = 0) -> None:
+        """Barra de vida universal de Chefe Final (Shadow McLovin) e Campeões Alfa da Horda 3."""
         if not getattr(boss, "ativo", True):
             return
-        largura_barra = 240
+        eh_shadow = getattr(boss, "tipo", "") == "shadow_mclovin"
+        largura_barra = 264
         altura_barra = 10
-        x = (LARGURA - largura_barra) // 2 + 16
+        x = (LARGURA - largura_barra) // 2 + 18
         y = ALTURA - 18
-        if getattr(self, "retrato_shadow_mclovin", None) is not None:
-            mold_b = pygame.Rect(x - 38, y - 16, 32, 32)
-            pygame.draw.rect(surface, (18, 10, 28), mold_b)
-            pygame.draw.rect(surface, (180, 50, 255), mold_b, 1)
-            ret_b = pygame.transform.smoothscale(self.retrato_shadow_mclovin, (28, 28)) if self.retrato_shadow_mclovin.get_size() != (28, 28) else self.retrato_shadow_mclovin
-            surface.blit(ret_b, (mold_b.x + 2, mold_b.y + 2))
 
-
-
-
+        enfraquecido = getattr(boss, "timer_enfraquecido", 0) > 0
+        escudo_ativo = bool(getattr(boss, "escudo_boss_ativo", False) and getattr(boss, "escudo_ativo", True))
         vida = max(0, int(getattr(boss, "vida", 0)))
         vida_max = max(1, int(getattr(boss, "vida_max", 1)))
+        vida_ghost = max(float(vida), float(getattr(boss, "vida_ghost", vida)))
         proporcao = min(1.0, max(0.0, vida / vida_max))
+        prop_ghost = min(1.0, max(0.0, vida_ghost / vida_max))
+        em_furia = eh_shadow and proporcao <= 0.5 and not escudo_ativo
 
-        # Fundo e preenchimento roxo/carmesim ou dourado/vulnerável
-        enfraquecido = getattr(boss, "timer_enfraquecido", 0) > 0
-        escudo_ativo = getattr(boss, "escudo_boss_ativo", False)
-        cor_fill = (255, 215, 0) if enfraquecido else (148, 0, 211)
-        cor_linha = (255, 255, 160) if enfraquecido else (218, 112, 214)
+        cor_borda_ret = (255, 215, 0) if enfraquecido else ((255, 60, 120) if em_furia else ((180, 50, 255) if eh_shadow else (255, 180, 40)))
 
-        pygame.draw.rect(surface, (30, 10, 30), (x, y, largura_barra, altura_barra))
-        preenchido = round(largura_barra * proporcao)
+        # Moldura de Retrato (32x32) com Walk Cycle 4Q ao vivo ou Retrato do Chefe
+        mold_b = pygame.Rect(x - 38, y - 16, 32, 32)
+        pygame.draw.rect(surface, (14, 12, 24), mold_b, border_radius=4)
+        pygame.draw.rect(surface, cor_borda_ret, mold_b, 1, border_radius=4)
+
+        if eh_shadow and getattr(self, "retrato_shadow_mclovin", None) is not None:
+            ret_b = pygame.transform.smoothscale(self.retrato_shadow_mclovin, (28, 28)) if self.retrato_shadow_mclovin.get_size() != (28, 28) else self.retrato_shadow_mclovin
+            surface.blit(ret_b, (mold_b.x + 2, mold_b.y + 2))
+        else:
+            sp_path = getattr(boss, "sprite_path", None)
+            frames_b = self._obter_frames_walk_bestiario(sp_path, altura=26) if sp_path else []
+            if frames_b:
+                sp_b = frames_b[(tick // 8) % len(frames_b)]
+                surface.blit(sp_b, (mold_b.centerx - sp_b.get_width() // 2, mold_b.centery - sp_b.get_height() // 2))
+
+        if enfraquecido:
+            cor_fill = (255, 215, 0)
+            cor_linha = (255, 255, 180)
+        elif eh_shadow:
+            cor_fill = (235, 45, 110) if em_furia else (148, 0, 211)
+            cor_linha = (255, 150, 190) if em_furia else (218, 112, 214)
+        else:
+            cor_fill = self.cor_vermelho if proporcao > 0.3 else (255, 140, 30)
+            cor_linha = (255, 180, 160)
+
+        # Calha + Ghost Bar + Vida Ativa
+        r_calha = pygame.Rect(x, y, largura_barra, altura_barra)
+        pygame.draw.rect(surface, (22, 10, 24), r_calha, border_radius=3)
+        w_ghost = round((largura_barra - 2) * prop_ghost)
+        if w_ghost > 0:
+            pygame.draw.rect(surface, (235, 145, 45), (x + 1, y + 1, w_ghost, altura_barra - 2), border_radius=2)
+        preenchido = round((largura_barra - 2) * proporcao)
         if preenchido > 0:
-            pygame.draw.rect(surface, cor_fill, (x, y, preenchido, altura_barra))
-            pygame.draw.line(surface, cor_linha, (x, y), (x + preenchido, y))
-        pygame.draw.rect(surface, (255, 255, 255), (x, y, largura_barra, altura_barra), 1)
+            pygame.draw.rect(surface, cor_fill, (x + 1, y + 1, preenchido, altura_barra - 2), border_radius=2)
+            pygame.draw.line(surface, cor_linha, (x + 1, y + 1), (x + preenchido, y + 1))
+        pygame.draw.rect(surface, (235, 240, 255), r_calha, 1, border_radius=3)
 
-        nome = getattr(boss, "tipo", "CHEFE").replace("_", " ").upper()
+        nome = getattr(boss, "nome_campeao", "") or getattr(boss, "tipo", "CHEFE").replace("_", " ").upper()
+        sub = getattr(boss, "subtitulo_campeao", "")
         if escudo_ativo:
             texto_status = " [BARREIRA ATIVA]"
             cor_txt = (0, 230, 255)
         elif enfraquecido:
             texto_status = " [ENFRAQUECIDO! ATAQUE AGORA!]"
             cor_txt = (255, 235, 60)
+        elif em_furia:
+            texto_status = " [FÚRIA 2ª FASE!]"
+            cor_txt = (255, 110, 150)
+        elif sub:
+            texto_status = f" • {sub}"
+            cor_txt = (255, 220, 120) if not eh_shadow else (240, 200, 255)
         else:
             texto_status = ""
             cor_txt = (240, 200, 255)
 
-        self._texto(surface, f"{nome} - {vida}/{vida_max}{texto_status}", self.fonte_pequena, cor_txt,
+        self._texto(surface, f"{nome} ({vida}/{vida_max}){texto_status}", self.fonte_pequena, cor_txt,
                     bottomleft=(x, y - 2))
 
     def desenhar_cena_final(

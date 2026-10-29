@@ -277,6 +277,333 @@ CURIOSIDADES_MANUAIS: list[dict] = [
     },
 ]
 
+FREQ_AMEACA = "666.00 MHz"
+
+# Catálogo CCGS (/team-narrative + /team-combat): Campeões Alfa da Horda 3 e Chefe Final (Fase 11)
+CONFRONTOS_CAMPEOES: dict[int, dict] = {
+    1: {
+        "nome_campeao": "ESTALADOR ALFA",
+        "subtitulo": "Terror Fúngico de Boston",
+        "sprite": "assets/Personagens/Infectado - Fase 1.png",
+        "cor_tema": (110, 210, 80),
+        "falas": [
+            {
+                "emissor": "campeao",
+                "nome": "ESTALADOR ALFA",
+                "freq": FREQ_AMEACA,
+                "cor_borda": (110, 210, 80),
+                "cor_badge": (30, 55, 22),
+                "sprite_retrato": "assets/Personagens/Infectado - Fase 1.png",
+                "texto": "[CLIQUE SÔNICO ESTRIDENTE] *O líder da colônia Cordyceps localizou o cheiro de plástico do seu RG!*",
+                "duracao": 210,
+            },
+            {
+                "emissor": "mclovin",
+                "nome": "McLOVIN: 25 ANOS",
+                "freq": FREQ_ESTRANHO,
+                "cor_borda": (241, 196, 15),
+                "cor_badge": (20, 30, 50),
+                "texto": "Sai pra lá, cabeça de champignon! Eu sou doador de órgãos no Havaí, não lanche de zumbi!",
+                "duracao": 210,
+            },
+        ],
+    },
+    2: {
+        "nome_campeao": "DRAUGR BERSERKER",
+        "subtitulo": "Campeão Rúnico de Midgard",
+        "sprite": "assets/Personagens/Draugr - Fase 2.png",
+        "cor_tema": (90, 190, 255),
+        "falas": [
+            {
+                "emissor": "campeao",
+                "nome": "DRAUGR BERSERKER",
+                "freq": FREQ_AMEACA,
+                "cor_borda": (90, 190, 255),
+                "cor_badge": (20, 45, 75),
+                "sprite_retrato": "assets/Personagens/Draugr - Fase 2.png",
+                "texto": "NENHUM MORTAL DE COLETE MARROM PASSARÁ PELOS PORTÕES DE VALHALLA COM DOCUMENTO FALSO!",
+                "duracao": 210,
+            },
+            {
+                "emissor": "mclovin",
+                "nome": "McLOVIN EM PÂNICO!",
+                "freq": FREQ_ESTRANHO,
+                "cor_borda": (255, 60, 60),
+                "cor_badge": (50, 15, 20),
+                "texto": "É couro legítimo, seu viking ressecado! E o Kratos disse que eu podia passar!",
+                "duracao": 210,
+            },
+        ],
+    },
+    3: {
+        "nome_campeao": "CREEPER ATÔMICO",
+        "subtitulo": "Fusível Supercarregado",
+        "sprite": "assets/Personagens/Creeper - Fase 3.png",
+        "cor_tema": (80, 240, 100),
+        "falas": [
+            {
+                "emissor": "campeao",
+                "nome": "CREEPER ATÔMICO",
+                "freq": FREQ_AMEACA,
+                "cor_borda": (80, 240, 100),
+                "cor_badge": (18, 60, 25),
+                "sprite_retrato": "assets/Personagens/Creeper - Fase 3.png",
+                "texto": "TSSSSSS... [CARGA DE TNT EM 200%] *Prepare-se para virar blocos de inventário, garoto!*",
+                "duracao": 210,
+            },
+            {
+                "emissor": "mclovin",
+                "nome": "McLOVIN: 25 ANOS",
+                "freq": FREQ_ESTRANHO,
+                "cor_borda": (241, 196, 15),
+                "cor_badge": (20, 30, 50),
+                "texto": "Nem vem chiar pro meu lado! Eu tenho uma Picareta de Diamante e zero paciência!",
+                "duracao": 210,
+            },
+        ],
+    },
+    4: {
+        "nome_campeao": "GOLDEN FREDDY",
+        "subtitulo": "O Pesadelo da Mordida de 87",
+        "sprite": "assets/Personagens/Freddy - Fase 4.png",
+        "cor_tema": (245, 190, 50),
+        "falas": [
+            {
+                "emissor": "campeao",
+                "nome": "GOLDEN FREDDY",
+                "freq": FREQ_AMEACA,
+                "cor_borda": (245, 190, 50),
+                "cor_badge": (65, 42, 12),
+                "sprite_retrato": "assets/Personagens/Freddy - Fase 4.png",
+                "texto": "[CAIXINHA DE MÚSICA DISTORCIDA] *O turno da meia-noite começou.os seus óculos vão ficar ótimos num endoesqueleto!*",
+                "duracao": 210,
+            },
+            {
+                "emissor": "mclovin",
+                "nome": "McLOVIN EM PÂNICO!",
+                "freq": FREQ_ESTRANHO,
+                "cor_borda": (255, 60, 60),
+                "cor_badge": (50, 15, 20),
+                "texto": "Desliga essa musiquinha macabra! Eu só vim buscar o pedido de calabresa pra festa!",
+                "duracao": 210,
+            },
+        ],
+    },
+    5: {
+        "nome_campeao": "BADNIK OVERCLOCK",
+        "subtitulo": "Protótipo Supersônico do Eggman",
+        "sprite": "assets/Personagens/Badnik - Fase 5.png",
+        "cor_tema": (255, 95, 60),
+        "falas": [
+            {
+                "emissor": "campeao",
+                "nome": "BADNIK OVERCLOCK",
+                "freq": FREQ_AMEACA,
+                "cor_borda": (255, 95, 60),
+                "cor_badge": (70, 22, 16),
+                "sprite_retrato": "assets/Personagens/Badnik - Fase 5.png",
+                "texto": "[BIP-TURBO 9000] ALVO DETECTADO: FALSIFICADOR DO HAVAÍ. INICIANDO ATROPELAMENTO SUPERSÔNICO!",
+                "duracao": 210,
+            },
+            {
+                "emissor": "mclovin",
+                "nome": "McLOVIN: 25 ANOS",
+                "freq": FREQ_ESTRANHO,
+                "cor_borda": (241, 196, 15),
+                "cor_badge": (20, 30, 50),
+                "texto": "Pode vir, torradeira sobre rodas! Meu tênis tá com mola da Green Hill!",
+                "duracao": 210,
+            },
+        ],
+    },
+    6: {
+        "nome_campeao": "GENERAL CHITAURI",
+        "subtitulo": "Vanguarda Cósmica de Thanos",
+        "sprite": "assets/Personagens/Chitauri - Fase 6.png",
+        "cor_tema": (120, 180, 255),
+        "falas": [
+            {
+                "emissor": "campeao",
+                "nome": "GENERAL CHITAURI",
+                "freq": FREQ_AMEACA,
+                "cor_borda": (120, 180, 255),
+                "cor_badge": (22, 38, 78),
+                "sprite_retrato": "assets/Personagens/Chitauri - Fase 6.png",
+                "texto": "ENTREGUE A RELÍQUIA AO TITÃ LOUCO, TERRAQUEO! SEUS ÓCULOS NÃO SALVARÃO NOVA YORK!",
+                "duracao": 210,
+            },
+            {
+                "emissor": "mclovin",
+                "nome": "McLOVIN: 25 ANOS",
+                "freq": FREQ_ESTRANHO,
+                "cor_borda": (241, 196, 15),
+                "cor_badge": (20, 30, 50),
+                "texto": "Eu tenho o lançador de teia do Miranha e o Dr. Estranho no rádio! Cai dentro, E.T.!",
+                "duracao": 210,
+            },
+        ],
+    },
+    7: {
+        "nome_campeao": "CEIFADOR SLASHER",
+        "subtitulo": "Pesadelo Imortal do Acampamento",
+        "sprite": "assets/Personagens/Slasher - Fase 7.png",
+        "cor_tema": (235, 65, 65),
+        "falas": [
+            {
+                "emissor": "campeao",
+                "nome": "CEIFADOR SLASHER",
+                "freq": FREQ_AMEACA,
+                "cor_borda": (235, 65, 65),
+                "cor_badge": (65, 14, 18),
+                "sprite_retrato": "assets/Personagens/Slasher - Fase 7.png",
+                "texto": "[KI-KI-KI... MA-MA-MA...] *Ele afia o facão nas chamas da fogueira olhando fixamente para você.*",
+                "duracao": 210,
+            },
+            {
+                "emissor": "mclovin",
+                "nome": "McLOVIN EM PÂNICO!",
+                "freq": FREQ_ESTRANHO,
+                "cor_borda": (255, 60, 60),
+                "cor_badge": (50, 15, 20),
+                "texto": "Cara, nos filmes de terror o nerd de óculos nunca sobrevive! Ainda bem que eu sei dar Dash!",
+                "duracao": 210,
+            },
+        ],
+    },
+    8: {
+        "nome_campeao": "CAMPEÃO TYLER",
+        "subtitulo": "Lenda Clandestina do Subsolo",
+        "sprite": "assets/Personagens/Lutador - Fase 8.png",
+        "cor_tema": (255, 145, 70),
+        "falas": [
+            {
+                "emissor": "campeao",
+                "nome": "CAMPEÃO TYLER",
+                "freq": FREQ_AMEACA,
+                "cor_borda": (255, 145, 70),
+                "cor_badge": (68, 32, 16),
+                "sprite_retrato": "assets/Personagens/Lutador - Fase 8.png",
+                "texto": "Você não é a sua carteira de motorista do Havaí, Fogell! Levanta a guarda e lute de verdade!",
+                "duracao": 210,
+            },
+            {
+                "emissor": "mclovin",
+                "nome": "McLOVIN: 25 ANOS",
+                "freq": FREQ_ESTRANHO,
+                "cor_borda": (241, 196, 15),
+                "cor_badge": (20, 30, 50),
+                "texto": "Como assim eu não sou meu Fake ID?! Eu paguei caro pra falsificar esse troço!",
+                "duracao": 210,
+            },
+        ],
+    },
+    9: {
+        "nome_campeao": "SARGENTO PLÁSTICO",
+        "subtitulo": "Comandante da Tropa Verde",
+        "sprite": "assets/Personagens/Soldadinho - Fase 9.png",
+        "cor_tema": (90, 220, 110),
+        "falas": [
+            {
+                "emissor": "campeao",
+                "nome": "SARGENTO PLÁSTICO",
+                "freq": FREQ_AMEACA,
+                "cor_borda": (90, 220, 110),
+                "cor_badge": (20, 58, 28),
+                "sprite_retrato": "assets/Personagens/Soldadinho - Fase 9.png",
+                "texto": "ATENÇÃO PELOTÃO! INTRUSO GIGANTE NO QUARTO DO ANDY! FOGO LIVRE ENTRE OS BLOCOS DE LEGO!",
+                "duracao": 210,
+            },
+            {
+                "emissor": "mclovin",
+                "nome": "McLOVIN: 25 ANOS",
+                "freq": FREQ_ESTRANHO,
+                "cor_borda": (241, 196, 15),
+                "cor_badge": (20, 30, 50),
+                "texto": "Calma aí, soldadinho de 1,99! O Woody já tá do meu lado nessa missão!",
+                "duracao": 210,
+            },
+        ],
+    },
+    10: {
+        "nome_campeao": "MATRIARCA RAPTOR",
+        "subtitulo": "A Predadora Alfa do Parque",
+        "sprite": "assets/Personagens/Velociraptor - Fase 10.png",
+        "cor_tema": (180, 230, 75),
+        "falas": [
+            {
+                "emissor": "campeao",
+                "nome": "MATRIARCA RAPTOR",
+                "freq": FREQ_AMEACA,
+                "cor_borda": (180, 230, 75),
+                "cor_badge": (48, 62, 18),
+                "sprite_retrato": "assets/Personagens/Velociraptor - Fase 10.png",
+                "texto": "[RUGIDO JURÁSSICO CORTANTE] *A líder do bando testa a cerca elétrica e prepara o bote letal!*",
+                "duracao": 210,
+            },
+            {
+                "emissor": "mclovin",
+                "nome": "McLOVIN EM PÂNICO!",
+                "freq": FREQ_ESTRANHO,
+                "cor_borda": (255, 60, 60),
+                "cor_badge": (50, 15, 20),
+                "texto": "Clever girl coisa nenhuma! Se ela chegar perto eu jogo ela direto na cerca de 10.000 volts!",
+                "duracao": 210,
+            },
+        ],
+    },
+    11: {
+        "nome_campeao": "SHADOW McLOVIN",
+        "subtitulo": "O Falsificador Supremo do Multiverso",
+        "sprite": "assets/Personagens/Clone Sombrio - Fase 11.png",
+        "cor_tema": (190, 60, 255),
+        "falas": [
+            {
+                "emissor": "shadow_mclovin",
+                "nome": "SHADOW McLOVIN",
+                "freq": FREQ_AMEACA,
+                "cor_borda": (190, 60, 255),
+                "cor_badge": (45, 12, 68),
+                "sprite_retrato": "assets/Personagens/Clone Sombrio - Fase 11.png",
+                "texto": "Olhe para você, Fogell. Neste multiverso só há espaço para UM McLovin de 25 anos... e a festa é minha!",
+                "duracao": 230,
+            },
+            {
+                "emissor": "mclovin",
+                "nome": "McLOVIN: 25 ANOS",
+                "freq": FREQ_ESTRANHO,
+                "cor_borda": (241, 196, 15),
+                "cor_badge": (20, 30, 50),
+                "texto": "Você é só uma xerox borrada da minha carteira do Havaí! Passa esse último fragmento pra cá!",
+                "duracao": 230,
+            },
+        ],
+    },
+}
+
+# Barks dinâmicos de combate para a luta final contra Shadow McLovin (Fase 11)
+BARKS_FASE_CHEFE: dict[str, dict] = {
+    "quebra_escudo": {
+        "emissor": "shadow_mclovin",
+        "nome": "SHADOW McLOVIN",
+        "freq": FREQ_AMEACA,
+        "cor_borda": (255, 215, 0),
+        "cor_badge": (60, 40, 10),
+        "sprite_retrato": "assets/Personagens/Clone Sombrio - Fase 11.png",
+        "texto": "Argh! Meus clones caíram e a barreira dimensional quebrou?! Não toque no meu colete!",
+        "duracao": 200,
+    },
+    "furia_50": {
+        "emissor": "shadow_mclovin",
+        "nome": "SHADOW McLOVIN [FÚRIA]",
+        "freq": FREQ_AMEACA,
+        "cor_borda": (255, 50, 120),
+        "cor_badge": (75, 10, 35),
+        "sprite_retrato": "assets/Personagens/Clone Sombrio - Fase 11.png",
+        "texto": "CHEGA DE BRINCADEIRA, FOGELL! Vou disparar Hadoukens astrais até rasgar seu RG!",
+        "duracao": 220,
+    },
+}
+
 
 class GerenciadorCodec:
     """
@@ -295,14 +622,42 @@ class GerenciadorCodec:
         self.ativo: bool = False
         self.tick_interno: int = 0
         self.ultimo_alerta_hp: int = -9999
+        self.barks_disparados: set[str] = set()
+
+    def resetar_barks(self) -> None:
+        """Limpa o registro de barks únicos de combate ao iniciar uma nova fase."""
+        self.barks_disparados.clear()
 
     def iniciar_conversa_dupla(self, fase_id: int) -> None:
         """Enfileira a troca de falas em 2 atos da dimensão (Dr. Estranho -> McLovin)."""
+        self.resetar_barks()
         falas = CONVERSAS_DIMENSOES.get(fase_id, [])
         if not falas:
             return
         self.fila_mensagens = [dict(f) for f in falas]
         self._tocar_proxima_mensagem()
+
+    def iniciar_confronto_campeao(self, fase_id: int) -> None:
+        """Enfileira o diálogo de provocação pré-combate do Campeão Alfa (Horda 3) ou Chefe Final."""
+        dados = CONFRONTOS_CAMPEOES.get(fase_id)
+        if not dados:
+            return
+        falas = dados.get("falas", [])
+        if not falas:
+            return
+        self.fila_mensagens = [dict(f) for f in falas]
+        self._tocar_proxima_mensagem()
+
+    def disparar_bark_chefe(self, chave: str) -> bool:
+        """Dispara uma provocação dinâmica de fase de chefe (uma única vez por chave na luta)."""
+        if chave in self.barks_disparados:
+            return False
+        msg_base = BARKS_FASE_CHEFE.get(chave)
+        if not msg_base:
+            return False
+        self.barks_disparados.add(chave)
+        self.adicionar_mensagem_urgente(dict(msg_base))
+        return True
 
     def disparar_alerta_vida_baixa(self, vida_atual: int, tick_atual: int) -> bool:
         """Dispara dica de sobrevivência do Danilo quando HP < 30% (com cooldown de 30s)."""
@@ -395,8 +750,8 @@ class GerenciadorCodec:
             alfa = 255
         alfa = max(10, min(255, alfa))
 
-        # Painel central compacto
-        caixa = pygame.Rect(165, 32, 310, 52)
+        # Painel central compacto (332x56 para acomodar badges longos e prompt sem sobreposição)
+        caixa = pygame.Rect(154, 32, 332, 56)
         cor_borda = self.mensagem_atual.get("cor_borda", (0, 220, 255))
         cor_badge = self.mensagem_atual.get("cor_badge", (20, 30, 50))
         nome_locutor = self.mensagem_atual.get("nome", "COMUNICADOR")
@@ -413,11 +768,12 @@ class GerenciadorCodec:
             pygame.draw.rect(surface, (70, 95, 130), (cx, cy, 2, 2))
 
         # Retrato do personagem
-        moldura_ret = pygame.Rect(caixa.x + 6, caixa.y + 6, 40, 40)
+        moldura_ret = pygame.Rect(caixa.x + 6, caixa.y + 8, 40, 40)
         pygame.draw.rect(surface, (12, 16, 26), moldura_ret)
         pygame.draw.rect(surface, cor_borda, moldura_ret, 1)
 
         retrato_surf = None
+        sprite_ret_path = self.mensagem_atual.get("sprite_retrato")
         if emissor == "dr_estranho":
             retrato_surf = getattr(ui_contexto, "retrato_dr_estranho", None)
         elif emissor == "mclovin":
@@ -428,6 +784,12 @@ class GerenciadorCodec:
             retrato_surf = getattr(ui_contexto, "retrato_gabriel", None)
         elif emissor == "joao":
             retrato_surf = getattr(ui_contexto, "retrato_joao", None)
+        elif emissor == "shadow_mclovin" and getattr(ui_contexto, "retrato_shadow_mclovin", None) is not None:
+            retrato_surf = getattr(ui_contexto, "retrato_shadow_mclovin", None)
+        elif sprite_ret_path and hasattr(ui_contexto, "_obter_frames_walk_bestiario"):
+            frames_c = ui_contexto._obter_frames_walk_bestiario(sprite_ret_path, altura=30)
+            if frames_c:
+                retrato_surf = frames_c[(self.tick_interno // 8) % len(frames_c)]
 
         if retrato_surf is not None:
             if retrato_surf.get_size() != (32, 32):
@@ -440,14 +802,15 @@ class GerenciadorCodec:
             pygame.draw.circle(surface, cor_borda, moldura_ret.center, 8, 2)
             pygame.draw.line(surface, cor_borda, (moldura_ret.centerx, moldura_ret.centery), (moldura_ret.centerx, moldura_ret.centery - 12), 2)
 
-        # Badge do Emissor no Topo
-        badge_rect = pygame.Rect(caixa.x + 52, caixa.y + 5, 140, 13)
+        # Badge do Emissor no Topo com largura auto-ajustável
+        larg_badge = max(136, min(176, ui_contexto.fonte_hud_bold.size(nome_locutor)[0] + 12))
+        badge_rect = pygame.Rect(caixa.x + 52, caixa.y + 5, larg_badge, 13)
         pygame.draw.rect(surface, cor_badge, badge_rect)
         pygame.draw.rect(surface, cor_borda, badge_rect, 1)
         ui_contexto._texto(surface, nome_locutor, ui_contexto.fonte_hud_bold, (255, 255, 255), center=badge_rect.center, sombra=False)
 
         # Frequência de rádio oscilante
-        freq_rect = pygame.Rect(caixa.right - 100, caixa.y + 5, 92, 13)
+        freq_rect = pygame.Rect(caixa.right - 98, caixa.y + 5, 90, 13)
         pulso_sinal = (self.tick_interno // 12) % 4
         barras_sinal = "■" * (pulso_sinal + 1) + "□" * (3 - pulso_sinal)
         ui_contexto._texto(surface, f"{freq_str} {barras_sinal}", ui_contexto.fonte_pequena, (120, 210, 255), midright=(caixa.right - 8, freq_rect.centery), sombra=False)
@@ -457,18 +820,18 @@ class GerenciadorCodec:
         num_chars = int(self.caracteres_revelados)
         texto_visivel = texto_completo[:num_chars]
 
-        area_texto = pygame.Rect(caixa.x + 52, caixa.y + 20, caixa.width - 58, 28)
+        area_texto = pygame.Rect(caixa.x + 52, caixa.y + 20, caixa.width - 60, 26)
         ui_contexto._texto_multilinha(
             surface,
             texto_visivel,
             ui_contexto.fonte_pequena,
             (235, 245, 255),
             area_texto,
-            espacamento=2,
+            espacamento=1,
             sombra=True,
             antialias=True,
         )
 
-        # Prompt de avanço [ESPAÇO] discreto no canto inferior direito
+        # Prompt de avanço [ESPAÇO] discreto no rodapé direito sem colidir com o texto
         if (self.tick_interno // 20) % 2 == 0:
-            ui_contexto._texto(surface, "► [ESPAÇO]", ui_contexto.fonte_pequena, (241, 196, 15), bottomright=(caixa.right - 6, caixa.bottom - 2), sombra=False)
+            ui_contexto._texto(surface, ">> [ESPAÇO]", ui_contexto.fonte_pequena, (241, 196, 15), bottomright=(caixa.right - 6, caixa.bottom - 2), sombra=False)

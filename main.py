@@ -698,6 +698,10 @@ class Jogo:
         self.pontos_teia: list[tuple[int, int]] = []
         self.inimigos: list[Enemy] = []
         self.chefe: Enemy | None = None
+        self.campeao_horda: Enemy | None = None
+        self.vs_splash_timer: int = 0
+        self.vs_splash_duracao: int = 110
+        self.vs_splash_alvo: Enemy | None = None
         self.timer_morte_chefe: int = 0
         self.morte_chefe_iniciada: bool = False
         self.fake_id_drop_pos: tuple[float, float] = (0.0, 0.0)
@@ -1153,6 +1157,9 @@ class Jogo:
         # Configura inimigos e sistema de 3 Hordas progressivas
         self.inimigos = []
         self.chefe = None
+        self.campeao_horda = None
+        self.vs_splash_timer = 0
+        self.vs_splash_alvo = None
         self.timer_morte_chefe = 0
         self.morte_chefe_iniciada = False
         self.fake_id_drop_pos = (0.0, 0.0)
@@ -1196,6 +1203,11 @@ class Jogo:
                 )
                 self._ajustar_posicao_fora_de_paredes(self.chefe)
                 self.chefe.escudo_boss_ativo = True
+                self.chefe.nome_campeao = "SHADOW McLOVIN"
+                self.chefe.subtitulo_campeao = "O Falsificador Supremo"
+                self.vs_splash_alvo = self.chefe
+                self.vs_splash_duracao = 120
+                self.vs_splash_timer = 120
                 self.inimigos.append(self.chefe)
         else:
             self.fragmento_bloqueado = True
@@ -1383,8 +1395,35 @@ class Jogo:
 
         dados_horda = self.hordas_fase[numero_horda - 1]
         self.inimigos_pendentes_horda.clear()
+        criados_horda: list[Enemy] = []
         for e in dados_horda:
-            self._instanciar_inimigo(e)
+            ini_criado = self._instanciar_inimigo(e)
+            if ini_criado is not None:
+                criados_horda.append(ini_criado)
+
+        # Na Horda 3 (Final) das fases 1 a 10, promove o líder a Campeão Alfa com VS Splash e Banter no Codec!
+        if numero_horda == 3 and 1 <= self.fase_atual <= 10 and criados_horda:
+            import codec
+            campeao = max(criados_horda, key=lambda i: i.vida_max)
+            dados_c = codec.CONFRONTOS_CAMPEOES.get(self.fase_atual, {})
+            campeao.eh_campeao_alfa = True
+            campeao.nome_campeao = dados_c.get("nome_campeao", "CAMPEÃO ALFA")
+            campeao.subtitulo_campeao = dados_c.get("subtitulo", "Líder da Horda 3")
+            campeao.vida_max = max(campeao.vida_max + 20, round(campeao.vida_max * 1.35))
+            campeao.vida = campeao.vida_max
+            campeao.vida_ghost = float(campeao.vida_max)
+            self.campeao_horda = campeao
+            self.vs_splash_alvo = campeao
+            self.vs_splash_duracao = 110
+            self.vs_splash_timer = 110
+            if hasattr(self, "gerenciador_codec"):
+                self.gerenciador_codec.iniciar_confronto_campeao(self.fase_atual)
+        elif numero_horda == 3 and self.fase_atual == 11 and self.chefe is not None:
+            self.vs_splash_alvo = self.chefe
+            self.vs_splash_duracao = 120
+            self.vs_splash_timer = 120
+            if hasattr(self, "gerenciador_codec"):
+                self.gerenciador_codec.iniciar_confronto_campeao(11)
 
     def _spawna_horda_maratona(self, onda: int) -> None:
         """Spawna a horda com múltiplos inimigos variados correspondente à onda informada (1 a 20)."""
@@ -3574,10 +3613,17 @@ class Jogo:
         self.fenda.atualizar()
         if hasattr(self, "sistema_clima"):
             self.sistema_clima.atualizar(1.0)
+        if getattr(self, "vs_splash_timer", 0) > 0:
+            self.vs_splash_timer -= 1
         if hasattr(self, "gerenciador_codec"):
             self.gerenciador_codec.atualizar(1.0)
             if self.player.vida < self.player.vida_max * 0.3:
                 self.gerenciador_codec.disparar_alerta_vida_baixa(self.player.vida, self.tick_contador)
+            if self.chefe is not None and self.chefe.ativo and not self.morte_chefe_iniciada:
+                if getattr(self.chefe, "timer_enfraquecido", 0) > 0:
+                    self.gerenciador_codec.disparar_bark_chefe("quebra_escudo")
+                if self.chefe.vida <= self.chefe.vida_max * 0.5 and not getattr(self.chefe, "escudo_boss_ativo", False):
+                    self.gerenciador_codec.disparar_bark_chefe("furia_50")
         if not getattr(self, "dialogo_fase_ativo", False) and self.timer_fala_fase > 0:
             self.timer_fala_fase -= 1
 
@@ -4175,8 +4221,17 @@ class Jogo:
                 total_hordas=self.total_hordas,
             )
 
-        # Banner arcade de transição de hordas
-        if self.banner_horda_timer > 0 and self.banner_horda_texto:
+        # VS Splash Card de Campeão Alfa (Horda 3) / Chefe Final ou Banner de Horda
+        if getattr(self, "vs_splash_timer", 0) > 0 and getattr(self, "vs_splash_alvo", None) is not None:
+            self.ui.desenhar_vs_campeao(
+                self.tela_virtual,
+                self.vs_splash_alvo,
+                fase_id=self.fase_atual,
+                timer=self.vs_splash_timer,
+                duracao_total=getattr(self, "vs_splash_duracao", 110),
+                tick=self.tick_contador,
+            )
+        elif self.banner_horda_timer > 0 and self.banner_horda_texto:
             self.ui.desenhar_banner_horda(
                 self.tela_virtual,
                 self.banner_horda_texto,
@@ -4184,9 +4239,14 @@ class Jogo:
                 self.banner_horda_timer,
             )
 
-        # HUD do chefe (Fase 11) se ativo
+        # HUD Universal de Chefe (Shadow McLovin Fase 11 ou Campeão Alfa da Horda 3)
+        alvo_boss_hud = None
         if self.chefe is not None and self.chefe.ativo and not self.morte_chefe_iniciada:
-            self.ui.desenhar_boss_hud(self.tela_virtual, self.chefe)
+            alvo_boss_hud = self.chefe
+        elif getattr(self, "campeao_horda", None) is not None and self.campeao_horda.ativo:
+            alvo_boss_hud = self.campeao_horda
+        if alvo_boss_hud is not None:
+            self.ui.desenhar_boss_hud(self.tela_virtual, alvo_boss_hud, tick=self.tick_contador)
 
         # Efeito cinemático de Slow-Motion no último inimigo da horda
         if getattr(self, "slowmo_timer", 0) > 0:
