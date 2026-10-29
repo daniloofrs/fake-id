@@ -244,10 +244,20 @@ def criar_animador_entidade(
         except Exception:
             pass
 
+    elif sprite_path:
+        try:
+            from recursos import carregar_frames_attack_inimigo
+            altura_alvo = sprite_base.get_height() if sprite_base else 42
+            fa = carregar_frames_attack_inimigo(sprite_path, altura_alvo)
+            if fa and len(fa) >= 2:
+                frames_atk = fa
+        except Exception:
+            pass
+
     if not frames_atk:
         frames_atk = gerar_frames_ataque(sprite_base)
 
-    anim_atk = Animacao(frames_atk, ticks_por_quadro=3, loop=False)
+    anim_atk = Animacao(frames_atk, ticks_por_quadro=4, loop=False)
     animador.adicionar_animacao("attack", anim_atk)
 
     # Animação Hurt (1 frame branco)

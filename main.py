@@ -3745,6 +3745,7 @@ class Jogo:
 
                     # 3. Dano por contato contra o jogador (com knockback no jogador)
                     if inimigo.checar_colisao_jogador(self.player.rect):
+                        inimigo.disparar_animacao_ataque(14)
                         kx = float(self.player.rect.centerx - inimigo.rect.centerx)
                         ky = float(self.player.rect.centery - inimigo.rect.centery)
                         vida_antes = self.player.vida

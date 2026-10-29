@@ -87,12 +87,21 @@ class Enemy:
         self.explodindo: bool = False
         self.flanco_angulo: float = 0.0
 
+        # Animação de Ataque Dedicada (Google Nano Banana 4-frames)
+        self.timer_ataque_anim: int = 0
+
         # Física de Knockback Pesado & Wall Splat
         self.voando_knockback: bool = False
         self.vx_kb: float = 0.0
         self.vy_kb: float = 0.0
         self.stun_timer: int = 0
         self.evento_wall_splat: dict | None = None
+
+    def disparar_animacao_ataque(self, duracao: int = 14) -> None:
+        '''Aciona o ciclo de ataque ativo do animador pelo tempo especificado.'''
+        self.timer_ataque_anim = max(self.timer_ataque_anim, duracao)
+        if self.animador:
+            self.animador.definir_estado("attack")
 
     def aplicar_knockback_pesado(self, vx: float, vy: float) -> None:
         """
@@ -387,6 +396,7 @@ class Enemy:
                     if dist > 0:
                         from efeitos import ProjetilInimigo
                         v_proj = 3.2
+                        self.disparar_animacao_ataque(12)
                         self.novos_projeteis.append(
                             ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=14, cor=(80, 220, 80))
                         )
@@ -408,6 +418,7 @@ class Enemy:
                     if dist > 0:
                         from efeitos import ProjetilInimigo
                         v_proj = 3.6
+                        self.disparar_animacao_ataque(16)
                         self.novos_projeteis.append(
                             ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=20, cor=(180, 30, 220), raio=8)
                         )
@@ -447,6 +458,9 @@ class Enemy:
         # Atualização do motor de animação
         if self.tempo_hit > 0:
             self.animador.definir_estado("hurt")
+        elif self.timer_ataque_anim > 0:
+            self.timer_ataque_anim -= 1
+            self.animador.definir_estado("attack")
         elif self.estado_ia == "dash":
             self.animador.definir_estado("attack")
         elif self.estado_ia.startswith("telegrafando") or self.timer_fusivel > 0:
