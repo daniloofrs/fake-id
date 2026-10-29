@@ -35,29 +35,30 @@ class TestAnimacaoInimigosAttack(unittest.TestCase):
         quadro = animador.obter_quadro_atual()
         self.assertIsInstance(quadro, pygame.Surface)
 
-    def test_carregamento_frames_attack_quando_presentes(self):
-        """Valida que carregar_frames_attack_inimigo carregue corretamente quando os arquivos existirem."""
-        dir_attack = "assets/Personagens/attack"
-        os.makedirs(dir_attack, exist_ok=True)
-        path_mock_0 = os.path.join(dir_attack, "mock_monstro_attack_0.png")
-        path_mock_1 = os.path.join(dir_attack, "mock_monstro_attack_1.png")
+    def test_carregamento_frames_attack_todos_11_inimigos(self):
+        """Valida que todos os 11 inimigos gerados pelo Nano Banana possuem exatamente 4 frames de ataque."""
+        inimigos_esperados = [
+            ("infectado", "assets/Personagens/Infectado - Fase 1.png"),
+            ("draugr", "assets/Personagens/Draugr - Fase 2.png"),
+            ("creeper", "assets/Personagens/Creeper - Fase 3.png"),
+            ("freddy", "assets/Personagens/Freddy - Fase 4.png"),
+            ("badnik", "assets/Personagens/Badnik - Fase 5.png"),
+            ("chitauri", "assets/Personagens/Chitauri - Fase 6.png"),
+            ("slasher", "assets/Personagens/Slasher - Fase 7.png"),
+            ("lutador", "assets/Personagens/Lutador - Fase 8.png"),
+            ("soldadinho", "assets/Personagens/Soldadinho - Fase 9.png"),
+            ("velociraptor", "assets/Personagens/Velociraptor - Fase 10.png"),
+            ("clone_sombrio", "assets/Personagens/Shadow McLovin - Fase 11.png"),
+        ]
 
-        s = pygame.Surface((16, 32), pygame.SRCALPHA)
-        s.fill((220, 50, 50))
-        pygame.image.save(s, path_mock_0)
-        pygame.image.save(s, path_mock_1)
-
-        try:
-            frames = carregar_frames_attack_inimigo("assets/Personagens/mock_monstro.png", 32)
-            self.assertIsNotNone(frames)
-            self.assertEqual(len(frames), 2)
+        for tipo, path in inimigos_esperados:
+            frames = carregar_frames_attack_inimigo(path, altura=42)
+            self.assertIsNotNone(frames, f"Falha ao carregar frames de ataque para {tipo} ({path})")
+            self.assertEqual(len(frames), 4, f"O inimigo {tipo} deve ter exatamente 4 frames de ataque")
             for f in frames:
-                self.assertIn(f.get_height(), (32, 34))
-        finally:
-            if os.path.exists(path_mock_0):
-                os.remove(path_mock_0)
-            if os.path.exists(path_mock_1):
-                os.remove(path_mock_1)
+                self.assertIsInstance(f, pygame.Surface)
+                self.assertGreater(f.get_width(), 0)
+                self.assertGreater(f.get_height(), 0)
 
     def test_enemy_disparar_animacao_ataque(self):
         """Valida que chamar disparar_animacao_ataque no Enemy aciona o estado 'attack' no animador."""
