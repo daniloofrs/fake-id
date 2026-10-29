@@ -51,7 +51,7 @@ class Enemy:
         self.tempo_hit: int = 0
         self.olhando_direita: bool = True
 
-        alt_sp = 54 if tipo == "shadow_mclovin" else ALTURA_SPRITE
+        alt_sp = 54 if tipo == "shadow_mclovin" else (56 if tipo == "caixa_treino" else ALTURA_SPRITE)
         self.sprite: pygame.Surface | None = carregar_sprite(sprite_path, alt_sp)
         self._sprite_esq: pygame.Surface | None = (
             pygame.transform.flip(self.sprite, True, False) if self.sprite else None

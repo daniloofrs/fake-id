@@ -218,6 +218,29 @@ class TestPrologoEDetritos(unittest.TestCase):
             for p in paredes:
                 self.assertFalse(rect_ini.colliderect(p), f"Inimigo {rect_ini} colide com a parede {p}")
 
+    def test_10_escala_visual_personagem_e_caixa_no_quarto_fase_0(self):
+        """Valida que o McLovin e a Caixa de Treino usam escala ampliada compatível com o quarto na Fase 0 e 1.0x nas demais."""
+        jogo = Jogo()
+        jogo.iniciar_fase(0)
+        ex, ey = jogo.player.obter_escala_visual()
+        self.assertAlmostEqual(ex, 1.85, places=2)
+        self.assertAlmostEqual(ey, 1.85, places=2)
+        self.assertEqual(jogo.player.rect.size, (24, 32))
+
+        # Caixa de treino deve ter sprite ampliado (56px base + 2px contorno = 58px) para o quarto
+        self.assertEqual(len(jogo.inimigos), 1)
+        caixa = jogo.inimigos[0]
+        self.assertEqual(caixa.tipo, "caixa_treino")
+        if caixa.sprite is not None:
+            self.assertEqual(caixa.sprite.get_height(), 58)
+
+        # Ao avançar para a Fase 1, a escala visual do jogador deve voltar ao padrão 1.0x
+        jogo.iniciar_fase(1)
+        ex1, ey1 = jogo.player.obter_escala_visual()
+        self.assertAlmostEqual(ex1, 1.0, places=2)
+        self.assertAlmostEqual(ey1, 1.0, places=2)
+
+
 
 
 if __name__ == "__main__":

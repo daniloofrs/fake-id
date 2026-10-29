@@ -12,6 +12,7 @@ from recursos import carregar_sprite
 
 SPRITE_PADRAO = "assets/Personagens/mclovin_walk_0.png"
 ALTURA_SPRITE = 44          # px na resolução lógica 640x360 (HD 16-bit)
+ESCALA_QUARTO_PROLOGO = 1.85 # Fator de proporção visual indoor para o Quarto de Fogell (Fase 0)
 TAMANHO_HITBOX_ATAQUE = 28
 FORCA_KNOCKBACK = 6.0       # px por passo no instante do impacto
 ATRITO_KNOCKBACK = 0.78     # fator de decaimento por passo
@@ -607,13 +608,24 @@ class Player:
         self.dash_cooldown = 0
         self.sombras_dash.clear()
 
+    def obter_escala_visual(self) -> tuple[float, float]:
+        """Retorna o multiplicador de escala visual do sprite, considerando a proporção indoor da Fase 0."""
+        fator_fase = ESCALA_QUARTO_PROLOGO if getattr(self, "fase_atual", 1) == 0 else 1.0
+        return (self.escala_x * fator_fase, self.escala_y * fator_fase)
+
     # ------------------------------------------------------------------ desenho
     def desenhar(self, surface: pygame.Surface) -> None:
         """
         Desenha sombra, sprite (ou placeholder), sombras fantasma do dash,
         efeito de piscar nos i-frames e o arco do golpe enquanto atacando.
         """
-        surface.blit(self._sombra, self._sombra.get_rect(center=(self.rect.centerx, self.rect.bottom)))
+        fator_fase = ESCALA_QUARTO_PROLOGO if getattr(self, "fase_atual", 1) == 0 else 1.0
+        sombra = self._sombra
+        if abs(fator_fase - 1.0) > 0.02:
+            sw = max(4, round(self._sombra.get_width() * fator_fase))
+            sh = max(2, round(self._sombra.get_height() * fator_fase))
+            sombra = pygame.transform.scale(self._sombra, (sw, sh))
+        surface.blit(sombra, sombra.get_rect(center=(self.rect.centerx, self.rect.bottom)))
 
         # Desenha after-images translúcidas da esquiva
         for s in self.sombras_dash:
@@ -630,9 +642,10 @@ class Player:
         if visivel:
             if self.sprite is not None:
                 img = self.animador.obter_quadro_atual()
-                if abs(self.escala_x - 1.0) > 0.02 or abs(self.escala_y - 1.0) > 0.02:
-                    nw = max(2, round(img.get_width() * self.escala_x))
-                    nh = max(2, round(img.get_height() * self.escala_y))
+                escala_vis_x, escala_vis_y = self.obter_escala_visual()
+                if abs(escala_vis_x - 1.0) > 0.02 or abs(escala_vis_y - 1.0) > 0.02:
+                    nw = max(2, round(img.get_width() * escala_vis_x))
+                    nh = max(2, round(img.get_height() * escala_vis_y))
                     img = pygame.transform.scale(img, (nw, nh))
 
                 # Efeito clássico de dano estilo Minecraft: silhueta vermelha translúcida
@@ -737,7 +750,9 @@ class Player:
         
         # Se possuir Lâmina do Caos: raio maior e efeito de fogo (escalado para 640x360)
         tem_lamina = "Lâmina do Caos" in self.itens
-        raio = 48 if tem_lamina else 32
+        fator_fase = ESCALA_QUARTO_PROLOGO if getattr(self, "fase_atual", 1) == 0 else 1.0
+        raio_base = 48 if tem_lamina else 32
+        raio = max(8, round(raio_base * fator_fase))
         area = pygame.Rect(0, 0, raio * 2, raio * 2)
         area.center = self.rect.center
 
