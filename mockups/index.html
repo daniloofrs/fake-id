@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fake ID — HUD Polido (Better-UI & Hallmark)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0a0d14;
+      --card-bg: #121724;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent-cyan: #00e6ff;
+      --accent-gold: #f1c40f;
+      --accent-red: #e74c3c;
+      --accent-green: #2ecc71;
+      --accent-purple: #9b59b6;
+      --text-main: #eef2f7;
+      --text-muted: #8c9cb2;
+      
+      /* Better-UI: Dark Mode Shadow Rings */
+      --shadow-surface: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.4);
+      --shadow-surface-hover: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.6);
+      --shadow-button: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-button-hover: 0 0 0 1px rgba(0, 230, 255, 0.4), 0 4px 12px rgba(0, 230, 255, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px;
+      overflow-x: hidden;
+    }
+
+    header {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .badge-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 9999px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .badge-better-ui {
+      background: linear-gradient(135deg, #00e6ff, #0088cc);
+      color: #041018;
+    }
+
+    .badge-hallmark {
+      background: linear-gradient(135deg, #f1c40f, #e67e22);
+      color: #140e00;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--accent-cyan);
+      background: rgba(0, 230, 255, 0.08);
+      border: 1px solid rgba(0, 230, 255, 0.25);
+      padding: 6px 14px;
+      border-radius: 9999px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--accent-cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--accent-cyan);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.4; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.15); }
+      100% { opacity: 0.4; transform: scale(0.9); }
+    }
+
+    .main-layout {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Better-UI: Concentric Border Radius (outer = inner 8 + padding 12 + border 1 = 21px) */
+    .aesthetic-selector {
+      background: var(--card-bg);
+      border: 1px solid transparent;
+      box-shadow: var(--shadow-surface);
+      border-radius: 21px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .tab-btn {
+      background: #171f2f;
+      border: 1px solid transparent;
+      box-shadow: var(--shadow-button);
+      color: var(--text-muted);
+      padding: 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      text-align: left;
+      /* Better-UI: Press scale & interruptible transition */
+      transition-property: transform, background-color, border-color, box-shadow;
+      transition-duration: 150ms;
+      transition-timing-function: ease-out;
+    }
+
+    .tab-btn:hover {
+      background: #1f2a3f;
+      box-shadow: var(--shadow-button-hover);
+      color: #fff;
+    }
+
+    .tab-btn:not(:disabled):active {
+      transform: scale(0.96);
+    }
+
+    .tab-btn.active {
+      background: #1c273c;
+      border-color: rgba(241, 196, 15, 0.5);
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(241, 196, 15, 0.3), 0 4px 16px rgba(241, 196, 15, 0.15);
+    }
+
+    .tab-btn .tab-num {
+      font-size: 10px;
+      font-family: 'Press Start 2P', monospace;
+      color: var(--accent-gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tag-implementada {
+      background: #2ecc71;
+      color: #041408;
+      font-size: 8px;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .tab-btn .tab-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .tab-btn .tab-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid transparent;
+      box-shadow: var(--shadow-surface);
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    /* CRT Filter Overlays */
+    .crt-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: none;
+    }
+
+    .crt-overlay.suave {
+      display: block;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+      background-size: 100% 4px;
+    }
+
+    .crt-overlay.arcade {
+      display: block;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.45) 50%),
+                  radial-gradient(circle, transparent 65%, rgba(0, 0, 0, 0.5) 100%);
+      background-size: 100% 3px, 100% 100%;
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Better-UI: Concentric Border Radius (outer = inner 6 + padding 16 + border 1 = 23px) */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+
+    .control-card {
+      background: var(--card-bg);
+      border: 1px solid transparent;
+      box-shadow: var(--shadow-surface);
+      border-radius: 23px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent-gold);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Better-UI: Buttons with press scale 0.96 & optical alignment (-2px on trailing icon side) */
+    button {
+      background: #1a2336;
+      border: 1px solid transparent;
+      box-shadow: var(--shadow-button);
+      color: var(--text-main);
+      padding-block: 8px;
+      padding-inline-start: 14px;
+      padding-inline-end: 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition-property: transform, background-color, border-color, box-shadow;
+      transition-duration: 150ms;
+      transition-timing-function: ease-out;
+    }
+
+    button:hover {
+      background: #25334e;
+      box-shadow: var(--shadow-button-hover);
+      color: #fff;
+    }
+
+    button:not(:disabled):active {
+      transform: scale(0.96);
+    }
+
+    button.active {
+      background: #005a73;
+      border-color: rgba(0, 230, 255, 0.4);
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(0, 230, 255, 0.4), 0 2px 8px rgba(0, 230, 255, 0.2);
+    }
+
+    button.danger:hover {
+      background: #6e1a1a;
+      box-shadow: 0 0 0 1px rgba(231, 76, 60, 0.4), 0 4px 12px rgba(231, 76, 60, 0.25);
+    }
+
+    button.success:hover {
+      background: #195e34;
+      box-shadow: 0 0 0 1px rgba(46, 204, 113, 0.4), 0 4px 12px rgba(46, 204, 113, 0.25);
+    }
+
+    select {
+      background: #1a2336;
+      border: 1px solid transparent;
+      box-shadow: var(--shadow-button);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+      width: 100%;
+      cursor: pointer;
+      transition: background-color 150ms ease-out;
+    }
+
+    select:hover {
+      background: #25334e;
+    }
+
+    .option-summary {
+      background: #141b2a;
+      border: 1px solid transparent;
+      box-shadow: var(--shadow-surface);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .option-summary strong {
+      color: var(--accent-cyan);
+    }
+
+    /* Better-UI: Prefers-reduced-motion fallback */
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        transform: none !important;
+      }
+      .pulse-dot {
+        animation: none;
+        opacity: 0.9;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-title">
+      <div class="badge-group">
+        <span class="badge-pill badge-better-ui">Better-UI</span>
+        <span class="badge-pill badge-hallmark">Hallmark</span>
+      </div>
+      <h1>Fake ID — HUD Polido com Raios Concêntricos & Ghost Bar</h1>
+    </div>
+    <div class="status-badge">
+      <div class="pulse-dot"></div>
+      <span>Servidor Local Ativo na Porta 8080</span>
+    </div>
+  </header>
+
+  <main class="main-layout">
+
+    <!-- Seletor das 4 Opções -->
+    <div class="aesthetic-selector">
+      <button id="tabOp1" class="tab-btn active" onclick="setOpcaoAestetica(1)">
+        <span class="tab-num">OPÇÃO 1 <span class="tag-implementada">★ NO JOGO</span></span>
+        <span class="tab-name">Três Ilhas Arredondadas</span>
+        <span class="tab-desc">Neo-Retro 16-Bit: bordas arredondadas (r=6), visor concêntrico (r=4) e Ghost Bar âmbar.</span>
+      </button>
+
+      <button id="tabOp2" class="tab-btn" onclick="setOpcaoAestetica(2)">
+        <span class="tab-num">OPÇÃO 2</span>
+        <span class="tab-name">Fake ID Havaiano</span>
+        <span class="tab-desc">Diegético Superbad: carteirinha de motorista com holograma e carimbos de visto.</span>
+      </button>
+
+      <button id="tabOp3" class="tab-btn" onclick="setOpcaoAestetica(3)">
+        <span class="tab-num">OPÇÃO 3</span>
+        <span class="tab-name">Moldura Gótica Mística</span>
+        <span class="tab-desc">Castlevania & Mago Supremo: medalhão de pedra, tochas e selo de cera.</span>
+      </button>
+
+      <button id="tabOp4" class="tab-btn" onclick="setOpcaoAestetica(4)">
+        <span class="tab-num">OPÇÃO 4</span>
+        <span class="tab-name">Cyber-Visor 90s</span>
+        <span class="tab-desc">Star Fox & Mega Man X: plasma angular, osciloscópio e bio-scan militar.</span>
+      </button>
+    </div>
+
+    <!-- Canvas de Demonstração -->
+    <div class="canvas-container">
+      <canvas id="gameCanvas" width="640" height="360"></canvas>
+      <div id="crtOverlay" class="crt-overlay"></div>
+    </div>
+
+    <!-- Resumo da Opção Ativa -->
+    <div id="summaryBox" class="option-summary">
+      <strong>Opção 1 — Três Ilhas Arredondadas (IMPLEMENTADA NO JOGO):</strong> Módulos flutuantes com cantos arredondados concêntricos (skill <em>better-ui</em>: placa externa r=6, visor interno r=4, calha r=3 e barra de vida r=2). Inclui Ghost Bar âmbar de decaimento suave a cada hit, cartucho dimensional com o tom do universo e marcadores de horda em LEDs de neon ciano.
+    </div>
+
+    <!-- Painel de Controles Interativos -->
+    <div class="controls-grid">
+
+      <!-- Simulador de Combate -->
+      <div class="control-card">
+        <span class="card-label">Simulador de Vida & Dano</span>
+        <div class="btn-group">
+          <button class="danger" onclick="aplicarDano(25)">💥 Tomar 25 Dano</button>
+          <button class="success" onclick="aplicarCura(20)">🍕 Curar 20 HP</button>
+          <button onclick="resetarVida()">↺ 100 HP</button>
+        </div>
+      </div>
+
+      <!-- Seletor de Dimensões -->
+      <div class="control-card">
+        <span class="card-label">Dimensão & Universo</span>
+        <select id="selectFase" onchange="mudarFase(this.value)">
+          <option value="1">Fase 01: The Last of Us (Zona de Quarentena)</option>
+          <option value="2">Fase 02: God of War (Reino Nórdico)</option>
+          <option value="3">Fase 03: Minecraft (Mina Cúbica)</option>
+          <option value="4">Fase 04: Five Nights at Freddy's (Pizzaria)</option>
+          <option value="5">Fase 05: Sonic (Colina Verdejante)</option>
+          <option value="6">Fase 06: Vingadores (Batalha de Wakanda)</option>
+          <option value="7">Fase 07: Slasher (Acampamento Sangrento)</option>
+          <option value="8">Fase 08: Clube da Luta (Porão Subterrâneo)</option>
+          <option value="9">Fase 09: Toy Story (Quarto dos Brinquedos)</option>
+          <option value="10">Fase 10: Jurassic Park (Parque dos Dinossauros)</option>
+          <option value="11">Fase 11: Street Fighter (Torneio Multiversal)</option>
+        </select>
+      </div>
+
+      <!-- Simulador de Hordas e Combo -->
+      <div class="control-card">
+        <span class="card-label">Hordas & Style Rank</span>
+        <div class="btn-group">
+          <button onclick="avancarHorda()">⚔ Avançar Horda (<span id="txtHordaDisplay">1/3</span>)</button>
+          <button onclick="subirCombo()">🔥 Combo (<span id="txtComboDisplay">0</span>)</button>
+          <button onclick="alternarStatus()">🛡 Buffs</button>
+        </div>
+      </div>
+
+      <!-- Filtro CRT Retro -->
+      <div class="control-card">
+        <span class="card-label">Filtro Retrô CRT</span>
+        <div class="btn-group">
+          <button id="btnCrtOff" class="active" onclick="setCrtFilter('off')">Off</button>
+          <button id="btnCrtSuave" onclick="setCrtFilter('suave')">Suave</button>
+          <button id="btnCrtArcade" onclick="setCrtFilter('arcade')">Arcade</button>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    let opcaoAestetica = 1; // 1: Três Ilhas, 2: Fake ID, 3: Gótico, 4: Cyber
+    let faseAtual = 1;
+    let vida = 100;
+    let vidaMax = 100;
+    let vidaGhost = 100;
+    let horda = 1;
+    let inimigosDerrotados = 3;
+    let inimigosTotal = 15;
+    let fragmentos = 1;
+    let combo = 0;
+    let comboTimer = 0;
+    let buffsAtivos = { escudo: true, vel: false };
+    let crtModo = 'off';
+    let tick = 0;
+
+    const DADOS_FASES = {
+      1: { nome: "The Last of Us", corTema: "#769c3a", bg: "../assets/fases/FASE-1-TLOU.jpg", tag: "ZONA DE QUARENTENA" },
+      2: { nome: "God of War", corTema: "#e74c3c", bg: "../assets/fases/FASE-2-GOW.jpg", tag: "REINO NÓRDICO" },
+      3: { nome: "Minecraft", corTema: "#00d2d3", bg: "../assets/fases/FASE-3-MINECRAFT.jpg", tag: "MINA CÚBICA" },
+      4: { nome: "Five Nights at Freddy's", corTema: "#9b59b6", bg: "../assets/fases/fase-4-FNAF.jpg", tag: "PIZZARIA ABANDONADA" },
+      5: { nome: "Sonic the Hedgehog", corTema: "#3498db", bg: "../assets/fases/FASE-5-SONIC.jpg", tag: "COLINA VERDEJANTE" },
+      6: { nome: "Vingadores", corTema: "#2980b9", bg: "../assets/fases/FASE-6-VINGADORES.jpg", tag: "BATALHA DE WAKANDA" },
+      7: { nome: "Halloween / Slasher", corTema: "#c0392b", bg: "../assets/fases/FASE-7-SLASHER.jpg", tag: "ACAMPAMENTO SANGRENTO" },
+      8: { nome: "Clube da Luta", corTema: "#7f8c8d", bg: "../assets/fases/FASE-8-CLUBE-LUTA.jpg", tag: "PORÃO SUBTERRÂNEO" },
+      9: { nome: "Toy Story", corTema: "#f39c12", bg: "../assets/fases/FASE-9-TOY-STORY.jpg", tag: "QUARTO DOS BRINQUEDOS" },
+      10: { nome: "Jurassic Park", corTema: "#27ae60", bg: "../assets/fases/FASE-10-JURASSIC.jpg", tag: "PARQUE DOS DINOSSAUROS" },
+      11: { nome: "Street Fighter", corTema: "#f1c40f", bg: "../assets/fases/FASE-11-STREET.jpg", tag: "TORNEIO MULTIVERSAL" }
+    };
+
+    const imagensCache = {};
+    Object.keys(DADOS_FASES).forEach(f => {
+      const img = new Image();
+      img.src = DADOS_FASES[f].bg;
+      imagensCache[f] = img;
+    });
+
+    const imgMcLovin = new Image();
+    imgMcLovin.src = "../assets/Personagens/McLovin_Portrait.png";
+
+    const RESUMOS_OPCOES = {
+      1: "<strong>Opção 1 — Três Ilhas Arredondadas (IMPLEMENTADA NO JOGO):</strong> Módulos flutuantes com cantos arredondados concêntricos (skill <em>better-ui</em>: placa externa r=6, visor interno r=4, calha r=3 e barra de vida r=2). Inclui Ghost Bar âmbar de decaimento suave a cada hit, cartucho dimensional com o tom do universo e marcadores de horda em LEDs de neon ciano.",
+      2: "<strong>Opção 2 — Fake ID Havaiano (Diegético Superbad):</strong> A própria carteira de motorista falsa do McLovin é o HUD! A vida é a tarja holográfica de autenticidade (que falha em estática vermelha ao sofrer dano), as hordas são carimbos de visto do Sanctum Sanctorum e o objetivo é a assinatura mística.",
+      3: "<strong>Opção 3 — Moldura Gótica Mística (Castlevania & Mago Supremo):</strong> Medalhão de pedra esculpida com o Olho de Agamotto, barra de néctar com arabescos de ferro dourado, tochas acesas para cada horda e pergaminho arcano com selo de cera carmesim.",
+      4: "<strong>Opção 4 — Cyber-Visor 90s (Star Fox & Mega Man X):</strong> Visor militar holográfico angular a 45 graus, barras de plasma em células de voltagem (SYS 100%), osciloscópio dimensional com onda senoidal em tempo real e radar de ameaças."
+    };
+
+    function setOpcaoAestetica(num) {
+      opcaoAestetica = num;
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`tabOp${i}`).classList.toggle('active', i === num);
+      }
+      document.getElementById('summaryBox').innerHTML = RESUMOS_OPCOES[num];
+    }
+
+    function aplicarDano(qtd) {
+      vida = Math.max(0, vida - qtd);
+    }
+
+    function aplicarCura(qtd) {
+      vida = Math.min(vidaMax, vida + qtd);
+      if (vidaGhost < vida) vidaGhost = vida;
+    }
+
+    function resetarVida() {
+      vida = 100;
+      vidaGhost = 100;
+    }
+
+    function mudarFase(val) {
+      faseAtual = parseInt(val);
+      fragmentos = Math.max(0, faseAtual - 1);
+    }
+
+    function avancarHorda() {
+      horda = (horda % 3) + 1;
+      inimigosDerrotados = (horda - 1) * 5;
+      document.getElementById('txtHordaDisplay').innerText = `${horda}/3`;
+    }
+
+    function subirCombo() {
+      combo += 3;
+      comboTimer = 160;
+      document.getElementById('txtComboDisplay').innerText = combo;
+    }
+
+    function alternarStatus() {
+      buffsAtivos.escudo = !buffsAtivos.escudo;
+      buffsAtivos.vel = !buffsAtivos.vel;
+    }
+
+    function setCrtFilter(modo) {
+      crtModo = modo;
+      document.getElementById('btnCrtOff').classList.toggle('active', modo === 'off');
+      document.getElementById('btnCrtSuave').classList.toggle('active', modo === 'suave');
+      document.getElementById('btnCrtArcade').classList.toggle('active', modo === 'arcade');
+      document.getElementById('crtOverlay').className = 'crt-overlay ' + (modo !== 'off' ? modo : '');
+    }
+
+    // Helper: desenha retângulo arredondado com suporte robusto
+    function desenharPlacaArredondada(x, y, w, h, radius, corBorda, corFundo) {
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x, y, w, h, radius);
+      } else {
+        ctx.rect(x, y, w, h);
+      }
+      ctx.fillStyle = corFundo;
+      ctx.fill();
+      ctx.strokeStyle = corBorda;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // ==========================================
+    // LOOP PRINCIPAL
+    // ==========================================
+    function loop() {
+      tick++;
+
+      // Decaimento suave da Ghost Bar (-0.45 por frame, idêntico a player.py)
+      if (vidaGhost > vida) {
+        vidaGhost -= 0.45;
+        if (vidaGhost < vida) vidaGhost = vida;
+      }
+
+      if (comboTimer > 0) {
+        comboTimer--;
+        if (comboTimer === 0) {
+          combo = 0;
+          document.getElementById('txtComboDisplay').innerText = 0;
+        }
+      }
+
+      // Fundo Real
+      ctx.fillStyle = "#0c1018";
+      ctx.fillRect(0, 0, 640, 360);
+      const bgImg = imagensCache[faseAtual];
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        ctx.drawImage(bgImg, 0, 0, 640, 360);
+      }
+      ctx.fillStyle = "rgba(8, 12, 20, 0.45)";
+      ctx.fillRect(0, 0, 640, 360);
+
+      // Renderiza a Opção Ativa
+      if (opcaoAestetica === 1) {
+        desenharOpcao1_TresIlhasArredondadas();
+      } else if (opcaoAestetica === 2) {
+        desenharOpcao2_FakeID();
+      } else if (opcaoAestetica === 3) {
+        desenharOpcao3_Gotico();
+      } else if (opcaoAestetica === 4) {
+        desenharOpcao4_CyberVisor();
+      }
+
+      // Badges de Status Flutuantes ([ESC], [+VEL])
+      desenharBadgesStatus();
+
+      // Combo Style Rank
+      if (combo >= 2 && comboTimer > 0) {
+        desenharComboStyleRank();
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    // =========================================================================
+    // OPÇÃO 1: Três Ilhas Arredondadas (Better-UI: Raios Concêntricos r=6, r=4, r=2)
+    // =========================================================================
+    function desenharOpcao1_TresIlhasArredondadas() {
+      const faseData = DADOS_FASES[faseAtual];
+
+      // 1. ILHA ESQUERDA: Perfil & Vida do McLovin (r=6)
+      desenharPlacaArredondada(6, 3, 206, 30, 6, "#374864", "rgba(12, 16, 26, 0.94)");
+
+      // Visor McLovin concêntrico (r=4 com padding 2px => 4 + 2 = 6)
+      desenharPlacaArredondada(10, 6, 24, 24, 4, "#00d2ff", "#080c12");
+      if (imgMcLovin.complete && imgMcLovin.naturalWidth > 0) {
+        ctx.drawImage(imgMcLovin, 11, 7, 22, 22);
+      }
+
+      ctx.font = "8px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#f1c40f";
+      ctx.fillText("McLOVIN", 38, 14);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(`HP ${Math.round(vida)}/${vidaMax}`, 130, 14);
+
+      // Calha da vida concêntrica (r=3)
+      desenharPlacaArredondada(38, 19, 168, 9, 3, "#2a364c", "#121620");
+
+      const propGhost = Math.max(0, Math.min(1, vidaGhost / vidaMax));
+      const wGhost = Math.round(166 * propGhost);
+      if (wGhost > 0) {
+        // Ghost bar âmbar (r=2)
+        ctx.fillStyle = "#e67e22";
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(39, 20, wGhost, 7, 2);
+        else ctx.rect(39, 20, wGhost, 7);
+        ctx.fill();
+      }
+
+      const propVida = Math.max(0, Math.min(1, vida / vidaMax));
+      const wVida = Math.round(166 * propVida);
+      if (wVida > 0) {
+        // Vida ativa (r=2)
+        ctx.fillStyle = propVida > 0.5 ? "#2ecc71" : propVida > 0.25 ? "#f1c40f" : "#e74c3c";
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(39, 20, wVida, 7, 2);
+        else ctx.rect(39, 20, wVida, 7);
+        ctx.fill();
+
+        // Highlight brilhante de 1px no topo
+        ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.fillRect(39, 20, wVida, 1);
+      }
+
+      // 2. ILHA CENTRAL: Cartucho Dimensional & Universo (r=6)
+      const modCenW = 206, modCenX = Math.round((640 - modCenW) / 2);
+      desenharPlacaArredondada(modCenX, 3, modCenW, 30, 6, faseData.corTema, "rgba(10, 14, 22, 0.94)");
+
+      ctx.font = "7px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#f1c40f";
+      ctx.textAlign = "center";
+      ctx.fillText(`[DIMENSÃO ${String(faseAtual).padStart(2, '0')}]`, modCenX + modCenW / 2, 13);
+      ctx.font = "8px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(faseData.nome.toUpperCase(), modCenX + modCenW / 2, 25);
+      ctx.textAlign = "left";
+
+      // 3. ILHA DIREITA: Hordas & Relíquias Multiversais (r=6)
+      const modDirW = 206, modDirX = 640 - modDirW - 6;
+      desenharPlacaArredondada(modDirX, 3, modDirW, 30, 6, "#374864", "rgba(12, 16, 26, 0.94)");
+
+      ctx.font = "7px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#b4c3d7";
+      ctx.fillText("HORDA", modDirX + 8, 14);
+
+      // LEDs arredondados de neon para hordas (r=2)
+      for (let h = 1; h <= 3; h++) {
+        const lx = modDirX + 58 + (h - 1) * 14;
+        const aceso = h <= horda;
+        desenharPlacaArredondada(lx, 6, 10, 8, 2, aceso ? "#c8f5ff" : "#303e55", aceso ? "#00e6ff" : "#192230");
+      }
+
+      ctx.font = "7px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#f56e64";
+      ctx.fillText(`Kills ${inimigosDerrotados}/${inimigosTotal}`, modDirX + 8, 26);
+      ctx.fillStyle = "#00e6ff";
+      ctx.fillText(`Frag ${fragmentos}/10`, modDirX + 112, 26);
+    }
+
+    // =========================================================================
+    // BADGES DE STATUS FLUTUANTES ([ESCUDO], [+VEL])
+    // =========================================================================
+    function desenharBadgesStatus() {
+      let bx = 8;
+      if (buffsAtivos.escudo) {
+        desenharPlacaArredondada(bx, 36, 68, 14, 4, "#ffd700", "rgba(14, 18, 28, 0.95)");
+        ctx.font = "6px 'Press Start 2P', monospace";
+        ctx.fillStyle = "#ffd700";
+        ctx.fillText("[ESCUDO]", bx + 6, 46);
+        bx += 72;
+      }
+      if (buffsAtivos.vel) {
+        desenharPlacaArredondada(bx, 36, 52, 14, 4, "#00f0ff", "rgba(14, 18, 28, 0.95)");
+        ctx.font = "6px 'Press Start 2P', monospace";
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillText("[+VEL]", bx + 6, 46);
+      }
+    }
+
+    // =========================================================================
+    // OPÇÃO 2: Fake ID Havaiano (Diegético Superbad)
+    // =========================================================================
+    function desenharOpcao2_FakeID() {
+      const faseData = DADOS_FASES[faseAtual];
+      const idX = 8, idY = 6, idW = 210, idH = 34;
+      desenharPlacaArredondada(idX, idY, idW, idH, 6, "#b8a070", "#fcf9f2");
+
+      ctx.fillStyle = "#e74c3c"; ctx.fillRect(idX + 2, idY + 2, idW - 4, 2);
+      ctx.fillStyle = "#f1c40f"; ctx.fillRect(idX + 2, idY + 4, idW - 4, 1);
+      ctx.fillStyle = "#3498db"; ctx.fillRect(idX + 2, idY + 5, idW - 4, 1);
+
+      const fotoX = idX + 4, fotoY = idY + 7;
+      ctx.fillStyle = "#dcd3c2";
+      ctx.fillRect(fotoX, fotoY, 22, 24);
+      if (imgMcLovin.complete && imgMcLovin.naturalWidth > 0) {
+        ctx.drawImage(imgMcLovin, fotoX, fotoY, 22, 24);
+      }
+
+      ctx.font = "6px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#1d3557";
+      ctx.fillText("HAWAII DRIVER LICENSE", idX + 30, idY + 12);
+      ctx.font = "7px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#000000";
+      ctx.fillText("McLOVIN", idX + 30, idY + 20);
+      ctx.font = "5px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#555555";
+      ctx.fillText("DOB: 06/03/81  SEX: M", idX + 30, idY + 26);
+
+      const holoX = idX + 30, holoY = idY + 28, holoW = 172, holoH = 4;
+      ctx.fillStyle = "#ddd";
+      ctx.fillRect(holoX, holoY, holoW, holoH);
+      const propVida = Math.max(0, Math.min(1, vida / vidaMax));
+      if (propVida > 0) {
+        const grad = ctx.createLinearGradient(holoX, holoY, holoX + holoW * propVida, holoY);
+        grad.addColorStop(0, "#2ecc71");
+        grad.addColorStop(0.5, "#00e6ff");
+        grad.addColorStop(1, "#f1c40f");
+        ctx.fillStyle = vida < 30 ? "#e74c3c" : grad;
+        ctx.fillRect(holoX, holoY, holoW * propVida, holoH);
+      }
+
+      const carX = 236, carY = 6, carW = 168, carH = 32;
+      desenharPlacaArredondada(carX, carY, carW, carH, 6, "#e67e22", "rgba(25, 18, 12, 0.9)");
+      ctx.font = "6px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#e67e22";
+      ctx.fillText("SANCTUM SANCTORUM VISADO", carX + 8, carY + 11);
+      ctx.font = "7px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#f1c40f";
+      ctx.fillText(faseData.nome.toUpperCase(), carX + 8, carY + 22);
+      ctx.font = "5px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#888888";
+      ctx.fillText(`ENTRADA: DIMENSÃO 0${faseAtual}`, carX + 8, carY + 29);
+
+      const dirX = 422, dirY = 6, dirW = 210, dirH = 32;
+      desenharPlacaArredondada(dirX, dirY, dirW, dirH, 6, "#384d6e", "rgba(16, 22, 34, 0.94)");
+      ctx.font = "6px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#f1c40f";
+      ctx.fillText("POLICE BLOTTER / PROVAS", dirX + 8, dirY + 11);
+      ctx.font = "7px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#e74c3c";
+      ctx.fillText(`KILLS: ${inimigosDerrotados}/${inimigosTotal}`, dirX + 8, dirY + 22);
+      ctx.fillStyle = "#00e6ff";
+      ctx.fillText(`FRAGMENTO: ${fragmentos}/10`, dirX + 110, dirY + 22);
+      ctx.fillStyle = "#2ecc71";
+      ctx.fillText(`HORDA [${horda}/3]`, dirX + 8, dirY + 30);
+    }
+
+    // =========================================================================
+    // OPÇÃO 3: Moldura Gótica Mística (Castlevania)
+    // =========================================================================
+    function desenharOpcao3_Gotico() {
+      const faseData = DADOS_FASES[faseAtual];
+      const gotX = 8, gotY = 6, gotW = 200, gotH = 32;
+      desenharPlacaArredondada(gotX, gotY, gotW, gotH, 4, "#8d6e3f", "#121015");
+
+      ctx.strokeStyle = "#c5a059";
+      ctx.strokeRect(gotX + 3.5, gotY + 3.5, 24, 25);
+      if (imgMcLovin.complete && imgMcLovin.naturalWidth > 0) {
+        ctx.drawImage(imgMcLovin, gotX + 4, gotY + 4, 23, 24);
+      }
+      ctx.font = "7px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#d4af37";
+      ctx.fillText("McLOVIN DE MIDGARD", gotX + 34, gotY + 13);
+
+      const vialX = gotX + 34, vialY = gotY + 18, vialW = 156, vialH = 9;
+      ctx.fillStyle = "#22080a";
+      ctx.fillRect(vialX, vialY, vialW, vialH);
+      const propVida = Math.max(0, Math.min(1, vida / vidaMax));
+      if (propVida > 0) {
+        ctx.fillStyle = "#a93226";
+        ctx.fillRect(vialX + 1, vialY + 1, vialW * propVida - 2, vialH - 2);
+        ctx.fillStyle = "#e74c3c";
+        ctx.fillRect(vialX + 1, vialY + 1, vialW * propVida - 2, 2);
+      }
+      ctx.strokeStyle = "#c5a059";
+      ctx.strokeRect(vialX - 0.5, vialY - 0.5, vialW + 1, vialH + 1);
+
+      const scrollX = 224, scrollY = 6, scrollW = 192, scrollH = 30;
+      desenharPlacaArredondada(scrollX, scrollY, scrollW, scrollH, 4, "#8d6e3f", "#1e1a20");
+      ctx.fillStyle = "#922b21";
+      ctx.beginPath();
+      ctx.arc(scrollX + 14, scrollY + 15, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "6px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#d4af37";
+      ctx.fillText(`LIVRO ${faseAtual}: ${faseData.tag}`, scrollX + 28, scrollY + 13);
+      ctx.font = "7px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(faseData.nome.toUpperCase(), scrollX + 28, scrollY + 23);
+
+      const relX = 432, relY = 6, relW = 200, relH = 32;
+      desenharPlacaArredondada(relX, relY, relW, relH, 4, "#8d6e3f", "#121015");
+      ctx.font = "6px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#d4af37";
+      ctx.fillText("HORDA DE SOMBRAS", relX + 8, relY + 13);
+
+      for (let t = 1; t <= 3; t++) {
+        const tx = relX + 120 + (t - 1) * 24;
+        ctx.font = "9px 'Press Start 2P', monospace";
+        ctx.fillStyle = t <= horda ? "#e67e22" : "#555";
+        ctx.fillText(t <= horda ? "🔥" : "🕯", tx, relY + 14);
+      }
+
+      ctx.font = "7px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#e74c3c";
+      ctx.fillText(`ALMAS: ${inimigosDerrotados}/${inimigosTotal}`, relX + 8, relY + 26);
+      ctx.fillStyle = "#00e6ff";
+      ctx.fillText(`RELÍQUIA: ${fragmentos}/10`, relX + 105, relY + 26);
+    }
+
+    // =========================================================================
+    // OPÇÃO 4: Cyber-Visor 90s (Star Fox & Mega Man X)
+    // =========================================================================
+    function desenharOpcao4_CyberVisor() {
+      const faseData = DADOS_FASES[faseAtual];
+      const cybX = 8, cybY = 6, cybW = 200, cybH = 32;
+      desenharPlacaArredondada(cybX, cybY, cybW, cybH, 2, "#00e6ff", "rgba(4, 18, 30, 0.95)");
+
+      const rx = cybX + 4, ry = cybY + 4;
+      ctx.fillStyle = "#002030";
+      ctx.fillRect(rx, ry, 24, 24);
+      if (imgMcLovin.complete && imgMcLovin.naturalWidth > 0) {
+        ctx.drawImage(imgMcLovin, rx, ry, 24, 24);
+      }
+      ctx.strokeStyle = "#00e6ff";
+      ctx.strokeRect(rx, ry, 24, 24);
+      ctx.fillStyle = "rgba(0, 230, 255, 0.35)";
+      ctx.fillRect(rx, ry + (tick % 24), 24, 2);
+
+      ctx.font = "6px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#00e6ff";
+      ctx.fillText("TARGET: McLovin", cybX + 34, cybY + 12);
+      ctx.fillStyle = "#2ecc71";
+      ctx.fillText(`SYS: ${Math.round(vida)}% SHIELD`, cybX + 110, cybY + 12);
+
+      const cellW = 158, cellH = 8, cellX = cybX + 34, cellY = cybY + 17;
+      ctx.fillStyle = "#02121d";
+      ctx.fillRect(cellX, cellY, cellW, cellH);
+      const propVida = Math.max(0, Math.min(1, vida / vidaMax));
+      const numBarras = 16;
+      const barrasAtivas = Math.round(numBarras * propVida);
+      for (let b = 0; b < numBarras; b++) {
+        const bx = cellX + 1 + b * 10;
+        ctx.fillStyle = b < barrasAtivas ? (vida < 30 ? "#e74c3c" : "#00e6ff") : "#062232";
+        ctx.fillRect(bx, cellY + 1, 8, cellH - 2);
+      }
+
+      const oscW = 200, oscH = 30, oscX = Math.round((640 - oscW) / 2), oscY = 6;
+      desenharPlacaArredondada(oscX, oscY, oscW, oscH, 2, "#00e6ff", "rgba(4, 18, 30, 0.95)");
+      ctx.font = "6px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#f1c40f";
+      ctx.textAlign = "center";
+      ctx.fillText(`DIM-CH ${faseAtual} // ${faseData.nome.toUpperCase()}`, oscX + oscW / 2, oscY + 11);
+
+      ctx.strokeStyle = "#00e6ff";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let ox = 0; ox < oscW - 20; ox += 3) {
+        const oy = oscY + 21 + Math.sin((ox + tick * 4) * 0.15) * 4;
+        if (ox === 0) ctx.moveTo(oscX + 10 + ox, oy);
+        else ctx.lineTo(oscX + 10 + ox, oy);
+      }
+      ctx.stroke();
+      ctx.textAlign = "left";
+
+      const radW = 200, radH = 32, radX = 640 - radW - 8, radY = 6;
+      desenharPlacaArredondada(radW, radH, radX, radY, 2, "#00e6ff", "rgba(4, 18, 30, 0.95)");
+      ctx.font = "6px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#00e6ff";
+      ctx.fillText("TACTICAL THREAT SCAN", radX + 8, radY + 12);
+      ctx.font = "7px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#e74c3c";
+      ctx.fillText(`HOSTILES: ${inimigosDerrotados}/${inimigosTotal}`, radX + 8, radY + 24);
+      ctx.fillStyle = "#f1c40f";
+      ctx.fillText(`RELIC: ${fragmentos}/10`, radX + 115, radY + 24);
+    }
+
+    // =========================================================================
+    // COMBO STYLE RANK DINÂMICO
+    // =========================================================================
+    function desenharComboStyleRank() {
+      const x = 640 - 154 - 6, y = 36, w = 154, h = 28;
+      desenharPlacaArredondada(x, y, w, h, 6, "#f1c40f", "rgba(12, 16, 26, 0.95)");
+
+      let rankTxt = "NICE!";
+      let subAcad = "CALOURO";
+      let corRank = "#2ecc71";
+      if (combo >= 15) { rankTxt = "NOTA 10 DO RAVEL!"; subAcad = "LENDÁRIO UNIESP"; corRank = "#f1c40f"; }
+      else if (combo >= 12) { rankTxt = "McLOVIN!"; subAcad = "CRÂNIO DA TURMA"; corRank = "#00e6ff"; }
+      else if (combo >= 8) { rankTxt = "SUPERBAD!"; subAcad = "VETERANO"; corRank = "#e74c3c"; }
+      else if (combo >= 5) { rankTxt = "RADICAL!"; subAcad = "MONITOR"; corRank = "#e67e22"; }
+
+      ctx.font = "7px 'Press Start 2P', monospace";
+      ctx.fillStyle = corRank;
+      ctx.fillText(`${combo} HITS! ${rankTxt}`, x + 6, y + 11);
+      ctx.font = "6px 'Press Start 2P', monospace";
+      ctx.fillStyle = "#dce6f2";
+      ctx.fillText(`• ${subAcad} •`, x + 6, y + 20);
+
+      const propCombo = comboTimer / 160;
+      ctx.fillStyle = corRank;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x + 3, y + 24, Math.round((w - 6) * propCombo), 2, 1);
+      else ctx.fillRect(x + 3, y + 24, Math.round((w - 6) * propCombo), 2);
+      ctx.fill();
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
