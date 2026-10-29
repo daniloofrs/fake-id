@@ -193,6 +193,32 @@ class TestPrologoEDetritos(unittest.TestCase):
         self.assertEqual(jogo.estado, ESTADO_FASE)
         self.assertEqual(jogo.fase_atual, 0)
 
+    def test_09_portal_prologo_fora_das_paredes_e_no_chao(self):
+        """Garante que o portal (objetivo), spawn e caixa de treino na Fase 0 não colidem com paredes e ficam no chão."""
+        dados = carregar_dados_fase(0)
+        paredes = [pygame.Rect(*p) for p in dados["paredes"]]
+
+        obj = dados["objetivo"]
+        rect_portal = pygame.Rect(obj["x"], obj["y"], obj["largura"], obj["altura"])
+        # O portal deve ficar no chão central (tapete, y >= 200 em 640x360), nunca em cima da mesa/computador
+        self.assertGreaterEqual(rect_portal.centery, 200)
+        for p in paredes:
+            self.assertFalse(rect_portal.colliderect(p), f"Portal {rect_portal} colide com a parede {p}")
+
+        sx, sy = dados["spawn_jogador"]
+        rect_player = pygame.Rect(0, 0, 24, 32)
+        rect_player.center = (sx, sy)
+        for p in paredes:
+            self.assertFalse(rect_player.colliderect(p), f"Spawn do jogador {rect_player} colide com a parede {p}")
+        self.assertFalse(rect_player.colliderect(rect_portal), "Spawn do jogador não deve sobrepor o portal")
+
+        for ini in dados["inimigos"]:
+            rect_ini = pygame.Rect(0, 0, 24, 28)
+            rect_ini.center = (ini["x"], ini["y"])
+            for p in paredes:
+                self.assertFalse(rect_ini.colliderect(p), f"Inimigo {rect_ini} colide com a parede {p}")
+
+
 
 if __name__ == "__main__":
     unittest.main()
