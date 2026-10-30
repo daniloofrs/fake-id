@@ -77,6 +77,13 @@ CATALOGO_CONQUISTAS: dict[str, Conquista] = {
         grau="ouro",
         icone="[TROFEU]",
     ),
+    "autoridade_havaiana": Conquista(
+        id="autoridade_havaiana",
+        titulo="Autoridade Havaiana",
+        descricao="Ative a sobrecarga suprema do Fake ID contra uma horda dimensional.",
+        grau="ouro",
+        icone="[25 ANOS]",
+    ),
 }
 
 

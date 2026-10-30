@@ -888,6 +888,7 @@ class UI:
             tipo = player.obter_tipo_arma()
 
         nomes_armas = {
+            "fake_id": ("FAKE ID", (255, 215, 0)),
             "lamina": ("LAMINA", (255, 120, 40)),
             "picareta": ("PICARETA", (0, 220, 255)),
             "teia": ("TEIA", (255, 80, 80)),
@@ -1086,6 +1087,19 @@ class UI:
         # 1. Slot de Arma Ativa Cyber-Glass
         w_arma = self._desenhar_slot_arma_cyber_glass(surface, player, cur_bx, pos_y_sub)
         cur_bx += w_arma + 4
+
+        # 1.5 Chip de Energia do Supremo ("Autoridade Havaiana")
+        energia_sup = float(getattr(player, "energia_supremo", 0.0))
+        if getattr(player, "fase_atual", 1) != 0 and energia_sup > 0.0:
+            pronto = energia_sup >= 100.0
+            txt_sup = "[SUPREMO: Q]" if pronto else f"[HYPE {int(energia_sup)}%]"
+            cor_sup = (255, 215, 0) if pronto else (0, 225, 255)
+            tam_sup = self.fonte_pequena.size(txt_sup)[0] + 10
+            r_sup = pygame.Rect(cur_bx, pos_y_sub, max(66, tam_sup), 14)
+            pygame.draw.rect(surface, (12, 16, 26, 225), r_sup, border_radius=4)
+            pygame.draw.rect(surface, cor_sup, r_sup, width=1, border_radius=4)
+            self._texto(surface, txt_sup, self.fonte_pequena, cor_sup, center=r_sup.center, sombra=False)
+            cur_bx += r_sup.width + 4
 
         # 2. Chip de Mascote Ativo Cyber-Glass
         w_pet = self._desenhar_badge_mascote_cyber_glass(surface, player, cur_bx, pos_y_sub)
@@ -1983,13 +1997,14 @@ class UI:
         col1_x = 38
         col2_x = 332
         y_ini = 54
-        h_box = 60
+        h_box = 48 if total_conquistas > 8 else 60
+        gap_y = 5 if total_conquistas > 8 else 8
         w_box = 270
 
         for idx, conq in enumerate(catalogo):
             col_x = col1_x if idx % 2 == 0 else col2_x
             row = idx // 2
-            y_box = y_ini + row * (h_box + 8)
+            y_box = y_ini + row * (h_box + gap_y)
 
             r_box = pygame.Rect(col_x, y_box, w_box, h_box)
             sel = (idx == indice_selecionado)

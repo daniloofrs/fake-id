@@ -2,6 +2,7 @@ import os
 import unittest
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame
 
 from player import Player
@@ -75,6 +76,58 @@ class TestCombateTaticoSupremo(unittest.TestCase):
 
         p.reset_fase((120, 120))
         self.assertEqual(p.supremo_timer, 0)
+
+    def test_04_execucao_supremo_aoe_reflexao_e_respeito_escudo_boss(self) -> None:
+        from main import Jogo
+        from enemy import Enemy
+        from efeitos import ProjetilInimigo
+
+        jogo = Jogo()
+        jogo.iniciar_fase(1)
+        jogo._dispensar_dialogo_fase()
+        jogo.player.x, jogo.player.y = 320.0, 180.0
+        jogo.player.rect.center = (320, 180)
+        jogo.player.energia_supremo = 100.0
+
+        ini_perto = Enemy(360, 180, vida=60, vel=0.7, dano=10, tipo="infectado")
+        boss_escudo = Enemy(300, 180, vida=200, vel=1.0, dano=20, tipo="shadow_mclovin")
+        boss_escudo.escudo_boss_ativo = True
+        jogo.inimigos = [ini_perto, boss_escudo]
+
+        proj = ProjetilInimigo(340, 180, -3.0, 0.0, dano=15)
+        jogo.projeteis_inimigos = [proj]
+
+        ativou = jogo.executar_supremo_jogador()
+        self.assertTrue(ativou)
+        self.assertEqual(ini_perto.vida, 15, "Inimigo no raio deve sofrer 45 de dano AoE")
+        self.assertGreaterEqual(ini_perto.timer_enfraquecido, 120)
+        self.assertEqual(boss_escudo.vida, 200, "Boss com escudo ativo não deve perder vida no Supremo")
+        self.assertTrue(proj.refletido, "Projétil inimigo deve ser refletido pelo Supremo")
+        self.assertIn("autoridade_havaiana", jogo.conquistas.desbloqueadas)
+
+    def test_05_inimigo_arremessado_em_hazard_sofre_dano_com_cooldown(self) -> None:
+        from main import Jogo
+        from enemy import Enemy
+
+        jogo = Jogo()
+        jogo.iniciar_fase(3)
+        jogo._dispensar_dialogo_fase()
+
+        jogo.hazards = [{"tipo": "lava", "x": 200, "y": 200, "largura": 40, "altura": 40, "dano": 12, "efeito": "dano_continuo"}]
+        ini = Enemy(215, 215, vida=60, vel=0.7, dano=10, tipo="zumbi")
+        ini.voando_knockback = True
+        jogo.inimigos = [ini]
+        pts_antes = jogo.pontos_total_campanha
+
+        atingidos_1 = jogo._processar_hazards_inimigos()
+        self.assertEqual(atingidos_1, 1)
+        self.assertEqual(ini.vida, 35, "Inimigo arremessado na lava deve sofrer 25 de dano")
+        self.assertEqual(jogo.pontos_total_campanha, pts_antes + 300)
+
+        # No frame seguinte imediato, o cooldown_hazard impede segundo dano instantâneo
+        atingidos_2 = jogo._processar_hazards_inimigos()
+        self.assertEqual(atingidos_2, 0)
+        self.assertEqual(ini.vida, 35)
 
 
 if __name__ == "__main__":

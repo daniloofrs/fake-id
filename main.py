@@ -2170,14 +2170,17 @@ class Jogo:
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
                     elif evento.key in (pygame.K_UP, pygame.K_w):
-                        self.conquista_selecionada = (self.conquista_selecionada - 2) % 8
+                        total_c = max(1, len(conquistas.CATALOGO_CONQUISTAS))
+                        self.conquista_selecionada = (self.conquista_selecionada - 2) % total_c
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
-                        self.conquista_selecionada = (self.conquista_selecionada + 2) % 8
+                        total_c = max(1, len(conquistas.CATALOGO_CONQUISTAS))
+                        self.conquista_selecionada = (self.conquista_selecionada + 2) % total_c
                     elif evento.key in (pygame.K_LEFT, pygame.K_a):
                         if self.conquista_selecionada % 2 == 1:
                             self.conquista_selecionada -= 1
                     elif evento.key in (pygame.K_RIGHT, pygame.K_d):
-                        if self.conquista_selecionada % 2 == 0 and self.conquista_selecionada < 7:
+                        total_c = max(1, len(conquistas.CATALOGO_CONQUISTAS))
+                        if self.conquista_selecionada % 2 == 0 and self.conquista_selecionada < total_c - 1:
                             self.conquista_selecionada += 1
 
                 elif self.estado == ESTADO_SELECAO_FASES:
@@ -2251,6 +2254,24 @@ class Jogo:
                     elif evento.key == pygame.K_c:
                         if hasattr(self, "gerenciador_codec"):
                             self.gerenciador_codec.disparar_chamada_manual()
+                    elif evento.key == pygame.K_TAB:
+                        nova_arma = self.player.alternar_arma()
+                        self.audio.tocar("menu_navegar")
+                        mapa_nomes = {
+                            "fake_id": "FAKE ID",
+                            "lamina": "LAMINA DO CAOS",
+                            "picareta": "PICARETA",
+                            "faca": "FACA SLASHER",
+                        }
+                        self.efeitos.adicionar_numero_dano(
+                            self.player.rect.centerx,
+                            self.player.rect.top - 10,
+                            0,
+                            cor=(0, 235, 255),
+                            texto=f"[{mapa_nomes.get(nova_arma, nova_arma.upper())}]",
+                        )
+                    elif evento.key == pygame.K_q:
+                        self.executar_supremo_jogador()
                     elif evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_z, pygame.K_j, pygame.K_e):
                         if getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo:
                             self.gerenciador_codec.avancar_ou_fechar()
@@ -2692,13 +2713,14 @@ class Jogo:
                         self.codice_aba = (self.codice_aba + 1) % 3
                         self.codice_item = 0
                 elif self.estado == ESTADO_CONQUISTAS:
+                    total_c = max(1, len(conquistas.CATALOGO_CONQUISTAS))
                     if hy == 1:
-                        self.conquista_selecionada = (self.conquista_selecionada - 2) % 8
+                        self.conquista_selecionada = (self.conquista_selecionada - 2) % total_c
                     elif hy == -1:
-                        self.conquista_selecionada = (self.conquista_selecionada + 2) % 8
+                        self.conquista_selecionada = (self.conquista_selecionada + 2) % total_c
                     elif hx == -1 and self.conquista_selecionada % 2 == 1:
                         self.conquista_selecionada -= 1
-                    elif hx == 1 and self.conquista_selecionada % 2 == 0 and self.conquista_selecionada < 7:
+                    elif hx == 1 and self.conquista_selecionada % 2 == 0 and self.conquista_selecionada < total_c - 1:
                         self.conquista_selecionada += 1
                 elif self.estado == ESTADO_SELECAO_FASES:
                     if hy == 1 and self.fase_selecionada > 1:
@@ -2779,6 +2801,140 @@ class Jogo:
             ini.rect.center = (round(fx), round(fy))
             ini.pos_x = float(ini.rect.centerx)
             ini.pos_y = float(ini.rect.centery)
+
+    def executar_supremo_jogador(self) -> bool:
+        """
+        Dispara a Habilidade Suprema 'Autoridade Havaiana' se a barra estiver em 100%:
+        - Causa 45 de dano AoE e atordoa/enfraquece inimigos em raio de 165px;
+        - Respeita o escudo invulnerável do chefe;
+        - Reflete todos os projéteis inimigos ativos na arena;
+        - Desbloqueia a conquista 'autoridade_havaiana'.
+        """
+        if not self.player.ativar_supremo():
+            return False
+
+        self.audio.tocar("subir_nivel")
+        self.efeitos.screenshake.tremer(intensidade=5.0, duracao=12)
+        self.efeitos.aplicar_hitstop(4)
+        self.disparar_rumble(0.8, 1.0, 220)
+        self.conquistas.desbloquear("autoridade_havaiana")
+        self.efeitos.adicionar_numero_dano(
+            self.player.rect.centerx,
+            self.player.rect.top - 14,
+            0,
+            cor=(255, 215, 0),
+            texto="AUTORIDADE HAVAIANA!",
+        )
+        self.efeitos.criar_faíscas_impacto(
+            self.player.rect.centerx,
+            self.player.rect.centery,
+            qtd=20,
+            cor_base=(255, 215, 0),
+        )
+
+        px = float(self.player.rect.centerx)
+        py = float(self.player.rect.centery)
+
+        for ini in self.inimigos:
+            if not ini.ativo:
+                continue
+            dx = float(ini.rect.centerx - px)
+            dy = float(ini.rect.centery - py)
+            dist = math.hypot(dx, dy)
+            if dist <= 165.0:
+                if getattr(ini, "escudo_boss_ativo", False):
+                    self.efeitos.criar_faíscas_impacto(
+                        ini.rect.centerx,
+                        ini.rect.centery,
+                        qtd=8,
+                        cor_base=(160, 40, 230),
+                    )
+                    self.efeitos.adicionar_numero_dano(
+                        ini.rect.centerx,
+                        ini.rect.top,
+                        0,
+                        cor=(180, 80, 255),
+                        texto="BLOQUEADO!",
+                    )
+                else:
+                    kx, ky = (dx, dy) if dist > 0 else self.player.olhando_direcao
+                    ini.tomar_dano(45, (kx, ky), self.paredes, golpe_pesado=True)
+                    ini.timer_enfraquecido = max(getattr(ini, "timer_enfraquecido", 0), 120)
+                    ini.stun_timer = max(getattr(ini, "stun_timer", 0), 60)
+                    self.efeitos.criar_faíscas_impacto(
+                        ini.rect.centerx,
+                        ini.rect.centery,
+                        qtd=10,
+                        cor_base=(0, 240, 255),
+                    )
+                    self.efeitos.adicionar_numero_dano(
+                        ini.rect.centerx,
+                        ini.rect.top,
+                        45,
+                        cor=(255, 215, 0),
+                        critico=True,
+                    )
+                    self._verificar_morte_inimigo(ini)
+
+        for proj in self.projeteis_inimigos:
+            if proj.ativo and not getattr(proj, "refletido", False):
+                vx_r = -proj.vx * 1.4 if (proj.vx != 0 or proj.vy != 0) else 4.5
+                vy_r = -proj.vy * 1.4
+                proj.refletir(vx_r, vy_r, multiplicador_dano=2.5)
+                self.efeitos.criar_brilho_deflect(proj.x, proj.y)
+
+        return True
+
+    def _processar_hazards_inimigos(self) -> int:
+        """
+        Verifica inimigos arremessados ou em recuo que caem sobre armadilhas da arena (hazards).
+        Aplica 25 de dano ambiental com cooldown de 40 frames e concede +300 pontos.
+        """
+        for ini in self.inimigos:
+            cd = getattr(ini, "cooldown_hazard", 0)
+            if cd > 0:
+                ini.cooldown_hazard = cd - 1
+
+        if not self.hazards:
+            return 0
+
+        atingidos = 0
+        for haz in self.hazards:
+            efeito = haz.get("efeito", "dano_imediato")
+            dano_h = haz.get("dano", 5)
+            if efeito not in ("dano_imediato", "dano_continuo") or dano_h <= 0:
+                continue
+            hr = pygame.Rect(haz["x"], haz["y"], haz.get("largura", 16), haz.get("altura", 16))
+            cor_h = haz.get("cor", (255, 110, 30))
+
+            for ini in self.inimigos:
+                if not ini.ativo or getattr(ini, "escudo_boss_ativo", False):
+                    continue
+                em_arremesso = getattr(ini, "voando_knockback", False) or getattr(ini, "tempo_hit", 0) > 0
+                if not em_arremesso or getattr(ini, "cooldown_hazard", 0) > 0:
+                    continue
+                if hr.colliderect(ini.rect):
+                    ini.cooldown_hazard = 40
+                    ini.tomar_dano(25, (0.0, 0.0), self.paredes)
+                    self.pontos_total_campanha += 300
+                    self.audio.tocar("hazard")
+                    self.efeitos.criar_faíscas_impacto(
+                        ini.rect.centerx,
+                        ini.rect.centery,
+                        qtd=8,
+                        cor_base=cor_h,
+                    )
+                    self.efeitos.adicionar_numero_dano(
+                        ini.rect.centerx,
+                        ini.rect.top - 8,
+                        25,
+                        cor=(255, 140, 40),
+                        texto="ACIDENTE DE TRABALHO! +300",
+                    )
+                    self._verificar_morte_inimigo(ini)
+                    atingidos += 1
+
+        return atingidos
 
     def _atualizar_objetos_arena(self) -> None:
         """Atualiza a física e interações dos objetos temáticos da arena (tijolos, molas e lego)."""
@@ -3556,6 +3712,7 @@ class Jogo:
                         break
                 if ameaca_proxima:
                     self.player.ativar_perfect_dash()
+                    self.player.ganhar_energia_supremo(25.0)
                     self.efeitos.criar_brilho_perfect_dash(self.player.rect.centerx, self.player.rect.centery)
                     self.audio.tocar("perfect_dash")
                     self.efeitos.aplicar_hitstop(4)
@@ -3636,6 +3793,7 @@ class Jogo:
                         self.efeitos.aplicar_hitstop(3)
                         self.efeitos.criar_brilho_deflect(proj.x, proj.y)
                         self.efeitos.adicionar_numero_dano(round(proj.x), round(proj.y - 10), 0, cor=(0, 240, 255), texto="REFLECT!")
+                        self.player.ganhar_energia_supremo(20.0)
                         self.disparar_rumble(0.4, 0.6, 90)
                         self._incrementar_combo()
 
@@ -3694,6 +3852,7 @@ class Jogo:
 
                         # Incrementa Contador de Combo & Style Rank (com patente Nota 10 no 15x)
                         self._incrementar_combo()
+                        self.player.ganhar_energia_supremo(10.0)
 
                         # Dispara efeito visual temático da arma empunhada (Padrão Hallmark)
                         if eh_pesado:
@@ -3973,6 +4132,8 @@ class Jogo:
                             self.player.aplicar_squash_stretch(0.72, 1.38)
                             self.disparar_rumble(0.4, 0.4, 120)
                             self.audio.tocar("teia")
+
+                self._processar_hazards_inimigos()
 
             # 6.6 Coleta de drops de combate em tempo real (Opção 2: Loot 8-Bit)
             for drop in self.efeitos.drops:
