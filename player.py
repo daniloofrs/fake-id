@@ -89,6 +89,11 @@ class Player:
         self.perfect_dash_timer: int = 0
         self.perfect_dash_ativo: bool = False
 
+        # Troca Tática de Armas e Habilidade Suprema ("Autoridade Havaiana")
+        self.arma_equipada: str | None = None
+        self.energia_supremo: float = 0.0
+        self.supremo_timer: int = 0
+
         # Visual e Animação
         self.sprite: pygame.Surface | None = carregar_sprite(sprite_path, ALTURA_SPRITE)
         self._sprite_esq: pygame.Surface | None = (
@@ -296,7 +301,11 @@ class Player:
             self.combo_golpe_atual = 1
         self.timer_combo_golpe = 35
 
-        self.golpe_pesado = (self.combo_golpe_atual == 3) or ("Martelo de Thor" in self.itens)
+        self.golpe_pesado = (
+            (self.combo_golpe_atual == 3)
+            or (self.arma_equipada == "picareta")
+            or ("Martelo de Thor" in self.itens)
+        )
 
         if self.golpe_pesado:
             self.escala_x = 1.28  # Squash & stretch enérgico (skill game-feel)
@@ -305,7 +314,9 @@ class Player:
             self.escala_x = 1.0  # Proporção esguia natural sem esticar horizontalmente
             self.escala_y = 1.0
 
-        if "Faca do Michael Myers" in self.itens:
+        if self.arma_equipada == "faca":
+            self.cooldown_ataque = 8
+        elif self.arma_equipada is None and "Faca do Michael Myers" in self.itens:
             self.cooldown_ataque = 10
         else:
             self.cooldown_ataque = 22
@@ -341,7 +352,10 @@ class Player:
     def _posicionar_hitbox(self) -> None:
         dir_x, dir_y = self.olhando_direcao
         # Área de ataque ampliada para 640x360: base 40x40 px (com Lâmina do Caos 56x56 px)
-        tamanho = 56 if "Lâmina do Caos" in self.itens else 40
+        if self.arma_equipada is not None:
+            tamanho = 56 if self.arma_equipada == "lamina" else 40
+        else:
+            tamanho = 56 if "Lâmina do Caos" in self.itens else 40
         hitbox = pygame.Rect(0, 0, tamanho, tamanho)
 
         # Ancoragem com sobreposição: cobre a frente e a área de contato a queima-roupa
@@ -447,6 +461,9 @@ class Player:
             if self.perfect_dash_timer <= 0:
                 self.perfect_dash_ativo = False
 
+        if getattr(self, "supremo_timer", 0) > 0:
+            self.supremo_timer -= 1
+
         # Input Buffering de ataque (janela de tolerância para combos fluidos)
         if hasattr(self, "buffer_ataque_timer") and self.buffer_ataque_timer > 0:
             self.buffer_ataque_timer -= 1
@@ -496,6 +513,28 @@ class Player:
         self.perfect_dash_timer = 120
         self.perfect_dash_ativo = True
         self.invulneravel_timer = max(self.invulneravel_timer, 20)
+
+    def ganhar_energia_supremo(self, valor: float) -> float:
+        """Acumula energia para a Habilidade Suprema (0 a 100). O Fake ID gera +50% de bônus."""
+        if valor <= 0.0:
+            return self.energia_supremo
+        mult = 1.5 if self.obter_tipo_arma() == "fake_id" else 1.0
+        self.energia_supremo = min(100.0, round(self.energia_supremo + float(valor) * mult, 4))
+        return self.energia_supremo
+
+    def ativar_supremo(self) -> bool:
+        """
+        Ativa a Habilidade Suprema 'Autoridade Havaiana' se a energia estiver em 100%
+        e não estiver no Prólogo (Fase 0).
+        """
+        if getattr(self, "fase_atual", 1) == 0 or self.energia_supremo < 100.0:
+            return False
+        self.energia_supremo = 0.0
+        self.supremo_timer = 30
+        self.invulneravel_timer = max(self.invulneravel_timer, 60)
+        self.escala_x = 1.35
+        self.escala_y = 0.72
+        return True
 
     def aplicar_squash_stretch(self, sx: float, sy: float) -> None:
         """Aplica deformação elástica (ex: mola ou salto)."""
@@ -607,6 +646,9 @@ class Player:
         self.dash_timer = 0
         self.dash_cooldown = 0
         self.sombras_dash.clear()
+        self.supremo_timer = 0
+        if self.arma_equipada is not None and self.arma_equipada not in self.obter_armas_disponiveis():
+            self.arma_equipada = None
 
     def obter_escala_visual(self) -> tuple[float, float]:
         """Retorna o multiplicador de escala visual do sprite, considerando a proporção indoor da Fase 0."""
@@ -664,6 +706,13 @@ class Player:
         if self.atacando:
             self._desenhar_golpe(surface)
 
+        if getattr(self, "supremo_timer", 0) > 0:
+            progresso = 1.0 - (self.supremo_timer / 30.0)
+            raio_onda = max(8, int(20 + progresso * 145))
+            espessura = max(1, int(4 * (1.0 - progresso * 0.6)))
+            cor_onda = (255, 215, 0) if (self.supremo_timer // 2) % 2 == 0 else (0, 240, 255)
+            pygame.draw.circle(surface, cor_onda, self.rect.center, raio_onda, espessura)
+
     def _desenhar_placeholder(self, surface: pygame.Surface) -> None:
         cor_corpo = (220, 50, 50) if self.hit_flash_timer > 0 else (36, 112, 130)
         pygame.draw.rect(surface, cor_corpo, self.rect)
@@ -672,8 +721,32 @@ class Player:
         dir_x, dir_y = self.olhando_direcao
         pygame.draw.rect(surface, (20, 20, 20), (self.rect.x + 4 + dir_x * 2, self.rect.y + 4 + dir_y, 2, 2))
 
+    def obter_armas_disponiveis(self) -> list[str]:
+        """Retorna a lista ordenada de armas desbloqueadas pelo jogador."""
+        armas = ["fake_id"]
+        if "Lâmina do Caos" in self.itens:
+            armas.append("lamina")
+        if "Picareta de Diamante" in self.itens:
+            armas.append("picareta")
+        if "Faca do Michael Myers" in self.itens:
+            armas.append("faca")
+        return armas
+
+    def alternar_arma(self) -> str:
+        """Alterna ciclicamente entre as armas desbloqueadas e retorna a nova arma ativa."""
+        disponiveis = self.obter_armas_disponiveis()
+        atual = self.obter_tipo_arma()
+        if atual in disponiveis:
+            idx = (disponiveis.index(atual) + 1) % len(disponiveis)
+        else:
+            idx = 0
+        self.arma_equipada = disponiveis[idx]
+        return self.arma_equipada
+
     def obter_tipo_arma(self) -> str:
         """Retorna o identificador da arma empunhada no golpe atual."""
+        if getattr(self, "arma_equipada", None) in self.obter_armas_disponiveis():
+            return str(self.arma_equipada)
         fase = getattr(self, "fase_atual", 1)
         if "Faca do Michael Myers" in self.itens and (fase in (7, 8) or "Lâmina do Caos" not in self.itens):
             return "faca"
