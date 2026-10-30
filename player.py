@@ -821,8 +821,8 @@ class Player:
         progresso = 1.0 - self.tempo_ataque / 10.0  # 0 -> 1
         abertura = math.radians(25 + 55 * progresso)
         
-        # Se possuir Lâmina do Caos: raio maior e efeito de fogo (escalado para 640x360)
-        tem_lamina = "Lâmina do Caos" in self.itens
+        # Se empunhar Lâmina do Caos: raio maior e efeito de fogo (escalado para 640x360)
+        tem_lamina = (self.obter_tipo_arma() == "lamina")
         fator_fase = ESCALA_QUARTO_PROLOGO if getattr(self, "fase_atual", 1) == 0 else 1.0
         raio_base = 48 if tem_lamina else 32
         raio = max(8, round(raio_base * fator_fase))

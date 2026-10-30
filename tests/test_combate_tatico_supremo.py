@@ -129,6 +129,44 @@ class TestCombateTaticoSupremo(unittest.TestCase):
         self.assertEqual(atingidos_2, 0)
         self.assertEqual(ini.vida, 35)
 
+    def test_06_fixes_revisao_audio_bloqueio_dialogo_e_vfx_arma(self) -> None:
+        from main import Jogo
+
+        jogo = Jogo()
+        jogo.iniciar_fase(1)
+        jogo.player.energia_supremo = 100.0
+
+        # 1. Bloqueio durante diálogo ativo ou jogador morto
+        jogo.dialogo_fase_ativo = True
+        self.assertFalse(jogo.executar_supremo_jogador(), "Supremo deve ser bloqueado durante diálogo ativo")
+        self.assertAlmostEqual(jogo.player.energia_supremo, 100.0)
+
+        jogo._dispensar_dialogo_fase()
+        jogo.player.vida = 0
+        self.assertFalse(jogo.executar_supremo_jogador(), "Supremo deve ser bloqueado com jogador morto")
+        self.assertAlmostEqual(jogo.player.energia_supremo, 100.0)
+
+        # 2. Som válido ao ativar Supremo
+        jogo.player.vida = 100
+        sons_tocados: list[str] = []
+        orig_tocar = jogo.audio.tocar
+        jogo.audio.tocar = lambda nome, *a, **kw: (sons_tocados.append(nome), orig_tocar(nome, *a, **kw))
+        try:
+            self.assertTrue(jogo.executar_supremo_jogador())
+            self.assertIn("explosao", sons_tocados)
+            self.assertNotIn("subir_nivel", sons_tocados)
+        finally:
+            jogo.audio.tocar = orig_tocar
+
+        # 3. Efeito de arma respeita arma_equipada mesmo possuindo Lâmina do Caos
+        jogo.player.itens.extend(["Lâmina do Caos", "Faca do Michael Myers", "Picareta de Diamante"])
+        jogo.player.arma_equipada = "faca"
+        self.assertEqual(jogo._obter_efeito_arma_atual(), "faca")
+        jogo.player.arma_equipada = "picareta"
+        self.assertEqual(jogo._obter_efeito_arma_atual(), "picareta")
+        jogo.player.arma_equipada = "fake_id"
+        self.assertEqual(jogo._obter_efeito_arma_atual(), "padrao")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2810,10 +2810,12 @@ class Jogo:
         - Reflete todos os projéteis inimigos ativos na arena;
         - Desbloqueia a conquista 'autoridade_havaiana'.
         """
+        if getattr(self, "dialogo_fase_ativo", False) or getattr(self.player, "vida", 0) <= 0:
+            return False
         if not self.player.ativar_supremo():
             return False
 
-        self.audio.tocar("subir_nivel")
+        self.audio.tocar("explosao")
         self.efeitos.screenshake.tremer(intensidade=5.0, duracao=12)
         self.efeitos.aplicar_hitstop(4)
         self.disparar_rumble(0.8, 1.0, 220)
@@ -2884,6 +2886,16 @@ class Jogo:
                 self.efeitos.criar_brilho_deflect(proj.x, proj.y)
 
         return True
+
+    def _obter_efeito_arma_atual(self) -> str:
+        """Retorna o identificador de efeito visual correspondente à arma atualmente empunhada."""
+        arma = self.player.obter_tipo_arma()
+        mapa = {"lamina": "lamina_caos", "faca": "faca", "picareta": "picareta"}
+        if arma in mapa:
+            return mapa[arma]
+        if getattr(self.player, "arma_equipada", None) is None and "Teia do Homem-Aranha" in self.player.itens:
+            return "teia"
+        return "padrao"
 
     def _processar_hazards_inimigos(self) -> int:
         """
@@ -3857,15 +3869,7 @@ class Jogo:
                         # Dispara efeito visual temático da arma empunhada (Padrão Hallmark)
                         if eh_pesado:
                             self.efeitos.criar_efeito_arma(inimigo.rect.centerx, inimigo.rect.centery, self.player.olhando_direcao[0], self.player.olhando_direcao[1], "finalizador")
-                        tipo_arma = "padrao"
-                        if "Lâmina do Caos" in self.player.itens:
-                            tipo_arma = "lamina_caos"
-                        elif "Faca do Michael Myers" in self.player.itens or "Faca" in self.player.itens:
-                            tipo_arma = "faca"
-                        elif "Picareta de Diamante" in self.player.itens:
-                            tipo_arma = "picareta"
-                        elif "Teia do Homem-Aranha" in self.player.itens:
-                            tipo_arma = "teia"
+                        tipo_arma = self._obter_efeito_arma_atual()
                         self.efeitos.criar_efeito_arma(self.player.rect.centerx, self.player.rect.centery, self.player.olhando_direcao[0], self.player.olhando_direcao[1], tipo_arma)
 
                         # Feedback audiovisual e tátil de acerto
