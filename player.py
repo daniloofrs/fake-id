@@ -303,7 +303,7 @@ class Player:
 
         self.golpe_pesado = (
             (self.combo_golpe_atual == 3)
-            or (self.arma_equipada == "picareta")
+            or (self.obter_tipo_arma() == "picareta")
             or ("Martelo de Thor" in self.itens)
         )
 
@@ -314,10 +314,8 @@ class Player:
             self.escala_x = 1.0  # Proporção esguia natural sem esticar horizontalmente
             self.escala_y = 1.0
 
-        if self.arma_equipada == "faca":
+        if self.obter_tipo_arma() == "faca":
             self.cooldown_ataque = 8
-        elif self.arma_equipada is None and "Faca do Michael Myers" in self.itens:
-            self.cooldown_ataque = 10
         else:
             self.cooldown_ataque = 22
 

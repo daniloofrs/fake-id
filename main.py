@@ -2261,7 +2261,7 @@ class Jogo:
                             "fake_id": "FAKE ID",
                             "lamina": "LAMINA DO CAOS",
                             "picareta": "PICARETA",
-                            "faca": "FACA SLASHER",
+                            "faca": "FACA",
                         }
                         self.efeitos.adicionar_numero_dano(
                             self.player.rect.centerx,
@@ -2642,7 +2642,13 @@ class Jogo:
                     elif self.estado == ESTADO_FASE and "Teia do Homem-Aranha" in self.player.itens:
                         self.player.usar_teia(self.pontos_teia, self.paredes)
 
-                # Bumpers (4: LB / 5: RB) - Trocar abas no Códice, Configurações e Sound Test
+                # Botão Norte (3: Y / Triângulo) - Ativar Habilidade Suprema
+                elif btn == 3:
+                    if self.estado == ESTADO_FASE:
+                        if not getattr(self, "dialogo_fase_ativo", False) and getattr(self.player, "vida", 0) > 0:
+                            self.executar_supremo_jogador()
+
+                # Bumpers (4: LB / 5: RB) - Trocar abas no Códice, Configurações e Sound Test / Trocar Arma
                 elif btn in (4, 5):
                     if self.estado == ESTADO_CODICE:
                         if btn == 4:
@@ -2663,6 +2669,23 @@ class Jogo:
                             self.hall_fase_sel = 11 if self.hall_fase_sel <= 1 else self.hall_fase_sel - 1
                         else:
                             self.hall_fase_sel = 1 if self.hall_fase_sel >= 11 else self.hall_fase_sel + 1
+                    elif self.estado == ESTADO_FASE and btn == 4:
+                        if not getattr(self, "dialogo_fase_ativo", False) and getattr(self.player, "vida", 0) > 0:
+                            nova_arma = self.player.alternar_arma()
+                            self.audio.tocar("menu_navegar")
+                            mapa_nomes = {
+                                "fake_id": "FAKE ID",
+                                "lamina": "LAMINA DO CAOS",
+                                "picareta": "PICARETA",
+                                "faca": "FACA",
+                            }
+                            self.efeitos.adicionar_numero_dano(
+                                self.player.rect.centerx,
+                                max(16.0, self.player.rect.top - 10.0),
+                                0,
+                                cor=(0, 235, 255),
+                                texto=f"[{mapa_nomes.get(nova_arma, nova_arma.upper())}]",
+                            )
 
                 # Botão Start / Menu (6, 7 ou 8) - Pausar
                 elif btn in (6, 7, 8):
@@ -2885,7 +2908,33 @@ class Jogo:
                 proj.refletir(vx_r, vy_r, multiplicador_dano=2.5)
                 self.efeitos.criar_brilho_deflect(proj.x, proj.y)
 
+        self.acionar_esquadrao_mascotes()
         return True
+
+    def acionar_esquadrao_mascotes(self) -> int:
+        """
+        Comanda todos os mascotes ativos a dispararem uma salva coordenada fortalecida
+        em direção aos inimigos mais próximos (acionado no Supremo ou Perfect Dash).
+        Retorna a quantidade de projéteis disparados.
+        """
+        dialogo_em_curso = getattr(self, "dialogo_fase_ativo", False) or getattr(self, "timer_fala_fase", 0) > 0
+        if dialogo_em_curso:
+            return 0
+        disparos = 0
+        for mascote in getattr(self, "mascotes_ativos", []):
+            proj = mascote.disparar_sincronizado(self.inimigos, self.player)
+            if proj is not None:
+                self.projeteis_mascotes.append(proj)
+                disparos += 1
+        if disparos > 0:
+            self.efeitos.adicionar_numero_dano(
+                self.player.rect.centerx,
+                max(20.0, self.player.rect.top - 18.0),
+                0,
+                cor=(255, 215, 0),
+                texto="ATAQUE DO ESQUADRAO!",
+            )
+        return disparos
 
     def _obter_efeito_arma_atual(self) -> str:
         """Retorna o identificador de efeito visual correspondente à arma atualmente empunhada."""
@@ -3504,6 +3553,20 @@ class Jogo:
                     tipo_drop = "escudo"        # 20% chance: Distintivo Havaiano (Escudo 1 hit)
                 self.efeitos.criar_drop(inimigo.rect.centerx, inimigo.rect.centery, tipo_drop)
 
+            # Espólio garantido ao abater o Campeão Alfa da Horda 3 (+20 HP, +35% Supremo, +500 PTS)
+            if getattr(inimigo, "eh_campeao_alfa", False) and not getattr(inimigo, "recompensa_campeao_entregue", False):
+                inimigo.recompensa_campeao_entregue = True
+                self.player.curar(20)
+                self.player.ganhar_energia_supremo(35.0)
+                self.pontos_total_campanha += 500
+                self.efeitos.adicionar_numero_dano(
+                    inimigo.rect.centerx,
+                    max(20.0, inimigo.rect.centery - 16.0),
+                    0,
+                    cor=(255, 215, 40),
+                    texto="CAMPEAO DERROTADO! +20 HP",
+                )
+
             # Fase 11: Ao abater um clone sombrio, se todos os clones morrerem, quebra a Barreira do Boss!
             if self.fase_atual == 11 and inimigo != self.chefe and self.chefe and self.chefe.ativo:
                 clones_vivos = [
@@ -3729,6 +3792,7 @@ class Jogo:
                     self.audio.tocar("perfect_dash")
                     self.efeitos.aplicar_hitstop(4)
                     self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, 0, cor=(130, 255, 255), texto="PERFECT DASH!")
+                    self.acionar_esquadrao_mascotes()
 
             # Atualização dos Objetos Interativos de Arena (Tijolos, Molas e Lego)
             self._atualizar_objetos_arena()

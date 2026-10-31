@@ -2047,7 +2047,8 @@ class UI:
                 self._texto(surface, f"[{tag_grau}] [OK]", self.fonte_pequena, cor_med, topright=(r_box.right - 8, r_box.y + 8))
 
                 # Descrição completa multilinha com largura total de respiro
-                rect_desc = pygame.Rect(r_box.x + 10, r_box.y + 25, r_box.width - 20, 30)
+                alt_desc = 24 if total_conquistas > 8 else 30
+                rect_desc = pygame.Rect(r_box.x + 10, r_box.y + 25, r_box.width - 20, alt_desc)
                 self._texto_multilinha(surface, conq.descricao, self.fonte_pequena, (160, 180, 205), rect_desc, espacamento=2)
             else:
                 # Medalha bloqueada
@@ -2060,7 +2061,8 @@ class UI:
                 self._texto(surface, "[BLOQ]", self.fonte_pequena, (85, 90, 105), topright=(r_box.right - 8, r_box.y + 8))
 
                 # Descrição bloqueada
-                rect_desc = pygame.Rect(r_box.x + 10, r_box.y + 25, r_box.width - 20, 30)
+                alt_desc = 24 if total_conquistas > 8 else 30
+                rect_desc = pygame.Rect(r_box.x + 10, r_box.y + 25, r_box.width - 20, alt_desc)
                 self._texto_multilinha(surface, "Requisito confidencial do multiverso.", self.fonte_pequena, (80, 90, 105), rect_desc, espacamento=2)
 
         # Rodapé

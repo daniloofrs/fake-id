@@ -84,6 +84,46 @@ class TestCampeoesAlfaEMascotes(unittest.TestCase):
         self.assertIsNotNone(proj)
         self.assertEqual(proj.dano, 14)
 
+    def test_05_espolio_unico_campeao_alfa_e_gatilho_esquadrao_no_supremo(self) -> None:
+        from main import Jogo
+        from mascote import Mascote
+
+        jogo = Jogo()
+        jogo.iniciar_fase(4)
+        jogo._dispensar_dialogo_fase()
+        jogo.player.vida = 60
+        jogo.player.energia_supremo = 10.0
+
+        campeao = Enemy(200, 180, vida=50, vel=0.8, dano=12, tipo="freddy_animatronico")
+        campeao.eh_campeao_alfa = True
+        campeao.vida = 0
+        campeao.ativo = False
+        jogo.inimigos = [campeao]
+        pts_antes = jogo.pontos_total_campanha
+
+        # Primeira verificação de morte entrega o espólio de Campeão Alfa
+        jogo._verificar_morte_inimigo(campeao)
+        self.assertEqual(jogo.player.vida, 80, "Derrotar Campeão Alfa deve curar +20 HP")
+        self.assertGreaterEqual(jogo.player.energia_supremo, 45.0, "Deve conceder +35 de energia do Supremo")
+        self.assertEqual(jogo.pontos_total_campanha, pts_antes + 500)
+
+        # Segunda chamada no mesmo inimigo não duplica a recompensa (Review Focus #1)
+        vida_apos = jogo.player.vida
+        pts_apos = jogo.pontos_total_campanha
+        jogo._verificar_morte_inimigo(campeao)
+        self.assertEqual(jogo.player.vida, vida_apos)
+        self.assertEqual(jogo.pontos_total_campanha, pts_apos)
+
+        # Ataque sincronizado do esquadrão ao usar Supremo
+        alvo_vivo = Enemy(260, 180, vida=100, vel=0.7, dano=10, tipo="freddy_animatronico")
+        jogo.inimigos = [alvo_vivo]
+        jogo.mascotes_ativos = [Mascote("Mascote do Freddy", 200, 180), Mascote("Mascote do Tails", 200, 180)]
+        jogo.projeteis_mascotes.clear()
+        jogo.player.energia_supremo = 100.0
+
+        self.assertTrue(jogo.executar_supremo_jogador())
+        self.assertEqual(len(jogo.projeteis_mascotes), 2, "Ambos os mascotes devem disparar sincronizados no Supremo")
+
 
 if __name__ == "__main__":
     unittest.main()
