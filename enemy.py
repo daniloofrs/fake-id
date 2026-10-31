@@ -337,8 +337,11 @@ class Enemy:
         eh_slasher = self.tipo in ("slasher", "stalker_noturno", "fantasma_panico")
         eh_velociraptor = self.tipo in ("velociraptor", "dilofossauro")
         eh_campeao = getattr(self, "eh_campeao_alfa", False) and not eh_boss
-        eh_campeao_shooter = eh_campeao and self.timer_fusivel == 0 and (
-            self.vida <= self.vida_max * 0.65 or self.estado_ia == "telegrafando_tiro"
+        eh_campeao_shooter = (
+            eh_campeao
+            and self.timer_fusivel == 0
+            and self.estado_ia not in ("telegrafando", "dash")
+            and (self.vida <= self.vida_max * 0.65 or self.estado_ia == "telegrafando_tiro")
         )
         eh_campeao_rusher = (
             (eh_rusher or eh_campeao)

@@ -71,6 +71,13 @@ ESTADO_SAFE_ROOM = "safe_room"
 ESTADO_VIDEO_INTRO = "video_intro"
 ESTADO_TRANSICAO_PORTAL = "transicao_portal"
 
+MAPA_NOMES_ARMAS: dict[str, str] = {
+    "fake_id": "FAKE ID",
+    "lamina": "LAMINA DO CAOS",
+    "picareta": "PICARETA",
+    "faca": "FACA",
+}
+
 FAIXAS_SOUND_TEST = [
     ("menu", "bgm"),
     ("fase_01", "bgm"),
@@ -1158,8 +1165,7 @@ class Jogo:
         self.fase_atual = numero_fase
         self.inimigos_pendentes_horda.clear()
         self.rotacao_portal = 0.0
-        if hasattr(self.player, "fase_atual"):
-            self.player.fase_atual = numero_fase
+        self.player.fase_atual = numero_fase
         self.level_data = carregar_dados_fase(numero_fase)
         self.recompensa_fase_aplicada = False
         self.card_fase = CardFase(numero_fase, self.level_data.get("nome", ""))
@@ -2257,18 +2263,12 @@ class Jogo:
                     elif evento.key == pygame.K_TAB:
                         nova_arma = self.player.alternar_arma()
                         self.audio.tocar("menu_navegar")
-                        mapa_nomes = {
-                            "fake_id": "FAKE ID",
-                            "lamina": "LAMINA DO CAOS",
-                            "picareta": "PICARETA",
-                            "faca": "FACA",
-                        }
                         self.efeitos.adicionar_numero_dano(
                             self.player.rect.centerx,
                             self.player.rect.top - 10,
                             0,
                             cor=(0, 235, 255),
-                            texto=f"[{mapa_nomes.get(nova_arma, nova_arma.upper())}]",
+                            texto=f"[{MAPA_NOMES_ARMAS.get(nova_arma, nova_arma.upper())}]",
                         )
                     elif evento.key == pygame.K_q:
                         self.executar_supremo_jogador()
@@ -2669,22 +2669,16 @@ class Jogo:
                             self.hall_fase_sel = 11 if self.hall_fase_sel <= 1 else self.hall_fase_sel - 1
                         else:
                             self.hall_fase_sel = 1 if self.hall_fase_sel >= 11 else self.hall_fase_sel + 1
-                    elif self.estado == ESTADO_FASE and btn == 4:
+                    elif self.estado == ESTADO_FASE and btn == 4 and self.fase_atual > 0:
                         if not getattr(self, "dialogo_fase_ativo", False) and getattr(self.player, "vida", 0) > 0:
                             nova_arma = self.player.alternar_arma()
                             self.audio.tocar("menu_navegar")
-                            mapa_nomes = {
-                                "fake_id": "FAKE ID",
-                                "lamina": "LAMINA DO CAOS",
-                                "picareta": "PICARETA",
-                                "faca": "FACA",
-                            }
                             self.efeitos.adicionar_numero_dano(
                                 self.player.rect.centerx,
                                 max(16.0, self.player.rect.top - 10.0),
                                 0,
                                 cor=(0, 235, 255),
-                                texto=f"[{mapa_nomes.get(nova_arma, nova_arma.upper())}]",
+                                texto=f"[{MAPA_NOMES_ARMAS.get(nova_arma, nova_arma.upper())}]",
                             )
 
                 # Botão Start / Menu (6, 7 ou 8) - Pausar
@@ -2833,7 +2827,7 @@ class Jogo:
         - Reflete todos os projéteis inimigos ativos na arena;
         - Desbloqueia a conquista 'autoridade_havaiana'.
         """
-        if getattr(self, "dialogo_fase_ativo", False) or getattr(self.player, "vida", 0) <= 0:
+        if self.fase_atual == 0 or getattr(self, "dialogo_fase_ativo", False) or getattr(self.player, "vida", 0) <= 0:
             return False
         if not self.player.ativar_supremo():
             return False

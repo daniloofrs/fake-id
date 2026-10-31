@@ -124,6 +124,44 @@ class TestCampeoesAlfaEMascotes(unittest.TestCase):
         self.assertTrue(jogo.executar_supremo_jogador())
         self.assertEqual(len(jogo.projeteis_mascotes), 2, "Ambos os mascotes devem disparar sincronizados no Supremo")
 
+    def test_06_campeao_alfa_transicao_sem_deadlock_ao_sofrer_dano_em_telegrafia(self) -> None:
+        alvo = pygame.Rect(300, 180, 24, 32)
+        campeao = Enemy(180, 180, vida=100, vel=0.8, dano=12, tipo="infectado")
+        campeao.eh_campeao_alfa = True
+        campeao.cooldown_especial = 0
+        campeao.atualizar(alvo, [])
+        self.assertEqual(campeao.estado_ia, "telegrafando")
+
+        # Sofre dano durante a telegrafia cruzando o limiar de 65% de HP
+        campeao.vida = 50
+        for _ in range(16):
+            campeao.atualizar(alvo, [])
+        self.assertEqual(campeao.estado_ia, "dash", "Campeão deve concluir telegrafia e executar dash sem deadlock")
+
+        # Conclui o dash
+        for _ in range(15):
+            campeao.atualizar(alvo, [])
+        self.assertEqual(campeao.estado_ia, "normal")
+
+        # No ciclo seguinte com cooldown zerado e vida <= 65%, entra no disparo do Orbe Alfa
+        campeao.cooldown_especial = 0
+        campeao.atualizar(alvo, [])
+        self.assertEqual(campeao.estado_ia, "telegrafando_tiro")
+
+    def test_07_player_fase_atual_sincronizada_e_protecao_prologo(self) -> None:
+        from main import Jogo
+        from player import Player
+
+        p = Player(100, 100)
+        self.assertTrue(hasattr(p, "fase_atual"), "Player deve possuir o atributo fase_atual")
+        self.assertEqual(p.fase_atual, 1)
+
+        jogo = Jogo()
+        jogo.iniciar_fase(0)
+        self.assertEqual(jogo.player.fase_atual, 0, "Player.fase_atual deve sincronizar com Fase 0")
+        jogo.player.energia_supremo = 100.0
+        self.assertFalse(jogo.executar_supremo_jogador(), "Supremo deve ser bloqueado na Fase 0 (Prólogo)")
+
 
 if __name__ == "__main__":
     unittest.main()
