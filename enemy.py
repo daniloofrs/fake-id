@@ -103,6 +103,15 @@ class Enemy:
         if self.animador:
             self.animador.definir_estado("attack")
 
+    def obter_escala_campeao(self) -> float:
+        """
+        Retorna o multiplicador de escala visual do inimigo.
+        Campeões Alfa (Horda 3) recebem escala 1.22x para destaque de Mini-Boss.
+        """
+        if getattr(self, "eh_campeao_alfa", False) and self.tipo != "shadow_mclovin":
+            return 1.22
+        return 1.0
+
     def aplicar_knockback_pesado(self, vx: float, vy: float) -> None:
         """
         Arremessa o inimigo em alta velocidade. Se colidir com uma parede sólida,
@@ -327,6 +336,15 @@ class Enemy:
         eh_creeper = self.tipo in ("creeper", "creeper_pixel")
         eh_slasher = self.tipo in ("slasher", "stalker_noturno", "fantasma_panico")
         eh_velociraptor = self.tipo in ("velociraptor", "dilofossauro")
+        eh_campeao = getattr(self, "eh_campeao_alfa", False) and not eh_boss
+        eh_campeao_shooter = eh_campeao and self.timer_fusivel == 0 and (
+            self.vida <= self.vida_max * 0.65 or self.estado_ia == "telegrafando_tiro"
+        )
+        eh_campeao_rusher = (
+            (eh_rusher or eh_campeao)
+            and not eh_campeao_shooter
+            and self.timer_fusivel == 0
+        )
 
         # 0. Comportamento: Creeper (Fusível, inchaço e detonação)
         if eh_creeper:
@@ -356,7 +374,7 @@ class Enemy:
                 vel_efetiva = self.vel * 1.45  # Bote acelerado ao atacar pelas costas!
 
         # 1. Comportamento: Rusher / Charger (Investida Telegrafada)
-        if eh_rusher or (eh_boss and self.vida <= self.vida_max * 0.5):
+        if eh_campeao_rusher or (eh_boss and self.vida <= self.vida_max * 0.5):
             if self.estado_ia == "dash":
                 vx, vy = self.vetor_dash
                 self._mover_e_colidir(vx, vy, paredes)
@@ -371,7 +389,7 @@ class Enemy:
                 if self.timer_ia <= 0:
                     self.estado_ia = "dash"
                     self.timer_ia = 14  # Duração da investida
-                    vel_dash = vel_efetiva * 2.8
+                    vel_dash = vel_efetiva * (3.0 if eh_campeao else 2.8)
                     if dist > 0:
                         self.vetor_dash = (dx / dist * vel_dash, dy / dist * vel_dash)
                     else:
@@ -387,7 +405,7 @@ class Enemy:
                     return
 
         # 2. Comportamento: Shooter (Disparo com telegrafia de fairness - skill game-ai)
-        if eh_shooter:
+        if eh_shooter or eh_campeao_shooter:
             if self.estado_ia == "telegrafando_tiro":
                 self.timer_ia -= 1
                 if self.timer_ia <= 0:
@@ -395,15 +413,23 @@ class Enemy:
                     self.cooldown_especial = 110
                     if dist > 0:
                         from efeitos import ProjetilInimigo
-                        v_proj = 3.2
-                        self.disparar_animacao_ataque(12)
-                        self.novos_projeteis.append(
-                            ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=14, cor=(80, 220, 80))
-                        )
+                        if eh_campeao_shooter:
+                            v_proj = 3.5
+                            self.disparar_animacao_ataque(14)
+                            self.novos_projeteis.append(
+                                ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=16, cor=(255, 185, 40), raio=6)
+                            )
+                        else:
+                            v_proj = 3.2
+                            self.disparar_animacao_ataque(12)
+                            self.novos_projeteis.append(
+                                ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=14, cor=(80, 220, 80))
+                            )
                 return
             elif self.estado_ia == "normal":
                 self.cooldown_especial -= 1
-                if self.cooldown_especial <= 0 and dist < 280.0:
+                raio_alcance = 320.0 if eh_campeao_shooter else 280.0
+                if self.cooldown_especial <= 0 and dist < raio_alcance:
                     self.estado_ia = "telegrafando_tiro"
                     self.timer_ia = 14  # Telegrafa tiro por 14 frames
                     return
@@ -558,10 +584,13 @@ class Enemy:
 
         if self.sprite is not None:
             img_base = self.animador.obter_quadro_atual()
-            tem_escala = abs(self.escala_x - 1.0) > 0.02 or abs(self.escala_y - 1.0) > 0.02
+            fator_campeao = self.obter_escala_campeao()
+            sx = self.escala_x * fator_campeao
+            sy = self.escala_y * fator_campeao
+            tem_escala = abs(sx - 1.0) > 0.02 or abs(sy - 1.0) > 0.02
             if tem_escala:
-                nw = max(2, round(img_base.get_width() * self.escala_x))
-                nh = max(2, round(img_base.get_height() * self.escala_y))
+                nw = max(2, round(img_base.get_width() * sx))
+                nh = max(2, round(img_base.get_height() * sy))
                 img = pygame.transform.scale(img_base, (nw, nh))
             else:
                 img = img_base
