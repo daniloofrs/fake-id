@@ -125,15 +125,32 @@ class Mascote:
                     except Exception:
                         pass
 
-        # 2. Tails: Zumbido de hélice periódica durante propulsão de movimento
-        elif tipo == "velocidade" and self.timer_acao >= 110:
-            self.timer_acao = 0
-            if getattr(player, "movendo", False):
+        # 2. Tails: Esfera de energia cinética, aceleração de recarga de dash e propulsão
+        elif tipo == "velocidade":
+            if getattr(player, "dash_cooldown", 0) > 0 and self.timer_acao % 3 == 0:
                 try:
-                    from audio import get_audio
-                    get_audio().tocar("pet_tails")
+                    player.dash_cooldown = max(0, player.dash_cooldown - 1)
                 except Exception:
                     pass
+
+            if self.timer_acao >= 75:
+                self.timer_acao = 0
+                inimigo_proximo = self._obter_inimigo_proximo(inimigos, raio_max=220)
+                if inimigo_proximo:
+                    dx = inimigo_proximo.rect.centerx - self.x
+                    dy = inimigo_proximo.rect.centery - self.y
+                    dist = math.hypot(dx, dy)
+                    if dist > 0:
+                        vel_proj = 6.2
+                        vx = (dx / dist) * vel_proj
+                        vy = (dy / dist) * vel_proj
+                        novos_projeteis.append(ProjetilMascote(self.x, self.y, vx, vy, dano=7))
+                if getattr(player, "andando", False) or getattr(player, "movendo", False):
+                    try:
+                        from audio import get_audio
+                        get_audio().tocar("pet_tails")
+                    except Exception:
+                        pass
 
         # 3. Woody: Regeneração passiva periódica (1 HP a cada 180 frames / 3s)
         elif tipo == "cura" and self.timer_acao >= 150:
@@ -171,6 +188,24 @@ class Mascote:
                 menor_dist = dist
                 melhor = ini
         return melhor
+
+    def disparar_sincronizado(self, inimigos: list, player=None) -> ProjetilMascote | None:
+        """
+        Dispara imediatamente uma salva coordenada e fortalecida em direção ao inimigo mais próximo,
+        acionada durante a ativação do Supremo ou Esquiva Perfeita do jogador.
+        """
+        alvo = self._obter_inimigo_proximo(inimigos, raio_max=380.0)
+        if alvo is None:
+            return None
+        dx = alvo.rect.centerx - self.x
+        dy = alvo.rect.centery - self.y
+        dist = math.hypot(dx, dy)
+        if dist <= 0:
+            return None
+        vel_proj = 6.5
+        vx = (dx / dist) * vel_proj
+        vy = (dy / dist) * vel_proj
+        return ProjetilMascote(self.x, self.y, vx, vy, dano=14)
 
     def desenhar(self, surface: pygame.Surface) -> None:
         # Sombra suave projetada no solo logo abaixo do mascote (efeito 2.5D)
