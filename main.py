@@ -4504,7 +4504,7 @@ class Jogo:
         self._desenhar_objetos_arena()
 
         # Cenário Temático da Fase 4 (FNAF): Palco dos Animatrônicos (chão tablado acessível)
-        if self.fase_atual == 4:
+        if self.fase_atual == 4 and not self.fundo_imagem:
             palco_rect = pygame.Rect(470, 36, 160, 110)
             # Base do tablado de madeira
             pygame.draw.rect(self.tela_virtual, (44, 28, 18), palco_rect)
@@ -4530,6 +4530,9 @@ class Jogo:
         cor_borda = self.level_data.get("cor_borda", (34, 40, 32))
         for p in self.paredes:
             if self.fase_atual == 0:
+                continue
+            # Na Fase 4 com fundo ilustrado, o perímetro e mesas já estão integrados à arte
+            if self.fase_atual == 4 and self.fundo_imagem:
                 continue
             if self.fase_atual == 4 and p.width == 56 and p.height == 44:
                 # Mesas de pizzaria FNAF com toalha xadrez vermelha e branca
@@ -4704,7 +4707,7 @@ class Jogo:
                 pygame.draw.rect(self.tela_virtual, (255, 255, 255), hr, 1)
 
         # Fatias e caixas de pizza caídas no chão da pizzaria (FNAF - Fase 4)
-        if self.fase_atual == 4:
+        if self.fase_atual == 4 and not self.fundo_imagem:
             for px_pz, py_pz in [(170, 240), (290, 260), (440, 230), (210, 160), (390, 160)]:
                 pygame.draw.polygon(self.tela_virtual, (220, 150, 30), [(px_pz, py_pz), (px_pz + 16, py_pz - 8), (px_pz + 18, py_pz + 8)])
                 pygame.draw.polygon(self.tela_virtual, (255, 215, 0), [(px_pz + 3, py_pz), (px_pz + 13, py_pz - 5), (px_pz + 15, py_pz + 5)])
