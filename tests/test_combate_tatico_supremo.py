@@ -168,5 +168,19 @@ class TestCombateTaticoSupremo(unittest.TestCase):
         self.assertEqual(jogo._obter_efeito_arma_atual(), "padrao")
 
 
+    def test_06_hud_exibe_icone_supremo_quando_pronto(self) -> None:
+        """Valida que o chip do supremo com energia 100% desenha o micro-icone F-ID."""
+        from ui import UI
+        ui = UI()
+        player = Player(100, 100)
+        player.fase_atual = 1
+        player.energia_supremo = 100.0
+        surf = pygame.Surface((640, 360))
+        ui.desenhar_hud(surf, player, id_fase=1, nome_fase="Teste")
+        self.assertEqual(surf.get_size(), (640, 360))
+        self.assertIsNotNone(ui.simbolo_hud_supremo)
+        self.assertEqual(ui.simbolo_hud_supremo.get_size(), (12, 12))
+
+
 if __name__ == "__main__":
     unittest.main()

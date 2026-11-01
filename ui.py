@@ -1100,11 +1100,18 @@ class UI:
             pronto = energia_sup >= 100.0
             txt_sup = "[SUPREMO: Q]" if pronto else f"[HYPE {int(energia_sup)}%]"
             cor_sup = (255, 215, 0) if pronto else (0, 225, 255)
-            tam_sup = self.fonte_pequena.size(txt_sup)[0] + 10
-            r_sup = pygame.Rect(cur_bx, pos_y_sub, max(66, tam_sup), 14)
+            tem_simbolo = pronto and getattr(self, "simbolo_hud_supremo", None) is not None
+            tam_texto = self.fonte_pequena.size(txt_sup)[0]
+            larg_total = tam_texto + (24 if tem_simbolo else 10)
+            r_sup = pygame.Rect(cur_bx, pos_y_sub, max(78 if tem_simbolo else 66, larg_total), 14)
             pygame.draw.rect(surface, (12, 16, 26, 225), r_sup, border_radius=4)
             pygame.draw.rect(surface, cor_sup, r_sup, width=1, border_radius=4)
-            self._texto(surface, txt_sup, self.fonte_pequena, cor_sup, center=r_sup.center, sombra=False)
+
+            if tem_simbolo:
+                surface.blit(self.simbolo_hud_supremo, (r_sup.x + 3, r_sup.y + 1))
+                self._texto(surface, txt_sup, self.fonte_pequena, cor_sup, topleft=(r_sup.x + 18, r_sup.y + 1), sombra=False)
+            else:
+                self._texto(surface, txt_sup, self.fonte_pequena, cor_sup, center=r_sup.center, sombra=False)
             cur_bx += r_sup.width + 4
 
         # 2. Chip de Mascote Ativo Cyber-Glass
