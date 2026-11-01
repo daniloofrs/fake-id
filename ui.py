@@ -2121,6 +2121,55 @@ class UI:
         # Sub-texto de rank
         self._texto(surface, sub_txt, self.fonte_pequena, cor_borda, center=(r_selo.centerx, r_selo.y + 39), sombra=False)
 
+    def _desenhar_carimbo_fake_id(
+        self,
+        surface,
+        x: int,
+        y: int,
+        cor_tema: tuple[int, int, int] = (0, 240, 255),
+        tick: int = 0,
+    ) -> None:
+        import math
+        diam = 56
+        raio = 23
+        cx, cy = diam // 2, diam // 2
+        carimbo = pygame.Surface((diam, diam), pygame.SRCALPHA)
+
+        r_c, g_c, b_c = cor_tema[:3]
+
+        # Anel duplo de autenticacao
+        pygame.draw.circle(carimbo, (r_c, g_c, b_c, 190), (cx, cy), raio, 2)
+        pygame.draw.circle(carimbo, (r_c, g_c, b_c, 110), (cx, cy), raio - 3, 1)
+
+        # Micro-marcas radiais
+        for i in range(12):
+            ang = math.radians(i * 30)
+            p1 = (cx + math.cos(ang) * (raio - 2), cy + math.sin(ang) * (raio - 2))
+            p2 = (cx + math.cos(ang) * raio, cy + math.sin(ang) * raio)
+            pygame.draw.line(carimbo, (r_c, g_c, b_c, 160), p1, p2, 1)
+
+        # Simbolo oficial centralizado
+        if getattr(self, "simbolo_vitoria", None) is not None:
+            simb = self.simbolo_vitoria
+            if simb.get_size() != (20, 20):
+                simb = pygame.transform.smoothscale(simb, (20, 20))
+            carimbo.blit(simb, simb.get_rect(center=(cx, cy)))
+        else:
+            pygame.draw.rect(carimbo, (r_c, g_c, b_c, 200), (cx - 7, cy - 7, 14, 14), 1)
+
+        # Textos de autenticacao
+        txt_topo = self.fonte_pequena.render("DOC. 616", True, (r_c, g_c, b_c))
+        txt_topo.set_alpha(220)
+        carimbo.blit(txt_topo, txt_topo.get_rect(center=(cx, cy - 12)))
+
+        txt_sub = self.fonte_pequena.render("APPROVED", True, (255, 215, 0))
+        txt_sub.set_alpha(230)
+        carimbo.blit(txt_sub, txt_sub.get_rect(center=(cx, cy + 12)))
+
+        # Rotacao estetica de carimbo consular (-11 graus)
+        rot = pygame.transform.rotate(carimbo, -11)
+        surface.blit(rot, rot.get_rect(center=(x, y)))
+
     def desenhar_vitoria(
         self,
         surface: pygame.Surface,
@@ -2235,6 +2284,10 @@ class UI:
 
         # 4.1 Cabeçalho da Dimensão
         self._texto(surface, nome_fase.upper(), self.fonte_grande, (240, 220, 120), topleft=(cx_direita + 4, y + 36))
+
+        # Carimbo Holografico Oficial F-ID no canto superior direito do painel
+        cor_carimbo = (40, 240, 140) if dados_rank and str(dados_rank.get("rank")) in ("S", "A") else (0, 240, 255)
+        self._desenhar_carimbo_fake_id(surface, painel.right - 44, y + 42, cor_tema=cor_carimbo, tick=tick)
 
         # 4.2 Métricas de Desempenho (Card Cyber-Glass 1)
         r_stats = pygame.Rect(cx_direita, y + 60, w_direita - 12, 54)

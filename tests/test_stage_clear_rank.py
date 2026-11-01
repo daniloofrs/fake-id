@@ -75,3 +75,25 @@ class TestStageClearRank(unittest.TestCase):
             tick=10,
         )
         self.assertEqual(self.surface.get_size(), (LARGURA, ALTURA))
+
+    def test_carimbo_fake_id_vitoria(self):
+        """Valida que o carimbo holografico da vitoria renderiza corretamente sem erro."""
+        surf = pygame.Surface((640, 360))
+        self.ui.desenhar_vitoria(
+            surf,
+            id_fase=1,
+            nome_fase="Quarentena",
+            recompensa={"atributos": {"vida_max": 20}, "itens": [], "mascotes": []},
+            dados_rank={"rank": "S", "pontos": 10000, "tempo_formatado": "01:20"},
+        )
+        self.assertEqual(surf.get_size(), (640, 360))
+
+    def test_metodo_direto_carimbo_fake_id(self):
+        """Testa diretamente a assinatura e renderizacao do carimbo holografico."""
+        surf = pygame.Surface((640, 360))
+        self.assertTrue(hasattr(self.ui, "_desenhar_carimbo_fake_id"))
+        self.ui._desenhar_carimbo_fake_id(surf, 200, 200, cor_tema=(0, 240, 255), tick=15)
+        self.assertEqual(surf.get_size(), (640, 360))
+
+if __name__ == "__main__":
+    unittest.main()
