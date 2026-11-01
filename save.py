@@ -25,6 +25,22 @@ except ImportError:
 
 NOME_ARQUIVO_SAVE = "save.json"
 
+CONFIGURACOES_PADRAO: dict[str, Any] = {
+    "screenshake": True,
+    "tela_cheia": False,
+    "vibracao": True,
+    "speedrun": False,
+    "idioma": "pt",
+    "daltonismo": "padrao",
+    "assist": "desligado",
+    "crt": "desligado",
+    "clima_dinamico": True,
+    "volume_geral": 1.0,
+    "volume_bgm": 1.0,
+    "volume_sfx": 1.0,
+    "tema_menu": "hollow_knight",
+}
+
 # Recompensas canônicas de fallback (conforme README.md e levels/SCHEMA.md)
 RECOMPENSAS_CANONICAS: dict[int, dict] = {
     1: {"atributos": {"vida_max": 20, "resistencia": 0.10}, "itens": [], "mascotes": []},
@@ -169,6 +185,8 @@ def carregar_progresso() -> dict | None:
                 configuracoes["volume_sfx"] = round(float(cfg_raw["volume_sfx"]), 2)
             except Exception:
                 configuracoes["volume_sfx"] = 0.7
+        if "tema_menu" in cfg_raw:
+            configuracoes["tema_menu"] = str(cfg_raw["tema_menu"]) if cfg_raw["tema_menu"] in ("hollow_knight", "cyber_glass") else "hollow_knight"
 
         conquistas_raw = dados.get("conquistas", [])
         if isinstance(conquistas_raw, (list, set, tuple)):
@@ -240,20 +258,7 @@ def salvar_progresso(
     fases_list = sorted(list({int(f) for f in fases_concluidas}))
 
     if configuracoes is None:
-        cfg_final = {
-            "screenshake": True,
-            "tela_cheia": False,
-            "vibracao": True,
-            "speedrun": False,
-            "idioma": "pt",
-            "daltonismo": "padrao",
-            "assist": "desligado",
-            "crt": "desligado",
-            "clima_dinamico": True,
-            "volume_geral": 1.0,
-            "volume_bgm": 1.0,
-            "volume_sfx": 1.0,
-        }
+        cfg_final = dict(CONFIGURACOES_PADRAO)
     else:
         cfg_final = dict(configuracoes)
 
@@ -510,4 +515,49 @@ def registrar_recorde_arcade(
         ranks=progresso.get("ranks"),
         arcade=arcade,
     )
+
+
+def carregar_configuracoes() -> dict:
+    """
+    Carrega as configurações salvas pelo usuário, completando com CONFIGURACOES_PADRAO.
+    """
+    prog = carregar_progresso()
+    cfg = dict(CONFIGURACOES_PADRAO)
+    if prog and isinstance(prog.get("configuracoes"), dict):
+        cfg.update(prog["configuracoes"])
+    if cfg.get("tema_menu") not in ("hollow_knight", "cyber_glass"):
+        cfg["tema_menu"] = "hollow_knight"
+    return cfg
+
+
+def salvar_configuracoes(configuracoes: dict) -> bool:
+    """
+    Grava o dicionário de configurações atômico preservando o save existente ou criando um novo.
+    """
+    prog = carregar_progresso()
+    cfg_para_salvar = dict(CONFIGURACOES_PADRAO)
+    cfg_para_salvar.update(configuracoes)
+    if cfg_para_salvar.get("tema_menu") not in ("hollow_knight", "cyber_glass"):
+        cfg_para_salvar["tema_menu"] = "hollow_knight"
+
+    if prog:
+        return salvar_progresso(
+            fase_atual=prog.get("fase_atual", 1),
+            fases_concluidas=prog.get("fases_concluidas", []),
+            player=prog.get("player", {}),
+            configuracoes=cfg_para_salvar,
+            conquistas=prog.get("conquistas", []),
+            ranks=prog.get("ranks", {}),
+            arcade=prog.get("arcade", {}),
+        )
+    return salvar_progresso(
+        fase_atual=1,
+        fases_concluidas=[],
+        player={},
+        configuracoes=cfg_para_salvar,
+        conquistas=[],
+        ranks={},
+        arcade={},
+    )
+
 

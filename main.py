@@ -738,8 +738,13 @@ class Jogo:
         self.maior_fase_desbloqueada: int = 1
         self.fases_concluidas: set[int] = set()
         self.recompensa_fase_aplicada = False
-        self.screenshake_habilitado: bool = True
-        self.vibracao_habilitada: bool = True
+
+        # Configurações do jogo e opções persistentes
+        self.configuracoes: dict = save.carregar_configuracoes()
+        self.screenshake_habilitado: bool = bool(self.configuracoes.get("screenshake", True))
+        self.vibracao_habilitada: bool = bool(self.configuracoes.get("vibracao", True))
+        self.tema_menu: str = str(self.configuracoes.get("tema_menu", "hollow_knight"))
+        self.ui.tema_menu = self.tema_menu
 
         # Navegação no Menu Inicial, Seleção de Fases e Configurações
         self.dados_save: dict | None = save.carregar_progresso()
@@ -762,6 +767,9 @@ class Jogo:
                 self.screenshake_habilitado = bool(cfg["screenshake"])
             if "vibracao" in cfg:
                 self.vibracao_habilitada = bool(cfg["vibracao"])
+            if "tema_menu" in cfg and cfg["tema_menu"] in ("hollow_knight", "cyber_glass"):
+                self.tema_menu = str(cfg["tema_menu"])
+                self.ui.tema_menu = self.tema_menu
 
         # Suporte Plug-and-Play a Gamepad USB / Bluetooth
         self.joysticks: list[pygame.joystick.Joystick] = []
@@ -1742,6 +1750,7 @@ class Jogo:
             "volume_geral": getattr(self, "volume_geral", 0.7),
             "volume_bgm": getattr(self, "volume_bgm", 0.7),
             "volume_sfx": getattr(self, "volume_sfx", 0.7),
+            "tema_menu": getattr(self, "tema_menu", "hollow_knight"),
         }
 
     def continuar_campanha(self) -> bool:
@@ -1866,8 +1875,13 @@ class Jogo:
                     self.sistema_clima.habilitado = self.clima_dinamico
                 self.audio.tocar("menu_selecionar")
             elif self.config_opcao == 5:
-                self.alternar_tela_cheia()
+                # Alternar Tema do Menu (Hollow Knight / Cyber-Glass)
+                self.tema_menu = "cyber_glass" if getattr(self, "tema_menu", "hollow_knight") == "hollow_knight" else "hollow_knight"
+                self.ui.tema_menu = self.tema_menu
+                self.audio.tocar("menu_selecionar")
             elif self.config_opcao == 6:
+                self.alternar_tela_cheia()
+            elif self.config_opcao == 7:
                 self.atualizar_status_save()
                 self.audio.tocar_bgm("menu", loop=True)
                 self.estado = ESTADO_MENU
@@ -1935,12 +1949,14 @@ class Jogo:
                 self.estado = ESTADO_MENU
                 return
 
+        self.configuracoes = self.obter_configuracoes()
+        save.salvar_configuracoes(self.configuracoes)
         if self.tem_save:
             save.salvar_progresso(
                 self.maior_fase_desbloqueada,
                 self.fases_concluidas,
                 self.player,
-                self.obter_configuracoes(),
+                self.configuracoes,
                 conquistas=self.conquistas.obter_desbloqueadas(),
             )
 
@@ -1989,12 +2005,14 @@ class Jogo:
         ]
         self.sincronizar_mascotes()
 
+        self.configuracoes = self.obter_configuracoes()
+        save.salvar_configuracoes(self.configuracoes)
         if self.tem_save:
             save.salvar_progresso(
                 self.maior_fase_desbloqueada,
                 self.fases_concluidas,
                 self.player,
-                self.obter_configuracoes(),
+                self.configuracoes,
                 conquistas=self.conquistas.obter_desbloqueadas(),
             )
 
@@ -2223,7 +2241,7 @@ class Jogo:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
 
                 elif self.estado == ESTADO_CONFIGURACOES:
-                    limite_opcoes = 7 if self.config_aba == 0 else 4
+                    limite_opcoes = 8 if self.config_aba == 0 else 4
                     if evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
@@ -2762,7 +2780,7 @@ class Jogo:
                     elif hx == 1 and self.fase_selecionada <= 5:
                         self.fase_selecionada += 6
                 elif self.estado == ESTADO_CONFIGURACOES:
-                    limite_opcoes = 5 if self.config_aba == 0 else 4
+                    limite_opcoes = 8 if self.config_aba == 0 else 4
                     if hy == 1:
                         self.config_opcao = (self.config_opcao - 1) % limite_opcoes
                     elif hy == -1:
@@ -4988,6 +5006,7 @@ class Jogo:
                 filtro_crt=getattr(self, "filtro_crt", "desligado"),
                 clima_ativo=getattr(self, "clima_dinamico", True),
                 tick=self.tick_contador,
+                tema_menu=getattr(self, "tema_menu", "hollow_knight"),
             )
 
         elif self.estado == ESTADO_VIDEO_INTRO:

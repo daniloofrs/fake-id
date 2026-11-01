@@ -56,8 +56,51 @@ class TestMenuHollowKnight(unittest.TestCase):
         # Testa desenhar marcador para a esquerda (-1) e direita (1)
         self.ui._desenhar_marcador_hollow_knight(surf, 16, 16, direcao=-1, tick=30)
         self.ui._desenhar_marcador_hollow_knight(surf, 48, 16, direcao=1, tick=30)
+        # Garante que pixels foram preenchidos
         pixels_acesos = sum(1 for x in range(64) for y in range(32) if surf.get_at((x, y))[0] > 0)
         self.assertGreater(pixels_acesos, 10, "Marcador procedural deve desenhar geometria na superfície")
+
+    def test_06_tema_menu_configuracoes_e_save(self) -> None:
+        import save
+        from main import Jogo
+
+        jogo = Jogo()
+        self.assertIn("tema_menu", jogo.configuracoes)
+        self.assertEqual(jogo.configuracoes["tema_menu"], "hollow_knight")
+
+        # Testa alternância de tema
+        jogo.configuracoes["tema_menu"] = "cyber_glass"
+        save.salvar_configuracoes(jogo.configuracoes)
+        carregadas = save.carregar_configuracoes()
+        self.assertEqual(carregadas["tema_menu"], "cyber_glass")
+
+        # Restaura padrão
+        jogo.configuracoes["tema_menu"] = "hollow_knight"
+        save.salvar_configuracoes(jogo.configuracoes)
+
+    def test_07_desenhar_menu_completo_comuta_temas(self) -> None:
+        surf = pygame.Surface((LARGURA, ALTURA))
+        self.ui.tema_menu = "hollow_knight"
+        self.ui.desenhar_menu(surf, tick=60, opcao_selecionada=0, tem_save=True)
+        self.ui.tema_menu = "cyber_glass"
+        self.ui.desenhar_menu(surf, tick=60, opcao_selecionada=0, tem_save=True)
+        self.ui.tema_menu = "hollow_knight"
+
+    def test_08_rodape_charms_e_selo_desenha_sem_erro(self) -> None:
+        surf = pygame.Surface((LARGURA, ALTURA))
+        self.ui._desenhar_detalhes_rodape_hollow_knight(
+            surf,
+            tick=60,
+            tem_save=True,
+            dados_save={"fase_atual": 2, "player": {"fragmentos": 1}},
+        )
+        self.ui._desenhar_detalhes_rodape_hollow_knight(
+            surf,
+            tick=120,
+            tem_save=False,
+            dados_save=None,
+        )
+        self.assertEqual(surf.get_size(), (LARGURA, ALTURA))
 
 
 if __name__ == "__main__":

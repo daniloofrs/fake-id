@@ -554,6 +554,69 @@ class UI:
                 cor_texto = (168, 182, 202)
                 self._texto(surface, nome, self.fonte_hud_bold, cor_texto, center=(cx, cy), sombra=True)
 
+    def _desenhar_detalhes_rodape_hollow_knight(
+        self,
+        surface: pygame.Surface,
+        tick: int,
+        tem_save: bool = False,
+        dados_save: dict | None = None,
+    ) -> None:
+        """
+        Desenha os detalhes de rodapé da estética Hollow Knight:
+        - Canto inferior esquerdo: 4 charms circulares ornamentais e versão v1.5.0;
+        - Canto inferior direito: selo circular do desenvolvedor (F•ID / Danilo F.);
+        - Centro inferior: legenda de controles sutil e atmosférica.
+        """
+        import idiomas
+
+        y_rodape = ALTURA - 22
+
+        # 1. Quatro charms circulares ornamentais (Hawaii Palm, Sonic Ring, Freddy Hat, Cosmic Crystal)
+        charms = [
+            ((46, 204, 113), (20, 90, 50)),      # Hawaii Palm (Esmeralda)
+            ((241, 196, 15), (120, 95, 10)),     # Sonic Ring (Ouro)
+            ((231, 76, 60), (110, 30, 30)),      # Freddy Hat (Rubi / Carmesim)
+            ((52, 152, 219), (25, 70, 110)),     # Cosmic Crystal (Safira / Ciano)
+        ]
+
+        x_charm_base = 24
+        y_charm = y_rodape - 8
+        raio_charm = 6
+
+        for i, (cor_prim, cor_sec) in enumerate(charms):
+            cx = x_charm_base + i * 16
+            pygame.draw.circle(surface, (12, 16, 24), (cx, y_charm), raio_charm + 1)
+            pygame.draw.circle(surface, cor_prim, (cx, y_charm), raio_charm)
+            pygame.draw.circle(surface, cor_sec, (cx, y_charm), raio_charm - 2)
+            surface.set_at((cx, y_charm), (240, 245, 255))
+
+        # Texto da versão v1.5.0
+        self._texto(surface, "1.5.0", self.fonte_pequena, (110, 125, 145), topleft=(x_charm_base, y_rodape))
+
+        # Resumo de progresso sutil (se houver save)
+        if tem_save and dados_save:
+            fase = dados_save.get("fase_atual", 1)
+            player_d = dados_save.get("player", {})
+            frags = player_d.get("fragmentos", 0) if isinstance(player_d, dict) else 0
+            txt_dim = f"DIM. {fase:02d} | F-ID {frags}/11"
+            self._texto(surface, txt_dim, self.fonte_pequena, (85, 100, 120), topleft=(x_charm_base + 82, y_rodape))
+
+        # 2. Selo do Desenvolvedor no canto inferior direito estilo Team Cherry
+        x_selo = LARGURA - 46
+        y_selo = y_rodape - 8
+        pygame.draw.circle(surface, (18, 22, 32), (x_selo, y_selo), 10)
+        pygame.draw.circle(surface, (180, 195, 215), (x_selo, y_selo), 9, 1)
+        pygame.draw.circle(surface, (220, 230, 245), (x_selo, y_selo), 3)
+        # Asas de filigrana laterais do selo
+        pygame.draw.lines(surface, (140, 160, 185), False, [(x_selo - 12, y_selo - 2), (x_selo - 10, y_selo), (x_selo - 12, y_selo + 2)], 1)
+        pygame.draw.lines(surface, (140, 160, 185), False, [(x_selo + 12, y_selo - 2), (x_selo + 10, y_selo), (x_selo + 12, y_selo + 2)], 1)
+
+        self._texto(surface, "danilo f.", self.fonte_pequena, (155, 170, 190), center=(x_selo, y_rodape + 2))
+
+        # 3. Legenda discreta de controles
+        msg_ctrl = idiomas.t("menu_rodape")
+        self._texto(surface, msg_ctrl, self.fonte_pequena, (70, 80, 95), center=(LARGURA // 2, y_rodape + 2))
+
     def _obter_frames_walk_bestiario(
         self,
         caminho_sprite: str | None,
@@ -1684,6 +1747,17 @@ class UI:
         logo arcade em relevo, carteira falsa havaiana do McLovin ultra detalhada
         com brilho holográfico e menu com navegação arcade destacada.
         """
+        if getattr(self, "tema_menu", "hollow_knight") == "hollow_knight":
+            self._desenhar_fundo_hollow_knight(surface, tick)
+            self._desenhar_cabecalho_hollow_knight(surface, tick)
+            self._desenhar_menu_hollow_knight(
+                surface, tick, opcao_selecionada, tem_save=tem_save, dados_save=dados_save
+            )
+            self._desenhar_detalhes_rodape_hollow_knight(
+                surface, tick, tem_save=tem_save, dados_save=dados_save
+            )
+            return
+
         surface.fill((8, 10, 18))
 
         # 1. Campo de estrelas com 3 planos de parallax e brilho pulsante
@@ -1930,6 +2004,7 @@ class UI:
         filtro_crt: str = "desligado",
         clima_ativo: bool = True,
         tick: int = 0,
+        tema_menu: str | None = None,
     ) -> None:
         """Tela de configurações com suporte a abas, áudio e acessibilidade."""
         surface.fill((12, 14, 22))
@@ -1964,6 +2039,8 @@ class UI:
             txt_crt = ("OFF" if filtro_crt == "desligado" else "SMOOTH" if filtro_crt == "suave" else "ARCADE TUBE") if idioma == "en" else \
                       ("DESLIGADO" if filtro_crt == "desligado" else "SUAVE" if filtro_crt == "suave" else "ARCADE TUBÃO")
             txt_clima = ("ON" if clima_ativo else "OFF") if idioma == "en" else ("LIGADO" if clima_ativo else "DESLIGADO")
+            tema_atual = tema_menu if tema_menu is not None else getattr(self, "tema_menu", "hollow_knight")
+            txt_tema = "HOLLOW KNIGHT" if tema_atual == "hollow_knight" else "CYBER-GLASS"
             itens = [
                 ("SCREENSHAKE" if idioma == "en" else "TREMOR DE TELA",
                  ("ON" if screenshake_ativo else "OFF") if idioma == "en" else ("LIGADO" if screenshake_ativo else "DESLIGADO")),
@@ -1973,6 +2050,7 @@ class UI:
                  ("ON" if speedrun_ativo else "OFF") if idioma == "en" else ("LIGADO" if speedrun_ativo else "DESLIGADO")),
                 ("RETRO CRT FILTER" if idioma == "en" else "FILTRO RETRÔ CRT", txt_crt),
                 ("DYNAMIC WEATHER" if idioma == "en" else "CLIMA DINÂMICO", txt_clima),
+                ("MENU THEME" if idioma == "en" else "TEMA DO MENU", txt_tema),
                 ("FULLSCREEN" if idioma == "en" else "TELA CHEIA", "F11"),
                 ("BACK" if idioma == "en" else "VOLTAR", ""),
             ]
@@ -1996,8 +2074,8 @@ class UI:
                 ("BACK" if idioma == "en" else "VOLTAR", ""),
             ]
 
-        y_base = 84
-        espaco_itens = 28
+        y_base = 80 if aba_config == 0 else 84
+        espaco_itens = 26 if aba_config == 0 else 28
 
         for idx, (titulo, val) in enumerate(itens):
             y = y_base + idx * espaco_itens
