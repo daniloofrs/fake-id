@@ -530,3 +530,23 @@ def carregar_logo_fake_id(tamanho: tuple[int, int] = (156, 48)) -> pygame.Surfac
 
 
 
+
+
+def carregar_logo_lockup_compacto(tamanho: tuple[int, int] = (96, 27)) -> pygame.Surface | None:
+    """Carrega o lockup oficial FAKE ID em proporcao compacta para menus internos."""
+    img = _carregar_imagem(caminho_absoluto("assets/ui/fake_id_logo_lockup.png"), alpha=True)
+    if img:
+        if tamanho and img.get_size() != tamanho:
+            return pygame.transform.smoothscale(img, tamanho)
+        return img
+    return None
+
+
+def carregar_simbolo_fake_id(tamanho: tuple[int, int] = (32, 32)) -> pygame.Surface | None:
+    """Carrega o simbolo monolitico F-ID para badges, HUD e carimbos."""
+    img = _carregar_imagem(caminho_absoluto("assets/ui/fake_id_symbol.png"), alpha=True)
+    if img:
+        if tamanho and img.get_size() != tamanho:
+            return pygame.transform.smoothscale(img, tamanho)
+        return img
+    return None

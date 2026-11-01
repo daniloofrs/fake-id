@@ -61,6 +61,17 @@ class TestUILegibilidade(unittest.TestCase):
         self.ui.desenhar_menu(surf, tick=60)
         self.assertEqual(surf.get_size(), (LARGURA, ALTURA))
 
+    def test_loaders_novos_logo_e_simbolo(self):
+        """Valida que os novos loaders de lockup compacto e simbolo retornam superficies validas."""
+        import recursos
+        lockup = recursos.carregar_logo_lockup_compacto((96, 27))
+        self.assertIsNotNone(lockup)
+        self.assertEqual(lockup.get_size(), (96, 27))
+
+        simbolo = recursos.carregar_simbolo_fake_id((32, 32))
+        self.assertIsNotNone(simbolo)
+        self.assertEqual(simbolo.get_size(), (32, 32))
+
     def test_sem_caracteres_tofu_em_textos_principais(self):
         """Garante que strings literais nao usem simbolos que viram tofu retangular."""
         caminho_ui = ROOT_DIR / "ui.py"
