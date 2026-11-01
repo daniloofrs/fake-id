@@ -333,6 +333,138 @@ class UI:
 
         surface.blit(self._surf_vinheta_hk, (0, 0))
 
+    def _desenhar_arabesco_superior_hk(self, surface: pygame.Surface, cx: int, cy: int, tick: int = 0) -> None:
+        """
+        Desenha a filigrana ornamental superior em estilo gótico/celestial:
+        Linhas curvas simétricas com espirais, nós e volutas características de Hollow Knight.
+        """
+        cor_fil = (235, 242, 255)
+        cor_glow = (180, 210, 245)
+
+        pontos_esq = [
+            (cx - 150, cy + 4),
+            (cx - 130, cy + 1),
+            (cx - 100, cy - 2),
+            (cx - 60, cy - 3),
+            (cx - 25, cy - 1),
+            (cx - 8, cy + 2),
+        ]
+        pontos_dir = [
+            (cx + 8, cy + 2),
+            (cx + 25, cy - 1),
+            (cx + 60, cy - 3),
+            (cx + 100, cy - 2),
+            (cx + 130, cy + 1),
+            (cx + 150, cy + 4),
+        ]
+        pygame.draw.lines(surface, cor_fil, False, pontos_esq, 1)
+        pygame.draw.lines(surface, cor_fil, False, pontos_dir, 1)
+
+        for sinal, x_ext in [(-1, cx - 150), (1, cx + 150)]:
+            pygame.draw.circle(surface, cor_fil, (x_ext, cy + 5), 2)
+            pygame.draw.arc(surface, cor_fil, (x_ext - 6, cy - 2, 12, 12), 0.5, 4.5, 1)
+
+        for sinal in (-1, 1):
+            px1 = cx + sinal * 75
+            px2 = cx + sinal * 35
+            pygame.draw.circle(surface, cor_fil, (px1, cy - 3), 2)
+            pygame.draw.circle(surface, cor_glow, (px2, cy - 2), 1)
+            pygame.draw.arc(surface, cor_fil, (px1 - 8, cy - 7, 16, 8), 0.2, 3.0, 1)
+
+        pts_coroa = [(cx - 4, cy - 1), (cx, cy - 6), (cx + 4, cy - 1)]
+        pygame.draw.lines(surface, cor_fil, False, pts_coroa, 1)
+        pygame.draw.circle(surface, cor_fil, (cx, cy - 7), 2)
+
+    def _desenhar_brasao_inferior_hk(self, surface: pygame.Surface, cx: int, cy: int, tick: int = 0) -> None:
+        """
+        Desenha o grande brasão ornamental inferior de Hollow Knight:
+        Asas expansivas de filigrana, arabescos curvos e emblema central estilizado.
+        """
+        cor_fil = (240, 246, 255)
+        cor_dim = (160, 185, 220)
+
+        pts_asa_esq = [
+            (cx - 165, cy - 4),
+            (cx - 140, cy - 2),
+            (cx - 105, cy + 3),
+            (cx - 70, cy + 1),
+            (cx - 35, cy + 5),
+            (cx - 14, cy + 2),
+        ]
+        pts_asa_dir = [
+            (cx + 14, cy + 2),
+            (cx + 35, cy + 5),
+            (cx + 70, cy + 1),
+            (cx + 105, cy + 3),
+            (cx + 140, cy - 2),
+            (cx + 165, cy - 4),
+        ]
+        pygame.draw.lines(surface, cor_fil, False, pts_asa_esq, 1)
+        pygame.draw.lines(surface, cor_fil, False, pts_asa_dir, 1)
+
+        sub_esq = [
+            (cx - 135, cy + 2),
+            (cx - 95, cy + 8),
+            (cx - 55, cy + 9),
+            (cx - 20, cy + 12),
+        ]
+        sub_dir = [
+            (cx + 20, cy + 12),
+            (cx + 55, cy + 9),
+            (cx + 95, cy + 8),
+            (cx + 135, cy + 2),
+        ]
+        pygame.draw.lines(surface, cor_dim, False, sub_esq, 1)
+        pygame.draw.lines(surface, cor_dim, False, sub_dir, 1)
+
+        for sinal, x_ponta in [(-1, cx - 165), (1, cx + 165)]:
+            pygame.draw.circle(surface, cor_fil, (x_ponta, cy - 4), 2)
+            pygame.draw.arc(surface, cor_fil, (x_ponta - 4, cy - 9, 10, 10), 1.0, 5.2, 1)
+
+        r_emblema = pygame.Rect(cx - 11, cy - 4, 22, 22)
+        pygame.draw.ellipse(surface, (12, 16, 26), r_emblema)
+        pygame.draw.ellipse(surface, cor_fil, r_emblema, 1)
+
+        pygame.draw.line(surface, cor_fil, (cx - 8, cy + 2), (cx + 8, cy + 2), 1)
+        pygame.draw.line(surface, cor_fil, (cx - 9, cy + 7), (cx + 9, cy + 7), 1)
+        pygame.draw.line(surface, cor_dim, (cx - 7, cy + 12), (cx + 7, cy + 12), 1)
+
+        pts_pingente = [
+            (cx - 6, cy + 17),
+            (cx, cy + 25),
+            (cx + 6, cy + 17),
+        ]
+        pygame.draw.polygon(surface, (12, 16, 26), pts_pingente)
+        pygame.draw.lines(surface, cor_fil, False, pts_pingente, 1)
+        pygame.draw.circle(surface, cor_fil, (cx, cy + 26), 2)
+
+    def _desenhar_cabecalho_hollow_knight(self, surface: pygame.Surface, tick: int) -> int:
+        """
+        Desenha o cabeçalho completo estilo Hollow Knight:
+        - Filigrana superior ornamental;
+        - Logotipo com aura de glow luminescente;
+        - Brasão ornamental inferior com monograma central.
+        Retorna o Y onde as opções do menu devem iniciar.
+        """
+        cx = LARGURA // 2
+        cy_logo = 50
+
+        # 1. Filigrana ornamental superior
+        self._desenhar_arabesco_superior_hk(surface, cx, 16, tick)
+
+        # 2. Logotipo Central com Halo de Glow
+        if getattr(self, "logo_fake_id", None) is not None:
+            rect_logo = self.logo_fake_id.get_rect(center=(cx, cy_logo))
+            for ox, oy, a in [(-2, 0, 50), (2, 0, 50), (0, -2, 50), (0, 2, 50), (0, 0, 90)]:
+                surface.blit(self.logo_fake_id, (rect_logo.x + ox, rect_logo.y + oy))
+        else:
+            self._texto(surface, "FAKE ID", self.fonte_titulo, (240, 245, 255), center=(cx, cy_logo))
+
+        # 3. Brasão ornamental inferior
+        self._desenhar_brasao_inferior_hk(surface, cx, 84, tick)
+
+        return 114
+
     def _obter_frames_walk_bestiario(
         self,
         caminho_sprite: str | None,

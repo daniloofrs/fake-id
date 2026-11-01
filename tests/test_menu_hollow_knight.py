@@ -33,6 +33,12 @@ class TestMenuHollowKnight(unittest.TestCase):
             self.ui._desenhar_fundo_hollow_knight(surf, tick)
         self.assertEqual(surf.get_size(), (LARGURA, ALTURA))
 
+    def test_03_cabecalho_filigrana_hollow_knight_retorna_y_fim_valido(self) -> None:
+        surf = pygame.Surface((LARGURA, ALTURA))
+        y_fim = self.ui._desenhar_cabecalho_hollow_knight(surf, tick=45)
+        self.assertGreaterEqual(y_fim, 90)
+        self.assertLessEqual(y_fim, 120, "O cabeçalho não deve ocupar mais de 120px para garantir respiro às 9 opções")
+
 
 if __name__ == "__main__":
     unittest.main()
