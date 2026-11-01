@@ -1807,6 +1807,9 @@ class Jogo:
             self.clima_dinamico = bool(cfg["clima_dinamico"])
             if hasattr(self, "sistema_clima"):
                 self.sistema_clima.habilitado = self.clima_dinamico
+        if "tema_menu" in cfg and cfg["tema_menu"] in ("hollow_knight", "cyber_glass"):
+            self.tema_menu = str(cfg["tema_menu"])
+            self.ui.tema_menu = self.tema_menu
         if "tela_cheia" in cfg and bool(cfg["tela_cheia"]) != self.tela_cheia:
             if os.environ.get("SDL_VIDEODRIVER") != "dummy":
                 self.alternar_tela_cheia()

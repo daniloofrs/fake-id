@@ -29,7 +29,7 @@ class TestMenuHollowKnight(unittest.TestCase):
 
     def test_02_desenhar_fundo_hollow_knight_executa_sem_erros(self) -> None:
         surf = pygame.Surface((LARGURA, ALTURA))
-        for tick in (0, 30, 60, 120):
+        for tick in range(240):
             self.ui._desenhar_fundo_hollow_knight(surf, tick)
         self.assertEqual(surf.get_size(), (LARGURA, ALTURA))
 
@@ -61,22 +61,35 @@ class TestMenuHollowKnight(unittest.TestCase):
         self.assertGreater(pixels_acesos, 10, "Marcador procedural deve desenhar geometria na superfície")
 
     def test_06_tema_menu_configuracoes_e_save(self) -> None:
+        import tempfile
         import save
         from main import Jogo
 
-        jogo = Jogo()
-        self.assertIn("tema_menu", jogo.configuracoes)
-        self.assertEqual(jogo.configuracoes["tema_menu"], "hollow_knight")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            caminho_teste = os.path.join(tmpdir, "save_teste.json")
+            old_env = os.environ.get("FAKEID_SAVE_PATH")
+            try:
+                os.environ["FAKEID_SAVE_PATH"] = caminho_teste
+                jogo = Jogo()
+                self.assertIn("tema_menu", jogo.configuracoes)
+                self.assertEqual(jogo.configuracoes["tema_menu"], "hollow_knight")
 
-        # Testa alternância de tema
-        jogo.configuracoes["tema_menu"] = "cyber_glass"
-        save.salvar_configuracoes(jogo.configuracoes)
-        carregadas = save.carregar_configuracoes()
-        self.assertEqual(carregadas["tema_menu"], "cyber_glass")
+                # Testa alternância de tema
+                jogo.configuracoes["tema_menu"] = "cyber_glass"
+                save.salvar_configuracoes(jogo.configuracoes)
+                carregadas = save.carregar_configuracoes()
+                self.assertEqual(carregadas["tema_menu"], "cyber_glass")
 
-        # Restaura padrão
-        jogo.configuracoes["tema_menu"] = "hollow_knight"
-        save.salvar_configuracoes(jogo.configuracoes)
+                # Restaura padrão
+                jogo.configuracoes["tema_menu"] = "hollow_knight"
+                save.salvar_configuracoes(jogo.configuracoes)
+                carregadas = save.carregar_configuracoes()
+                self.assertEqual(carregadas["tema_menu"], "hollow_knight")
+            finally:
+                if old_env is None:
+                    os.environ.pop("FAKEID_SAVE_PATH", None)
+                else:
+                    os.environ["FAKEID_SAVE_PATH"] = old_env
 
     def test_07_desenhar_menu_completo_comuta_temas(self) -> None:
         surf = pygame.Surface((LARGURA, ALTURA))

@@ -287,6 +287,13 @@ class UI:
                 "cor_base": (210, 230, 255) if i % 3 == 0 else (140, 160, 190),
             })
 
+        # 4. Cache pré-renderizado de superfícies de esporos com alfa para evitar alocações a 60 FPS
+        self._surf_esporos_cache: dict[int, pygame.Surface] = {}
+        for r in (2, 3):
+            surf_p = pygame.Surface((r * 2 + 2, r * 2 + 2), pygame.SRCALPHA)
+            pygame.draw.circle(surf_p, (255, 255, 255, 255), (r + 1, r + 1), r)
+            self._surf_esporos_cache[r] = surf_p
+
     def _desenhar_fundo_hollow_knight(self, surface: pygame.Surface, tick: int) -> None:
         """
         Renderiza o cenário atmosférico profundo de Hollow Knight:
@@ -319,17 +326,24 @@ class UI:
 
             pulso_a = int(esp["alpha"] * (0.8 + 0.2 * math.sin(tick * 0.05 + esp["fase"])))
             raio = esp["raio"]
-            if raio <= 1:
-                cor_p = (
-                    min(255, esp["cor_base"][0]),
-                    min(255, esp["cor_base"][1]),
-                    min(255, esp["cor_base"][2]),
-                )
-                surface.set_at((px, py), cor_p)
-            else:
-                s_part = pygame.Surface((raio * 2 + 2, raio * 2 + 2), pygame.SRCALPHA)
-                pygame.draw.circle(s_part, (*esp["cor_base"], min(255, pulso_a)), (raio + 1, raio + 1), raio)
-                surface.blit(s_part, (px - raio - 1, py - raio - 1))
+            if 0 <= px < LARGURA and 0 <= py < ALTURA:
+                if raio <= 1:
+                    cor_p = (
+                        min(255, esp["cor_base"][0]),
+                        min(255, esp["cor_base"][1]),
+                        min(255, esp["cor_base"][2]),
+                    )
+                    surface.set_at((px, py), cor_p)
+                else:
+                    surf_cached = getattr(self, "_surf_esporos_cache", {}).get(raio)
+                    if surf_cached:
+                        s_part = surf_cached.copy()
+                        s_part.fill((*esp["cor_base"], min(255, pulso_a)), special_flags=pygame.BLEND_RGBA_MULT)
+                        surface.blit(s_part, (px - raio - 1, py - raio - 1))
+                    else:
+                        s_part = pygame.Surface((raio * 2 + 2, raio * 2 + 2), pygame.SRCALPHA)
+                        pygame.draw.circle(s_part, (*esp["cor_base"], min(255, pulso_a)), (raio + 1, raio + 1), raio)
+                        surface.blit(s_part, (px - raio - 1, py - raio - 1))
 
         surface.blit(self._surf_vinheta_hk, (0, 0))
 
@@ -455,8 +469,7 @@ class UI:
         # 2. Logotipo Central com Halo de Glow
         if getattr(self, "logo_fake_id", None) is not None:
             rect_logo = self.logo_fake_id.get_rect(center=(cx, cy_logo))
-            for ox, oy, a in [(-2, 0, 50), (2, 0, 50), (0, -2, 50), (0, 2, 50), (0, 0, 90)]:
-                surface.blit(self.logo_fake_id, (rect_logo.x + ox, rect_logo.y + oy))
+            surface.blit(self.logo_fake_id, rect_logo)
         else:
             self._texto(surface, "FAKE ID", self.fonte_titulo, (240, 245, 255), center=(cx, cy_logo))
 
@@ -528,8 +541,8 @@ class UI:
         ]
 
         cx = LARGURA // 2
-        y_base = 118
-        espaco_y = 21
+        y_base = 126
+        espaco_y = 20
 
         for idx, (nome, habilitada) in enumerate(opcoes):
             cy = y_base + idx * espaco_y
