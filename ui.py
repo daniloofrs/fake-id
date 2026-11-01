@@ -162,6 +162,9 @@ class UI:
         self.bg_cena_vacuo: pygame.Surface | None = None
         self.logo_fake_id: pygame.Surface | None = None
         self._sombra_logo_fake_id: pygame.Surface | None = None
+        self.logo_pausa: pygame.Surface | None = None
+        self.simbolo_vitoria: pygame.Surface | None = None
+        self.simbolo_hud_supremo: pygame.Surface | None = None
         self._overlay_surf: pygame.Surface = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
         self._cache_molduras: dict[tuple[int, int], pygame.Surface] = {}
         self._cache_sprites_museu: dict[str, pygame.Surface] = {}
@@ -216,6 +219,9 @@ class UI:
             self.bg_cena_uniesp = recursos.carregar_fundo_cena_final_uniesp()
             self.bg_cena_vacuo = recursos.carregar_fundo_cena_final_vacuo()
             self.logo_fake_id = recursos.carregar_logo_fake_id((156, 48))
+            self.logo_pausa = recursos.carregar_logo_lockup_compacto((76, 21))
+            self.simbolo_vitoria = recursos.carregar_simbolo_fake_id((34, 34))
+            self.simbolo_hud_supremo = recursos.carregar_simbolo_fake_id((12, 12))
         except Exception:
             pass
 
@@ -2486,7 +2492,13 @@ class UI:
         pygame.draw.rect(surface, (16, 24, 42), faixa_cabecalho, border_top_left_radius=7, border_top_right_radius=7)
         pygame.draw.line(surface, cor_tema, (x_modal + 6, faixa_cabecalho.bottom), (modal_rect.right - 6, faixa_cabecalho.bottom), 1)
 
-        self._texto(surface, "|| JOGO PAUSADO ||", self.fonte_media, AMARELO, center=(modal_rect.centerx, y_modal + 12))
+        # Logotipo Oficial Compacto no cabeçalho ou fallback procedural
+        if getattr(self, "logo_pausa", None) is not None:
+            r_lp = self.logo_pausa.get_rect(center=(modal_rect.centerx, y_modal + 14))
+            surface.blit(self.logo_pausa, r_lp)
+        else:
+            self._texto(surface, "|| JOGO PAUSADO ||", self.fonte_media, AMARELO, center=(modal_rect.centerx, y_modal + 12))
+
         nome_exibir = fase_nome.upper() if fase_nome else tema.get("nome", f"FASE {fase_id:02d}")
         txt_dimensao = f"DIMENSÃO {fase_id:02d}: {nome_exibir}"
         self._texto(surface, txt_dimensao, self.fonte_pequena, cor_tema, center=(modal_rect.centerx, y_modal + 28), sombra=False)

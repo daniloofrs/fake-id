@@ -46,5 +46,13 @@ class TestMenuPausaUI(unittest.TestCase):
         self.ui.desenhar_pausa(self.surface, opcao_sel=1, fase_id=1, fase_nome="The Last of Us", inimigos_derrotados=2, total_inimigos=10, fragmento_bloqueado=True, tick=20)
         self.assertEqual(self.surface.get_size(), (LARGURA, ALTURA))
 
+    def test_pausa_com_logo_oficial(self):
+        """Garante que desenhar_pausa renderiza sem erros contendo a logo oficial em cache."""
+        surf = pygame.Surface((640, 360))
+        self.assertIsNotNone(self.ui.logo_pausa)
+        self.assertEqual(self.ui.logo_pausa.get_size(), (76, 21))
+        self.ui.desenhar_pausa(surf, opcao_sel=0, fase_id=2, fase_nome="Reino Nórdico", inimigos_derrotados=5, total_inimigos=15)
+        self.assertEqual(surf.get_size(), (640, 360))
+
 if __name__ == "__main__":
     unittest.main()
