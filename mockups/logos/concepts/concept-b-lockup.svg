@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 256" width="900" height="256" role="img" aria-labelledby="lockup-title-b">
+  <title id="lockup-title-b">Fake ID — Concept B: The Dimensional Glitch Monogram Lockup</title>
+  
+  <!-- SYMBOL -->
+  <g id="symbol" transform="translate(14, 8) scale(0.92)">
+    <!-- Lower Segment -->
+    <path fill="#0F1117" d="
+      M 56 148
+      L 56 210
+      A 10 10 0 0 0 66 220
+      H 96
+      A 10 10 0 0 0 106 210
+      V 166
+      H 168
+      A 10 10 0 0 0 178 156
+      V 138
+      L 168 148
+      H 106
+      V 148
+      Z
+    "/>
+    <!-- Upper Segment -->
+    <path fill="#0F1117" fill-rule="evenodd" d="
+      M 70 126
+      L 70 46
+      A 10 10 0 0 1 80 36
+      H 210
+      A 10 10 0 0 1 220 46
+      V 78
+      A 10 10 0 0 1 210 88
+      H 120
+      V 100
+      H 192
+      A 10 10 0 0 1 202 110
+      V 122
+      L 134 122
+      L 128 128
+      H 76
+      A 10 10 0 0 1 70 126
+      Z
+      M 152 54
+      H 170
+      V 72
+      H 152
+      Z
+    "/>
+    <!-- Sparks -->
+    <polygon fill="#0F1117" points="204,136 208,148 220,152 208,156 204,168 200,156 188,152 200,148"/>
+    <polygon fill="#0F1117" points="40,84 43,93 52,96 43,99 40,108 37,99 28,96 37,93"/>
+  </g>
+
+  <!-- WORDMARK: Glitched/Segmented "FAKE ID" -->
+  <g id="wordmark" fill="#0F1117">
+    <!-- F -->
+    <path d="M 270 60 H 338 V 90 H 302 V 116 H 332 V 144 H 302 V 196 H 270 Z"/>
+    
+    <!-- A -->
+    <path fill-rule="evenodd" d="
+      M 380 60
+      H 408
+      L 444 196
+      H 412
+      L 404 162
+      H 384
+      L 376 196
+      H 344
+      Z
+      M 394 98
+      L 388 136
+      H 400
+      Z
+    "/>
+    
+    <!-- K -->
+    <path d="M 456 60 H 488 V 112 L 524 60 H 562 L 518 122 L 566 196 H 526 L 488 138 V 196 H 456 Z"/>
+    
+    <!-- E -->
+    <path d="M 580 60 H 648 V 90 H 612 V 114 H 642 V 142 H 612 V 166 H 650 V 196 H 580 Z"/>
+    
+    <!-- I -->
+    <path d="M 686 60 H 718 V 196 H 686 Z"/>
+    
+    <!-- D -->
+    <path fill-rule="evenodd" d="
+      M 738 60
+      H 796
+      C 840 60 864 88 864 128
+      C 864 168 840 196 796 196
+      H 738
+      Z
+      M 770 90
+      V 166
+      H 794
+      C 818 166 832 152 832 128
+      C 832 104 818 90 794 90
+      Z
+    "/>
+
+    <!-- Dimensional Cut Slice across the baseline -->
+    <rect x="270" y="210" width="340" height="8" rx="4"/>
+    <rect x="630" y="206" width="234" height="8" rx="4"/>
+    <polygon points="618,206 626,210 618,214 622,210"/>
+  </g>
+</svg>

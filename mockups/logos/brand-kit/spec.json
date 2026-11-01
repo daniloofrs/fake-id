@@ -1,0 +1,57 @@
+{
+  "brand": "Fake ID",
+  "tagline": "Multiverse Adventure",
+  "brief": "Identidade visual oficial para Fake ID: jogo retrô 2D de ação top-down em pixel art 8-bit onde McLovin usa sua carteira de motorista mágica do Havaí, rompe o tecido multiversal através de magia do Dr. Estranho e viaja por 11 dimensões clássicas.",
+  "adjectives": [
+    "retrô-arcade",
+    "irreverente",
+    "multiversal",
+    "icônico",
+    "pixel-sharp"
+  ],
+  "criteria": "Legibilidade impecável a 16px no favicon/executável, alto contraste em fundos cósmicos escuros e clara dualidade entre a licença do Havaí (Dourado) e a fenda mágica (Ciano).",
+  "industry": "software",
+  "mockups": [
+    "readme",
+    "app-icon",
+    "terminal",
+    "sticker",
+    "website",
+    "social"
+  ],
+  "nav": [
+    "Campanha",
+    "Dimensões",
+    "Bestiário",
+    "Download"
+  ],
+  "brand_color": "#FFC000",
+  "tile_color": "#0A0E1A",
+  "greyscale": false,
+  "final": true,
+  "designer": "Antigravity & Danilo",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Monogram F•ID (Dimensional Glitch)",
+      "symbol": "fake-id-symbol-color.svg",
+      "lockup": "fake-id-lockup-color.svg",
+      "avatar": "fake-id-symbol-small.svg",
+      "symbol_on_dark": "fake-id-symbol-color.svg",
+      "lockup_on_dark": "fake-id-lockup-color.svg",
+      "idea": "Monograma geométrico F•ID com fratura dimensional a 45° que desloca o topo no espaço-tempo.",
+      "rationale": [
+        "Fusão tipográfica monolítica das letras F e ID em geometria pura de 45°/90°",
+        "Dualidade de cores: Dourado Havaiano (#FFC000) na realidade ancorada e Ciano Cósmico (#00E5FF) no topo deslocado pela fenda",
+        "Resistência extrema de escala testada a 16px, ideal para o ícone do jogo (.ico) e HUD",
+        "Partículas de glitch e faíscas místicas inspiradas na magia do Doutor Estranho e Street Fighter"
+      ]
+    }
+  ],
+  "recommendation": "Conceito B — Monograma F•ID é a identidade definitiva: moderna, versátil, memorável e com silhueta inconfundível para o executável e a interface.",
+  "next_steps": [
+    "Integração do logotipo oficial no menu principal (assets/ui/logo_fake_id_superbad.png)",
+    "Atualização do favicon e ícone do executável standalone com fake-id-symbol.ico",
+    "Atualização do banner do README.md com o novo lockup em alta definição"
+  ]
+}

@@ -15,8 +15,13 @@ import math
 import random
 import pygame
 
-# DPI Awareness no Windows antes de inicializar o display
+# DPI Awareness e AppUserModelID no Windows antes de inicializar o display
 if sys.platform == "win32":
+    try:
+        # Registra ID explícito de aplicativo para o Windows exibir o ícone personalizado na barra de tarefas (mesmo rodando via python main.py)
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("uniesp.fakeid.multiverse.1.5")
+    except Exception:
+        pass
     try:
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
     except Exception:
@@ -701,6 +706,14 @@ class Jogo:
 
         self.largura_janela = LARGURA_LOGICA * self.escala
         self.altura_janela = ALTURA_LOGICA * self.escala
+
+        # Configura o ícone oficial da janela e da barra de tarefas ANTES da criação do display
+        try:
+            _icone_app = recursos._carregar_imagem(recursos.caminho_absoluto("assets/ui/fake_id_symbol.png"), alpha=True)
+            if _icone_app:
+                pygame.display.set_icon(_icone_app)
+        except Exception:
+            pass
 
         if driver == "dummy":
             self.janela = pygame.display.set_mode((self.largura_janela, self.altura_janela))

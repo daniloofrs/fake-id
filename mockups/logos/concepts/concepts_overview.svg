@@ -1,0 +1,1031 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="984" viewBox="0 0 1600 984"><defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="1600" height="984" fill="#f7f7f4"/><text x="60" y="78" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#161616">Fake ID: Multiverse Adventure — Conceitos de Identidade Visual</text><text x="60" y="116" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" fill="#6b6b6b">Concepts for review — pick a direction (or tell me what you like in each).</text><rect x="60" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#161616" stroke-width="2"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-a" viewBox="0 0 256 256" x="90" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <title id="c0-title-a">Fake ID — Concept A: The Dimensional Rift Card</title>
+  <defs>
+    <clipPath id="c0-card-clip">
+      <rect x="24" y="56" width="208" height="144" rx="20"/>
+    </clipPath>
+  </defs>
+  <!-- Base ID Card Silhouette with Negative Space Details -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 44 56
+    H 212
+    A 20 20 0 0 1 232 76
+    V 180
+    A 20 20 0 0 1 212 200
+    H 44
+    A 20 20 0 0 1 24 180
+    V 76
+    A 20 20 0 0 1 44 56
+    Z
+    M 48 80
+    A 12 12 0 0 1 60 68
+    H 104
+    A 12 12 0 0 1 116 80
+    V 148
+    A 12 12 0 0 1 104 160
+    H 60
+    A 12 12 0 0 1 48 148
+    Z
+    M 136 78
+    A 8 8 0 0 1 144 70
+    H 204
+    A 8 8 0 0 1 212 78
+    V 86
+    A 8 8 0 0 1 204 94
+    H 144
+    A 8 8 0 0 1 136 86
+    Z
+    M 136 110
+    A 8 8 0 0 1 144 102
+    H 192
+    A 8 8 0 0 1 200 110
+    V 118
+    A 8 8 0 0 1 192 126
+    H 144
+    A 8 8 0 0 1 136 118
+    Z
+    M 136 142
+    A 8 8 0 0 1 144 134
+    H 176
+    A 8 8 0 0 1 184 142
+    V 150
+    A 8 8 0 0 1 176 158
+    H 144
+    A 8 8 0 0 1 136 150
+    Z
+  "/>
+  <!-- Dimensional Portal Vortex bursting through the photo slot -->
+  <path fill="#0F1117" d="
+    M 82 82
+    A 26 26 0 1 0 108 108
+    L 116 100
+    A 38 38 0 1 1 82 70
+    Z
+  "/>
+  <!-- Mystic Sparks & Rupture Shards -->
+  <polygon fill="#0F1117" points="82,40 86,52 98,56 86,60 82,72 78,60 66,56 78,52"/>
+  <polygon fill="#0F1117" points="118,52 122,60 130,64 122,68 118,76 114,68 106,64 114,60"/>
+  <polygon fill="#0F1117" points="34,142 38,150 46,154 38,158 34,166 30,158 22,154 30,150"/>
+  <!-- Holographic Star in the photo slot -->
+  <polygon fill="#0F1117" points="82,104 86,112 94,116 86,120 82,128 78,120 70,116 78,112"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="lockup-title-a" viewBox="0 0 900 256" x="90" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+  <title id="l0-lockup-title-a">Fake ID — Concept A: The Dimensional Rift Card Lockup</title>
+  
+  <!-- SYMBOL -->
+  <g id="l0-symbol" transform="translate(18, 14) scale(0.88)">
+    <path fill="#0F1117" fill-rule="evenodd" d="
+      M 44 56
+      H 212
+      A 20 20 0 0 1 232 76
+      V 180
+      A 20 20 0 0 1 212 200
+      H 44
+      A 20 20 0 0 1 24 180
+      V 76
+      A 20 20 0 0 1 44 56
+      Z
+      M 48 80
+      A 12 12 0 0 1 60 68
+      H 104
+      A 12 12 0 0 1 116 80
+      V 148
+      A 12 12 0 0 1 104 160
+      H 60
+      A 12 12 0 0 1 48 148
+      Z
+      M 136 78
+      A 8 8 0 0 1 144 70
+      H 204
+      A 8 8 0 0 1 212 78
+      V 86
+      A 8 8 0 0 1 204 94
+      H 144
+      A 8 8 0 0 1 136 86
+      Z
+      M 136 110
+      A 8 8 0 0 1 144 102
+      H 192
+      A 8 8 0 0 1 200 110
+      V 118
+      A 8 8 0 0 1 192 126
+      H 144
+      A 8 8 0 0 1 136 118
+      Z
+      M 136 142
+      A 8 8 0 0 1 144 134
+      H 176
+      A 8 8 0 0 1 184 142
+      V 150
+      A 8 8 0 0 1 176 158
+      H 144
+      A 8 8 0 0 1 136 150
+      Z
+    "/>
+    <path fill="#0F1117" d="
+      M 82 82
+      A 26 26 0 1 0 108 108
+      L 116 100
+      A 38 38 0 1 1 82 70
+      Z
+    "/>
+    <polygon fill="#0F1117" points="82,40 86,52 98,56 86,60 82,72 78,60 66,56 78,52"/>
+    <polygon fill="#0F1117" points="118,52 122,60 130,64 122,68 118,76 114,68 106,64 114,60"/>
+    <polygon fill="#0F1117" points="82,104 86,112 94,116 86,120 82,128 78,120 70,116 78,112"/>
+  </g>
+
+  <!-- WORDMARK: "FAKE ID" Bold Slab/Arcade Construction -->
+  <g id="l0-wordmark" fill="#0F1117">
+    <!-- F -->
+    <path d="M 270 60 H 338 V 90 H 302 V 116 H 332 V 144 H 302 V 196 H 270 Z"/>
+    
+    <!-- A -->
+    <path fill-rule="evenodd" d="
+      M 380 60
+      H 408
+      L 444 196
+      H 412
+      L 404 162
+      H 384
+      L 376 196
+      H 344
+      Z
+      M 394 98
+      L 388 136
+      H 400
+      Z
+    "/>
+    
+    <!-- K -->
+    <path d="M 456 60 H 488 V 112 L 524 60 H 562 L 518 122 L 566 196 H 526 L 488 138 V 196 H 456 Z"/>
+    
+    <!-- E -->
+    <path d="M 580 60 H 648 V 90 H 612 V 114 H 642 V 142 H 612 V 166 H 650 V 196 H 580 Z"/>
+    
+    <!-- I -->
+    <path d="M 686 60 H 718 V 196 H 686 Z"/>
+    
+    <!-- D -->
+    <path fill-rule="evenodd" d="
+      M 738 60
+      H 796
+      C 840 60 864 88 864 128
+      C 864 168 840 196 796 196
+      H 738
+      Z
+      M 770 90
+      V 166
+      H 794
+      C 818 166 832 152 832 128
+      C 832 104 818 90 794 90
+      Z
+    "/>
+
+    <!-- Subtle Subtitle Tagline Bar "MULTIVERSE ADVENTURE" -->
+    <rect x="270" y="212" width="594" height="6" rx="3"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-a" viewBox="0 0 256 256" x="90" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <title id="s064-title-a">Fake ID — Concept A: The Dimensional Rift Card</title>
+  <defs>
+    <clipPath id="s064-card-clip">
+      <rect x="24" y="56" width="208" height="144" rx="20"/>
+    </clipPath>
+  </defs>
+  <!-- Base ID Card Silhouette with Negative Space Details -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 44 56
+    H 212
+    A 20 20 0 0 1 232 76
+    V 180
+    A 20 20 0 0 1 212 200
+    H 44
+    A 20 20 0 0 1 24 180
+    V 76
+    A 20 20 0 0 1 44 56
+    Z
+    M 48 80
+    A 12 12 0 0 1 60 68
+    H 104
+    A 12 12 0 0 1 116 80
+    V 148
+    A 12 12 0 0 1 104 160
+    H 60
+    A 12 12 0 0 1 48 148
+    Z
+    M 136 78
+    A 8 8 0 0 1 144 70
+    H 204
+    A 8 8 0 0 1 212 78
+    V 86
+    A 8 8 0 0 1 204 94
+    H 144
+    A 8 8 0 0 1 136 86
+    Z
+    M 136 110
+    A 8 8 0 0 1 144 102
+    H 192
+    A 8 8 0 0 1 200 110
+    V 118
+    A 8 8 0 0 1 192 126
+    H 144
+    A 8 8 0 0 1 136 118
+    Z
+    M 136 142
+    A 8 8 0 0 1 144 134
+    H 176
+    A 8 8 0 0 1 184 142
+    V 150
+    A 8 8 0 0 1 176 158
+    H 144
+    A 8 8 0 0 1 136 150
+    Z
+  "/>
+  <!-- Dimensional Portal Vortex bursting through the photo slot -->
+  <path fill="#0F1117" d="
+    M 82 82
+    A 26 26 0 1 0 108 108
+    L 116 100
+    A 38 38 0 1 1 82 70
+    Z
+  "/>
+  <!-- Mystic Sparks & Rupture Shards -->
+  <polygon fill="#0F1117" points="82,40 86,52 98,56 86,60 82,72 78,60 66,56 78,52"/>
+  <polygon fill="#0F1117" points="118,52 122,60 130,64 122,68 118,76 114,68 106,64 114,60"/>
+  <polygon fill="#0F1117" points="34,142 38,150 46,154 38,158 34,166 30,158 22,154 30,150"/>
+  <!-- Holographic Star in the photo slot -->
+  <polygon fill="#0F1117" points="82,104 86,112 94,116 86,120 82,128 78,120 70,116 78,112"/>
+</svg>
+</g><text x="122" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-a" viewBox="0 0 256 256" x="180" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <title id="s032-title-a">Fake ID — Concept A: The Dimensional Rift Card</title>
+  <defs>
+    <clipPath id="s032-card-clip">
+      <rect x="24" y="56" width="208" height="144" rx="20"/>
+    </clipPath>
+  </defs>
+  <!-- Base ID Card Silhouette with Negative Space Details -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 44 56
+    H 212
+    A 20 20 0 0 1 232 76
+    V 180
+    A 20 20 0 0 1 212 200
+    H 44
+    A 20 20 0 0 1 24 180
+    V 76
+    A 20 20 0 0 1 44 56
+    Z
+    M 48 80
+    A 12 12 0 0 1 60 68
+    H 104
+    A 12 12 0 0 1 116 80
+    V 148
+    A 12 12 0 0 1 104 160
+    H 60
+    A 12 12 0 0 1 48 148
+    Z
+    M 136 78
+    A 8 8 0 0 1 144 70
+    H 204
+    A 8 8 0 0 1 212 78
+    V 86
+    A 8 8 0 0 1 204 94
+    H 144
+    A 8 8 0 0 1 136 86
+    Z
+    M 136 110
+    A 8 8 0 0 1 144 102
+    H 192
+    A 8 8 0 0 1 200 110
+    V 118
+    A 8 8 0 0 1 192 126
+    H 144
+    A 8 8 0 0 1 136 118
+    Z
+    M 136 142
+    A 8 8 0 0 1 144 134
+    H 176
+    A 8 8 0 0 1 184 142
+    V 150
+    A 8 8 0 0 1 176 158
+    H 144
+    A 8 8 0 0 1 136 150
+    Z
+  "/>
+  <!-- Dimensional Portal Vortex bursting through the photo slot -->
+  <path fill="#0F1117" d="
+    M 82 82
+    A 26 26 0 1 0 108 108
+    L 116 100
+    A 38 38 0 1 1 82 70
+    Z
+  "/>
+  <!-- Mystic Sparks & Rupture Shards -->
+  <polygon fill="#0F1117" points="82,40 86,52 98,56 86,60 82,72 78,60 66,56 78,52"/>
+  <polygon fill="#0F1117" points="118,52 122,60 130,64 122,68 118,76 114,68 106,64 114,60"/>
+  <polygon fill="#0F1117" points="34,142 38,150 46,154 38,158 34,166 30,158 22,154 30,150"/>
+  <!-- Holographic Star in the photo slot -->
+  <polygon fill="#0F1117" points="82,104 86,112 94,116 86,120 82,128 78,120 70,116 78,112"/>
+</svg>
+</g><text x="196" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-a" viewBox="0 0 256 256" x="238" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <title id="s016-title-a">Fake ID — Concept A: The Dimensional Rift Card</title>
+  <defs>
+    <clipPath id="s016-card-clip">
+      <rect x="24" y="56" width="208" height="144" rx="20"/>
+    </clipPath>
+  </defs>
+  <!-- Base ID Card Silhouette with Negative Space Details -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 44 56
+    H 212
+    A 20 20 0 0 1 232 76
+    V 180
+    A 20 20 0 0 1 212 200
+    H 44
+    A 20 20 0 0 1 24 180
+    V 76
+    A 20 20 0 0 1 44 56
+    Z
+    M 48 80
+    A 12 12 0 0 1 60 68
+    H 104
+    A 12 12 0 0 1 116 80
+    V 148
+    A 12 12 0 0 1 104 160
+    H 60
+    A 12 12 0 0 1 48 148
+    Z
+    M 136 78
+    A 8 8 0 0 1 144 70
+    H 204
+    A 8 8 0 0 1 212 78
+    V 86
+    A 8 8 0 0 1 204 94
+    H 144
+    A 8 8 0 0 1 136 86
+    Z
+    M 136 110
+    A 8 8 0 0 1 144 102
+    H 192
+    A 8 8 0 0 1 200 110
+    V 118
+    A 8 8 0 0 1 192 126
+    H 144
+    A 8 8 0 0 1 136 118
+    Z
+    M 136 142
+    A 8 8 0 0 1 144 134
+    H 176
+    A 8 8 0 0 1 184 142
+    V 150
+    A 8 8 0 0 1 176 158
+    H 144
+    A 8 8 0 0 1 136 150
+    Z
+  "/>
+  <!-- Dimensional Portal Vortex bursting through the photo slot -->
+  <path fill="#0F1117" d="
+    M 82 82
+    A 26 26 0 1 0 108 108
+    L 116 100
+    A 38 38 0 1 1 82 70
+    Z
+  "/>
+  <!-- Mystic Sparks & Rupture Shards -->
+  <polygon fill="#0F1117" points="82,40 86,52 98,56 86,60 82,72 78,60 66,56 78,52"/>
+  <polygon fill="#0F1117" points="118,52 122,60 130,64 122,68 118,76 114,68 106,64 114,60"/>
+  <polygon fill="#0F1117" points="34,142 38,150 46,154 38,158 34,166 30,158 22,154 30,150"/>
+  <!-- Holographic Star in the photo slot -->
+  <polygon fill="#0F1117" points="82,104 86,112 94,116 86,120 82,128 78,120 70,116 78,112"/>
+</svg>
+</g><text x="246" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="90.0" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">A · The Rift ID</text><text x="90.0" y="808" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#161616" letter-spacing="1.5">RECOMMENDED</text><text x="90.0" y="842" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Carteira de motorista havaiana com vortex</text><text x="90.0" y="868" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">dimensional rompendo a foto do McLovin.</text><rect x="562.667" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-b" viewBox="0 0 256 256" x="592.667" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <title id="c1-title-b">Fake ID — Concept B: The Dimensional Glitch Monogram (F•ID)</title>
+  <!-- Lower Segment of the Monogram F-ID (Anchored Baseline) -->
+  <path fill="#0F1117" d="
+    M 56 148
+    L 56 210
+    A 10 10 0 0 0 66 220
+    H 96
+    A 10 10 0 0 0 106 210
+    V 166
+    H 168
+    A 10 10 0 0 0 178 156
+    V 138
+    L 168 148
+    H 106
+    V 148
+    Z
+  "/>
+  <!-- Upper Segment of the Monogram F-ID (Dimensionally Displaced by +14px X, -14px Y) -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 70 126
+    L 70 46
+    A 10 10 0 0 1 80 36
+    H 210
+    A 10 10 0 0 1 220 46
+    V 78
+    A 10 10 0 0 1 210 88
+    H 120
+    V 100
+    H 192
+    A 10 10 0 0 1 202 110
+    V 122
+    L 134 122
+    L 128 128
+    H 76
+    A 10 10 0 0 1 70 126
+    Z
+    M 152 54
+    H 170
+    V 72
+    H 152
+    Z
+  "/>
+  <!-- Dimensional Rift Sparks & Energy Particles (Mathematically Exact 45° Angles) -->
+  <polygon fill="#0F1117" points="204,136 208,148 220,152 208,156 204,168 200,156 188,152 200,148"/>
+  <polygon fill="#0F1117" points="40,84 43,93 52,96 43,99 40,108 37,99 28,96 37,93"/>
+  <rect fill="#0F1117" x="26" y="146" width="16" height="6" rx="3" transform="rotate(-45 26 146)"/>
+  <rect fill="#0F1117" x="186" y="32" width="20" height="6" rx="3" transform="rotate(-45 186 32)"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="lockup-title-b" viewBox="0 0 900 256" x="592.667" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+  <title id="l1-lockup-title-b">Fake ID — Concept B: The Dimensional Glitch Monogram Lockup</title>
+  
+  <!-- SYMBOL -->
+  <g id="l1-symbol" transform="translate(14, 8) scale(0.92)">
+    <!-- Lower Segment -->
+    <path fill="#0F1117" d="
+      M 56 148
+      L 56 210
+      A 10 10 0 0 0 66 220
+      H 96
+      A 10 10 0 0 0 106 210
+      V 166
+      H 168
+      A 10 10 0 0 0 178 156
+      V 138
+      L 168 148
+      H 106
+      V 148
+      Z
+    "/>
+    <!-- Upper Segment -->
+    <path fill="#0F1117" fill-rule="evenodd" d="
+      M 70 126
+      L 70 46
+      A 10 10 0 0 1 80 36
+      H 210
+      A 10 10 0 0 1 220 46
+      V 78
+      A 10 10 0 0 1 210 88
+      H 120
+      V 100
+      H 192
+      A 10 10 0 0 1 202 110
+      V 122
+      L 134 122
+      L 128 128
+      H 76
+      A 10 10 0 0 1 70 126
+      Z
+      M 152 54
+      H 170
+      V 72
+      H 152
+      Z
+    "/>
+    <!-- Sparks -->
+    <polygon fill="#0F1117" points="204,136 208,148 220,152 208,156 204,168 200,156 188,152 200,148"/>
+    <polygon fill="#0F1117" points="40,84 43,93 52,96 43,99 40,108 37,99 28,96 37,93"/>
+  </g>
+
+  <!-- WORDMARK: Glitched/Segmented "FAKE ID" -->
+  <g id="l1-wordmark" fill="#0F1117">
+    <!-- F -->
+    <path d="M 270 60 H 338 V 90 H 302 V 116 H 332 V 144 H 302 V 196 H 270 Z"/>
+    
+    <!-- A -->
+    <path fill-rule="evenodd" d="
+      M 380 60
+      H 408
+      L 444 196
+      H 412
+      L 404 162
+      H 384
+      L 376 196
+      H 344
+      Z
+      M 394 98
+      L 388 136
+      H 400
+      Z
+    "/>
+    
+    <!-- K -->
+    <path d="M 456 60 H 488 V 112 L 524 60 H 562 L 518 122 L 566 196 H 526 L 488 138 V 196 H 456 Z"/>
+    
+    <!-- E -->
+    <path d="M 580 60 H 648 V 90 H 612 V 114 H 642 V 142 H 612 V 166 H 650 V 196 H 580 Z"/>
+    
+    <!-- I -->
+    <path d="M 686 60 H 718 V 196 H 686 Z"/>
+    
+    <!-- D -->
+    <path fill-rule="evenodd" d="
+      M 738 60
+      H 796
+      C 840 60 864 88 864 128
+      C 864 168 840 196 796 196
+      H 738
+      Z
+      M 770 90
+      V 166
+      H 794
+      C 818 166 832 152 832 128
+      C 832 104 818 90 794 90
+      Z
+    "/>
+
+    <!-- Dimensional Cut Slice across the baseline -->
+    <rect x="270" y="210" width="340" height="8" rx="4"/>
+    <rect x="630" y="206" width="234" height="8" rx="4"/>
+    <polygon points="618,206 626,210 618,214 622,210"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-b" viewBox="0 0 256 256" x="592.667" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <title id="s164-title-b">Fake ID — Concept B: The Dimensional Glitch Monogram (F•ID)</title>
+  <!-- Lower Segment of the Monogram F-ID (Anchored Baseline) -->
+  <path fill="#0F1117" d="
+    M 56 148
+    L 56 210
+    A 10 10 0 0 0 66 220
+    H 96
+    A 10 10 0 0 0 106 210
+    V 166
+    H 168
+    A 10 10 0 0 0 178 156
+    V 138
+    L 168 148
+    H 106
+    V 148
+    Z
+  "/>
+  <!-- Upper Segment of the Monogram F-ID (Dimensionally Displaced by +14px X, -14px Y) -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 70 126
+    L 70 46
+    A 10 10 0 0 1 80 36
+    H 210
+    A 10 10 0 0 1 220 46
+    V 78
+    A 10 10 0 0 1 210 88
+    H 120
+    V 100
+    H 192
+    A 10 10 0 0 1 202 110
+    V 122
+    L 134 122
+    L 128 128
+    H 76
+    A 10 10 0 0 1 70 126
+    Z
+    M 152 54
+    H 170
+    V 72
+    H 152
+    Z
+  "/>
+  <!-- Dimensional Rift Sparks & Energy Particles (Mathematically Exact 45° Angles) -->
+  <polygon fill="#0F1117" points="204,136 208,148 220,152 208,156 204,168 200,156 188,152 200,148"/>
+  <polygon fill="#0F1117" points="40,84 43,93 52,96 43,99 40,108 37,99 28,96 37,93"/>
+  <rect fill="#0F1117" x="26" y="146" width="16" height="6" rx="3" transform="rotate(-45 26 146)"/>
+  <rect fill="#0F1117" x="186" y="32" width="20" height="6" rx="3" transform="rotate(-45 186 32)"/>
+</svg>
+</g><text x="624.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-b" viewBox="0 0 256 256" x="682.667" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <title id="s132-title-b">Fake ID — Concept B: The Dimensional Glitch Monogram (F•ID)</title>
+  <!-- Lower Segment of the Monogram F-ID (Anchored Baseline) -->
+  <path fill="#0F1117" d="
+    M 56 148
+    L 56 210
+    A 10 10 0 0 0 66 220
+    H 96
+    A 10 10 0 0 0 106 210
+    V 166
+    H 168
+    A 10 10 0 0 0 178 156
+    V 138
+    L 168 148
+    H 106
+    V 148
+    Z
+  "/>
+  <!-- Upper Segment of the Monogram F-ID (Dimensionally Displaced by +14px X, -14px Y) -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 70 126
+    L 70 46
+    A 10 10 0 0 1 80 36
+    H 210
+    A 10 10 0 0 1 220 46
+    V 78
+    A 10 10 0 0 1 210 88
+    H 120
+    V 100
+    H 192
+    A 10 10 0 0 1 202 110
+    V 122
+    L 134 122
+    L 128 128
+    H 76
+    A 10 10 0 0 1 70 126
+    Z
+    M 152 54
+    H 170
+    V 72
+    H 152
+    Z
+  "/>
+  <!-- Dimensional Rift Sparks & Energy Particles (Mathematically Exact 45° Angles) -->
+  <polygon fill="#0F1117" points="204,136 208,148 220,152 208,156 204,168 200,156 188,152 200,148"/>
+  <polygon fill="#0F1117" points="40,84 43,93 52,96 43,99 40,108 37,99 28,96 37,93"/>
+  <rect fill="#0F1117" x="26" y="146" width="16" height="6" rx="3" transform="rotate(-45 26 146)"/>
+  <rect fill="#0F1117" x="186" y="32" width="20" height="6" rx="3" transform="rotate(-45 186 32)"/>
+</svg>
+</g><text x="698.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-b" viewBox="0 0 256 256" x="740.667" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <title id="s116-title-b">Fake ID — Concept B: The Dimensional Glitch Monogram (F•ID)</title>
+  <!-- Lower Segment of the Monogram F-ID (Anchored Baseline) -->
+  <path fill="#0F1117" d="
+    M 56 148
+    L 56 210
+    A 10 10 0 0 0 66 220
+    H 96
+    A 10 10 0 0 0 106 210
+    V 166
+    H 168
+    A 10 10 0 0 0 178 156
+    V 138
+    L 168 148
+    H 106
+    V 148
+    Z
+  "/>
+  <!-- Upper Segment of the Monogram F-ID (Dimensionally Displaced by +14px X, -14px Y) -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 70 126
+    L 70 46
+    A 10 10 0 0 1 80 36
+    H 210
+    A 10 10 0 0 1 220 46
+    V 78
+    A 10 10 0 0 1 210 88
+    H 120
+    V 100
+    H 192
+    A 10 10 0 0 1 202 110
+    V 122
+    L 134 122
+    L 128 128
+    H 76
+    A 10 10 0 0 1 70 126
+    Z
+    M 152 54
+    H 170
+    V 72
+    H 152
+    Z
+  "/>
+  <!-- Dimensional Rift Sparks & Energy Particles (Mathematically Exact 45° Angles) -->
+  <polygon fill="#0F1117" points="204,136 208,148 220,152 208,156 204,168 200,156 188,152 200,148"/>
+  <polygon fill="#0F1117" points="40,84 43,93 52,96 43,99 40,108 37,99 28,96 37,93"/>
+  <rect fill="#0F1117" x="26" y="146" width="16" height="6" rx="3" transform="rotate(-45 26 146)"/>
+  <rect fill="#0F1117" x="186" y="32" width="20" height="6" rx="3" transform="rotate(-45 186 32)"/>
+</svg>
+</g><text x="748.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="592.6666666666667" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">B · Monogram F•ID</text><text x="592.6666666666667" y="814" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Monograma F fundido a ID com fratura</text><text x="592.6666666666667" y="840" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">diagonal de 45 graus e partculas de glitch</text><text x="592.6666666666667" y="866" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">dimensional.</text><rect x="1065.33" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-c" viewBox="0 0 256 256" x="1095.33" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <title id="c2-title-c">Fake ID — Concept C: The Hawaiian Arcade Emblem</title>
+  <!-- Main Coin/Badge Silhouette with Compound Cutouts -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 128 28
+    A 100 100 0 1 1 127.9 28
+    Z
+    M 128 40
+    A 88 88 0 1 0 128.1 40
+    Z
+  "/>
+  <!-- Central Emblem Body (Island Horizon + Palm + Dimensional Rift) -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 128 46
+    A 82 82 0 1 1 127.9 46
+    Z
+    M 70 178
+    H 186
+    A 82 82 0 0 1 128 210
+    A 82 82 0 0 1 70 178
+    Z
+    M 148 84
+    A 26 26 0 1 0 174 110
+    A 26 26 0 0 0 148 84
+    Z
+    M 94 174
+    C 96 150 102 136 112 124
+    L 116 126
+    C 106 138 102 152 100 174
+    Z
+    M 112 122
+    C 104 116 90 114 76 122
+    C 90 126 102 128 112 122
+    Z
+    M 114 120
+    C 110 106 100 96 84 94
+    C 94 104 104 114 114 120
+    Z
+    M 116 120
+    C 126 108 140 104 154 106
+    C 142 112 130 118 116 120
+    Z
+    M 116 124
+    C 128 126 142 132 150 142
+    C 138 136 126 130 116 124
+    Z
+  "/>
+  <!-- Mystic Multiverse Spark bursting across the Hawaiian Sun -->
+  <polygon fill="#0F1117" points="148,64 152,78 166,82 152,86 148,100 144,86 130,82 144,78"/>
+  <polygon fill="#0F1117" points="186,60 188,68 196,70 188,72 186,80 184,72 176,70 184,68"/>
+  <!-- Arcade Token Notches (at 0, 90, 180, 270 degrees) -->
+  <rect fill="#FFFFFF" x="123" y="24" width="10" height="12" rx="2"/>
+  <rect fill="#FFFFFF" x="123" y="220" width="10" height="12" rx="2"/>
+  <rect fill="#FFFFFF" x="24" y="123" width="12" height="10" rx="2"/>
+  <rect fill="#FFFFFF" x="220" y="123" width="12" height="10" rx="2"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="lockup-title-c" viewBox="0 0 900 256" x="1095.33" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+  <title id="l2-lockup-title-c">Fake ID — Concept C: The Hawaiian Arcade Emblem Lockup</title>
+  
+  <!-- SYMBOL -->
+  <g id="l2-symbol" transform="translate(14, 12) scale(0.91)">
+    <path fill="#0F1117" fill-rule="evenodd" d="
+      M 128 28
+      A 100 100 0 1 1 127.9 28
+      Z
+      M 128 40
+      A 88 88 0 1 0 128.1 40
+      Z
+    "/>
+    <path fill="#0F1117" fill-rule="evenodd" d="
+      M 128 46
+      A 82 82 0 1 1 127.9 46
+      Z
+      M 70 178
+      H 186
+      A 82 82 0 0 1 128 210
+      A 82 82 0 0 1 70 178
+      Z
+      M 148 84
+      A 26 26 0 1 0 174 110
+      A 26 26 0 0 0 148 84
+      Z
+      M 94 174
+      C 96 150 102 136 112 124
+      L 116 126
+      C 106 138 102 152 100 174
+      Z
+      M 112 122
+      C 104 116 90 114 76 122
+      C 90 126 102 128 112 122
+      Z
+      M 114 120
+      C 110 106 100 96 84 94
+      C 94 104 104 114 114 120
+      Z
+      M 116 120
+      C 126 108 140 104 154 106
+      C 142 112 130 118 116 120
+      Z
+      M 116 124
+      C 128 126 142 132 150 142
+      C 138 136 126 130 116 124
+      Z
+    "/>
+    <polygon fill="#0F1117" points="148,64 152,78 166,82 152,86 148,100 144,86 130,82 144,78"/>
+    <rect fill="#FFFFFF" x="123" y="24" width="10" height="12" rx="2"/>
+    <rect fill="#FFFFFF" x="123" y="220" width="10" height="12" rx="2"/>
+    <rect fill="#FFFFFF" x="24" y="123" width="12" height="10" rx="2"/>
+    <rect fill="#FFFFFF" x="220" y="123" width="12" height="10" rx="2"/>
+  </g>
+
+  <!-- WORDMARK: "FAKE ID" Bold Slab/Arcade Construction -->
+  <g id="l2-wordmark" fill="#0F1117">
+    <!-- F -->
+    <path d="M 270 60 H 338 V 90 H 302 V 116 H 332 V 144 H 302 V 196 H 270 Z"/>
+    
+    <!-- A -->
+    <path fill-rule="evenodd" d="
+      M 380 60
+      H 408
+      L 444 196
+      H 412
+      L 404 162
+      H 384
+      L 376 196
+      H 344
+      Z
+      M 394 98
+      L 388 136
+      H 400
+      Z
+    "/>
+    
+    <!-- K -->
+    <path d="M 456 60 H 488 V 112 L 524 60 H 562 L 518 122 L 566 196 H 526 L 488 138 V 196 H 456 Z"/>
+    
+    <!-- E -->
+    <path d="M 580 60 H 648 V 90 H 612 V 114 H 642 V 142 H 612 V 166 H 650 V 196 H 580 Z"/>
+    
+    <!-- I -->
+    <path d="M 686 60 H 718 V 196 H 686 Z"/>
+    
+    <!-- D -->
+    <path fill-rule="evenodd" d="
+      M 738 60
+      H 796
+      C 840 60 864 88 864 128
+      C 864 168 840 196 796 196
+      H 738
+      Z
+      M 770 90
+      V 166
+      H 794
+      C 818 166 832 152 832 128
+      C 832 104 818 90 794 90
+      Z
+    "/>
+
+    <!-- Subtle Subtitle Tagline Bar "HAWAII • EARTH-616" -->
+    <rect x="270" y="212" width="594" height="6" rx="3"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-c" viewBox="0 0 256 256" x="1095.33" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <title id="s264-title-c">Fake ID — Concept C: The Hawaiian Arcade Emblem</title>
+  <!-- Main Coin/Badge Silhouette with Compound Cutouts -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 128 28
+    A 100 100 0 1 1 127.9 28
+    Z
+    M 128 40
+    A 88 88 0 1 0 128.1 40
+    Z
+  "/>
+  <!-- Central Emblem Body (Island Horizon + Palm + Dimensional Rift) -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 128 46
+    A 82 82 0 1 1 127.9 46
+    Z
+    M 70 178
+    H 186
+    A 82 82 0 0 1 128 210
+    A 82 82 0 0 1 70 178
+    Z
+    M 148 84
+    A 26 26 0 1 0 174 110
+    A 26 26 0 0 0 148 84
+    Z
+    M 94 174
+    C 96 150 102 136 112 124
+    L 116 126
+    C 106 138 102 152 100 174
+    Z
+    M 112 122
+    C 104 116 90 114 76 122
+    C 90 126 102 128 112 122
+    Z
+    M 114 120
+    C 110 106 100 96 84 94
+    C 94 104 104 114 114 120
+    Z
+    M 116 120
+    C 126 108 140 104 154 106
+    C 142 112 130 118 116 120
+    Z
+    M 116 124
+    C 128 126 142 132 150 142
+    C 138 136 126 130 116 124
+    Z
+  "/>
+  <!-- Mystic Multiverse Spark bursting across the Hawaiian Sun -->
+  <polygon fill="#0F1117" points="148,64 152,78 166,82 152,86 148,100 144,86 130,82 144,78"/>
+  <polygon fill="#0F1117" points="186,60 188,68 196,70 188,72 186,80 184,72 176,70 184,68"/>
+  <!-- Arcade Token Notches (at 0, 90, 180, 270 degrees) -->
+  <rect fill="#FFFFFF" x="123" y="24" width="10" height="12" rx="2"/>
+  <rect fill="#FFFFFF" x="123" y="220" width="10" height="12" rx="2"/>
+  <rect fill="#FFFFFF" x="24" y="123" width="12" height="10" rx="2"/>
+  <rect fill="#FFFFFF" x="220" y="123" width="12" height="10" rx="2"/>
+</svg>
+</g><text x="1127.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-c" viewBox="0 0 256 256" x="1185.33" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <title id="s232-title-c">Fake ID — Concept C: The Hawaiian Arcade Emblem</title>
+  <!-- Main Coin/Badge Silhouette with Compound Cutouts -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 128 28
+    A 100 100 0 1 1 127.9 28
+    Z
+    M 128 40
+    A 88 88 0 1 0 128.1 40
+    Z
+  "/>
+  <!-- Central Emblem Body (Island Horizon + Palm + Dimensional Rift) -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 128 46
+    A 82 82 0 1 1 127.9 46
+    Z
+    M 70 178
+    H 186
+    A 82 82 0 0 1 128 210
+    A 82 82 0 0 1 70 178
+    Z
+    M 148 84
+    A 26 26 0 1 0 174 110
+    A 26 26 0 0 0 148 84
+    Z
+    M 94 174
+    C 96 150 102 136 112 124
+    L 116 126
+    C 106 138 102 152 100 174
+    Z
+    M 112 122
+    C 104 116 90 114 76 122
+    C 90 126 102 128 112 122
+    Z
+    M 114 120
+    C 110 106 100 96 84 94
+    C 94 104 104 114 114 120
+    Z
+    M 116 120
+    C 126 108 140 104 154 106
+    C 142 112 130 118 116 120
+    Z
+    M 116 124
+    C 128 126 142 132 150 142
+    C 138 136 126 130 116 124
+    Z
+  "/>
+  <!-- Mystic Multiverse Spark bursting across the Hawaiian Sun -->
+  <polygon fill="#0F1117" points="148,64 152,78 166,82 152,86 148,100 144,86 130,82 144,78"/>
+  <polygon fill="#0F1117" points="186,60 188,68 196,70 188,72 186,80 184,72 176,70 184,68"/>
+  <!-- Arcade Token Notches (at 0, 90, 180, 270 degrees) -->
+  <rect fill="#FFFFFF" x="123" y="24" width="10" height="12" rx="2"/>
+  <rect fill="#FFFFFF" x="123" y="220" width="10" height="12" rx="2"/>
+  <rect fill="#FFFFFF" x="24" y="123" width="12" height="10" rx="2"/>
+  <rect fill="#FFFFFF" x="220" y="123" width="12" height="10" rx="2"/>
+</svg>
+</g><text x="1201.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-c" viewBox="0 0 256 256" x="1243.33" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <title id="s216-title-c">Fake ID — Concept C: The Hawaiian Arcade Emblem</title>
+  <!-- Main Coin/Badge Silhouette with Compound Cutouts -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 128 28
+    A 100 100 0 1 1 127.9 28
+    Z
+    M 128 40
+    A 88 88 0 1 0 128.1 40
+    Z
+  "/>
+  <!-- Central Emblem Body (Island Horizon + Palm + Dimensional Rift) -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 128 46
+    A 82 82 0 1 1 127.9 46
+    Z
+    M 70 178
+    H 186
+    A 82 82 0 0 1 128 210
+    A 82 82 0 0 1 70 178
+    Z
+    M 148 84
+    A 26 26 0 1 0 174 110
+    A 26 26 0 0 0 148 84
+    Z
+    M 94 174
+    C 96 150 102 136 112 124
+    L 116 126
+    C 106 138 102 152 100 174
+    Z
+    M 112 122
+    C 104 116 90 114 76 122
+    C 90 126 102 128 112 122
+    Z
+    M 114 120
+    C 110 106 100 96 84 94
+    C 94 104 104 114 114 120
+    Z
+    M 116 120
+    C 126 108 140 104 154 106
+    C 142 112 130 118 116 120
+    Z
+    M 116 124
+    C 128 126 142 132 150 142
+    C 138 136 126 130 116 124
+    Z
+  "/>
+  <!-- Mystic Multiverse Spark bursting across the Hawaiian Sun -->
+  <polygon fill="#0F1117" points="148,64 152,78 166,82 152,86 148,100 144,86 130,82 144,78"/>
+  <polygon fill="#0F1117" points="186,60 188,68 196,70 188,72 186,80 184,72 176,70 184,68"/>
+  <!-- Arcade Token Notches (at 0, 90, 180, 270 degrees) -->
+  <rect fill="#FFFFFF" x="123" y="24" width="10" height="12" rx="2"/>
+  <rect fill="#FFFFFF" x="123" y="220" width="10" height="12" rx="2"/>
+  <rect fill="#FFFFFF" x="24" y="123" width="12" height="10" rx="2"/>
+  <rect fill="#FFFFFF" x="220" y="123" width="12" height="10" rx="2"/>
+</svg>
+</g><text x="1251.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="1095.3333333333335" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">C · Hawaiian Arcade Seal</text><text x="1095.3333333333335" y="814" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Moeda/selo retr arcade 90s unindo palmeira</text><text x="1095.3333333333335" y="840" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">do Hava e fenda csmica de Doutor Estranho.</text></svg>

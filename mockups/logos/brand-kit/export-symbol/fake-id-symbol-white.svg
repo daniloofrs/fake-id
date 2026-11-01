@@ -1,0 +1,57 @@
+<svg fill="#ffffff" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="symbol-color-title"><title>Fake ID</title>
+  <title id="symbol-color-title">Fake ID — Official Dimensional Glitch Symbol (Full Color)</title>
+  
+  <!-- Lower Segment (Hawaiian Arcade Gold - Anchored Reality) -->
+  <path fill="#ffffff" d="
+    M 56 148
+    L 56 210
+    A 10 10 0 0 0 66 220
+    H 96
+    A 10 10 0 0 0 106 210
+    V 166
+    H 168
+    A 10 10 0 0 0 178 156
+    V 138
+    L 168 148
+    H 106
+    V 148
+    Z
+  "/>
+  
+  <!-- Upper Segment (Doctor Strange Multiverse Cyan - Dimensionally Displaced) -->
+  <path fill="#ffffff" fill-rule="evenodd" d="
+    M 70 126
+    L 70 46
+    A 10 10 0 0 1 80 36
+    H 210
+    A 10 10 0 0 1 220 46
+    V 78
+    A 10 10 0 0 1 210 88
+    H 120
+    V 100
+    H 192
+    A 10 10 0 0 1 202 110
+    V 122
+    L 134 122
+    L 128 128
+    H 76
+    A 10 10 0 0 1 70 126
+    Z
+    M 152 54
+    H 170
+    V 72
+    H 152
+    Z
+  "/>
+  
+  <!-- Dimensional Rift Sparks & Energy Shards -->
+  <polygon fill="#ffffff" points="204,136 208,148 220,152 208,156 204,168 200,156 188,152 200,148"/>
+  <polygon fill="#ffffff" points="204,142 206,149 214,152 206,155 204,162 202,155 194,152 202,149"/>
+  
+  <polygon fill="#ffffff" points="40,84 43,93 52,96 43,99 40,108 37,99 28,96 37,93"/>
+  <polygon fill="#ffffff" points="40,88 42,94 48,96 42,98 40,104 38,98 32,96 38,94"/>
+  
+  <!-- Glitch Rift Slices -->
+  <rect fill="#ffffff" x="26" y="146" width="16" height="6" rx="3" transform="rotate(-45 26 146)"/>
+  <rect fill="#ffffff" x="186" y="32" width="20" height="6" rx="3" transform="rotate(-45 186 32)"/>
+</svg>

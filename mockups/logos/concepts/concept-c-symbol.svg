@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title-c">
+  <title id="title-c">Fake ID — Concept C: The Hawaiian Arcade Emblem</title>
+  <!-- Main Coin/Badge Silhouette with Compound Cutouts -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 128 28
+    A 100 100 0 1 1 127.9 28
+    Z
+    M 128 40
+    A 88 88 0 1 0 128.1 40
+    Z
+  "/>
+  <!-- Central Emblem Body (Island Horizon + Palm + Dimensional Rift) -->
+  <path fill="#0F1117" fill-rule="evenodd" d="
+    M 128 46
+    A 82 82 0 1 1 127.9 46
+    Z
+    M 70 178
+    H 186
+    A 82 82 0 0 1 128 210
+    A 82 82 0 0 1 70 178
+    Z
+    M 148 84
+    A 26 26 0 1 0 174 110
+    A 26 26 0 0 0 148 84
+    Z
+    M 94 174
+    C 96 150 102 136 112 124
+    L 116 126
+    C 106 138 102 152 100 174
+    Z
+    M 112 122
+    C 104 116 90 114 76 122
+    C 90 126 102 128 112 122
+    Z
+    M 114 120
+    C 110 106 100 96 84 94
+    C 94 104 104 114 114 120
+    Z
+    M 116 120
+    C 126 108 140 104 154 106
+    C 142 112 130 118 116 120
+    Z
+    M 116 124
+    C 128 126 142 132 150 142
+    C 138 136 126 130 116 124
+    Z
+  "/>
+  <!-- Mystic Multiverse Spark bursting across the Hawaiian Sun -->
+  <polygon fill="#0F1117" points="148,64 152,78 166,82 152,86 148,100 144,86 130,82 144,78"/>
+  <polygon fill="#0F1117" points="186,60 188,68 196,70 188,72 186,80 184,72 176,70 184,68"/>
+  <!-- Arcade Token Notches (at 0, 90, 180, 270 degrees) -->
+  <rect fill="#FFFFFF" x="123" y="24" width="10" height="12" rx="2"/>
+  <rect fill="#FFFFFF" x="123" y="220" width="10" height="12" rx="2"/>
+  <rect fill="#FFFFFF" x="24" y="123" width="12" height="10" rx="2"/>
+  <rect fill="#FFFFFF" x="220" y="123" width="12" height="10" rx="2"/>
+</svg>

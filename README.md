@@ -1,16 +1,16 @@
 <div align="center">
-  <img src="assets/banner_fake_id.png" alt="Fake ID" width="100%">
+  <img src="assets/banner_fake_id.png" alt="Fake ID: Multiverse Adventure" width="100%">
+  <br><br>
+  <img src="assets/ui/fake_id_logo_lockup.png" alt="Logotipo Oficial Fake ID" width="460">
 
-  # Fake ID
-
-  > McLovin usa uma identidade falsa mágica, rompe as barreiras do multiverso e precisa atravessar 11 dimensões para voltar para casa.
+  > **McLovin usa uma identidade falsa mágica, rompe as barreiras do multiverso e precisa atravessar 11 dimensões para voltar para casa.**
 
   [![Release](https://img.shields.io/badge/Release-v1.5.0-blueviolet?logo=github)](https://github.com/daniloofrs/Fake-id/releases)
   [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
   [![Pygame-CE](https://img.shields.io/badge/Pygame--CE-2.5.8-green?logo=pygame&logoColor=white)](https://pyga.me/)
   [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](https://github.com/daniloofrs/Fake-id)
   [![Build Standalone](https://img.shields.io/badge/Windows-Standalone%20EXE-orange)](https://github.com/daniloofrs/Fake-id/releases)
-  [![Test Suite](https://img.shields.io/badge/Tests-230%20Passing-brightgreen)](tests/)
+  [![Test Suite](https://img.shields.io/badge/Tests-296%20Passing-brightgreen)](tests/)
   [![Licença](https://img.shields.io/badge/Licen%C3%A7a-Acad%C3%AAmica-purple)](README.md#licenca-e-aviso-legal)
 </div>
 
@@ -30,6 +30,7 @@ Para fechar os portais e retornar para casa, McLovin precisa percorrer 11 dimens
 
 O projeto adota regras de desenvolvimento canônicas:
 
+- **Identidade visual & branding oficial:** Logotipo vetorial em proporção de ouro retro-arcade (**Monograma F•ID / Dimensional Glitch**) combinando o Dourado Havaiano (`#FFC000`) com o Ciano Multiversal (`#00E5FF`), escalável com fidelidade total de favicons de 16px (`fake_id.ico`) a monitores 4K.
 - **Resolução lógica fixa:** 640x360 pixels (proporção 16:9), escalada em múltiplos inteiros (3x = 1920x1080) na janela para manter nitidez pixel-perfect e visão ampla da arena.
 - **Progressão linear determinística:** 11 fases fixas em ordem estrita. O jogo não é roguelike: não há permadeath nem geração procedural de mapas.
 - **Separação estrita entre dados e lógica:** Cada fase é representada por um arquivo declarativo em `levels/level_XX.py` contendo apenas dados (cenário, lista de inimigos, ondas de spawn, perigos e recompensas), sem regras de execução no arquivo de dados.
@@ -126,13 +127,18 @@ Fake-id/
 ├── idiomas.py           # Suporte bilíngue completo (Português e Inglês)
 ├── build.py             # Script de compilação automatizada com PyInstaller
 ├── levels/              # Arquivos de dados puros das fases (level_01.py a level_11.py)
-├── assets/              # Sprites, efeitos sonoros, músicas e fontes tipográficas
-└── tests/               # 230 testes automatizados cobrindo combate, saves e progressão
+├── assets/              # Sprites, sons, nova identidade visual oficial (logo, ícones .ico)
+└── tests/               # 296 testes automatizados cobrindo combate, IA de chefes e progressão
 ```
 
 ---
 
 ## Modos de jogo e menus
+
+<div align="center">
+  <img src="assets/menu_abertura.png" alt="Tela de Menu Oficial do Fake ID" width="90%">
+  <p><i>Tela de abertura oficial: novo logotipo vetorial, campo estelar com parallax e carteira holográfica do Havaí.</i></p>
+</div>
 
 O menu inicial oferece acesso a todos os modos e recursos:
 
@@ -205,7 +211,7 @@ python main.py
 
 ## Testes automatizados
 
-O projeto tem 230 testes automatizados cobrindo combate, cálculo de dano, integridade atômica de saves, transições de cena e conformidade das fases:
+O projeto tem 296 testes automatizados cobrindo combate, IA dos Campeões Alfa, cálculo de dano, integridade atômica de saves, transições de cena e conformidade das fases:
 
 ```bash
 # Executa todos os testes unitários
