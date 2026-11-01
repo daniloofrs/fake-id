@@ -83,5 +83,13 @@ class TestUILegibilidade(unittest.TestCase):
             self.assertNotIn(c, codigo_ui, f"Caractere com risco de tofu encontrado em ui.py: {c}")
 
 
+    def test_favicon_index_html(self):
+        """Verifica se index.html referencia corretamente os novos icones."""
+        from pathlib import Path
+        html = Path("index.html").read_text(encoding="utf-8")
+        self.assertIn("assets/ui/fake_id.ico", html)
+        self.assertIn("assets/ui/fake_id_symbol.png", html)
+
+
 if __name__ == "__main__":
     unittest.main()
