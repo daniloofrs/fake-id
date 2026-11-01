@@ -465,6 +465,95 @@ class UI:
 
         return 114
 
+    def _desenhar_marcador_hollow_knight(self, surface: pygame.Surface, x: int, y: int, direcao: int, tick: int) -> None:
+        """
+        Desenha o marcador procedural de diamante e asas laterais em estilo Hollow Knight.
+        direcao = -1 para o marcador à esquerda, 1 para o marcador à direita.
+        """
+        ox = int(math.sin(tick * 0.10) * 2.0) * direcao
+        cx = x + ox
+        cy = y
+
+        cor_diamante = (255, 255, 255)
+        cor_linha = (210, 230, 255)
+
+        # Diamante central
+        pts_diamante = [
+            (cx - 3, cy),
+            (cx, cy - 4),
+            (cx + 3, cy),
+            (cx, cy + 4),
+        ]
+        pygame.draw.polygon(surface, cor_diamante, pts_diamante)
+        pygame.draw.polygon(surface, (180, 210, 250), pts_diamante, 1)
+
+        # Asa / cauda horizontal ornamental
+        tail_start = cx - 4 if direcao == -1 else cx + 4
+        tail_end = cx - 14 if direcao == -1 else cx + 14
+        pygame.draw.line(surface, cor_linha, (tail_start, cy), (tail_end, cy), 1)
+
+        # Asas pontiagudas decorativas
+        mid_x = cx - 9 if direcao == -1 else cx + 9
+        fin_x = cx - 13 if direcao == -1 else cx + 13
+        pygame.draw.line(surface, cor_linha, (mid_x, cy), (fin_x, cy - 3), 1)
+        pygame.draw.line(surface, cor_linha, (mid_x, cy), (fin_x, cy + 3), 1)
+
+    def _desenhar_menu_hollow_knight(
+        self,
+        surface: pygame.Surface,
+        tick: int,
+        opcao_selecionada: int,
+        tem_save: bool = False,
+        dados_save: dict | None = None,
+    ) -> None:
+        """
+        Renderiza a lista vertical centralizada de opções do menu em estética Hollow Knight:
+        - Alinhamento central estrito (X = 320);
+        - Espaçamento arejado e limpo;
+        - Marcadores de diamante e asas nas laterais da opção selecionada;
+        - Tipografia luminosa suave.
+        """
+        import idiomas
+
+        opcoes = [
+            (idiomas.t("menu_novo_jogo"), True),
+            (idiomas.t("menu_continuar"), tem_save),
+            (idiomas.t("menu_selecao_fases"), tem_save),
+            (idiomas.t("menu_codice"), True),
+            (idiomas.t("menu_conquistas"), True),
+            (idiomas.t("menu_sala_retro"), True),
+            (idiomas.t("menu_configuracoes"), True),
+            (idiomas.t("menu_creditos"), True),
+            (idiomas.t("menu_sair"), True),
+        ]
+
+        cx = LARGURA // 2
+        y_base = 118
+        espaco_y = 21
+
+        for idx, (nome, habilitada) in enumerate(opcoes):
+            cy = y_base + idx * espaco_y
+            sel = (idx == opcao_selecionada)
+
+            if not habilitada:
+                cor_texto = (70, 80, 95)
+                self._texto(surface, nome, self.fonte_hud_bold, cor_texto, center=(cx, cy), sombra=True)
+            elif sel:
+                # Opção ativa: branco luminoso brilhante com halo
+                cor_texto = (255, 255, 255)
+                self._texto(surface, nome, self.fonte_hud_bold, (180, 215, 255), center=(cx, cy + 1), sombra=False)
+                self._texto(surface, nome, self.fonte_hud_bold, cor_texto, center=(cx, cy), sombra=False)
+
+                # Mede largura do texto para posicionar os marcadores procedurais
+                largura_txt = self.fonte_hud_bold.size(nome)[0]
+                offset_marcador = largura_txt // 2 + 16
+                self._desenhar_marcador_hollow_knight(surface, cx - offset_marcador, cy, direcao=-1, tick=tick)
+                self._desenhar_marcador_hollow_knight(surface, cx + offset_marcador, cy, direcao=1, tick=tick)
+            else:
+                # Opção inativa: prata suave com respiro
+                cor_texto = (168, 182, 202)
+                self._texto(surface, nome, self.fonte_hud_bold, cor_texto, center=(cx, cy), sombra=True)
+
     def _obter_frames_walk_bestiario(
         self,
         caminho_sprite: str | None,
