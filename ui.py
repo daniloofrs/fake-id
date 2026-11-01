@@ -225,6 +225,9 @@ class UI:
         except Exception:
             pass
 
+        self.tema_menu: str = "hollow_knight"
+        self._inicializar_atmosfera_hollow_knight()
+
     def definir_modo_daltonico(self, modo: str) -> None:
         """Ajusta as cores primárias do jogo para o modo de daltonismo informado."""
         self.modo_daltonico = modo.lower() if modo.lower() in PALETAS_DALTONISMO else "padrao"
@@ -233,6 +236,102 @@ class UI:
         self.cor_amarelo = pal["amarelo"]
         self.cor_vermelho = pal["vermelho"]
         self.cor_ciano = pal["ciano"]
+
+    def _inicializar_atmosfera_hollow_knight(self) -> None:
+        """
+        Pré-renderiza e armazena em cache os componentes da atmosfera gótica de Hollow Knight:
+        - Vinheta profunda de bordas e cantos escurecidos;
+        - Feixes volumétricos de luz (god-rays translúcidos);
+        - Lista de 24 partículas de esporos com parâmetros determinísticos de drift.
+        """
+        # 1. Superfície de vinheta profunda
+        self._surf_vinheta_hk = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+        for r_v in range(130, 0, -15):
+            alpha_v = int((1.0 - (r_v / 130.0)) * 140)
+            pygame.draw.circle(self._surf_vinheta_hk, (0, 0, 0, alpha_v), (0, 0), r_v)
+            pygame.draw.circle(self._surf_vinheta_hk, (0, 0, 0, alpha_v), (LARGURA, 0), r_v)
+            pygame.draw.circle(self._surf_vinheta_hk, (0, 0, 0, alpha_v), (0, ALTURA), r_v)
+            pygame.draw.circle(self._surf_vinheta_hk, (0, 0, 0, alpha_v), (LARGURA, ALTURA), r_v)
+
+        for y_top in range(24):
+            a_top = int(120 * (1.0 - y_top / 24.0))
+            pygame.draw.line(self._surf_vinheta_hk, (0, 0, 0, a_top), (0, y_top), (LARGURA, y_top))
+        for y_bot in range(ALTURA - 28, ALTURA):
+            a_bot = int(140 * ((y_bot - (ALTURA - 28)) / 28.0))
+            pygame.draw.line(self._surf_vinheta_hk, (0, 0, 0, a_bot), (0, y_bot), (LARGURA, y_bot))
+
+        # 2. Superfície de god-rays volumétricos
+        self._surf_godrays_hk = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+        feixes = [
+            [(160, 0), (220, 0), (190, ALTURA), (120, ALTURA), 14],
+            [(260, 0), (330, 0), (340, ALTURA), (250, ALTURA), 18],
+            [(380, 0), (450, 0), (470, ALTURA), (390, ALTURA), 16],
+            [(490, 0), (550, 0), (590, ALTURA), (510, ALTURA), 12],
+        ]
+        for x1, x2, x3, x4, alpha_base in feixes:
+            cor_feixe = (215, 235, 255, alpha_base)
+            pygame.draw.polygon(self._surf_godrays_hk, cor_feixe, [x1, x2, x3, x4])
+
+        # 3. Conjunto fixo e determinístico de 24 partículas de esporos/poeira flutuante
+        self._esporos_hk: list[dict] = []
+        for i in range(24):
+            self._esporos_hk.append({
+                "x": float((i * 27 + 13) % LARGURA),
+                "y": float((i * 15 + 7) % ALTURA),
+                "vel_y": 0.25 + (i % 4) * 0.12,
+                "amp_x": 4.0 + (i % 3) * 2.5,
+                "freq_x": 0.02 + (i % 5) * 0.008,
+                "fase": float(i * 1.3),
+                "raio": 1 if i % 3 != 0 else (2 if i % 2 == 0 else 3),
+                "alpha": 90 if i % 4 == 0 else (140 if i % 2 == 0 else 190),
+                "cor_base": (210, 230, 255) if i % 3 == 0 else (140, 160, 190),
+            })
+
+    def _desenhar_fundo_hollow_knight(self, surface: pygame.Surface, tick: int) -> None:
+        """
+        Renderiza o cenário atmosférico profundo de Hollow Knight:
+        - Fundo azul-ardósia escuro com gradiente vertical;
+        - Feixes volumétricos de luz com respiração de transparência;
+        - Partículas de esporos e poeira flutuando organicamente com física senoidal;
+        - Vinheta escura acentuada nas bordas e cantos.
+        """
+        surface.fill((8, 11, 18))
+        for gy in range(0, ALTURA, 8):
+            interp = gy / float(ALTURA)
+            cor_linha = (
+                int(12 * (1.0 - interp) + 4 * interp),
+                int(16 * (1.0 - interp) + 6 * interp),
+                int(26 * (1.0 - interp) + 12 * interp),
+            )
+            pygame.draw.rect(surface, cor_linha, (0, gy, LARGURA, 8))
+
+        surface.blit(self._surf_godrays_hk, (0, 0))
+
+        for esp in self._esporos_hk:
+            esp["y"] -= esp["vel_y"]
+            if esp["y"] < -5:
+                esp["y"] = ALTURA + 5
+                esp["x"] = (esp["x"] + 83) % LARGURA
+
+            ox = math.sin(tick * esp["freq_x"] + esp["fase"]) * esp["amp_x"]
+            px = round(esp["x"] + ox) % LARGURA
+            py = round(esp["y"])
+
+            pulso_a = int(esp["alpha"] * (0.8 + 0.2 * math.sin(tick * 0.05 + esp["fase"])))
+            raio = esp["raio"]
+            if raio <= 1:
+                cor_p = (
+                    min(255, esp["cor_base"][0]),
+                    min(255, esp["cor_base"][1]),
+                    min(255, esp["cor_base"][2]),
+                )
+                surface.set_at((px, py), cor_p)
+            else:
+                s_part = pygame.Surface((raio * 2 + 2, raio * 2 + 2), pygame.SRCALPHA)
+                pygame.draw.circle(s_part, (*esp["cor_base"], min(255, pulso_a)), (raio + 1, raio + 1), raio)
+                surface.blit(s_part, (px - raio - 1, py - raio - 1))
+
+        surface.blit(self._surf_vinheta_hk, (0, 0))
 
     def _obter_frames_walk_bestiario(
         self,
