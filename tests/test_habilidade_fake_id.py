@@ -41,6 +41,16 @@ class TestHabilidadeFakeID(unittest.TestCase):
         self.assertEqual(self.player.cooldown_fake_id, 899)
         self.assertEqual(self.player.timer_anim_fake_id, 39)
 
+    def test_reset_fase_limpa_cooldown_fake_id(self):
+        """Valida que reiniciar a fase restaura o cooldown da habilidade para zero imediatamente."""
+        self.player.ativar_habilidade_fake_id()
+        self.assertGreater(self.player.cooldown_fake_id, 0)
+        self.assertGreater(self.player.timer_anim_fake_id, 0)
+
+        self.player.reset_fase((80, 80))
+        self.assertEqual(self.player.cooldown_fake_id, 0)
+        self.assertEqual(self.player.timer_anim_fake_id, 0)
+
     def test_inimigo_atordoado_com_fake_id(self):
         """Valida que inimigo atordoado com timer_confuso_fake_id não se move nem ataca."""
         inimigo = Enemy(x=180, y=180, vida=50, vel=1.5, dano=10, tipo="slime")

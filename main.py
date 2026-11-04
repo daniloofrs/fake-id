@@ -2333,13 +2333,7 @@ class Jogo:
                                 self.conquistas.desbloquear("heroi_do_bairro")
                             else:
                                 self.executar_habilidade_fake_id()
-                    else:
-                        if evento.key == pygame.K_e:
-                            if "Teia do Homem-Aranha" in self.player.itens:
-                                self.player.usar_teia(self.pontos_teia, self.paredes)
-                                self.conquistas.desbloquear("heroi_do_bairro")
-                            else:
-                                self.executar_habilidade_fake_id()
+
 
                 elif self.estado == ESTADO_PAUSA:
                     if evento.key in (pygame.K_UP, pygame.K_w):

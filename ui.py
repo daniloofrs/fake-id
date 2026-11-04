@@ -1481,7 +1481,7 @@ class UI:
         # 2. Habilidade Fake-ID de Honolulu (Atordoamento Cômico)
         cd_fake_id = getattr(player, "cooldown_fake_id", 0)
         pronto_fake_id = cd_fake_id <= 0
-        txt_fid = "[ID: PRONTO (E)]" if pronto_fake_id else f"[ID: {round(cd_fake_id / 60)}s]"
+        txt_fid = "[ID: PRONTO (E)]" if pronto_fake_id else f"[ID: {math.ceil(cd_fake_id / 60)}s]"
         cor_fid = (255, 215, 0) if pronto_fake_id else (140, 150, 170)
         w_fid = self.fonte_pequena.size(txt_fid)[0] + 6
         r_fid = pygame.Rect(cur_x, pos_y_sub, w_fid, 12)

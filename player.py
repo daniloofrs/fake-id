@@ -669,6 +669,8 @@ class Player:
         self.dash_cooldown = 0
         self.sombras_dash.clear()
         self.supremo_timer = 0
+        self.cooldown_fake_id = 0
+        self.timer_anim_fake_id = 0
         if self.arma_equipada is not None and self.arma_equipada not in self.obter_armas_disponiveis():
             self.arma_equipada = None
 
