@@ -621,6 +621,7 @@ class GerenciadorCodec:
         self.velocidade_typewriter: float = 1.6  # caracteres por frame
         self.ativo: bool = False
         self.tick_interno: int = 0
+        self._cache_retratos_30: dict[int, pygame.Surface] = {}
         self.ultimo_alerta_hp: int = -9999
         self.barks_disparados: set[str] = set()
 
@@ -799,7 +800,10 @@ class GerenciadorCodec:
 
         if retrato_surf is not None:
             if retrato_surf.get_size() != (30, 30):
-                ret_desenho = pygame.transform.scale(retrato_surf, (30, 30))
+                ret_id = id(retrato_surf)
+                if ret_id not in self._cache_retratos_30:
+                    self._cache_retratos_30[ret_id] = pygame.transform.scale(retrato_surf, (30, 30))
+                ret_desenho = self._cache_retratos_30[ret_id]
             else:
                 ret_desenho = retrato_surf
             surface.blit(ret_desenho, (moldura_ret.x + 3, moldura_ret.y + 3))

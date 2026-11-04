@@ -2650,6 +2650,10 @@ class Jogo:
                                 nome_sfx = chave.replace("sfx_", "")
                                 self.audio.tocar(nome_sfx)
                     elif self.estado == ESTADO_FASE:
+                        if getattr(self, "congelar_combate_intro", 0) > 0:
+                            self.pular_intro_campeao()
+                        elif getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo:
+                            self.gerenciador_codec.avancar_ou_fechar()
                         if getattr(self, "dialogo_fase_ativo", False):
                             self._dispensar_dialogo_fase()
                         elif self.player.cooldown_ataque == 0 and not self.player.atacando and self.player.dash_timer <= 0:
@@ -4196,9 +4200,13 @@ class Jogo:
                     self.player.kb_vx = pdx / pdist * 4.5
                     self.player.kb_vy = pdy / pdist * 4.5
 
-            # 5. Atualização dos mascotes ativos (bloqueia mira e disparo durante diálogos e falas)
+            # 5. Atualização dos mascotes ativos (bloqueia mira e disparo durante diálogos e freeze-frame)
             total_mascotes = len(self.mascotes_ativos)
-            dialogo_em_curso = getattr(self, "dialogo_fase_ativo", False) or getattr(self, "timer_fala_fase", 0) > 0
+            dialogo_em_curso = (
+                getattr(self, "dialogo_fase_ativo", False)
+                or getattr(self, "timer_fala_fase", 0) > 0
+                or getattr(self, "congelar_combate_intro", 0) > 0
+            )
             for idx, mascote in enumerate(self.mascotes_ativos):
                 novos = mascote.atualizar(
                     self.player.x,

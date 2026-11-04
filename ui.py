@@ -1539,7 +1539,8 @@ class UI:
         if frag_val > 0 and id_fase != 99:
             txt_frag = f"FRAG {frag_val}/10"
             w_f = self.fonte_pequena.size(txt_frag)[0] + 8
-            r_frag = pygame.Rect(LARGURA - w_f - 8, 23, w_f, 12)
+            # Ancorado à esquerda do bloco de hordas no topo (y=7), deixando y=24 100% livre para Eventos
+            r_frag = pygame.Rect(LARGURA - w_dir - w_f - 14, 7, w_f, 12)
             pygame.draw.rect(surface, (10, 14, 24, 200), r_frag, border_radius=3)
             pygame.draw.rect(surface, CIANO, r_frag, width=1, border_radius=3)
             self._texto(surface, txt_frag, self.fonte_pequena, CIANO, center=r_frag.center, sombra=False)
