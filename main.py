@@ -803,8 +803,10 @@ class Jogo:
         self.chefe: Enemy | None = None
         self.campeao_horda: Enemy | None = None
         self.vs_splash_timer: int = 0
-        self.vs_splash_duracao: int = 110
+        self.vs_splash_duracao: int = 60
         self.vs_splash_alvo: Enemy | None = None
+        self.congelar_combate_intro: int = 0
+        self.confronto_codec_pendente: int | None = None
         self.timer_morte_chefe: int = 0
         self.morte_chefe_iniciada: bool = False
         self.fake_id_drop_pos: tuple[float, float] = (0.0, 0.0)
@@ -1265,6 +1267,8 @@ class Jogo:
         self.campeao_horda = None
         self.vs_splash_timer = 0
         self.vs_splash_alvo = None
+        self.congelar_combate_intro = 0
+        self.confronto_codec_pendente = None
         self.timer_morte_chefe = 0
         self.morte_chefe_iniciada = False
         self.fake_id_drop_pos = (0.0, 0.0)
@@ -1478,6 +1482,15 @@ class Jogo:
             cor_base=(0, 240, 255),
         )
 
+    def pular_intro_campeao(self) -> None:
+        """Pula instantaneamente a vinheta/freeze-frame de introdução do Campeão Alfa ou Chefe Final."""
+        self.congelar_combate_intro = 0
+        self.vs_splash_timer = 0
+        if getattr(self, "confronto_codec_pendente", None) is not None:
+            if hasattr(self, "gerenciador_codec"):
+                self.gerenciador_codec.iniciar_confronto_campeao(self.confronto_codec_pendente)
+            self.confronto_codec_pendente = None
+
     def iniciar_maratona(self) -> None:
         """Inicia o modo arcade Maratona Multiversal (20 ondas contínuas de hordas variadas)."""
         self.modo_maratona = True
@@ -1611,16 +1624,16 @@ class Jogo:
             campeao.vida_ghost = float(campeao.vida_max)
             self.campeao_horda = campeao
             self.vs_splash_alvo = campeao
-            self.vs_splash_duracao = 110
-            self.vs_splash_timer = 110
-            if hasattr(self, "gerenciador_codec"):
-                self.gerenciador_codec.iniciar_confronto_campeao(self.fase_atual)
+            self.vs_splash_duracao = 60
+            self.vs_splash_timer = 60
+            self.congelar_combate_intro = 60
+            self.confronto_codec_pendente = self.fase_atual
         elif numero_horda == 3 and self.fase_atual == 11 and self.chefe is not None:
             self.vs_splash_alvo = self.chefe
-            self.vs_splash_duracao = 120
-            self.vs_splash_timer = 120
-            if hasattr(self, "gerenciador_codec"):
-                self.gerenciador_codec.iniciar_confronto_campeao(11)
+            self.vs_splash_duracao = 60
+            self.vs_splash_timer = 60
+            self.congelar_combate_intro = 60
+            self.confronto_codec_pendente = 11
 
     def _spawna_horda_maratona(self, onda: int) -> None:
         """Spawna a horda com múltiplos inimigos variados correspondente à onda informada (1 a 20)."""
@@ -2322,8 +2335,10 @@ class Jogo:
                         self.executar_supremo_jogador()
                     elif evento.key == pygame.K_f:
                         self.executar_habilidade_fake_id()
-                    elif evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_z, pygame.K_j, pygame.K_e):
-                        if getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo:
+                    elif evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_z, pygame.K_j, pygame.K_e, pygame.K_ESCAPE):
+                        if getattr(self, "congelar_combate_intro", 0) > 0:
+                            self.pular_intro_campeao()
+                        elif getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo:
                             self.gerenciador_codec.avancar_ou_fechar()
                         if getattr(self, "dialogo_fase_ativo", False):
                             self._dispensar_dialogo_fase()
@@ -3847,7 +3862,17 @@ class Jogo:
                     self.player.usar_teia(self.pontos_teia, self.paredes)
 
                 dialogo_em_curso = getattr(self, "dialogo_fase_ativo", False) or getattr(self, "timer_fala_fase", 0) > 0
-                if dialogo_em_curso:
+                em_freeze_intro = getattr(self, "congelar_combate_intro", 0) > 0
+                if em_freeze_intro:
+                    self.congelar_combate_intro -= 1
+                    self.player.andando = False
+                    self.player.atacando = False
+                    self.player.tempo_ataque = 0
+                    self.player.animador.definir_estado("idle")
+                    self.player.atualizar()
+                    if gp_atk:
+                        self.pular_intro_campeao()
+                elif dialogo_em_curso:
                     # Durante os diálogos da fase, o protagonista não se mexe e não ataca para o jogador ler com calma
                     self.player.andando = False
                     self.player.atacando = False
@@ -4051,7 +4076,7 @@ class Jogo:
                             self._verificar_morte_inimigo(inimigo)
 
                 # 2. Inimigo persegue o jogador e causa dano por contato (desacelerado durante Slow-Motion Finisher)
-                if not getattr(self, "dialogo_fase_ativo", False) and getattr(self, "timer_fala_fase", 0) <= 0:
+                if not getattr(self, "dialogo_fase_ativo", False) and getattr(self, "timer_fala_fase", 0) <= 0 and getattr(self, "congelar_combate_intro", 0) <= 0:
                     if not em_slowmo or self.slowmo_timer % 2 == 0:
                         inimigo.atualizar(self.player.rect, self.paredes, alvo_olhando_direita=self.player.olhando_direita)
 
@@ -4363,6 +4388,10 @@ class Jogo:
             self.sistema_clima.atualizar(1.0)
         if getattr(self, "vs_splash_timer", 0) > 0:
             self.vs_splash_timer -= 1
+            if self.vs_splash_timer == 0 and getattr(self, "confronto_codec_pendente", None) is not None:
+                if hasattr(self, "gerenciador_codec"):
+                    self.gerenciador_codec.iniciar_confronto_campeao(self.confronto_codec_pendente)
+                self.confronto_codec_pendente = None
         if hasattr(self, "gerenciador_codec"):
             self.gerenciador_codec.atualizar(1.0)
             if self.player.vida < self.player.vida_max * 0.3:
