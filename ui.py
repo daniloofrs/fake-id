@@ -226,6 +226,7 @@ class UI:
             pass
 
         self.tema_menu: str = "hollow_knight"
+        self.estilo_hud: str = "minimalista"
         self._inicializar_atmosfera_hollow_knight()
 
     def definir_modo_daltonico(self, modo: str) -> None:
@@ -1368,6 +1369,245 @@ class UI:
         horda_atual: int = 1,
         total_hordas: int = 3,
     ) -> None:
+        """Roteia a renderização do HUD conforme estilo configurado (minimalista ou clássico)."""
+        if getattr(self, "estilo_hud", "minimalista") == "minimalista":
+            self._desenhar_hud_minimalista(
+                surface, player, id_fase, nome_fase, inimigos_derrotados,
+                inimigos_total, tempo_speedrun, combo, combo_timer,
+                combo_max_timer, combo_rank, inimigos, fragmento_pos,
+                horda_atual, total_hordas,
+            )
+        else:
+            self._desenhar_hud_classico(
+                surface, player, id_fase, nome_fase, inimigos_derrotados,
+                inimigos_total, tempo_speedrun, combo, combo_timer,
+                combo_max_timer, combo_rank, inimigos, fragmento_pos,
+                horda_atual, total_hordas,
+            )
+
+    def _desenhar_hud_minimalista(
+        self,
+        surface: pygame.Surface,
+        player: Any,
+        id_fase: int,
+        nome_fase: str,
+        inimigos_derrotados: int = 0,
+        inimigos_total: int = 0,
+        tempo_speedrun: str | None = None,
+        combo: int = 0,
+        combo_timer: int = 0,
+        combo_max_timer: int = 150,
+        combo_rank: str = "",
+        inimigos: list[Any] | None = None,
+        fragmento_pos: tuple[float, float] | None = None,
+        horda_atual: int = 1,
+        total_hordas: int = 3,
+    ) -> None:
+        """
+        HUD Minimalista e Periférico de alta legibilidade (Foco e Despoluição Visual):
+        - Canto Superior Esquerdo: Retrato, vida e dash compactos (y <= 32).
+        - Canto Superior Direito: Horda e Kills compactos sem molduras maciças.
+        - Centro da Tela: 100% LIMPO e DESOBSTRUÍDO durante a batalha.
+        - Radar de borda inteligente: Exibido apenas se sobrarem <= 2 inimigos vivos na arena.
+        """
+        # -------------------------------------------------------------------------
+        # CANTO SUPERIOR ESQUERDO: Perfil, Vida e Dash Compactos
+        # -------------------------------------------------------------------------
+        rx, ry, rw, rh = 8, 5, 22, 22
+        pygame.draw.rect(surface, (10, 14, 24), (rx - 1, ry - 1, rw + 2, rh + 2), border_radius=4)
+        self._desenhar_retrato_mclovin(surface, player, x=rx, y=ry)
+        pygame.draw.rect(surface, (0, 210, 255), (rx - 1, ry - 1, rw + 2, rh + 2), width=1, border_radius=4)
+
+        vida = max(0, int(getattr(player, "vida", 0)))
+        vida_max = max(1, int(getattr(player, "vida_max", 1)))
+        vida_ghost = max(float(vida), float(getattr(player, "vida_ghost", vida)))
+        prop_vida = max(0.0, min(1.0, vida / vida_max))
+        prop_ghost = max(0.0, min(1.0, vida_ghost / vida_max))
+        cor_vida = self.cor_verde if prop_vida > 0.5 else self.cor_amarelo if prop_vida > 0.25 else self.cor_vermelho
+
+        # Barra de Vida Minimalista
+        larg_barra = 120
+        alt_barra = 7
+        bx, by = 34, 5
+        r_calha = pygame.Rect(bx, by, larg_barra, alt_barra)
+        pygame.draw.rect(surface, (12, 16, 26, 220), r_calha, border_radius=3)
+        pygame.draw.rect(surface, (45, 60, 85), r_calha, width=1, border_radius=3)
+
+        w_ghost = round((larg_barra - 2) * prop_ghost)
+        if w_ghost > 0:
+            pygame.draw.rect(surface, (230, 126, 34), (bx + 1, by + 1, w_ghost, alt_barra - 2), border_radius=2)
+        w_vida = round((larg_barra - 2) * prop_vida)
+        if w_vida > 0:
+            pygame.draw.rect(surface, cor_vida, (bx + 1, by + 1, w_vida, alt_barra - 2), border_radius=2)
+            pygame.draw.line(surface, (255, 255, 255, 120), (bx + 1, by + 1), (bx + w_vida, by + 1))
+
+        # Texto numérico compacto ao lado da barra
+        self._texto(surface, f"{vida}/{vida_max}", self.fonte_pequena, (240, 245, 255), topleft=(bx + larg_barra + 6, by - 1))
+
+        # Medidor de Dash Minimalista (linha fina neon)
+        dash_timer = getattr(player, "dash_cooldown", getattr(player, "dash_cooldown_timer", 0))
+        dash_max = getattr(player, "dash_cooldown_max", 35)
+        prop_dash = 1.0 if dash_max <= 0 else max(0.0, min(1.0, 1.0 - (dash_timer / dash_max)))
+        r_dash = pygame.Rect(bx, by + alt_barra + 2, larg_barra, 3)
+        pygame.draw.rect(surface, (14, 18, 28, 200), r_dash, border_radius=1)
+        w_dash = round(larg_barra * prop_dash)
+        if w_dash > 0:
+            cor_dash = (0, 230, 255) if prop_dash >= 1.0 else (0, 140, 180)
+            pygame.draw.rect(surface, cor_dash, (bx, by + alt_barra + 2, w_dash, 3), border_radius=1)
+
+        # Sub-linha compacta: Arma Ativa, Habilidade Fake-ID e Supremo
+        pos_y_sub = by + alt_barra + 7
+        cur_x = bx
+
+        # 1. Micro-slot de Arma
+        tipo_arma = ""
+        if hasattr(player, "obter_tipo_arma"):
+            tipo_arma = player.obter_tipo_arma()
+        nomes_armas = {
+            "fake_id": ("FAKE ID", (255, 215, 0)),
+            "lamina": ("LÂMINA", (255, 120, 40)),
+            "picareta": ("PICARETA", (0, 220, 255)),
+            "teia": ("TEIA", (255, 80, 80)),
+            "faca": ("FACA", (230, 60, 60)),
+        }
+        nome_txt, cor_arma = nomes_armas.get(tipo_arma, ("SOCO", (170, 190, 215)))
+        w_slot = self.fonte_pequena.size(f"[{nome_txt}]")[0] + 6
+        r_slot = pygame.Rect(cur_x, pos_y_sub, w_slot, 12)
+        pygame.draw.rect(surface, (10, 14, 24, 200), r_slot, border_radius=3)
+        pygame.draw.rect(surface, cor_arma, r_slot, width=1, border_radius=3)
+        self._texto(surface, f"[{nome_txt}]", self.fonte_pequena, cor_arma, center=r_slot.center, sombra=False)
+        cur_x += w_slot + 4
+
+        # 2. Habilidade Fake-ID de Honolulu (Atordoamento Cômico)
+        cd_fake_id = getattr(player, "cooldown_fake_id", 0)
+        pronto_fake_id = cd_fake_id <= 0
+        txt_fid = "[ID: PRONTO (E)]" if pronto_fake_id else f"[ID: {round(cd_fake_id / 60)}s]"
+        cor_fid = (255, 215, 0) if pronto_fake_id else (140, 150, 170)
+        w_fid = self.fonte_pequena.size(txt_fid)[0] + 6
+        r_fid = pygame.Rect(cur_x, pos_y_sub, w_fid, 12)
+        pygame.draw.rect(surface, (10, 14, 24, 200), r_fid, border_radius=3)
+        pygame.draw.rect(surface, cor_fid, r_fid, width=1, border_radius=3)
+        self._texto(surface, txt_fid, self.fonte_pequena, cor_fid, center=r_fid.center, sombra=False)
+        cur_x += w_fid + 4
+
+        # 3. Chip de Energia do Supremo (se houver energia acumulada)
+        energia_sup = float(getattr(player, "energia_supremo", 0.0))
+        if getattr(player, "fase_atual", 1) != 0 and energia_sup > 0.0:
+            pronto_sup = energia_sup >= 100.0
+            txt_sup = "[SUPREMO: Q]" if pronto_sup else f"[{int(energia_sup)}%]"
+            cor_sup = (255, 215, 0) if pronto_sup else (0, 225, 255)
+            w_sup = self.fonte_pequena.size(txt_sup)[0] + 6
+            r_sup = pygame.Rect(cur_x, pos_y_sub, w_sup, 12)
+            pygame.draw.rect(surface, (10, 14, 24, 200), r_sup, border_radius=3)
+            pygame.draw.rect(surface, cor_sup, r_sup, width=1, border_radius=3)
+            self._texto(surface, txt_sup, self.fonte_pequena, cor_sup, center=r_sup.center, sombra=False)
+            cur_x += w_sup + 4
+
+        # 4. Chip de Mascote Ativo
+        mascotes = getattr(player, "mascotes", [])
+        if mascotes:
+            ultimo_pet = str(mascotes[-1])
+            nome_p = "PET"
+            if "Freddy" in ultimo_pet: nome_p = "FREDDY"
+            elif "Tails" in ultimo_pet: nome_p = "TAILS"
+            elif "Woody" in ultimo_pet: nome_p = "WOODY"
+            elif "Dino" in ultimo_pet: nome_p = "DINO"
+            w_p = self.fonte_pequena.size(f"[{nome_p}]")[0] + 6
+            r_pet = pygame.Rect(cur_x, pos_y_sub, w_p, 12)
+            pygame.draw.rect(surface, (10, 14, 24, 200), r_pet, border_radius=3)
+            pygame.draw.rect(surface, (80, 230, 140), r_pet, width=1, border_radius=3)
+            self._texto(surface, f"[{nome_p}]", self.fonte_pequena, (80, 230, 140), center=r_pet.center, sombra=False)
+
+        # -------------------------------------------------------------------------
+        # CANTO SUPERIOR DIREITO: Horda e Kills Compactos
+        # -------------------------------------------------------------------------
+        if id_fase == 99:
+            txt_dir = f"ONDA {inimigos_derrotados + 1} • SOBREVIVÊNCIA"
+        else:
+            txt_dir = f"HORDA {horda_atual}/{total_hordas} • {inimigos_derrotados}/{inimigos_total} KILLS"
+        
+        w_dir = self.fonte_hud_bold.size(txt_dir)[0] + 12
+        r_dir = pygame.Rect(LARGURA - w_dir - 8, 5, w_dir, 16)
+        pygame.draw.rect(surface, (10, 14, 24, 200), r_dir, border_radius=4)
+        pygame.draw.rect(surface, (55, 75, 105), r_dir, width=1, border_radius=4)
+        self._texto(surface, txt_dir, self.fonte_hud_bold, (240, 245, 255), center=r_dir.center, sombra=False)
+
+        frag_val = getattr(player, "fragmentos", 0)
+        if frag_val > 0 and id_fase != 99:
+            txt_frag = f"FRAG {frag_val}/10"
+            w_f = self.fonte_pequena.size(txt_frag)[0] + 8
+            r_frag = pygame.Rect(LARGURA - w_f - 8, 23, w_f, 12)
+            pygame.draw.rect(surface, (10, 14, 24, 200), r_frag, border_radius=3)
+            pygame.draw.rect(surface, CIANO, r_frag, width=1, border_radius=3)
+            self._texto(surface, txt_frag, self.fonte_pequena, CIANO, center=r_frag.center, sombra=False)
+
+        # Cronômetro Speedrun (se ativo)
+        if tempo_speedrun is not None:
+            self._texto(surface, tempo_speedrun, self.fonte_pequena, (200, 220, 255), topright=(LARGURA - 8, 38))
+
+        # Combo compacto (apenas quando combo >= 3 para não poluir a tela)
+        if combo >= 3 and combo_timer > 0:
+            txt_c = f"x{combo} {combo_rank or 'COMBO'}"
+            w_c = self.fonte_pequena.size(txt_c)[0] + 10
+            r_c = pygame.Rect(LARGURA - w_c - 8, 52 if tempo_speedrun else 38, w_c, 14)
+            pygame.draw.rect(surface, (10, 14, 24, 210), r_c, border_radius=3)
+            pygame.draw.rect(surface, (255, 215, 0), r_c, width=1, border_radius=3)
+            self._texto(surface, txt_c, self.fonte_pequena, (255, 215, 0), center=r_c.center, sombra=False)
+
+        # -------------------------------------------------------------------------
+        # RADAR DE BORDA LIMPO (Apenas para último 1 ou 2 inimigos restantes!)
+        # -------------------------------------------------------------------------
+        px = getattr(player, "x", float(LARGURA // 2))
+        py = getattr(player, "y", float(ALTURA // 2))
+
+        if fragmento_pos is not None:
+            fx, fy = fragmento_pos
+            f_dist = math.hypot(fx - px, fy - py)
+            if f_dist > 85.0:
+                ang_f = math.atan2(fy - py, fx - px)
+                bx = max(14.0, min(float(LARGURA - 14), px + math.cos(ang_f) * 230.0))
+                by = max(42.0, min(float(ALTURA - 14), py + math.sin(ang_f) * 140.0))
+                rx_f, ry_f = round(bx), round(by)
+                pygame.draw.circle(surface, (255, 215, 0), (rx_f, ry_f), 5)
+                pygame.draw.circle(surface, (255, 255, 255), (rx_f, ry_f), 2)
+
+        # Despoluição: Só exibe radar nas bordas se restarem <= 2 inimigos vivos
+        if inimigos:
+            vivos = [ini for ini in inimigos if getattr(ini, "ativo", False)]
+            if len(vivos) <= 2 or id_fase == 99:
+                for ini in vivos:
+                    ix = float(getattr(ini, "pos_x", ini.rect.centerx))
+                    iy = float(getattr(ini, "pos_y", ini.rect.centery))
+                    fora = (ix < 10 or ix > LARGURA - 10 or iy < 36 or iy > ALTURA - 10)
+                    if fora or math.hypot(ix - px, iy - py) > 230.0:
+                        ang_i = math.atan2(iy - py, ix - px)
+                        bx = max(12.0, min(float(LARGURA - 12), px + math.cos(ang_i) * 240.0))
+                        by = max(42.0, min(float(ALTURA - 12), py + math.sin(ang_i) * 145.0))
+                        cos_a, sin_a = math.cos(ang_i), math.sin(ang_i)
+                        p1 = (round(bx + cos_a * 6), round(by + sin_a * 6))
+                        p2 = (round(bx - sin_a * 4 - cos_a * 3), round(by + cos_a * 4 - sin_a * 3))
+                        p3 = (round(bx + sin_a * 4 - cos_a * 3), round(by - cos_a * 4 - sin_a * 3))
+                        pygame.draw.polygon(surface, (255, 45, 45), [p1, p2, p3])
+                        pygame.draw.polygon(surface, (255, 220, 220), [p1, p2, p3], 1)
+
+    def _desenhar_hud_classico(
+        self,
+        surface: pygame.Surface,
+        player: Any,
+        id_fase: int,
+        nome_fase: str,
+        inimigos_derrotados: int = 0,
+        inimigos_total: int = 0,
+        tempo_speedrun: str | None = None,
+        combo: int = 0,
+        combo_timer: int = 0,
+        combo_max_timer: int = 150,
+        combo_rank: str = "",
+        inimigos: list[Any] | None = None,
+        fragmento_pos: tuple[float, float] | None = None,
+        horda_atual: int = 1,
+        total_hordas: int = 3,
+    ) -> None:
         """
         Desenha o HUD superior no estilo Tres Ilhas Arcade (Neo-Retro 16-Bit)
         polido segundo a skill better-ui (raios concentricos, sombras e alinhamento optico):
@@ -1601,22 +1841,22 @@ class UI:
                 pygame.draw.circle(surface, (255, 255, 255), (rx, ry), 2)
 
         if inimigos:
-            for ini in inimigos:
-                if not getattr(ini, "ativo", False):
-                    continue
-                ix = float(getattr(ini, "pos_x", ini.rect.centerx))
-                iy = float(getattr(ini, "pos_y", ini.rect.centery))
-                fora = (ix < 10 or ix > LARGURA - 10 or iy < 36 or iy > ALTURA - 10)
-                if fora or math.hypot(ix - px, iy - py) > 230.0:
-                    ang_i = math.atan2(iy - py, ix - px)
-                    bx = max(12.0, min(float(LARGURA - 12), px + math.cos(ang_i) * 240.0))
-                    by = max(42.0, min(float(ALTURA - 12), py + math.sin(ang_i) * 145.0))
-                    cos_a, sin_a = math.cos(ang_i), math.sin(ang_i)
-                    p1 = (round(bx + cos_a * 6), round(by + sin_a * 6))
-                    p2 = (round(bx - sin_a * 4 - cos_a * 3), round(by + cos_a * 4 - sin_a * 3))
-                    p3 = (round(bx + sin_a * 4 - cos_a * 3), round(by - cos_a * 4 - sin_a * 3))
-                    pygame.draw.polygon(surface, (255, 45, 45), [p1, p2, p3])
-                    pygame.draw.polygon(surface, (255, 220, 220), [p1, p2, p3], 1)
+            vivos_c = [ini for ini in inimigos if getattr(ini, "ativo", False)]
+            if len(vivos_c) <= 2 or id_fase == 99:
+                for ini in vivos_c:
+                    ix = float(getattr(ini, "pos_x", ini.rect.centerx))
+                    iy = float(getattr(ini, "pos_y", ini.rect.centery))
+                    fora = (ix < 10 or ix > LARGURA - 10 or iy < 36 or iy > ALTURA - 10)
+                    if fora or math.hypot(ix - px, iy - py) > 230.0:
+                        ang_i = math.atan2(iy - py, ix - px)
+                        bx = max(12.0, min(float(LARGURA - 12), px + math.cos(ang_i) * 240.0))
+                        by = max(42.0, min(float(ALTURA - 12), py + math.sin(ang_i) * 145.0))
+                        cos_a, sin_a = math.cos(ang_i), math.sin(ang_i)
+                        p1 = (round(bx + cos_a * 6), round(by + sin_a * 6))
+                        p2 = (round(bx - sin_a * 4 - cos_a * 3), round(by + cos_a * 4 - sin_a * 3))
+                        p3 = (round(bx + sin_a * 4 - cos_a * 3), round(by - cos_a * 4 - sin_a * 3))
+                        pygame.draw.polygon(surface, (255, 45, 45), [p1, p2, p3])
+                        pygame.draw.polygon(surface, (255, 220, 220), [p1, p2, p3], 1)
 
     def desenhar_balao_mclovin(
         self,
@@ -2018,6 +2258,7 @@ class UI:
         clima_ativo: bool = True,
         tick: int = 0,
         tema_menu: str | None = None,
+        estilo_hud: str | None = None,
     ) -> None:
         """Tela de configurações com suporte a abas, áudio e acessibilidade."""
         surface.fill((12, 14, 22))
@@ -2054,6 +2295,9 @@ class UI:
             txt_clima = ("ON" if clima_ativo else "OFF") if idioma == "en" else ("LIGADO" if clima_ativo else "DESLIGADO")
             tema_atual = tema_menu if tema_menu is not None else getattr(self, "tema_menu", "hollow_knight")
             txt_tema = "HOLLOW KNIGHT" if tema_atual == "hollow_knight" else "CYBER-GLASS"
+            hud_atual = estilo_hud if estilo_hud is not None else getattr(self, "estilo_hud", "minimalista")
+            txt_hud = ("MINIMALIST" if hud_atual == "minimalista" else "CLASSIC") if idioma == "en" else \
+                      ("MINIMALISTA" if hud_atual == "minimalista" else "CLÁSSICO")
             itens = [
                 ("SCREENSHAKE" if idioma == "en" else "TREMOR DE TELA",
                  ("ON" if screenshake_ativo else "OFF") if idioma == "en" else ("LIGADO" if screenshake_ativo else "DESLIGADO")),
@@ -2064,6 +2308,7 @@ class UI:
                 ("RETRO CRT FILTER" if idioma == "en" else "FILTRO RETRÔ CRT", txt_crt),
                 ("DYNAMIC WEATHER" if idioma == "en" else "CLIMA DINÂMICO", txt_clima),
                 ("MENU THEME" if idioma == "en" else "TEMA DO MENU", txt_tema),
+                ("HUD STYLE" if idioma == "en" else "ESTILO DO HUD", txt_hud),
                 ("FULLSCREEN" if idioma == "en" else "TELA CHEIA", "F11"),
                 ("BACK" if idioma == "en" else "VOLTAR", ""),
             ]
@@ -2087,8 +2332,8 @@ class UI:
                 ("BACK" if idioma == "en" else "VOLTAR", ""),
             ]
 
-        y_base = 80 if aba_config == 0 else 84
-        espaco_itens = 26 if aba_config == 0 else 28
+        y_base = 78 if aba_config == 0 else 84
+        espaco_itens = 24 if aba_config == 0 else 28
 
         for idx, (titulo, val) in enumerate(itens):
             y = y_base + idx * espaco_itens

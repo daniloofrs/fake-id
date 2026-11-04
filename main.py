@@ -745,6 +745,8 @@ class Jogo:
         self.vibracao_habilitada: bool = bool(self.configuracoes.get("vibracao", True))
         self.tema_menu: str = str(self.configuracoes.get("tema_menu", "hollow_knight"))
         self.ui.tema_menu = self.tema_menu
+        self.estilo_hud: str = str(self.configuracoes.get("estilo_hud", "minimalista"))
+        self.ui.estilo_hud = self.estilo_hud
 
         # Navegação no Menu Inicial, Seleção de Fases e Configurações
         self.dados_save: dict | None = save.carregar_progresso()
@@ -770,6 +772,9 @@ class Jogo:
             if "tema_menu" in cfg and cfg["tema_menu"] in ("hollow_knight", "cyber_glass"):
                 self.tema_menu = str(cfg["tema_menu"])
                 self.ui.tema_menu = self.tema_menu
+            if "estilo_hud" in cfg and cfg["estilo_hud"] in ("minimalista", "classico"):
+                self.estilo_hud = str(cfg["estilo_hud"])
+                self.ui.estilo_hud = self.estilo_hud
 
         # Suporte Plug-and-Play a Gamepad USB / Bluetooth
         self.joysticks: list[pygame.joystick.Joystick] = []
@@ -1751,6 +1756,7 @@ class Jogo:
             "volume_bgm": getattr(self, "volume_bgm", 0.7),
             "volume_sfx": getattr(self, "volume_sfx", 0.7),
             "tema_menu": getattr(self, "tema_menu", "hollow_knight"),
+            "estilo_hud": getattr(self, "estilo_hud", "minimalista"),
         }
 
     def continuar_campanha(self) -> bool:
@@ -1810,6 +1816,9 @@ class Jogo:
         if "tema_menu" in cfg and cfg["tema_menu"] in ("hollow_knight", "cyber_glass"):
             self.tema_menu = str(cfg["tema_menu"])
             self.ui.tema_menu = self.tema_menu
+        if "estilo_hud" in cfg and cfg["estilo_hud"] in ("minimalista", "classico"):
+            self.estilo_hud = str(cfg["estilo_hud"])
+            self.ui.estilo_hud = self.estilo_hud
         if "tela_cheia" in cfg and bool(cfg["tela_cheia"]) != self.tela_cheia:
             if os.environ.get("SDL_VIDEODRIVER") != "dummy":
                 self.alternar_tela_cheia()
@@ -1883,8 +1892,13 @@ class Jogo:
                 self.ui.tema_menu = self.tema_menu
                 self.audio.tocar("menu_selecionar")
             elif self.config_opcao == 6:
-                self.alternar_tela_cheia()
+                # Alternar Estilo do HUD (Minimalista / Clássico)
+                self.estilo_hud = "classico" if getattr(self, "estilo_hud", "minimalista") == "minimalista" else "minimalista"
+                self.ui.estilo_hud = self.estilo_hud
+                self.audio.tocar("menu_selecionar")
             elif self.config_opcao == 7:
+                self.alternar_tela_cheia()
+            elif self.config_opcao == 8:
                 self.atualizar_status_save()
                 self.audio.tocar_bgm("menu", loop=True)
                 self.estado = ESTADO_MENU
@@ -2244,7 +2258,7 @@ class Jogo:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
 
                 elif self.estado == ESTADO_CONFIGURACOES:
-                    limite_opcoes = 8 if self.config_aba == 0 else 4
+                    limite_opcoes = 9 if self.config_aba == 0 else 4
                     if evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
@@ -2306,18 +2320,26 @@ class Jogo:
                         )
                     elif evento.key == pygame.K_q:
                         self.executar_supremo_jogador()
+                    elif evento.key == pygame.K_f:
+                        self.executar_habilidade_fake_id()
                     elif evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_z, pygame.K_j, pygame.K_e):
                         if getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo:
                             self.gerenciador_codec.avancar_ou_fechar()
                         if getattr(self, "dialogo_fase_ativo", False):
                             self._dispensar_dialogo_fase()
-                        if evento.key == pygame.K_e and "Teia do Homem-Aranha" in self.player.itens:
-                            self.player.usar_teia(self.pontos_teia, self.paredes)
-                            self.conquistas.desbloquear("heroi_do_bairro")
+                        if evento.key == pygame.K_e:
+                            if "Teia do Homem-Aranha" in self.player.itens:
+                                self.player.usar_teia(self.pontos_teia, self.paredes)
+                                self.conquistas.desbloquear("heroi_do_bairro")
+                            else:
+                                self.executar_habilidade_fake_id()
                     else:
-                        if evento.key == pygame.K_e and "Teia do Homem-Aranha" in self.player.itens:
-                            self.player.usar_teia(self.pontos_teia, self.paredes)
-                            self.conquistas.desbloquear("heroi_do_bairro")
+                        if evento.key == pygame.K_e:
+                            if "Teia do Homem-Aranha" in self.player.itens:
+                                self.player.usar_teia(self.pontos_teia, self.paredes)
+                                self.conquistas.desbloquear("heroi_do_bairro")
+                            else:
+                                self.executar_habilidade_fake_id()
 
                 elif self.estado == ESTADO_PAUSA:
                     if evento.key in (pygame.K_UP, pygame.K_w):
@@ -2714,6 +2736,9 @@ class Jogo:
                                 cor=(0, 235, 255),
                                 texto=f"[{MAPA_NOMES_ARMAS.get(nova_arma, nova_arma.upper())}]",
                             )
+                    elif self.estado == ESTADO_FASE and btn == 5:
+                        if not getattr(self, "dialogo_fase_ativo", False) and getattr(self.player, "vida", 0) > 0:
+                            self.executar_habilidade_fake_id()
 
                 # Botão Start / Menu (6, 7 ou 8) - Pausar
                 elif btn in (6, 7, 8):
@@ -2783,7 +2808,7 @@ class Jogo:
                     elif hx == 1 and self.fase_selecionada <= 5:
                         self.fase_selecionada += 6
                 elif self.estado == ESTADO_CONFIGURACOES:
-                    limite_opcoes = 8 if self.config_aba == 0 else 4
+                    limite_opcoes = 9 if self.config_aba == 0 else 4
                     if hy == 1:
                         self.config_opcao = (self.config_opcao - 1) % limite_opcoes
                     elif hy == -1:
@@ -2852,6 +2877,55 @@ class Jogo:
             ini.rect.center = (round(fx), round(fy))
             ini.pos_x = float(ini.rect.centerx)
             ini.pos_y = float(ini.rect.centery)
+
+    def executar_habilidade_fake_id(self) -> bool:
+        """
+        Aciona a habilidade de assinatura 'I AM MCLOVIN!': McLovin ergue a identidade
+        gerando onda de espanto que atordoa temporariamente todos os inimigos visíveis na arena.
+        """
+        if self.fase_atual == 0 or getattr(self, "dialogo_fase_ativo", False) or getattr(self.player, "vida", 0) <= 0:
+            return False
+        if not self.player.ativar_habilidade_fake_id():
+            return False
+
+        self.audio.tocar("levelup")
+        self.efeitos.screenshake.tremer(intensidade=3.0, duracao=10)
+        self.disparar_rumble(0.6, 0.7, 180)
+        self.efeitos.adicionar_numero_dano(
+            self.player.rect.centerx,
+            self.player.rect.top - 16,
+            0,
+            cor=(255, 220, 60),
+            texto="I AM MCLOVIN!",
+        )
+        self.efeitos.criar_faíscas_impacto(
+            self.player.rect.centerx,
+            self.player.rect.centery,
+            qtd=16,
+            cor_base=(255, 215, 0),
+        )
+
+        px = float(self.player.rect.centerx)
+        py = float(self.player.rect.centery)
+        for ini in self.inimigos:
+            if not ini.ativo:
+                continue
+            dx = float(ini.rect.centerx - px)
+            dy = float(ini.rect.centery - py)
+            dist = math.hypot(dx, dy)
+            if dist <= 280.0:
+                if not getattr(ini, "escudo_boss_ativo", False):
+                    ini.timer_confuso_fake_id = 150
+                    ini.escala_y = 0.82
+                    ini.escala_x = 1.20
+                    self.efeitos.adicionar_numero_dano(
+                        ini.rect.centerx,
+                        ini.rect.top - 8,
+                        0,
+                        cor=(255, 235, 100),
+                        texto="???",
+                    )
+        return True
 
     def executar_supremo_jogador(self) -> bool:
         """
@@ -5010,6 +5084,7 @@ class Jogo:
                 clima_ativo=getattr(self, "clima_dinamico", True),
                 tick=self.tick_contador,
                 tema_menu=getattr(self, "tema_menu", "hollow_knight"),
+                estilo_hud=getattr(self, "estilo_hud", "minimalista"),
             )
 
         elif self.estado == ESTADO_VIDEO_INTRO:

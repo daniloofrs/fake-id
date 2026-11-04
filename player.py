@@ -94,6 +94,11 @@ class Player:
         self.energia_supremo: float = 0.0
         self.supremo_timer: int = 0
 
+        # Habilidade Ativa de Assinatura ('I AM MCLOVIN!')
+        self.cooldown_fake_id: int = 0
+        self.cooldown_fake_id_max: int = 900  # 15s a 60 FPS
+        self.timer_anim_fake_id: int = 0
+
         # Visual e Animação
         self.sprite: pygame.Surface | None = carregar_sprite(sprite_path, ALTURA_SPRITE)
         self._sprite_esq: pygame.Surface | None = (
@@ -462,6 +467,12 @@ class Player:
         if getattr(self, "supremo_timer", 0) > 0:
             self.supremo_timer -= 1
 
+        if getattr(self, "cooldown_fake_id", 0) > 0:
+            self.cooldown_fake_id -= 1
+
+        if getattr(self, "timer_anim_fake_id", 0) > 0:
+            self.timer_anim_fake_id -= 1
+
         # Input Buffering de ataque (janela de tolerância para combos fluidos)
         if hasattr(self, "buffer_ataque_timer") and self.buffer_ataque_timer > 0:
             self.buffer_ataque_timer -= 1
@@ -532,6 +543,19 @@ class Player:
         self.invulneravel_timer = max(self.invulneravel_timer, 60)
         self.escala_x = 1.35
         self.escala_y = 0.72
+        return True
+
+    def ativar_habilidade_fake_id(self) -> bool:
+        """
+        Ativa a Habilidade de Assinatura 'I AM MCLOVIN!': ergue a carteira de identidade
+        acima da cabeça gerando onda de espanto e atordoando inimigos da arena.
+        """
+        if getattr(self, "cooldown_fake_id", 0) > 0 or getattr(self, "vida", 0) <= 0:
+            return False
+        self.cooldown_fake_id = self.cooldown_fake_id_max
+        self.timer_anim_fake_id = 40
+        self.escala_x = 0.85
+        self.escala_y = 1.35
         return True
 
     def aplicar_squash_stretch(self, sx: float, sy: float) -> None:
@@ -710,6 +734,22 @@ class Player:
             espessura = max(1, int(4 * (1.0 - progresso * 0.6)))
             cor_onda = (255, 215, 0) if (self.supremo_timer // 2) % 2 == 0 else (0, 240, 255)
             pygame.draw.circle(surface, cor_onda, self.rect.center, raio_onda, espessura)
+
+        if getattr(self, "timer_anim_fake_id", 0) > 0:
+            # McLovin erguendo o Fake ID acima da cabeça com brilho dourado
+            card_w, card_h = 16, 10
+            card_x = self.rect.centerx - card_w // 2
+            card_y = self.rect.top - 16 - min(3, (40 - self.timer_anim_fake_id) // 4)
+            # Brilho radiante de fundo
+            brilho_rect = pygame.Rect(card_x - 2, card_y - 2, card_w + 4, card_h + 4)
+            pygame.draw.rect(surface, (255, 235, 120), brilho_rect, border_radius=2)
+            # Carteira Fake ID (azul Havaí)
+            pygame.draw.rect(surface, (50, 120, 220), (card_x, card_y, card_w, card_h), border_radius=1)
+            # Foto miniatura do McLovin
+            pygame.draw.rect(surface, (240, 200, 160), (card_x + 2, card_y + 2, 4, 6))
+            # Linhas de texto simulando o documento do Havaí
+            pygame.draw.line(surface, (255, 255, 255), (card_x + 7, card_y + 3), (card_x + 14, card_y + 3), 1)
+            pygame.draw.line(surface, (255, 220, 0), (card_x + 7, card_y + 6), (card_x + 13, card_y + 6), 1)
 
     def _desenhar_placeholder(self, surface: pygame.Surface) -> None:
         cor_corpo = (220, 50, 50) if self.hit_flash_timer > 0 else (36, 112, 130)

@@ -500,25 +500,25 @@ class Pegada:
             self.cor = (38, 28, 20)
             self.largura = 3
             self.altura = 2
-            self.tempo_vida = 90
+            self.tempo_vida = 50
         elif tipo == "grama":
             # Minecraft: fragmento de grama pisada
             self.cor = (45, 115, 35)
             self.largura = 2
             self.altura = 2
-            self.tempo_vida = 60
+            self.tempo_vida = 35
         elif tipo == "tatame":
             # Street Fighter: leve pó amarelado de tatame
             self.cor = (180, 160, 110)
             self.largura = 2
             self.altura = 1
-            self.tempo_vida = 45
+            self.tempo_vida = 30
         else:
             # Poeira padrão de solo / asfalto
             self.cor = (80, 80, 75)
             self.largura = 2
             self.altura = 1
-            self.tempo_vida = 40
+            self.tempo_vida = 25
 
         self.vida_max = self.tempo_vida
 
@@ -1036,7 +1036,7 @@ class GerenciadorEfeitos:
         self.lado_passo = -self.lado_passo
         p = Pegada(x, y, tipo=tipo, lado=self.lado_passo)
         self.pegadas.append(p)
-        if len(self.pegadas) > 70:
+        if len(self.pegadas) > 35:
             self.pegadas.pop(0)
 
     def limpar_pegadas(self) -> None:

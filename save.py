@@ -39,6 +39,7 @@ CONFIGURACOES_PADRAO: dict[str, Any] = {
     "volume_bgm": 1.0,
     "volume_sfx": 1.0,
     "tema_menu": "hollow_knight",
+    "estilo_hud": "minimalista",
 }
 
 # Recompensas canônicas de fallback (conforme README.md e levels/SCHEMA.md)
@@ -187,6 +188,8 @@ def carregar_progresso() -> dict | None:
                 configuracoes["volume_sfx"] = 0.7
         if "tema_menu" in cfg_raw:
             configuracoes["tema_menu"] = str(cfg_raw["tema_menu"]) if cfg_raw["tema_menu"] in ("hollow_knight", "cyber_glass") else "hollow_knight"
+        if "estilo_hud" in cfg_raw:
+            configuracoes["estilo_hud"] = str(cfg_raw["estilo_hud"]) if cfg_raw["estilo_hud"] in ("minimalista", "classico") else "minimalista"
 
         conquistas_raw = dados.get("conquistas", [])
         if isinstance(conquistas_raw, (list, set, tuple)):
@@ -527,6 +530,8 @@ def carregar_configuracoes() -> dict:
         cfg.update(prog["configuracoes"])
     if cfg.get("tema_menu") not in ("hollow_knight", "cyber_glass"):
         cfg["tema_menu"] = "hollow_knight"
+    if cfg.get("estilo_hud") not in ("minimalista", "classico"):
+        cfg["estilo_hud"] = "minimalista"
     return cfg
 
 
@@ -539,6 +544,8 @@ def salvar_configuracoes(configuracoes: dict) -> bool:
     cfg_para_salvar.update(configuracoes)
     if cfg_para_salvar.get("tema_menu") not in ("hollow_knight", "cyber_glass"):
         cfg_para_salvar["tema_menu"] = "hollow_knight"
+    if cfg_para_salvar.get("estilo_hud") not in ("minimalista", "classico"):
+        cfg_para_salvar["estilo_hud"] = "minimalista"
 
     if prog:
         return salvar_progresso(

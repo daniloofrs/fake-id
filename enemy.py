@@ -95,6 +95,7 @@ class Enemy:
         self.vx_kb: float = 0.0
         self.vy_kb: float = 0.0
         self.stun_timer: int = 0
+        self.timer_confuso_fake_id: int = 0
         self.evento_wall_splat: dict | None = None
 
     def disparar_animacao_ataque(self, duracao: int = 14) -> None:
@@ -304,6 +305,13 @@ class Enemy:
                     self.voando_knockback = False
                     self.vx_kb = 0.0
                     self.vy_kb = 0.0
+
+        if getattr(self, "timer_confuso_fake_id", 0) > 0:
+            self.timer_confuso_fake_id -= 1
+            if self.animador:
+                self.animador.definir_estado("idle")
+                self.animador.atualizar()
+            return
 
         if self.stun_timer > 0:
             self.stun_timer -= 1
@@ -624,6 +632,18 @@ class Enemy:
             pygame.draw.circle(surface, (160, 40, 230), self.rect.center, raio_escudo, 2)
             pygame.draw.circle(surface, (220, 110, 255), self.rect.center, raio_escudo - 3, 1)
             pygame.draw.arc(surface, (255, 255, 255), (self.rect.centerx - raio_escudo, self.rect.centery - raio_escudo, raio_escudo * 2, raio_escudo * 2), (self._anim_timer * 0.1) % 6.28, ((self._anim_timer * 0.1) % 6.28) + 1.2, 2)
+
+        # Efeito de perplexidade comica do Fake ID ('?' pulsante)
+        if getattr(self, "timer_confuso_fake_id", 0) > 0:
+            pulso_q = (self._anim_timer // 6) % 2
+            qy = topo - 16 - pulso_q
+            qx = self.rect.centerx
+            pygame.draw.circle(surface, (15, 15, 20), (qx, qy + 4), 6)
+            cor_q = (255, 235, 60) if pulso_q == 0 else (255, 180, 40)
+            pygame.draw.rect(surface, cor_q, (qx - 2, qy, 4, 2))
+            pygame.draw.rect(surface, cor_q, (qx + 1, qy + 2, 2, 2))
+            pygame.draw.rect(surface, cor_q, (qx - 1, qy + 4, 2, 2))
+            pygame.draw.rect(surface, cor_q, (qx - 1, qy + 7, 2, 2))
 
         # Efeito de atordoado / enfraquecido / Wall Splat stun (estrelas orbitando)
         if getattr(self, "timer_enfraquecido", 0) > 0 or getattr(self, "stun_timer", 0) > 0:
