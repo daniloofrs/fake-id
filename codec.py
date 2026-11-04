@@ -732,11 +732,17 @@ class GerenciadorCodec:
         if self.timer_fala <= 0:
             self._tocar_proxima_mensagem()
 
+    def obter_rect(self) -> pygame.Rect:
+        """Retorna o retângulo delimitador do toast periférico do Codec (640x360)."""
+        if not self.ativo or not self.mensagem_atual:
+            return pygame.Rect(0, 0, 0, 0)
+        return pygame.Rect(12, 286, 280, 46)
+
     def desenhar(self, surface: pygame.Surface, ui_contexto: any) -> None:
         """
-        Renderiza o painel do Codec em pixel art no topo da tela (640x360).
-        Fica posicionado de forma graciosa em Rect(165, 32, 310, 52), abaixo do HUD de 28px,
-        deixando a arena livre para movimentação e esquiva.
+        Renderiza o painel do Codec em pixel art como um Toast Periférico no canto inferior esquerdo (640x360).
+        Fica posicionado em Rect(12, 286, 280, 46) no estilo Star Fox / Cyberpunk 2077,
+        deixando a arena, o centro e o topo 100% livres para leitura de projéteis e esquiva.
         """
         if not self.ativo or not self.mensagem_atual:
             return
@@ -750,27 +756,27 @@ class GerenciadorCodec:
             alfa = 255
         alfa = max(10, min(255, alfa))
 
-        # Painel central compacto (332x56 para acomodar badges longos e prompt sem sobreposição)
-        caixa = pygame.Rect(154, 32, 332, 56)
+        # Toast Periférico Lateral Inferior Esquerdo (sem colidir com combate nem barra de boss)
+        caixa = self.obter_rect()
         cor_borda = self.mensagem_atual.get("cor_borda", (0, 220, 255))
         cor_badge = self.mensagem_atual.get("cor_badge", (20, 30, 50))
         nome_locutor = self.mensagem_atual.get("nome", "COMUNICADOR")
         freq_str = self.mensagem_atual.get("freq", FREQ_ESTRANHO)
         emissor = self.mensagem_atual.get("emissor", "dr_estranho")
 
-        # Fundo sólido com acabamento de alta opacidade
-        pygame.draw.rect(surface, (10, 14, 22), caixa)
-        pygame.draw.rect(surface, (18, 26, 40), caixa.inflate(-2, -2))
-        pygame.draw.rect(surface, cor_borda, caixa, 1)
+        # Fundo Cyber-Glass de alta opacidade
+        pygame.draw.rect(surface, (10, 14, 22), caixa, border_radius=3)
+        pygame.draw.rect(surface, (18, 26, 40), caixa.inflate(-2, -2), border_radius=2)
+        pygame.draw.rect(surface, cor_borda, caixa, 1, border_radius=3)
 
         # Cantos com parafusos de rádio 8-bit
         for cx, cy in [(caixa.x + 2, caixa.y + 2), (caixa.right - 4, caixa.y + 2), (caixa.x + 2, caixa.bottom - 4), (caixa.right - 4, caixa.bottom - 4)]:
             pygame.draw.rect(surface, (70, 95, 130), (cx, cy, 2, 2))
 
-        # Retrato do personagem
-        moldura_ret = pygame.Rect(caixa.x + 6, caixa.y + 8, 40, 40)
-        pygame.draw.rect(surface, (12, 16, 26), moldura_ret)
-        pygame.draw.rect(surface, cor_borda, moldura_ret, 1)
+        # Retrato do personagem compacto (34x34)
+        moldura_ret = pygame.Rect(caixa.x + 4, caixa.y + 5, 36, 36)
+        pygame.draw.rect(surface, (12, 16, 26), moldura_ret, border_radius=2)
+        pygame.draw.rect(surface, cor_borda, moldura_ret, 1, border_radius=2)
 
         retrato_surf = None
         sprite_ret_path = self.mensagem_atual.get("sprite_retrato")
@@ -792,35 +798,35 @@ class GerenciadorCodec:
                 retrato_surf = frames_c[(self.tick_interno // 8) % len(frames_c)]
 
         if retrato_surf is not None:
-            if retrato_surf.get_size() != (32, 32):
-                ret_desenho = pygame.transform.scale(retrato_surf, (32, 32))
+            if retrato_surf.get_size() != (30, 30):
+                ret_desenho = pygame.transform.scale(retrato_surf, (30, 30))
             else:
                 ret_desenho = retrato_surf
-            surface.blit(ret_desenho, (moldura_ret.x + 4, moldura_ret.y + 4))
+            surface.blit(ret_desenho, (moldura_ret.x + 3, moldura_ret.y + 3))
         else:
             # Fallback de antena de rádio
-            pygame.draw.circle(surface, cor_borda, moldura_ret.center, 8, 2)
-            pygame.draw.line(surface, cor_borda, (moldura_ret.centerx, moldura_ret.centery), (moldura_ret.centerx, moldura_ret.centery - 12), 2)
+            pygame.draw.circle(surface, cor_borda, moldura_ret.center, 7, 2)
+            pygame.draw.line(surface, cor_borda, (moldura_ret.centerx, moldura_ret.centery), (moldura_ret.centerx, moldura_ret.centery - 10), 2)
 
         # Badge do Emissor no Topo com largura auto-ajustável
-        larg_badge = max(136, min(176, ui_contexto.fonte_hud_bold.size(nome_locutor)[0] + 12))
-        badge_rect = pygame.Rect(caixa.x + 52, caixa.y + 5, larg_badge, 13)
-        pygame.draw.rect(surface, cor_badge, badge_rect)
-        pygame.draw.rect(surface, cor_borda, badge_rect, 1)
+        larg_badge = max(90, min(140, ui_contexto.fonte_hud_bold.size(nome_locutor)[0] + 10))
+        badge_rect = pygame.Rect(caixa.x + 44, caixa.y + 4, larg_badge, 12)
+        pygame.draw.rect(surface, cor_badge, badge_rect, border_radius=2)
+        pygame.draw.rect(surface, cor_borda, badge_rect, 1, border_radius=2)
         ui_contexto._texto(surface, nome_locutor, ui_contexto.fonte_hud_bold, (255, 255, 255), center=badge_rect.center, sombra=False)
 
         # Frequência de rádio oscilante
-        freq_rect = pygame.Rect(caixa.right - 98, caixa.y + 5, 90, 13)
+        freq_rect = pygame.Rect(caixa.right - 84, caixa.y + 4, 80, 12)
         pulso_sinal = (self.tick_interno // 12) % 4
         barras_sinal = "■" * (pulso_sinal + 1) + "□" * (3 - pulso_sinal)
-        ui_contexto._texto(surface, f"{freq_str} {barras_sinal}", ui_contexto.fonte_pequena, (120, 210, 255), midright=(caixa.right - 8, freq_rect.centery), sombra=False)
+        ui_contexto._texto(surface, f"{freq_str} {barras_sinal}", ui_contexto.fonte_pequena, (120, 210, 255), midright=(caixa.right - 6, freq_rect.centery), sombra=False)
 
         # Texto revelado com efeito typewriter
         texto_completo = self.mensagem_atual.get("texto", "")
         num_chars = int(self.caracteres_revelados)
         texto_visivel = texto_completo[:num_chars]
 
-        area_texto = pygame.Rect(caixa.x + 52, caixa.y + 20, caixa.width - 60, 26)
+        area_texto = pygame.Rect(caixa.x + 44, caixa.y + 17, caixa.width - 48, 26)
         ui_contexto._texto_multilinha(
             surface,
             texto_visivel,
@@ -834,4 +840,4 @@ class GerenciadorCodec:
 
         # Prompt de avanço [ESPAÇO] discreto no rodapé direito sem colidir com o texto
         if (self.tick_interno // 20) % 2 == 0:
-            ui_contexto._texto(surface, ">> [ESPAÇO]", ui_contexto.fonte_pequena, (241, 196, 15), bottomright=(caixa.right - 6, caixa.bottom - 2), sombra=False)
+            ui_contexto._texto(surface, ">> [ESPAÇO]", ui_contexto.fonte_pequena, (241, 196, 15), bottomright=(caixa.right - 4, caixa.bottom - 1), sombra=False)
