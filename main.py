@@ -747,6 +747,8 @@ class Jogo:
         self.ui.tema_menu = self.tema_menu
         self.estilo_hud: str = str(self.configuracoes.get("estilo_hud", "minimalista"))
         self.ui.estilo_hud = self.estilo_hud
+        self.notificacoes_combate: str = str(self.configuracoes.get("notificacoes_combate", "cinematica"))
+        self.ui.notificacoes_combate = self.notificacoes_combate
 
         # Navegação no Menu Inicial, Seleção de Fases e Configurações
         self.dados_save: dict | None = save.carregar_progresso()
@@ -775,6 +777,9 @@ class Jogo:
             if "estilo_hud" in cfg and cfg["estilo_hud"] in ("minimalista", "classico"):
                 self.estilo_hud = str(cfg["estilo_hud"])
                 self.ui.estilo_hud = self.estilo_hud
+            if "notificacoes_combate" in cfg and cfg["notificacoes_combate"] in ("cinematica", "foco_combate"):
+                self.notificacoes_combate = str(cfg["notificacoes_combate"])
+                self.ui.notificacoes_combate = self.notificacoes_combate
 
         # Suporte Plug-and-Play a Gamepad USB / Bluetooth
         self.joysticks: list[pygame.joystick.Joystick] = []
@@ -1486,6 +1491,7 @@ class Jogo:
         """Pula instantaneamente a vinheta/freeze-frame de introdução do Campeão Alfa ou Chefe Final."""
         self.congelar_combate_intro = 0
         self.vs_splash_timer = 0
+        self.banner_horda_timer = 0
         if getattr(self, "confronto_codec_pendente", None) is not None:
             if hasattr(self, "gerenciador_codec"):
                 self.gerenciador_codec.iniciar_confronto_campeao(self.confronto_codec_pendente)
@@ -1622,17 +1628,23 @@ class Jogo:
             campeao.vida_max = max(campeao.vida_max + 20, round(campeao.vida_max * 1.35))
             campeao.vida = campeao.vida_max
             campeao.vida_ghost = float(campeao.vida_max)
+            dur_intro = 30 if getattr(self, "notificacoes_combate", "cinematica") == "foco_combate" else 60
+            cong_intro = 0 if getattr(self, "notificacoes_combate", "cinematica") == "foco_combate" else 60
             self.campeao_horda = campeao
             self.vs_splash_alvo = campeao
-            self.vs_splash_duracao = 60
-            self.vs_splash_timer = 60
-            self.congelar_combate_intro = 60
+            self.vs_splash_duracao = dur_intro
+            self.vs_splash_timer = dur_intro
+            self.congelar_combate_intro = cong_intro
+            self.banner_horda_timer = 0
             self.confronto_codec_pendente = self.fase_atual
         elif numero_horda == 3 and self.fase_atual == 11 and self.chefe is not None:
+            dur_intro = 30 if getattr(self, "notificacoes_combate", "cinematica") == "foco_combate" else 60
+            cong_intro = 0 if getattr(self, "notificacoes_combate", "cinematica") == "foco_combate" else 60
             self.vs_splash_alvo = self.chefe
-            self.vs_splash_duracao = 60
-            self.vs_splash_timer = 60
-            self.congelar_combate_intro = 60
+            self.vs_splash_duracao = dur_intro
+            self.vs_splash_timer = dur_intro
+            self.congelar_combate_intro = cong_intro
+            self.banner_horda_timer = 0
             self.confronto_codec_pendente = 11
 
     def _spawna_horda_maratona(self, onda: int) -> None:
@@ -1770,6 +1782,7 @@ class Jogo:
             "volume_sfx": getattr(self, "volume_sfx", 0.7),
             "tema_menu": getattr(self, "tema_menu", "hollow_knight"),
             "estilo_hud": getattr(self, "estilo_hud", "minimalista"),
+            "notificacoes_combate": getattr(self, "notificacoes_combate", "cinematica"),
         }
 
     def continuar_campanha(self) -> bool:
@@ -1832,6 +1845,9 @@ class Jogo:
         if "estilo_hud" in cfg and cfg["estilo_hud"] in ("minimalista", "classico"):
             self.estilo_hud = str(cfg["estilo_hud"])
             self.ui.estilo_hud = self.estilo_hud
+        if "notificacoes_combate" in cfg and cfg["notificacoes_combate"] in ("cinematica", "foco_combate"):
+            self.notificacoes_combate = str(cfg["notificacoes_combate"])
+            self.ui.notificacoes_combate = self.notificacoes_combate
         if "tela_cheia" in cfg and bool(cfg["tela_cheia"]) != self.tela_cheia:
             if os.environ.get("SDL_VIDEODRIVER") != "dummy":
                 self.alternar_tela_cheia()
@@ -1910,8 +1926,13 @@ class Jogo:
                 self.ui.estilo_hud = self.estilo_hud
                 self.audio.tocar("menu_selecionar")
             elif self.config_opcao == 7:
-                self.alternar_tela_cheia()
+                # Alternar Notificações de Combate (Cinemática / Foco em Combate)
+                self.notificacoes_combate = "foco_combate" if getattr(self, "notificacoes_combate", "cinematica") == "cinematica" else "cinematica"
+                self.ui.notificacoes_combate = self.notificacoes_combate
+                self.audio.tocar("menu_selecionar")
             elif self.config_opcao == 8:
+                self.alternar_tela_cheia()
+            elif self.config_opcao == 9:
                 self.atualizar_status_save()
                 self.audio.tocar_bgm("menu", loop=True)
                 self.estado = ESTADO_MENU
@@ -2271,7 +2292,7 @@ class Jogo:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
 
                 elif self.estado == ESTADO_CONFIGURACOES:
-                    limite_opcoes = 9 if self.config_aba == 0 else 4
+                    limite_opcoes = 10 if self.config_aba == 0 else 4
                     if evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
@@ -2817,7 +2838,7 @@ class Jogo:
                     elif hx == 1 and self.fase_selecionada <= 5:
                         self.fase_selecionada += 6
                 elif self.estado == ESTADO_CONFIGURACOES:
-                    limite_opcoes = 9 if self.config_aba == 0 else 4
+                    limite_opcoes = 10 if self.config_aba == 0 else 4
                     if hy == 1:
                         self.config_opcao = (self.config_opcao - 1) % limite_opcoes
                     elif hy == -1:
@@ -5108,6 +5129,7 @@ class Jogo:
                 tick=self.tick_contador,
                 tema_menu=getattr(self, "tema_menu", "hollow_knight"),
                 estilo_hud=getattr(self, "estilo_hud", "minimalista"),
+                notificacoes_combate=getattr(self, "notificacoes_combate", "cinematica"),
             )
 
         elif self.estado == ESTADO_VIDEO_INTRO:

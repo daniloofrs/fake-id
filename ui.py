@@ -2262,6 +2262,7 @@ class UI:
         tick: int = 0,
         tema_menu: str | None = None,
         estilo_hud: str | None = None,
+        notificacoes_combate: str | None = None,
     ) -> None:
         """Tela de configurações com suporte a abas, áudio e acessibilidade."""
         surface.fill((12, 14, 22))
@@ -2301,6 +2302,9 @@ class UI:
             hud_atual = estilo_hud if estilo_hud is not None else getattr(self, "estilo_hud", "minimalista")
             txt_hud = ("MINIMALIST" if hud_atual == "minimalista" else "CLASSIC") if idioma == "en" else \
                       ("MINIMALISTA" if hud_atual == "minimalista" else "CLÁSSICO")
+            notif_atual = notificacoes_combate if notificacoes_combate is not None else getattr(self, "notificacoes_combate", "cinematica")
+            txt_notif = ("CINEMATIC" if notif_atual == "cinematica" else "COMBAT FOCUS") if idioma == "en" else \
+                        ("CINEMÁTICA" if notif_atual == "cinematica" else "FOCO EM COMBATE")
             itens = [
                 ("SCREENSHAKE" if idioma == "en" else "TREMOR DE TELA",
                  ("ON" if screenshake_ativo else "OFF") if idioma == "en" else ("LIGADO" if screenshake_ativo else "DESLIGADO")),
@@ -2312,6 +2316,7 @@ class UI:
                 ("DYNAMIC WEATHER" if idioma == "en" else "CLIMA DINÂMICO", txt_clima),
                 ("MENU THEME" if idioma == "en" else "TEMA DO MENU", txt_tema),
                 ("HUD STYLE" if idioma == "en" else "ESTILO DO HUD", txt_hud),
+                ("COMBAT ALERTS" if idioma == "en" else "NOTIFICAÇÕES DE COMBATE", txt_notif),
                 ("FULLSCREEN" if idioma == "en" else "TELA CHEIA", "F11"),
                 ("BACK" if idioma == "en" else "VOLTAR", ""),
             ]
@@ -2335,8 +2340,8 @@ class UI:
                 ("BACK" if idioma == "en" else "VOLTAR", ""),
             ]
 
-        y_base = 78 if aba_config == 0 else 84
-        espaco_itens = 24 if aba_config == 0 else 28
+        y_base = 74 if aba_config == 0 else 84
+        espaco_itens = 22 if aba_config == 0 else 28
 
         for idx, (titulo, val) in enumerate(itens):
             y = y_base + idx * espaco_itens

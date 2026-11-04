@@ -35,11 +35,12 @@ CONFIGURACOES_PADRAO: dict[str, Any] = {
     "assist": "desligado",
     "crt": "desligado",
     "clima_dinamico": True,
-    "volume_geral": 1.0,
-    "volume_bgm": 1.0,
-    "volume_sfx": 1.0,
+    "volume_geral": 0.7,
+    "volume_bgm": 0.7,
+    "volume_sfx": 0.7,
     "tema_menu": "hollow_knight",
     "estilo_hud": "minimalista",
+    "notificacoes_combate": "cinematica",
 }
 
 # Recompensas canônicas de fallback (conforme README.md e levels/SCHEMA.md)
@@ -190,6 +191,8 @@ def carregar_progresso() -> dict | None:
             configuracoes["tema_menu"] = str(cfg_raw["tema_menu"]) if cfg_raw["tema_menu"] in ("hollow_knight", "cyber_glass") else "hollow_knight"
         if "estilo_hud" in cfg_raw:
             configuracoes["estilo_hud"] = str(cfg_raw["estilo_hud"]) if cfg_raw["estilo_hud"] in ("minimalista", "classico") else "minimalista"
+        if "notificacoes_combate" in cfg_raw:
+            configuracoes["notificacoes_combate"] = str(cfg_raw["notificacoes_combate"]) if cfg_raw["notificacoes_combate"] in ("cinematica", "foco_combate") else "cinematica"
 
         conquistas_raw = dados.get("conquistas", [])
         if isinstance(conquistas_raw, (list, set, tuple)):
@@ -532,6 +535,8 @@ def carregar_configuracoes() -> dict:
         cfg["tema_menu"] = "hollow_knight"
     if cfg.get("estilo_hud") not in ("minimalista", "classico"):
         cfg["estilo_hud"] = "minimalista"
+    if cfg.get("notificacoes_combate") not in ("cinematica", "foco_combate"):
+        cfg["notificacoes_combate"] = "cinematica"
     return cfg
 
 
@@ -546,6 +551,8 @@ def salvar_configuracoes(configuracoes: dict) -> bool:
         cfg_para_salvar["tema_menu"] = "hollow_knight"
     if cfg_para_salvar.get("estilo_hud") not in ("minimalista", "classico"):
         cfg_para_salvar["estilo_hud"] = "minimalista"
+    if cfg_para_salvar.get("notificacoes_combate") not in ("cinematica", "foco_combate"):
+        cfg_para_salvar["notificacoes_combate"] = "cinematica"
 
     if prog:
         return salvar_progresso(
