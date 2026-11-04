@@ -1459,49 +1459,52 @@ class UI:
         pos_y_sub = by + alt_barra + 7
         cur_x = bx
 
+        # -------------------------------------------------------------------------
+        # ACTION PILLS COMPACTAS (Arma, Habilidade Fake-ID e Supremo)
+        # -------------------------------------------------------------------------
         # 1. Micro-slot de Arma
         tipo_arma = ""
         if hasattr(player, "obter_tipo_arma"):
             tipo_arma = player.obter_tipo_arma()
         nomes_armas = {
-            "fake_id": ("FAKE ID", (255, 215, 0)),
-            "lamina": ("LÂMINA", (255, 120, 40)),
-            "picareta": ("PICARETA", (0, 220, 255)),
+            "fake_id": ("ID", (255, 215, 0)),
+            "lamina": ("LÂM", (255, 120, 40)),
+            "picareta": ("PIC", (0, 220, 255)),
             "teia": ("TEIA", (255, 80, 80)),
             "faca": ("FACA", (230, 60, 60)),
         }
         nome_txt, cor_arma = nomes_armas.get(tipo_arma, ("SOCO", (170, 190, 215)))
-        w_slot = self.fonte_pequena.size(f"[{nome_txt}]")[0] + 6
+        w_slot = self.fonte_pequena.size(f"[{nome_txt}]")[0] + 4
         r_slot = pygame.Rect(cur_x, pos_y_sub, w_slot, 12)
         pygame.draw.rect(surface, (10, 14, 24, 200), r_slot, border_radius=3)
         pygame.draw.rect(surface, cor_arma, r_slot, width=1, border_radius=3)
         self._texto(surface, f"[{nome_txt}]", self.fonte_pequena, cor_arma, center=r_slot.center, sombra=False)
-        cur_x += w_slot + 4
+        cur_x += w_slot + 3
 
         # 2. Habilidade Fake-ID de Honolulu (Atordoamento Cômico)
         cd_fake_id = getattr(player, "cooldown_fake_id", 0)
         pronto_fake_id = cd_fake_id <= 0
-        txt_fid = "[ID: PRONTO (E)]" if pronto_fake_id else f"[ID: {math.ceil(cd_fake_id / 60)}s]"
+        txt_fid = "[E: OK]" if pronto_fake_id else f"[E: {math.ceil(cd_fake_id / 60)}s]"
         cor_fid = (255, 215, 0) if pronto_fake_id else (140, 150, 170)
-        w_fid = self.fonte_pequena.size(txt_fid)[0] + 6
+        w_fid = self.fonte_pequena.size(txt_fid)[0] + 4
         r_fid = pygame.Rect(cur_x, pos_y_sub, w_fid, 12)
         pygame.draw.rect(surface, (10, 14, 24, 200), r_fid, border_radius=3)
         pygame.draw.rect(surface, cor_fid, r_fid, width=1, border_radius=3)
         self._texto(surface, txt_fid, self.fonte_pequena, cor_fid, center=r_fid.center, sombra=False)
-        cur_x += w_fid + 4
+        cur_x += w_fid + 3
 
         # 3. Chip de Energia do Supremo (se houver energia acumulada)
         energia_sup = float(getattr(player, "energia_supremo", 0.0))
         if getattr(player, "fase_atual", 1) != 0 and energia_sup > 0.0:
             pronto_sup = energia_sup >= 100.0
-            txt_sup = "[SUPREMO: Q]" if pronto_sup else f"[{int(energia_sup)}%]"
+            txt_sup = "[Q: OK]" if pronto_sup else f"[{int(energia_sup)}%]"
             cor_sup = (255, 215, 0) if pronto_sup else (0, 225, 255)
-            w_sup = self.fonte_pequena.size(txt_sup)[0] + 6
+            w_sup = self.fonte_pequena.size(txt_sup)[0] + 4
             r_sup = pygame.Rect(cur_x, pos_y_sub, w_sup, 12)
             pygame.draw.rect(surface, (10, 14, 24, 200), r_sup, border_radius=3)
             pygame.draw.rect(surface, cor_sup, r_sup, width=1, border_radius=3)
             self._texto(surface, txt_sup, self.fonte_pequena, cor_sup, center=r_sup.center, sombra=False)
-            cur_x += w_sup + 4
+            cur_x += w_sup + 3
 
         # 4. Chip de Mascote Ativo
         mascotes = getattr(player, "mascotes", [])
@@ -3275,6 +3278,46 @@ class UI:
         self._texto(surface, "[WASD] Navegar • [ENTER] Selecionar • [ESC] Voltar",
                     self.fonte_pequena, (120, 145, 175), center=(modal_rect.centerx, y_rodape + 6))
 
+    def obter_largura_action_pills(self, player: Any) -> int:
+        """Calcula a largura horizontal total ocupada pelas pílulas compactas de ação do jogador."""
+        tipo_arma = player.obter_tipo_arma() if hasattr(player, "obter_tipo_arma") else ""
+        nomes_armas = {
+            "fake_id": "ID",
+            "lamina": "LÂM",
+            "picareta": "PIC",
+            "teia": "TEIA",
+            "faca": "FACA",
+        }
+        nome_txt = nomes_armas.get(tipo_arma, "SOCO")
+        w_slot = self.fonte_pequena.size(f"[{nome_txt}]")[0] + 4
+
+        cd_fake_id = getattr(player, "cooldown_fake_id", 0)
+        pronto_fake_id = cd_fake_id <= 0
+        txt_fid = "[E: OK]" if pronto_fake_id else f"[E: {math.ceil(cd_fake_id / 60)}s]"
+        w_fid = self.fonte_pequena.size(txt_fid)[0] + 4
+
+        w_sup = 0
+        energia_sup = float(getattr(player, "energia_supremo", 0.0))
+        if getattr(player, "fase_atual", 1) != 0 and energia_sup > 0.0:
+            pronto_sup = energia_sup >= 100.0
+            txt_sup = "[Q: OK]" if pronto_sup else f"[{int(energia_sup)}%]"
+            w_sup = self.fonte_pequena.size(txt_sup)[0] + 4 + 3
+
+        return w_slot + 3 + w_fid + w_sup
+
+    def obter_rect_evento_arena(self, evento: dict | None, timer: int = 0) -> pygame.Rect:
+        """Retorna o retângulo posicional do chip de Evento de Arena no canto superior direito."""
+        if not evento or timer <= 0:
+            return pygame.Rect(0, 0, 0, 0)
+        nome_ev = str(evento.get("nome", "ANOMALIA"))
+        txt_badge = f"[EVENTO: {nome_ev}]"
+        larg_txt = self.fonte_pequena.size(txt_badge)[0]
+        w_b = max(136, min(200, larg_txt + 16))
+        h_b = 14
+        bx = LARGURA - w_b - 8
+        by = 24
+        return pygame.Rect(bx, by, w_b, h_b)
+
     def desenhar_evento_arena_hud(
         self,
         surface: pygame.Surface,
@@ -3284,41 +3327,39 @@ class UI:
     ) -> None:
         """
         Renderiza o chip Cyber-Glass de Evento / Anomalia Dimensional de Arena (CCGS /team-level + /team-ui).
-        Exibido no canto superior direito abaixo da Ilha 3 do HUD (640x360), sem caracteres tofu.
+        Exibido no canto superior direito abaixo do contador de Horda/Kills (640x360), fino e sem colisões.
         """
         if not evento or timer <= 0:
             return
 
+        r_ev = self.obter_rect_evento_arena(evento, timer)
+        bx, by, w_b, h_b = r_ev.x, r_ev.y, r_ev.width, r_ev.height
+
         nome_ev = str(evento.get("nome", "ANOMALIA DIMENSIONAL"))
         cor_ev = tuple(evento.get("cor", (0, 235, 255)))
         txt_badge = f"[EVENTO: {nome_ev}]"
-        larg_txt = self.fonte_pequena.size(txt_badge)[0]
-        w_b = max(172, min(252, larg_txt + 22))
-        h_b = 16
-        bx = LARGURA - w_b - 8
-        by = 38
 
         surf_b = pygame.Surface((w_b, h_b), pygame.SRCALPHA)
-        pygame.draw.rect(surf_b, (12, 16, 28, 225), (0, 0, w_b, h_b), border_radius=4)
+        pygame.draw.rect(surf_b, (12, 16, 28, 225), (0, 0, w_b, h_b), border_radius=3)
         cor_borda = cor_ev if (tick // 10) % 2 == 0 else (255, 255, 255)
-        pygame.draw.rect(surf_b, (*cor_borda[:3], 235), (0, 0, w_b, h_b), 1, border_radius=4)
+        pygame.draw.rect(surf_b, (*cor_borda[:3], 235), (0, 0, w_b, h_b), 1, border_radius=3)
 
         # Barra de progresso sutil na base do chip
         pct = max(0.0, min(1.0, timer / 480.0))
-        w_prog = int((w_b - 6) * pct)
+        w_prog = int((w_b - 4) * pct)
         if w_prog > 0:
-            pygame.draw.rect(surf_b, (*cor_ev[:3], 190), (3, h_b - 3, w_prog, 2), border_radius=1)
+            pygame.draw.rect(surf_b, (*cor_ev[:3], 190), (2, h_b - 2, w_prog, 2), border_radius=1)
 
         surface.blit(surf_b, (bx, by))
         # LED piscante de alerta tático
         led_cor = (255, 230, 80) if (tick // 8) % 2 == 0 else cor_ev
-        pygame.draw.circle(surface, led_cor, (bx + 8, by + h_b // 2 - 1), 3)
+        pygame.draw.circle(surface, led_cor, (bx + 6, by + h_b // 2), 2)
         self._texto(
             surface,
             txt_badge,
             self.fonte_pequena,
             cor_ev,
-            midleft=(bx + 15, by + h_b // 2 - 1),
+            midleft=(bx + 12, by + h_b // 2),
             sombra=False,
         )
 
