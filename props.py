@@ -792,6 +792,263 @@ class GimmickBlocoTNT(GimmickInterativo):
             pygame.draw.circle(surface, (255, 100, 20), (self.rect.centerx + 4, self.rect.top - 6), 3)
 
 
+class GimmickFliperamaFNAF(GimmickInterativo):
+    """Fase 4: Gabinete Fazbear em curto com atração magnética e arco elétrico em cadeia."""
+
+    def __init__(self, x: float, y: float) -> None:
+        super().__init__(x, y, largura=32, altura=36, fase=4, tempo_recarga=3.5, nome="Fliperama Fazbear")
+        self.arco_ativo = False
+        self.timer_arco = 0.0
+        self.raio_magnetico = 90.0
+
+    def ao_atingir(
+        self,
+        dano: int = 5,
+        vetor: tuple[float, float] = (0.0, 0.0),
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> bool:
+        if not self.pronto:
+            return False
+        super().ao_atingir(dano, vetor, jogador, efeitos, audio)
+        self.arco_ativo = True
+        self.timer_arco = 1.2
+        if efeitos and hasattr(efeitos, "criar_onda_choque"):
+            efeitos.criar_onda_choque(self.x, self.y, cor=(255, 230, 90), raio_max=self.raio_magnetico)
+        if audio and hasattr(audio, "tocar"):
+            audio.tocar("critico")
+        return True
+
+    def atualizar(
+        self,
+        dt: float,
+        jogador: Any = None,
+        inimigos: list[Any] = None,
+        paredes: list[pygame.Rect] = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        super().atualizar(dt, jogador, inimigos, paredes, efeitos, audio)
+        if self.arco_ativo:
+            self.timer_arco -= dt
+            if inimigos:
+                for ini in inimigos:
+                    dx = self.x - getattr(ini, "x", self.x)
+                    dy = self.y - getattr(ini, "y", self.y)
+                    dist = math.hypot(dx, dy)
+                    if 0.1 < dist <= self.raio_magnetico:
+                        puxao = 4.0
+                        if hasattr(ini, "x"):
+                            ini.x += (dx / dist) * puxao
+                        if hasattr(ini, "y"):
+                            ini.y += (dy / dist) * puxao
+                        if hasattr(ini, "rect"):
+                            ini.rect.center = (round(ini.x), round(ini.y))
+                        if hasattr(ini, "tomar_dano"):
+                            ini.tomar_dano(int(35 * dt) or 2)
+                        if hasattr(ini, "stagger_timer"):
+                            ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), 20)
+            if self.timer_arco <= 0.0:
+                self.arco_ativo = False
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if not surface:
+            return
+        cor_cab = (45, 30, 60)
+        cor_tela = (255, 230, 90) if self.arco_ativo or (tick // 8) % 2 == 0 else (90, 60, 110)
+        pygame.draw.rect(surface, cor_cab, self.rect)
+        pygame.draw.rect(surface, (180, 140, 220), self.rect, 2)
+        r_tela = pygame.Rect(self.rect.x + 4, self.rect.y + 4, self.rect.width - 8, 14)
+        pygame.draw.rect(surface, cor_tela, r_tela)
+        if self.arco_ativo:
+            for _ in range(3):
+                ox = random.randint(-20, 20)
+                oy = random.randint(-20, 20)
+                pygame.draw.line(surface, (255, 255, 180), self.rect.center, (self.rect.centerx + ox, self.rect.centery + oy), 1)
+
+
+class GimmickMolaRetro(GimmickInterativo):
+    """Fase 5: Mola de impulso direcional supersônica com invulnerabilidade temporária."""
+
+    def __init__(self, x: float, y: float, direcao: tuple[float, float] = (1.0, 0.0)) -> None:
+        super().__init__(x, y, largura=30, altura=24, fase=5, tempo_recarga=1.0, nome="Mola Vermelha")
+        self.direcao = direcao
+        self.compressao = 0.0
+
+    def ao_colidir_jogador(
+        self,
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        if not self.pronto:
+            return
+        if jogador:
+            mag = math.hypot(self.direcao[0], self.direcao[1]) or 1.0
+            dir_norm = (self.direcao[0] / mag, self.direcao[1] / mag)
+            if hasattr(jogador, "vx"):
+                jogador.vx = dir_norm[0] * 12.0
+            if hasattr(jogador, "vy"):
+                jogador.vy = dir_norm[1] * 12.0
+            if hasattr(jogador, "invulneravel_timer"):
+                jogador.invulneravel_timer = max(getattr(jogador, "invulneravel_timer", 0), 30)
+            self.compressao = 0.3
+            self.timer_recarga = self.tempo_recarga
+            if audio and hasattr(audio, "tocar"):
+                audio.tocar("mola")
+            if efeitos and hasattr(efeitos, "criar_onda_choque"):
+                efeitos.criar_onda_choque(self.x, self.y, cor=(255, 60, 60), raio_max=35.0)
+
+    def atualizar(
+        self,
+        dt: float,
+        jogador: Any = None,
+        inimigos: list[Any] = None,
+        paredes: list[pygame.Rect] = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        super().atualizar(dt, jogador, inimigos, paredes, efeitos, audio)
+        if self.compressao > 0:
+            self.compressao = max(0.0, self.compressao - dt)
+        if jogador and hasattr(jogador, "rect") and self.rect.colliderect(jogador.rect):
+            self.ao_colidir_jogador(jogador, efeitos, audio)
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if not surface:
+            return
+        cor_base = (60, 60, 70)
+        cor_mola = (230, 40, 40) if self.pronto else (130, 50, 50)
+        h_atual = self.rect.height if self.compressao <= 0 else self.rect.height // 2
+        r_desenho = pygame.Rect(self.rect.x, self.rect.bottom - h_atual, self.rect.width, h_atual)
+        pygame.draw.rect(surface, cor_base, (self.rect.x, self.rect.bottom - 4, self.rect.width, 4))
+        pygame.draw.ellipse(surface, cor_mola, r_desenho)
+        pygame.draw.ellipse(surface, (255, 200, 200), r_desenho, 2)
+
+
+class GimmickReatorStark(GimmickInterativo):
+    """Fase 6: Núcleo Arc com pulso repulsor omnidirecional."""
+
+    def __init__(self, x: float, y: float) -> None:
+        super().__init__(x, y, largura=34, altura=34, fase=6, tempo_recarga=3.0, nome="Reator Arc Stark")
+        self.pulso_ativo = False
+        self.timer_pulso = 0.0
+        self.raio_repulsor = 85.0
+
+    def ao_atingir(
+        self,
+        dano: int = 10,
+        vetor: tuple[float, float] = (0.0, 0.0),
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> bool:
+        if not self.pronto:
+            return False
+        super().ao_atingir(dano, vetor, jogador, efeitos, audio)
+        self.pulso_ativo = True
+        self.timer_pulso = 0.8
+        if efeitos and hasattr(efeitos, "criar_onda_choque"):
+            efeitos.criar_onda_choque(self.x, self.y, cor=(100, 240, 255), raio_max=self.raio_repulsor)
+        if audio and hasattr(audio, "tocar"):
+            audio.tocar("fenda")
+        return True
+
+    def atualizar(
+        self,
+        dt: float,
+        jogador: Any = None,
+        inimigos: list[Any] = None,
+        paredes: list[pygame.Rect] = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        super().atualizar(dt, jogador, inimigos, paredes, efeitos, audio)
+        if self.pulso_ativo:
+            self.timer_pulso -= dt
+            if inimigos:
+                for ini in inimigos:
+                    dx = getattr(ini, "x", self.x) - self.x
+                    dy = getattr(ini, "y", self.y) - self.y
+                    dist = math.hypot(dx, dy)
+                    if 0.1 < dist <= self.raio_repulsor:
+                        empurrao = 8.0
+                        if hasattr(ini, "x"):
+                            ini.x += (dx / dist) * empurrao
+                        if hasattr(ini, "y"):
+                            ini.y += (dy / dist) * empurrao
+                        if hasattr(ini, "rect"):
+                            ini.rect.center = (round(ini.x), round(ini.y))
+                        if hasattr(ini, "tomar_dano"):
+                            ini.tomar_dano(18)
+                        if hasattr(ini, "stagger_timer"):
+                            ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), 30)
+            if self.timer_pulso <= 0.0:
+                self.pulso_ativo = False
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if not surface:
+            return
+        cor_anel = (80, 180, 230) if self.pronto else (70, 90, 100)
+        cor_centro = (220, 250, 255) if self.pronto else (120, 140, 150)
+        pygame.draw.circle(surface, (30, 45, 60), self.rect.center, self.largura // 2)
+        pygame.draw.circle(surface, cor_anel, self.rect.center, self.largura // 2, 2)
+        pygame.draw.circle(surface, cor_centro, self.rect.center, 5)
+
+
+class GimmickArmadilhaSlasher(GimmickInterativo):
+    """Fase 7: Armadilha mecânica de urso de solo que prende e imobiliza."""
+
+    def __init__(self, x: float, y: float) -> None:
+        super().__init__(x, y, largura=26, altura=26, fase=7, tempo_recarga=4.0, nome="Armadilha de Urso")
+        self.armada = True
+        self.dano_fechamento = 35
+
+    def atualizar(
+        self,
+        dt: float,
+        jogador: Any = None,
+        inimigos: list[Any] = None,
+        paredes: list[pygame.Rect] = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        super().atualizar(dt, jogador, inimigos, paredes, efeitos, audio)
+        if self.armada and inimigos:
+            for ini in inimigos:
+                dist = math.hypot(getattr(ini, "x", 0) - self.x, getattr(ini, "y", 0) - self.y)
+                if dist <= 20.0:
+                    self.armada = False
+                    self.timer_recarga = self.tempo_recarga
+                    if hasattr(ini, "tomar_dano"):
+                        ini.tomar_dano(self.dano_fechamento)
+                    if hasattr(ini, "preso_timer"):
+                        ini.preso_timer = 65
+                    if hasattr(ini, "stagger_timer"):
+                        ini.stagger_timer = 65
+                    if audio and hasattr(audio, "tocar"):
+                        audio.tocar("critico")
+                    if efeitos and hasattr(efeitos, "criar_onda_choque"):
+                        efeitos.criar_onda_choque(self.x, self.y, cor=(180, 40, 30), raio_max=28.0)
+                    break
+        elif not self.armada and self.timer_recarga <= 0.0:
+            self.armada = True
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if not surface:
+            return
+        cor_dente = (190, 60, 50) if self.armada else (90, 80, 80)
+        pygame.draw.circle(surface, (45, 45, 45), self.rect.center, 10, 2)
+        # Mandíbulas denteadas
+        cx, cy = self.rect.centerx, self.rect.centery
+        if self.armada:
+            pygame.draw.line(surface, cor_dente, (cx - 8, cy - 6), (cx + 8, cy - 6), 2)
+            pygame.draw.line(surface, cor_dente, (cx - 8, cy + 6), (cx + 8, cy + 6), 2)
+        else:
+            pygame.draw.line(surface, cor_dente, (cx - 4, cy), (cx + 4, cy), 3)
+
+
 def criar_gimmicks_fase(fase: int, limites_arena: pygame.Rect) -> list[GimmickInterativo]:
     """Fábrica polimórfica que instancia os gimmicks correspondentes de cada fase."""
     cx = float(limites_arena.centerx)
@@ -803,12 +1060,12 @@ def criar_gimmicks_fase(fase: int, limites_arena: pygame.Rect) -> list[GimmickIn
         2: [GimmickRunaMidgard(cx, cy - 60)],
         3: [GimmickBlocoTNT(cx - 70, cy),
             GimmickBlocoTNT(cx + 70, cy)],
-        4: [GimmickInterativo(cx, cy, 32, 36, fase=4, nome="Fliperama Fazbear")],
-        5: [GimmickInterativo(cx - 100, cy + 40, 30, 24, fase=5, nome="Mola Vermelha"),
-            GimmickInterativo(cx + 100, cy - 40, 30, 24, fase=5, nome="Mola Vermelha")],
-        6: [GimmickInterativo(cx, cy, 34, 34, fase=6, nome="Reator Arc Stark")],
-        7: [GimmickInterativo(cx - 60, cy + 40, 26, 26, fase=7, nome="Armadilha de Urso"),
-            GimmickInterativo(cx + 60, cy - 40, 26, 26, fase=7, nome="Armadilha de Urso")],
+        4: [GimmickFliperamaFNAF(cx, cy)],
+        5: [GimmickMolaRetro(cx - 100, cy + 40, direcao=(1, -1)),
+            GimmickMolaRetro(cx + 100, cy - 40, direcao=(-1, 1))],
+        6: [GimmickReatorStark(cx, cy)],
+        7: [GimmickArmadilhaSlasher(cx - 60, cy + 40),
+            GimmickArmadilhaSlasher(cx + 60, cy - 40)],
         8: [GimmickInterativo(cx, cy - 50, 28, 36, fase=8, nome="Tambor de Lixívia")],
         9: [GimmickInterativo(cx - 80, cy, 36, 24, fase=9, nome="Blocos Lego"),
             GimmickInterativo(cx + 80, cy, 36, 24, fase=9, nome="Blocos Lego")],
