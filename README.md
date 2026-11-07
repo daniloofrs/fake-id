@@ -2,7 +2,9 @@
   <img src="assets/banner_fake_id.png" alt="Fake ID: Multiverse Adventure" width="100%">
   <br><br>
   <img src="assets/ui/fake_id_logo_lockup.png" alt="Logotipo Oficial Fake ID" width="500">
-  <br><br>
+
+  # Fake ID: Multiverse Adventure
+
   <p><strong>McLovin usa uma identidade falsa mágica, rompe o multiverso e atravessa 11 dimensões para voltar para casa.</strong></p>
 
   [![Release](https://img.shields.io/badge/Release-v1.5.0-blueviolet?logo=github)](https://github.com/daniloofrs/Fake-id/releases)
@@ -11,7 +13,7 @@
   [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](https://github.com/daniloofrs/Fake-id)
   [![Build Standalone](https://img.shields.io/badge/Windows-Standalone%20EXE-orange)](https://github.com/daniloofrs/Fake-id/releases)
   [![CI](https://img.shields.io/badge/CI-Passing-brightgreen?logo=githubactions&logoColor=white)](https://github.com/daniloofrs/Fake-id/actions)
-  [![Test Suite](https://img.shields.io/badge/Tests-304%20Passing-brightgreen)](tests/)
+  [![Test Suite](https://img.shields.io/badge/Tests-361%20Passing-brightgreen)](tests/)
   [![Licença MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-purple.svg)](LICENSE)
 </div>
 
@@ -19,18 +21,14 @@
 
 ## Início Rápido
 
-Você pode jogar imediatamente sem precisar configurar ferramentas manualmente:
+> [!TIP]
+> Para jogar sem instalar o Python, baixe a versão pré-compilada para Windows na [Página de Releases](https://github.com/daniloofrs/Fake-id/releases) e execute `FakeID.exe`.
 
-### 1. Executável Standalone para Windows (Recomendado)
-Não requer instalação de Python:
-- Baixe o pacote na [Página de Releases](https://github.com/daniloofrs/Fake-id/releases).
-- Descompacte o arquivo ZIP e execute `FakeID.exe`.
+### 1. Execução com 2 cliques (Windows)
+1. Clone ou baixe o repositório.
+2. Dê dois cliques no arquivo `jogar.bat`. O script detecta o Python no computador, cria o ambiente virtual, instala as dependências e inicia o jogo automaticamente.
 
-### 2. Modo Rápido via Script (Windows com Python)
-- Clone ou baixe o repositório.
-- Dê dois cliques no arquivo `jogar.bat`. O script detecta o Python no computador, cria o ambiente virtual, instala as dependências e inicia o jogo.
-
-### 3. Execução Manual via Terminal (Linux, macOS ou Windows)
+### 2. Execução manual via terminal (Linux, macOS ou Windows)
 ```bash
 # Clone o repositório
 git clone https://github.com/daniloofrs/Fake-id.git
@@ -61,11 +59,10 @@ Para fechar os portais e retornar para casa, McLovin precisa percorrer 11 dimens
 ## Recursos e Destaques
 
 - **11 Dimensões Temáticas:** Fases baseadas em The Last of Us, God of War, Minecraft, FNAF, Sonic, Vingadores, Slasher, Clube da Luta, Toy Story, Jurassic Park e Street Fighter.
-- **Combate com Feedback Tátil:** Deformação elástica procedural (squash e stretch), recuo de impacto (knockback), esquiva com quadros de invulnerabilidade e números de dano balísticos.
-- **Arsenal Mítico Interativo:** Empunhe a Lâmina do Caos, quebre paredes com a Picareta de Diamante e use a Teia do Homem-Aranha para locomoção tática.
-- **Mascotes de Suporte Autônomos:** Desbloqueie Freddy, Tails, Woody e Mini Dino para disparos automáticos de cobertura.
-- **Acessibilidade Completa:** Modos dedicados para daltônicos (Deuteranopia, Protanopia e Tritanopia), Assist Mode com redução de dano (25% ou 50%), suporte a vibração no gamepad e alternância de screenshake.
-- **Áudio e Clima Dinâmico:** Mixer independente para música, efeitos e volume geral, além de 11 atmosferas climáticas com partículas rodando a 60 FPS.
+- **Combate Tático 2.0:** Sistema de troca de armas em tempo real, golpe supremo "Autoridade Havaiana", esquiva tática com invulnerabilidade e números de dano balísticos.
+- **Mascotes Autônomos:** Desbloqueie Freddy, Tails, Woody e Mini Dino para disparos automáticos de cobertura e ataques combinados.
+- **Acessibilidade Completa:** Modos para daltonismo (Deuteranopia, Protanopia e Tritanopia), Assist Mode com redução de dano (25% ou 50%), suporte a vibração no gamepad e alternância de screenshake.
+- **Áudio e Clima Dinâmico:** Jukebox chiptune com visualizador de frequências em tempo real e 11 atmosferas climáticas com partículas a 60 FPS.
 
 ---
 
@@ -120,7 +117,9 @@ A progressão do jogo é linear, com recompensas permanentes concedidas ao fim d
 
 ### Combate e movimentação
 - **Ataque direcional:** Desferido na direção do olhar com recuo (knockback). A área de acerto (hitbox) é de 20x20px e sobe para 28x28px com a Lâmina do Caos.
-- **Esquiva (dash):** Impulso rápido acionado por `Espaço` ou gatilho do controle, com quadros de invulnerabilidade e recarga visível na interface.
+- **Esquiva (dash):** Impulso rápido acionado por <kbd>Espaço</kbd> ou gatilho do controle, com quadros de invulnerabilidade e recarga visível na interface.
+- **Golpe Supremo ("Autoridade Havaiana"):** Acionado por <kbd>Q</kbd> com 100% de energia cósmica, libera onda de choque em área (45 AoE), reflete projéteis e ativa salva sincronizada dos mascotes.
+- **Alternância de armas:** Pressione <kbd>Tab</kbd> para comutar entre punhos, faca, lâmina do caos ou picareta em tempo real.
 - **Ondas de inimigos:** 15 oponentes por dimensão chegam em levas através de portais dimensionais animados, surgindo fora do alcance das paredes.
 - **Feedback de impacto:** Números de dano balísticos, avisos de acerto crítico e partículas temáticas na derrota de cada tipo de inimigo (esporos, gelo, fagulhas elétricas, redstone, plasma cósmico, sangue e confetes).
 - **Confronto final (fase 11):** Batalha contra o Shadow McLovin com Hadoukens dimensionais, investidas e barra inferior de chefe. A vitória dispara sequência com congelamento de tela, falha visual revelando o Fogell original e o Fake ID dourado no chão.
@@ -128,7 +127,7 @@ A progressão do jogo é linear, com recompensas permanentes concedidas ao fim d
 ### Armas coletáveis
 - **Lâmina do Caos (fase 2):** Eleva o dano base de 10 para 20 e produz faíscas a cada golpe.
 - **Picareta de Diamante (fase 3):** Permite quebrar blocos e paredes rachadas do cenário.
-- **Teia do Homem-Aranha (fase 6):** Acionada pela tecla `E` ou botão `B` do controle para puxar o personagem até pontos de fixação.
+- **Teia do Homem-Aranha (fase 6):** Acionada por <kbd>E</kbd> ou botão <kbd>B</kbd> do controle para puxar o personagem até pontos de fixação.
 - **Faca do Michael Myers (fase 7):** Acelera a cadência de golpes, reduzindo o tempo de espera entre ataques de 22 para 10 quadros.
 
 ### Mascotes de suporte passivo
@@ -188,22 +187,27 @@ O jogo suporta teclado e controles USB ou Bluetooth (Xbox, PlayStation, 8BitDo e
 
 | Ação | Teclado | Controle (Xbox / PlayStation) |
 | :--- | :--- | :--- |
-| Mover McLovin | `W`, `A`, `S`, `D` ou Setas | Analógico esquerdo / Direcional |
-| Golpear / Atacar | `Espaço` ou `J` | Botão `A` / `X` (Sul) |
-| Esquiva (Dash) | `Shift` ou `K` | Gatilho `RT` / `R2` ou Botão `X` / `Quadrado` |
-| Usar Teia de Aranha | `E` (Fase 6+) | Botão `B` / `Círculo` (Leste) |
-| Pausar Jogo | `Esc` ou `P` | Botão `Start` / `Menu` |
-| Navegar Menus | `W` / `S` ou Setas | Direcional vertical |
-| Confirmar / Avançar Diálogo | `Enter` ou `Espaço` | Botão `A` / `X` (Sul) |
-| Voltar / Cancelar | `Esc` | Botão `B` / `Círculo` (Leste) |
-| Alternar Abas (Códice/Config) | `Q` e `E` | Botões de ombro `LB` e `RB` (L1 / R1) |
-| Alternar Tela Cheia | `F11` | - |
+| Mover McLovin | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ou <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> | Analógico esquerdo / Direcional D-Pad |
+| Golpear / Atacar | <kbd>Espaço</kbd> ou <kbd>J</kbd> | Botão <kbd>A</kbd> (Xbox) / <kbd>✕</kbd> (PS) |
+| Esquiva (Dash) | <kbd>Shift</kbd> ou <kbd>K</kbd> | Gatilho <kbd>RT</kbd> / <kbd>R2</kbd> ou Botão <kbd>X</kbd> / <kbd>□</kbd> |
+| Golpe Supremo | <kbd>Q</kbd> (100% Energia) | Botão <kbd>Y</kbd> (Xbox) / <kbd>△</kbd> (PS) |
+| Alternar Arma | <kbd>Tab</kbd> | Bumper <kbd>LB</kbd> (Xbox) / <kbd>L1</kbd> (PS) |
+| Usar Teia de Aranha | <kbd>E</kbd> (Fase 6+) | Botão <kbd>B</kbd> (Xbox) / <kbd>○</kbd> (PS) |
+| Pausar Jogo | <kbd>Esc</kbd> ou <kbd>P</kbd> | Botão <kbd>Start</kbd> / <kbd>Menu</kbd> |
+| Navegar Menus | <kbd>W</kbd> / <kbd>S</kbd> ou Setas | Direcional vertical |
+| Confirmar / Avançar Diálogo | <kbd>Enter</kbd> ou <kbd>Espaço</kbd> | Botão <kbd>A</kbd> (Xbox) / <kbd>✕</kbd> (PS) |
+| Voltar / Cancelar | <kbd>Esc</kbd> | Botão <kbd>B</kbd> (Xbox) / <kbd>○</kbd> (PS) |
+| Alternar Abas (Códice/Config) | <kbd>Q</kbd> e <kbd>E</kbd> | Bumpers <kbd>LB</kbd> e <kbd>RB</kbd> (L1 / R1) |
+| Alternar Tela Cheia | <kbd>F11</kbd> | - |
 
 ---
 
 ## Arquitetura modular e estrutura de arquivos
 
 O código-fonte é estruturado em módulos com separação de responsabilidades:
+
+<details open>
+<summary><b>Visualizar árvore de arquivos do projeto</b></summary>
 
 ```text
 Fake-id/
@@ -227,17 +231,19 @@ Fake-id/
 ├── build.py             # Script de compilação automatizada com PyInstaller
 ├── levels/              # Arquivos de dados puros das fases (level_01.py a level_11.py)
 ├── assets/              # Sprites, sons, nova identidade visual oficial (logo, ícones .ico)
-└── tests/               # 304 testes automatizados cobrindo combate, IA de chefes e progressão
+└── tests/               # 361 testes automatizados cobrindo combate, IA de chefes e progressão
 ```
+
+</details>
 
 ---
 
 ## Testes automatizados e QA
 
-O projeto conta com 304 testes automatizados cobrindo combate, IA dos Campeões Alfa, cálculo de dano, integridade atômica de saves, transições de cena e conformidade das fases:
+O projeto conta com 361 testes automatizados cobrindo combate, IA dos Campeões Alfa, cálculo de dano, integridade atômica de saves, transições de cena e conformidade das fases:
 
 ```bash
-# Executa todos os 304 testes unitários
+# Executa todos os 361 testes unitários
 python -m unittest discover -s tests -p "test_*.py"
 
 # Executa o teste de ponta a ponta nas 11 fases
@@ -262,6 +268,20 @@ python build.py --executar
 ```
 
 O binário final fica na pasta `dist/` e pode ser executado no Windows sem necessidade de Python instalado.
+
+---
+
+## Solução de problemas comuns
+
+<details>
+<summary><b>Dúvidas frequentes e correções de execução</b></summary>
+
+- **O jogo não inicia ao clicar em `jogar.bat`:** Verifique se o Python 3.10 ou superior está instalado e marcado na opção "Add Python to PATH" durante a instalação.
+- **Sem som no Linux ou WSL:** Instale os pacotes de áudio do SDL2 executando `sudo apt install libsdl2-mixer-2.0-0`.
+- **A janela ultrapassa os limites do monitor:** O jogo opera na proporção 16:9 (640x360 com escala inteira 3x para 1080p). Pressione <kbd>F11</kbd> para entrar em modo tela cheia ou ajuste a resolução do sistema.
+- **Redefinir progresso da campanha:** Apague o arquivo `save.json` na raiz da pasta do projeto para reiniciar a jornada do zero.
+
+</details>
 
 ---
 

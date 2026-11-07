@@ -66,6 +66,52 @@ FALAS_MCLOVIN_FASES: dict[int, str] = {
     11: "Atravessei onze dimensões por essa carteira... Minhas madrugadas de Street Fighter valerão a pena.",
 }
 
+MAPA_DETALHES_ARSENAL: dict[str, tuple[str, str]] = {
+    "Lâmina do Caos": (
+        "CORTE INCANDESCENTE • DANO 2x",
+        "Golpe expandido (56px) com dano 20 e faíscas de fogo em área.",
+    ),
+    "Picareta de Diamante": (
+        "MINERAÇÃO DEMOLIDORA • GOLPE PESADO",
+        "Golpe pesado determinístico que quebra blocos e repele alvos.",
+    ),
+    "Teia do Homem-Aranha": (
+        "TRAÇÃO CINÉTICA • ÂNCORA DE TEIA",
+        "Disparo de filamentos adesivos para locomoção e fuga rápida.",
+    ),
+    "Mascote do Freddy": (
+        "ORBE SONORO • DISPARO PERIÓDICO",
+        "Orbita a 32px e dispara micro-lasers sonoros automáticos.",
+    ),
+    "Mascote do Tails": (
+        "ENERGIA CINÉTICA • PROPULSÃO AÉREA",
+        "Dispara esferas cinéticas velozes e amplia velocidade do jogador.",
+    ),
+    "Mascote do Woody": (
+        "TIRO DE PRECISÃO • GUARDA DE PERÍMETRO",
+        "Disparos certeiros de revólver mantendo o perímetro seguro.",
+    ),
+    "Mascote Mini Dino": (
+        "MORDIDA FEROZ • PROJÉTEIS DENTADOS",
+        "Dispara dentes perfurantes de raptor a cada 90 frames.",
+    ),
+    "Mascote de Dinossauro": (
+        "MORDIDA FEROZ • PROJÉTEIS DENTADOS",
+        "Dispara dentes perfurantes de raptor a cada 90 frames.",
+    ),
+}
+
+FALAS_MCLOVIN_ARSENAL: dict[str, str] = {
+    "Lâmina do Caos": "Correntes com fogo grego?! Seth disse que se eu segurar isso de ressaca vou cortar a canela. Mas parece irado!",
+    "Picareta de Diamante": "Minei bloco num porão escuro por quatro horas. Se a polícia de Honolulu perguntar, sou geólogo formado!",
+    "Teia do Homem-Aranha": "Lancei teia pra fugir e grudei no teto do posto. Fiquei pendurado feito um morcego por duas horas.",
+    "Mascote do Freddy": "Esse urso mecânico fica me encarando no escuro... Certeza de que ele quer minha carteira emprestada!",
+    "Mascote do Tails": "Raposa que voa com duas caudas e me defende?! Se o Evan visse, diria que botaram algo no meu suco!",
+    "Mascote do Woody": "Ele grita 'Tem uma cobra na minha bota!' quando vem monstro. Eu te entendo perfeitamente, xerife!",
+    "Mascote Mini Dino": "Ele é nanico, mas morde mutante feito picanha. McLovin agora é pai de velociraptor de estimação!",
+    "Mascote de Dinossauro": "Ele é nanico, mas morde mutante feito picanha. McLovin agora é pai de velociraptor de estimação!",
+}
+
 MAPA_SPRITES_BESTIARIO: dict[int, str] = {
     1: "assets/Personagens/Infectado - Fase 1.png",
     2: "assets/Personagens/Draugr - Fase 2.png",
@@ -199,6 +245,7 @@ class UI:
         self._cache_walk_bestiario: dict[tuple[str, int], list[pygame.Surface]] = {}
         self._cache_attack_bestiario: dict[tuple[str, int], list[pygame.Surface]] = {}
         self._cache_previews_fases: dict[tuple[int, int, int], pygame.Surface | None] = {}
+        self._cache_previews_arsenal: dict[str, pygame.Surface | None] = {}
         try:
             from recursos import _carregar_imagem, carregar_sprite
             img_d = _carregar_imagem("assets/Personagens/Danilo.png", alpha=True)
@@ -758,6 +805,79 @@ class UI:
 
         self._cache_previews_fases[chave] = None
         return None
+
+    def _obter_preview_arsenal(self, nome: str) -> pygame.Surface | None:
+        """Retorna o sprite pixel art de alta fidelidade da arma ou mascote para o pedestal do Códice."""
+        if not hasattr(self, "_cache_previews_arsenal"):
+            self._cache_previews_arsenal = {}
+        if nome in self._cache_previews_arsenal:
+            return self._cache_previews_arsenal[nome]
+
+        from recursos import carregar_sprite
+
+        sp: pygame.Surface | None = None
+        try:
+            if "Freddy" in nome:
+                sp = carregar_sprite("assets/sprites/pet_freddy.png", altura=34)
+            elif "Tails" in nome:
+                sp = carregar_sprite("assets/sprites/pet_tails.png", altura=34)
+            elif "Woody" in nome:
+                sp = carregar_sprite("assets/sprites/pet_woody.png", altura=34)
+            elif "Dino" in nome or "Dinossauro" in nome:
+                sp = carregar_sprite("assets/sprites/pet_dino.png", altura=34)
+            elif "Lâmina" in nome or "Lamina" in nome:
+                # Lâmina do Caos 28x28
+                surf = pygame.Surface((28, 28), pygame.SRCALPHA)
+                pygame.draw.circle(surf, (160, 160, 175), (4, 24), 3, 1)
+                pygame.draw.circle(surf, (130, 130, 145), (7, 21), 3, 1)
+                pygame.draw.circle(surf, (160, 160, 175), (10, 18), 3, 1)
+                pygame.draw.line(surf, (90, 50, 30), (10, 18), (14, 14), 2)
+                pygame.draw.rect(surf, (215, 175, 45), (12, 12, 5, 5))
+                surf.set_at((14, 14), (200, 20, 20))
+                pts_lamina = [(15, 12), (22, 6), (26, 4), (25, 9), (22, 14), (17, 16)]
+                pygame.draw.polygon(surf, (80, 85, 95), pts_lamina)
+                pts_fogo = [(22, 5), (27, 3), (26, 8), (23, 13)]
+                pygame.draw.lines(surf, (255, 100, 0), False, pts_fogo, 2)
+                pygame.draw.lines(surf, (255, 220, 50), False, pts_fogo, 1)
+                surf.set_at((19, 10), (255, 235, 90))
+                surf.set_at((21, 9), (255, 170, 30))
+                sp = surf
+            elif "Picareta" in nome:
+                # Picareta de Diamante 28x28
+                surf = pygame.Surface((28, 28), pygame.SRCALPHA)
+                for i in range(4, 18):
+                    surf.set_at((i, 26 - i), (130, 85, 40))
+                    surf.set_at((i + 1, 26 - i), (160, 110, 55))
+                    surf.set_at((i, 25 - i), (100, 65, 30))
+                pts_cabeca = [
+                    (13, 8), (15, 6), (18, 5), (21, 5), (24, 7), (26, 10),
+                    (25, 12), (23, 11), (20, 9), (17, 10), (14, 12), (12, 11)
+                ]
+                for pt in pts_cabeca:
+                    pygame.draw.rect(surf, (0, 225, 235), (pt[0], pt[1], 2, 2))
+                for pt in [(18, 5), (21, 5), (24, 7)]:
+                    surf.set_at(pt, (230, 255, 255))
+                sp = surf
+            elif "Teia" in nome:
+                # Disparador Stark / Teia 28x28
+                surf = pygame.Surface((28, 28), pygame.SRCALPHA)
+                pygame.draw.rect(surf, (180, 30, 35), (6, 12, 16, 12), border_radius=3)
+                pygame.draw.rect(surf, (220, 180, 50), (6, 12, 16, 12), 1, border_radius=3)
+                pygame.draw.circle(surf, (70, 75, 85), (14, 16), 4)
+                pygame.draw.circle(surf, (0, 230, 255), (14, 16), 2)
+                pygame.draw.line(surf, (220, 240, 255), (14, 14), (20, 4), 1)
+                pygame.draw.line(surf, (220, 240, 255), (14, 14), (25, 7), 1)
+                pygame.draw.line(surf, (220, 240, 255), (14, 14), (26, 12), 1)
+                pygame.draw.line(surf, (180, 220, 255), (18, 6), (23, 9), 1)
+                pygame.draw.line(surf, (180, 220, 255), (21, 8), (24, 13), 1)
+                surf.set_at((21, 4), (0, 240, 255))
+                surf.set_at((26, 6), (255, 255, 255))
+                sp = surf
+        except Exception:
+            sp = None
+
+        self._cache_previews_arsenal[nome] = sp
+        return sp
 
     # ------------------------------------------------------------------ utilitários
     def _texto(
@@ -2704,42 +2824,84 @@ class UI:
                     self._texto_multilinha(surface, comentario_mc, self.fonte_pequena, (235, 240, 250), r_txt_mc, espacamento=1)
 
             else:
-                # Pedestal Holográfico de Mascote ou Artefato
-                pedestal = pygame.Rect(p_dir.right - 58, p_dir.y + 6, 52, 54)
-                pygame.draw.rect(surface, (10, 16, 28), pedestal)
-                pygame.draw.rect(surface, (0, 200, 255), pedestal, 1)
-                pygame.draw.ellipse(surface, (0, 180, 255), (pedestal.centerx - 18, pedestal.bottom - 7, 36, 6))
+                # Pedestal Holográfico de Mascote ou Artefato (Top-Right: 74x48)
+                r_ped = pygame.Rect(p_dir.right - 80, p_dir.y + 6, 74, 48)
+                pygame.draw.rect(surface, (12, 18, 30), r_ped, border_radius=3)
+                cor_borda = (255, 200, 40) if "Arma" in item_atual.categoria else (0, 210, 255)
+                pygame.draw.rect(surface, cor_borda, r_ped, 1, border_radius=3)
 
-                # Renderização animada de Mascote ou Arma
-                cx, cy = pedestal.centerx, pedestal.centery - 2
+                # Base luminosa do pedestal
+                pygame.draw.ellipse(surface, (0, 160, 225), (r_ped.centerx - 20, r_ped.bottom - 7, 40, 5))
+                pygame.draw.ellipse(surface, (180, 240, 255), (r_ped.centerx - 10, r_ped.bottom - 6, 20, 3))
+
+                # Efeito de levitação suave
                 dy = int(math.sin(tick * 0.12) * 2)
-                if "Mascote" in item_atual.nome:
-                    cores_m = MASCOTES_CORES.get(item_atual.nome, ((255, 215, 0), (255, 255, 255)))
-                    cor_p, cor_d = cores_m[0], cores_m[1]
-                    # Núcleo do mascote com detalhe
-                    r_masc = pygame.Rect(cx - 5, cy - 5 + dy, 10, 10)
-                    pygame.draw.rect(surface, cor_p, r_masc)
-                    pygame.draw.rect(surface, (20, 20, 20), r_masc, 1)
-                    pygame.draw.rect(surface, cor_d, (r_masc.x + 3, r_masc.y + 3, 4, 3))
-                    # Mini órbita
-                    ang_m = tick * 0.08
-                    orb_x = cx + math.cos(ang_m) * 12
-                    orb_y = cy + dy + math.sin(ang_m) * 5
-                    pygame.draw.circle(surface, (255, 255, 255), (int(orb_x), int(orb_y)), 2)
-                else:
-                    # Ícone 8-bit de arma mítica com faíscas
-                    pygame.draw.line(surface, (255, 215, 0), (cx - 7, cy + 7 + dy), (cx + 7, cy - 7 + dy), 3)
-                    pygame.draw.rect(surface, (200, 50, 50), (cx - 4, cy + 4 + dy, 3, 3))
-                    if (tick // 10) % 2 == 0:
-                        pygame.draw.circle(surface, (0, 230, 255), (cx + 8, cy - 8 + dy), 2)
 
+                # Renderização com sprite pixel art de alta fidelidade da arma ou mascote
+                preview_sp = self._obter_preview_arsenal(item_atual.nome)
+                if preview_sp:
+                    sp_rect = preview_sp.get_rect(center=(r_ped.centerx, r_ped.centery - 3 + dy))
+                    surface.blit(preview_sp, sp_rect)
+                    if "Arma" in item_atual.categoria:
+                        cor_spark = (255, 220, 60) if (tick // 8) % 2 == 0 else (0, 230, 255)
+                        pygame.draw.circle(surface, cor_spark, (sp_rect.right - 2, sp_rect.top + 2), 1)
+
+                # Scanline holográfica sutil no pedestal
+                scan_y = r_ped.y + int((tick * 1.0) % (r_ped.height - 8))
+                pygame.draw.line(surface, (140, 230, 255), (r_ped.left + 2, scan_y), (r_ped.right - 2, scan_y), 1)
+
+                # Badge no canto superior esquerdo do pedestal
+                tag_tipo = "MÍTICO" if "Arma" in item_atual.categoria else "PET"
+                r_badge = pygame.Rect(r_ped.left + 2, r_ped.top + 2, 34, 8)
+                pygame.draw.rect(surface, (10, 15, 26), r_badge)
+                cor_led = (255, 200, 40) if "Arma" in item_atual.categoria else (0, 240, 255)
+                pygame.draw.circle(surface, cor_led, (r_badge.left + 3, r_badge.centery), 1)
+                self._texto(surface, tag_tipo, self.fonte_pequena, (200, 225, 245), midleft=(r_badge.left + 7, r_badge.centery), sombra=False)
+
+                # Cabeçalho Esquerdo (Nome, Categoria/Origem, Efeito Passivo)
                 self._texto(surface, item_atual.nome, self.fonte_hud_bold, AMARELO, topleft=(p_dir.x + 6, p_dir.y + 6))
-                self._texto(surface, f"Tipo: {item_atual.categoria} ({item_atual.origem})", self.fonte_hud, CIANO, topleft=(p_dir.x + 6, p_dir.y + 18))
-                r_passiva = pygame.Rect(p_dir.x + 6, p_dir.y + 29, p_dir.width - 54, 22)
-                self._texto_multilinha(surface, f"Efeito: {item_atual.efeito_passivo}", self.fonte_hud_bold, VERDE, r_passiva, espacamento=1)
-                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 52), (p_dir.right - 6, p_dir.y + 52))
-                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 56, p_dir.width - 12, 66)
-                self._texto_multilinha(surface, item_atual.lore, self.fonte_hud, (215, 225, 240), r_desc, espacamento=2)
+
+                txt_sub = f"{item_atual.categoria} • {item_atual.origem}"
+                r_sub = pygame.Rect(p_dir.x + 6, p_dir.y + 19, p_dir.width - 88, 12)
+                self._texto(surface, txt_sub, self.fonte_pequena, CIANO, topleft=(r_sub.x, r_sub.y))
+
+                r_passiva = pygame.Rect(p_dir.x + 6, p_dir.y + 31, p_dir.width - 88, 22)
+                self._texto_multilinha(surface, f"Efeito: {item_atual.efeito_passivo}", self.fonte_pequena, VERDE, r_passiva, espacamento=1)
+
+                # Linha divisória
+                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 58), (p_dir.right - 6, p_dir.y + 58))
+
+                # Lore / Descrição narrativa
+                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 63, p_dir.width - 12, 34)
+                self._texto_multilinha(surface, item_atual.lore, self.fonte_pequena, (215, 225, 240), r_desc, espacamento=1)
+
+                # Cartão de Propriedades Táticas
+                info_t = MAPA_DETALHES_ARSENAL.get(item_atual.nome, ("PROPRIEDADES ESPECIAIS", "Efeito avançado em combate multiversal."))
+                r_tatico = pygame.Rect(p_dir.x + 6, p_dir.y + 102, p_dir.width - 12, 44)
+                pygame.draw.rect(surface, (16, 22, 36), r_tatico, border_radius=3)
+                pygame.draw.rect(surface, (0, 180, 220), r_tatico, 1, border_radius=3)
+                self._texto(surface, f"MECÂNICA: {info_t[0]}", self.fonte_pequena, CIANO, topleft=(r_tatico.x + 6, r_tatico.y + 4))
+                r_desc_t = pygame.Rect(r_tatico.x + 6, r_tatico.y + 17, r_tatico.width - 12, 24)
+                self._texto_multilinha(surface, info_t[1], self.fonte_pequena, (200, 215, 235), r_desc_t, espacamento=1)
+
+                # Cartão de Comentário do McLovin (Rodapé)
+                fala_mc = FALAS_MCLOVIN_ARSENAL.get(item_atual.nome, "")
+                if fala_mc:
+                    r_nota = pygame.Rect(p_dir.x + 6, p_dir.bottom - 62, p_dir.width - 12, 58)
+                    pygame.draw.rect(surface, (18, 24, 40), r_nota, border_radius=4)
+                    pygame.draw.rect(surface, (241, 196, 15), r_nota, 1, border_radius=4)
+                    x_texto_nota = r_nota.x + 6
+                    if getattr(self, "retrato_mclovin", None) is not None:
+                        mini_ret = getattr(self, "_mini_retrato_codice", None)
+                        if mini_ret is None:
+                            mini_ret = pygame.transform.scale(self.retrato_mclovin, (32, 32))
+                            self._mini_retrato_codice = mini_ret
+                        surface.blit(mini_ret, (r_nota.x + 5, r_nota.y + 13))
+                        pygame.draw.rect(surface, AMARELO, (r_nota.x + 5, r_nota.y + 13, 32, 32), 1)
+                        x_texto_nota = r_nota.x + 42
+                    self._texto(surface, idiomas.t("codice_nota_mclovin"), self.fonte_pequena, AMARELO, topleft=(x_texto_nota, r_nota.y + 3))
+                    r_txt_mc = pygame.Rect(x_texto_nota, r_nota.y + 15, r_nota.right - x_texto_nota - 4, 38)
+                    self._texto_multilinha(surface, fala_mc, self.fonte_pequena, (235, 240, 250), r_txt_mc, espacamento=1)
 
         # Rodapé de Instruções
         txt_rodape_codice = idiomas.t("codice_rodape_bestiario") if aba_atual == 0 else "Q/E: Abas   W/S: Navegar   ESC: Voltar"

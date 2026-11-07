@@ -9,7 +9,14 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"
 import pygame
 pygame.init()
 
-from ui import UI, MAPA_PREVIEWS_FASES, MAPA_GIMMICKS_FASES
+from ui import (
+    UI,
+    MAPA_PREVIEWS_FASES,
+    MAPA_GIMMICKS_FASES,
+    MAPA_DETALHES_ARSENAL,
+    FALAS_MCLOVIN_ARSENAL,
+)
+import codice
 
 
 class TestCodicePreviews(unittest.TestCase):
@@ -64,6 +71,48 @@ class TestCodicePreviews(unittest.TestCase):
             nome, desc = MAPA_GIMMICKS_FASES[fase]
             self.assertTrue(len(nome) > 0)
             self.assertTrue(len(desc) > 0)
+
+    def test_mapa_detalhes_e_falas_arsenal_cobrem_itens(self) -> None:
+        for item in codice.ARSENAL_E_MASCOTES:
+            self.assertIn(item.nome, MAPA_DETALHES_ARSENAL)
+            titulo, desc = MAPA_DETALHES_ARSENAL[item.nome]
+            self.assertTrue(len(titulo) > 0)
+            self.assertTrue(len(desc) > 0)
+            self.assertIn(item.nome, FALAS_MCLOVIN_ARSENAL)
+            self.assertTrue(len(FALAS_MCLOVIN_ARSENAL[item.nome]) > 0)
+
+    def test_obter_preview_arsenal_carrega_e_cacheia_todos(self) -> None:
+        for item in codice.ARSENAL_E_MASCOTES:
+            sp = self.ui._obter_preview_arsenal(item.nome)
+            self.assertIsNotNone(sp, f"Falha ao obter sprite para {item.nome}")
+            self.assertIsInstance(sp, pygame.Surface)
+            self.assertGreater(sp.get_width(), 0)
+            self.assertGreater(sp.get_height(), 0)
+            # Reutilização do cache
+            sp_cache = self.ui._obter_preview_arsenal(item.nome)
+            self.assertIs(sp, sp_cache)
+
+    def test_desenhar_codice_arsenal_todos_desbloqueados(self) -> None:
+        for idx in range(len(codice.ARSENAL_E_MASCOTES)):
+            self.ui.desenhar_codice(
+                self.surface,
+                aba_atual=2,
+                indice_selecionado=idx,
+                maior_fase_desbloqueada=11,
+                tick=30,
+            )
+            self.assertGreater(self.surface.get_width(), 0)
+
+    def test_desenhar_codice_arsenal_bloqueado(self) -> None:
+        # Mascote Mini Dino (Fase 10) com maior_fase=2 (bloqueado)
+        self.ui.desenhar_codice(
+            self.surface,
+            aba_atual=2,
+            indice_selecionado=6,
+            maior_fase_desbloqueada=2,
+            tick=10,
+        )
+        self.assertGreater(self.surface.get_width(), 0)
 
 
 if __name__ == "__main__":
