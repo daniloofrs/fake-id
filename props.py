@@ -466,3 +466,127 @@ class PropDestrutivel:
             pygame.draw.rect(surface, c_borda, r, 2)
             pygame.draw.rect(surface, c_det, r.inflate(-8, -8), 1)
             pygame.draw.line(surface, (255, 255, 255), (r.x + 3, r.y + 3), (r.right - 4, r.y + 3), 1)
+
+
+class GimmickInterativo(pygame.sprite.Sprite):
+    """Classe base polimórfica para elementos táticos e interativos da arena."""
+
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        largura: int = 32,
+        altura: int = 32,
+        fase: int = 1,
+        tempo_recarga: float = 2.0,
+        nome: str = "Gimmick Base",
+    ) -> None:
+        super().__init__()
+        self.x = float(x)
+        self.y = float(y)
+        self.largura = int(largura)
+        self.altura = int(altura)
+        self.fase = int(fase)
+        self.tempo_recarga = float(tempo_recarga)
+        self.timer_recarga = 0.0
+        self.rect = pygame.Rect(
+            round(self.x - self.largura / 2),
+            round(self.y - self.altura / 2),
+            self.largura,
+            self.altura,
+        )
+        self.nome = nome
+        self.ativo = True
+        self.destruido = False
+        self.vx = 0.0
+        self.vy = 0.0
+        self.atrito = 0.90
+
+    @property
+    def pronto(self) -> bool:
+        return self.timer_recarga <= 0.0 and self.ativo and not self.destruido
+
+    def empurrar(self, vetor: tuple[float, float], forca: float = 6.0) -> None:
+        mag = math.hypot(vetor[0], vetor[1])
+        if mag > 0.001:
+            self.vx += (vetor[0] / mag) * forca
+            self.vy += (vetor[1] / mag) * forca
+
+    def ao_atingir(
+        self,
+        dano: int = 10,
+        vetor: tuple[float, float] = (0.0, 0.0),
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> bool:
+        if not self.pronto:
+            return False
+        self.timer_recarga = self.tempo_recarga
+        self.empurrar(vetor, forca=4.0)
+        return True
+
+    def ao_colidir_jogador(
+        self,
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        pass
+
+    def atualizar(
+        self,
+        dt: float,
+        jogador: Any = None,
+        inimigos: list[Any] = None,
+        paredes: list[pygame.Rect] = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        if self.timer_recarga > 0:
+            self.timer_recarga = max(0.0, self.timer_recarga - dt)
+
+        if abs(self.vx) > 0.05 or abs(self.vy) > 0.05:
+            self.x += self.vx
+            self.y += self.vy
+            self.vx *= self.atrito
+            self.vy *= self.atrito
+            self.rect.center = (round(self.x), round(self.y))
+            if paredes:
+                for p in paredes:
+                    if self.rect.colliderect(p):
+                        self.vx = -self.vx * 0.5
+                        self.vy = -self.vy * 0.5
+                        break
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if self.destruido or not surface:
+            return
+        cor = (240, 200, 60) if self.pronto else (100, 100, 110)
+        pygame.draw.rect(surface, cor, self.rect, 2)
+
+
+def criar_gimmicks_fase(fase: int, limites_arena: pygame.Rect) -> list[GimmickInterativo]:
+    """Fábrica polimórfica que instancia os gimmicks correspondentes de cada fase."""
+    cx = float(limites_arena.centerx)
+    cy = float(limites_arena.centery)
+    
+    mapa_classes = {
+        1: [GimmickInterativo(cx - 90, cy, 32, 32, fase=1, nome="Bolsa de Esporos TLOU"),
+            GimmickInterativo(cx + 90, cy, 32, 32, fase=1, nome="Bolsa de Esporos TLOU")],
+        2: [GimmickInterativo(cx, cy - 60, 32, 32, fase=2, nome="Totem Rúnico Midgard")],
+        3: [GimmickInterativo(cx - 70, cy, 30, 30, fase=3, nome="Bloco de TNT"),
+            GimmickInterativo(cx + 70, cy, 30, 30, fase=3, nome="Bloco de TNT")],
+        4: [GimmickInterativo(cx, cy, 32, 36, fase=4, nome="Fliperama Fazbear")],
+        5: [GimmickInterativo(cx - 100, cy + 40, 30, 24, fase=5, nome="Mola Vermelha"),
+            GimmickInterativo(cx + 100, cy - 40, 30, 24, fase=5, nome="Mola Vermelha")],
+        6: [GimmickInterativo(cx, cy, 34, 34, fase=6, nome="Reator Arc Stark")],
+        7: [GimmickInterativo(cx - 60, cy + 40, 26, 26, fase=7, nome="Armadilha de Urso"),
+            GimmickInterativo(cx + 60, cy - 40, 26, 26, fase=7, nome="Armadilha de Urso")],
+        8: [GimmickInterativo(cx, cy - 50, 28, 36, fase=8, nome="Tambor de Lixívia")],
+        9: [GimmickInterativo(cx - 80, cy, 36, 24, fase=9, nome="Blocos Lego"),
+            GimmickInterativo(cx + 80, cy, 36, 24, fase=9, nome="Blocos Lego")],
+        10: [GimmickInterativo(cx, cy, 32, 40, fase=10, nome="Bobina InGen")],
+        11: [GimmickInterativo(cx, cy - 70, 42, 42, fase=11, nome="Gongo do Dojo SF")],
+    }
+    return mapa_classes.get(fase, [GimmickInterativo(cx, cy, 32, 32, fase=fase)])
