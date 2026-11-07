@@ -942,6 +942,8 @@ class Jogo:
         self.combo_rank: str = ""
         self.tempo_speedrun_frames: int = 0
         self.objetos_arena: list[dict] = []
+        self.gimmicks_arena: list[Any] = []
+        self.limites_arena: pygame.Rect = pygame.Rect(32, 32, 576, 296)
         self.evento_arena_ativo: dict | None = None
         self.evento_arena_timer: int = 0
         self.zonas_anomalia: list[dict] = []
@@ -1360,6 +1362,8 @@ class Jogo:
 
         # Inicializa objetos interativos da arena para TODAS as 11 dimensões (CCGS /team-level + /team-combat)
         self.objetos_arena = []
+        arena_bounds = getattr(self, "limites_arena", pygame.Rect(32, 32, 576, 296))
+        self.gimmicks_arena = props.criar_gimmicks_fase(numero_fase, arena_bounds)
         self.evento_arena_ativo = None
         self.evento_arena_timer = 0
         self.zonas_anomalia = []
@@ -3486,6 +3490,56 @@ class Jogo:
                 pygame.draw.circle(self.tela_virtual, (255, 220, 65), cr.center, 8, 2)
                 pygame.draw.circle(self.tela_virtual, (0, 240, 255), cr.center, 3)
 
+    def _atualizar_gimmicks(self, dt: float = 0.016) -> None:
+        """Atualiza a física, gatilhos e colisões dos gimmicks polimórficos da arena."""
+        gimmicks = getattr(self, "gimmicks_arena", None)
+        if not gimmicks:
+            return
+
+        jogador = getattr(self, "player", None)
+        inimigos = getattr(self, "inimigos", [])
+        paredes = getattr(self, "paredes", [])
+        efeitos = getattr(self, "efeitos", None)
+        audio = getattr(self, "audio", None)
+
+        for g in gimmicks:
+            g.atualizar(dt, jogador=jogador, inimigos=inimigos, paredes=paredes, efeitos=efeitos, audio=audio)
+            if jogador and hasattr(jogador, "rect") and g.rect.colliderect(jogador.rect):
+                g.ao_colidir_jogador(jogador, efeitos=efeitos, audio=audio)
+            if jogador and getattr(jogador, "atacando", False) and hasattr(jogador, "hitbox_ataque") and jogador.hitbox_ataque:
+                if g.rect.colliderect(jogador.hitbox_ataque):
+                    v_dir = getattr(jogador, "direcao", (1.0, 0.0))
+                    g.ao_atingir(dano=getattr(jogador, "dano", 15), vetor=v_dir, jogador=jogador, efeitos=efeitos, audio=audio)
+
+        # Projéteis de mascotes também interagem com os gimmicks
+        for proj in getattr(self, "projeteis_mascotes", []):
+            if getattr(proj, "ativo", False):
+                if self.processar_impacto_projetil_gimmick(proj.x, proj.y, dano=getattr(proj, "dano", 10), vetor=(getattr(proj, "vx", 0.0), getattr(proj, "vy", 0.0))):
+                    proj.ativo = False
+
+    def _desenhar_gimmicks(self) -> None:
+        """Renderiza os gimmicks polimórficos ativos na tela virtual."""
+        gimmicks = getattr(self, "gimmicks_arena", None)
+        if not gimmicks:
+            return
+        surf = getattr(self, "tela_virtual", None) or getattr(self, "tela", None)
+        if not surf:
+            return
+        tick = getattr(self, "tick_contador", 0)
+        for g in gimmicks:
+            g.desenhar(surf, tick)
+
+    def processar_impacto_projetil_gimmick(self, x: float, y: float, dano: int = 10, vetor: tuple[float, float] = (0.0, 0.0)) -> bool:
+        """Processa impacto de projéteis ou golpes contra os gimmicks da arena."""
+        gimmicks = getattr(self, "gimmicks_arena", None)
+        if not gimmicks:
+            return False
+        pt = (round(x), round(y))
+        for g in gimmicks:
+            if g.rect.collidepoint(pt):
+                return g.ao_atingir(dano=dano, vetor=vetor, jogador=getattr(self, "player", None), efeitos=getattr(self, "efeitos", None), audio=getattr(self, "audio", None))
+        return False
+
     def _iniciar_morte_boss(self, inimigo: Enemy) -> None:
         """Inicia a sequência épica de K.O. e colapso dimensional do Shadow McLovin."""
         self.morte_chefe_iniciada = True
@@ -3940,8 +3994,9 @@ class Jogo:
                     self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, 0, cor=(130, 255, 255), texto="PERFECT DASH!")
                     self.acionar_esquadrao_mascotes()
 
-            # Atualização dos Objetos Interativos de Arena (Tijolos, Molas e Lego)
+            # Atualização dos Objetos Interativos de Arena e Gimmicks Polimórficos
             self._atualizar_objetos_arena()
+            self._atualizar_gimmicks(0.016)
 
             # Afterimages do jogador em alta velocidade (Sonic, teia ou corrida rápida)
             if ((self.player.andando and self.player.vel >= 1.8) or self.player.rastro_teia is not None or abs(self.player.kb_vx) > 2.2) and self.player.sprite is not None:
@@ -4626,8 +4681,9 @@ class Jogo:
         # Marcas de passos e terreno no chão
         self.efeitos.desenhar_pegadas(self.tela_virtual)
 
-        # Objetos interativos de arena (Tijolos da F1, Molas da F5 e Lego da F9)
+        # Objetos interativos de arena e Gimmicks Polimórficos
         self._desenhar_objetos_arena()
+        self._desenhar_gimmicks()
 
         # Cenário Temático da Fase 4 (FNAF): Palco dos Animatrônicos (chão tablado acessível)
         if self.fase_atual == 4:
