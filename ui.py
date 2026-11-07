@@ -80,6 +80,34 @@ MAPA_SPRITES_BESTIARIO: dict[int, str] = {
     11: "assets/Personagens/Clone Sombrio - Fase 11.png",
 }
 
+MAPA_PREVIEWS_FASES: dict[int, str] = {
+    1: "assets/fases/FASE-1-TLOU.jpg",
+    2: "assets/fases/FASE-2-GOW.jpg",
+    3: "assets/fases/FASE-3-MINECRAFT.jpg",
+    4: "assets/fases/fase-4-FNAF.jpg",
+    5: "assets/fases/FASE-5-SONIC.jpg",
+    6: "assets/fases/FASE-6-VINGADORES.jpg",
+    7: "assets/fases/FASE-7-SLASHER.jpg",
+    8: "assets/fases/FASE-8-CLUBE-LUTA.jpg",
+    9: "assets/fases/FASE-9-TOY-STORY.jpg",
+    10: "assets/fases/FASE-10-JURASSIC.jpg",
+    11: "assets/fases/FASE-11-STREET.jpg",
+}
+
+MAPA_GIMMICKS_FASES: dict[int, tuple[str, str]] = {
+    1: ("Bolsa de Esporos TLOU", "Nuvem ácida corrosiva AoE e stagger contínuo"),
+    2: ("Totem Rúnico Midgard", "Pulso criogênico de desaceleração e congelamento"),
+    3: ("Bloco de TNT Dinâmico", "Empurrão com Wall Splat e detonação em área"),
+    4: ("Fliperama Fazbear", "Atração magnética e arco elétrico em cadeia"),
+    5: ("Molas Retrô de Impulso", "Arremesso supersônico com invulnerabilidade"),
+    6: ("Reator Arc Stark", "Pulso repulsor omnidirecional de alta energia"),
+    7: ("Armadilha Mecânica Slasher", "Prende, imobiliza e aplica dano crítico"),
+    8: ("Tambor de Lixívia Cáustica", "Poça ácida que corrói a armadura inimiga"),
+    9: ("Barricada de Blocos Lego", "Estilhaça em minas perfurantes de solo"),
+    10: ("Bobina Elétrica InGen", "Eletrocussão em arco contínuo de alta voltagem"),
+    11: ("Gongo Sagrado do Dojo", "Onda sônica dourada que repele e atordoa o Clone"),
+}
+
 CORES_TEMAS_FASES: dict[int, dict[str, Any]] = {
     1: {'nome': 'THE LAST OF US', 'cor': (118, 156, 58), 'tag': 'ZONA DE QUARENTENA'},
     2: {'nome': 'GOD OF WAR', 'cor': (231, 76, 60), 'tag': 'REINO NÓRDICO'},
@@ -170,6 +198,7 @@ class UI:
         self._cache_sprites_museu: dict[str, pygame.Surface] = {}
         self._cache_walk_bestiario: dict[tuple[str, int], list[pygame.Surface]] = {}
         self._cache_attack_bestiario: dict[tuple[str, int], list[pygame.Surface]] = {}
+        self._cache_previews_fases: dict[tuple[int, int, int], pygame.Surface | None] = {}
         try:
             from recursos import _carregar_imagem, carregar_sprite
             img_d = _carregar_imagem("assets/Personagens/Danilo.png", alpha=True)
@@ -697,6 +726,37 @@ class UI:
             self._cache_attack_bestiario[chave] = frames_fb
             return frames_fb
 
+        return None
+
+    def _obter_preview_fase(
+        self,
+        numero_fase: int,
+        largura: int = 86,
+        altura: int = 48,
+    ) -> pygame.Surface | None:
+        """Carrega e armazena em cache o thumbnail 16:9 em alta fidelidade da dimensão para o Códice."""
+        chave = (numero_fase, largura, altura)
+        if not hasattr(self, "_cache_previews_fases"):
+            self._cache_previews_fases = {}
+        if chave in self._cache_previews_fases:
+            return self._cache_previews_fases[chave]
+
+        caminho = MAPA_PREVIEWS_FASES.get(numero_fase)
+        if not caminho:
+            self._cache_previews_fases[chave] = None
+            return None
+
+        try:
+            from recursos import _carregar_imagem
+            img = _carregar_imagem(caminho, alpha=False)
+            if img:
+                scaled = pygame.transform.smoothscale(img, (largura, altura))
+                self._cache_previews_fases[chave] = scaled
+                return scaled
+        except Exception:
+            pass
+
+        self._cache_previews_fases[chave] = None
         return None
 
     # ------------------------------------------------------------------ utilitários
@@ -2580,29 +2640,68 @@ class UI:
                     self._texto_multilinha(surface, comentario_mc, self.fonte_pequena, (235, 240, 250), r_txt_mc, espacamento=1)
 
             elif aba_atual == 1:
-                # Pedestal Holográfico do Vórtice Dimensional
-                pedestal = pygame.Rect(p_dir.right - 58, p_dir.y + 6, 52, 54)
-                pygame.draw.rect(surface, (10, 16, 28), pedestal)
-                pygame.draw.rect(surface, (0, 200, 255), pedestal, 1)
+                # Monitor Holográfico de Pré-visualização da Dimensão (16:9 em alta fidelidade)
+                r_preview = pygame.Rect(p_dir.right - 92, p_dir.y + 6, 86, 48)
+                pygame.draw.rect(surface, (12, 16, 26), r_preview.inflate(4, 4), border_radius=2)
+                pygame.draw.rect(surface, (0, 200, 255), r_preview.inflate(4, 4), 1, border_radius=2)
 
-                # Base luminosa
-                pygame.draw.ellipse(surface, (0, 180, 255), (pedestal.centerx - 18, pedestal.bottom - 7, 36, 6))
-
-                # Vórtice dimensional giratório
-                cx, cy = pedestal.centerx, pedestal.centery - 2
-                for r_vortice, c_vortice in ((10, (0, 220, 255)), (7, AMARELO), (4, BRANCO)):
-                    ang = math.radians(tick * 4 + r_vortice * 30)
-                    px = cx + math.cos(ang) * (r_vortice * 0.4)
-                    py = cy + math.sin(ang) * (r_vortice * 0.4)
-                    pygame.draw.circle(surface, c_vortice, (int(px), int(py)), r_vortice, 1)
+                preview_surf = self._obter_preview_fase(item_atual.numero, r_preview.width, r_preview.height)
+                if preview_surf:
+                    surface.blit(preview_surf, r_preview.topleft)
+                    # Scanline sutil CRT
+                    scan_y = r_preview.y + int((tick * 0.9) % r_preview.height)
+                    pygame.draw.line(surface, (180, 240, 255), (r_preview.left, scan_y), (r_preview.right - 1, scan_y), 1)
+                    # Badge com LED indicador no canto
+                    r_badge = pygame.Rect(r_preview.left + 2, r_preview.bottom - 9, 38, 7)
+                    pygame.draw.rect(surface, (10, 15, 24), r_badge)
+                    dot_cor = (80, 255, 80) if (tick // 15) % 2 == 0 else (30, 100, 30)
+                    pygame.draw.circle(surface, dot_cor, (r_badge.left + 4, r_badge.centery), 2)
+                    self._texto(surface, f"DIM-{item_atual.numero:02d}", self.fonte_pequena, (200, 230, 255), midleft=(r_badge.left + 8, r_badge.centery), sombra=False)
+                else:
+                    # Fallback com vórtice dimensional caso a imagem não exista
+                    pygame.draw.rect(surface, (10, 16, 28), r_preview)
+                    cx, cy = r_preview.centerx, r_preview.centery
+                    for r_vortice, c_vortice in ((10, (0, 220, 255)), (7, AMARELO), (4, BRANCO)):
+                        ang = math.radians(tick * 4 + r_vortice * 30)
+                        px = cx + math.cos(ang) * (r_vortice * 0.4)
+                        py = cy + math.sin(ang) * (r_vortice * 0.4)
+                        pygame.draw.circle(surface, c_vortice, (int(px), int(py)), r_vortice, 1)
 
                 self._texto(surface, f"{item_atual.numero:02d}. {item_atual.nome}", self.fonte_hud_bold, AMARELO, topleft=(p_dir.x + 6, p_dir.y + 6))
                 self._texto(surface, f"Origem: {item_atual.universo}", self.fonte_hud, CIANO, topleft=(p_dir.x + 6, p_dir.y + 18))
                 self._texto(surface, f"Perigo: {item_atual.perigo_principal}", self.fonte_hud, (255, 140, 60), topleft=(p_dir.x + 6, p_dir.y + 30))
                 self._texto(surface, f"Frag: {item_atual.fragmento}", self.fonte_hud_bold, VERDE, topleft=(p_dir.x + 6, p_dir.y + 42))
-                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 54), (p_dir.right - 6, p_dir.y + 54))
-                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 58, p_dir.width - 12, 64)
+                pygame.draw.line(surface, (45, 60, 90), (p_dir.x + 6, p_dir.y + 57), (p_dir.right - 6, p_dir.y + 57))
+                r_desc = pygame.Rect(p_dir.x + 6, p_dir.y + 61, p_dir.width - 12, 44)
                 self._texto_multilinha(surface, item_atual.lore, self.fonte_hud, (215, 225, 240), r_desc, espacamento=2)
+
+                # Cartão de Mecânica Tática / Gimmick da Dimensão
+                nome_g, desc_g = MAPA_GIMMICKS_FASES.get(item_atual.numero, ("Elemento Interativo", "Mecânica tática da arena"))
+                r_gimmick = pygame.Rect(p_dir.x + 6, p_dir.y + 112, p_dir.width - 12, 44)
+                pygame.draw.rect(surface, (16, 22, 36), r_gimmick, border_radius=3)
+                pygame.draw.rect(surface, (0, 180, 220), r_gimmick, 1, border_radius=3)
+                self._texto(surface, f"MECÂNICA TÁTICA: {nome_g}", self.fonte_pequena, CIANO, topleft=(r_gimmick.x + 6, r_gimmick.y + 4))
+                r_desc_g = pygame.Rect(r_gimmick.x + 6, r_gimmick.y + 17, r_gimmick.width - 12, 24)
+                self._texto_multilinha(surface, desc_g, self.fonte_pequena, (200, 215, 235), r_desc_g, espacamento=1)
+
+                # Cartão de Comentário do McLovin (Lore & Humor Superbad)
+                comentario_mc = FALAS_MCLOVIN_FASES.get(item_atual.numero, "")
+                if comentario_mc:
+                    r_nota = pygame.Rect(p_dir.x + 6, p_dir.bottom - 58, p_dir.width - 12, 52)
+                    pygame.draw.rect(surface, (18, 24, 40), r_nota, border_radius=4)
+                    pygame.draw.rect(surface, (241, 196, 15), r_nota, 1, border_radius=4)
+                    x_texto_nota = r_nota.x + 6
+                    if getattr(self, "retrato_mclovin", None) is not None:
+                        mini_ret = getattr(self, "_mini_retrato_codice", None)
+                        if mini_ret is None:
+                            mini_ret = pygame.transform.scale(self.retrato_mclovin, (32, 32))
+                            self._mini_retrato_codice = mini_ret
+                        surface.blit(mini_ret, (r_nota.x + 5, r_nota.y + 10))
+                        pygame.draw.rect(surface, AMARELO, (r_nota.x + 5, r_nota.y + 10, 32, 32), 1)
+                        x_texto_nota = r_nota.x + 42
+                    self._texto(surface, idiomas.t("codice_nota_mclovin"), self.fonte_pequena, AMARELO, topleft=(x_texto_nota, r_nota.y + 3))
+                    r_txt_mc = pygame.Rect(x_texto_nota, r_nota.y + 14, r_nota.right - x_texto_nota - 4, 35)
+                    self._texto_multilinha(surface, comentario_mc, self.fonte_pequena, (235, 240, 250), r_txt_mc, espacamento=1)
 
             else:
                 # Pedestal Holográfico de Mascote ou Artefato
