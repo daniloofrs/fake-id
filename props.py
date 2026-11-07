@@ -566,17 +566,243 @@ class GimmickInterativo(pygame.sprite.Sprite):
         pygame.draw.rect(surface, cor, self.rect, 2)
 
 
+class GimmickEsporosTLOU(GimmickInterativo):
+    """Fase 1: Bolsa fúngica de esporos com nuvem corrosiva de área."""
+
+    def __init__(self, x: float, y: float) -> None:
+        super().__init__(x, y, largura=32, altura=32, fase=1, tempo_recarga=3.0, nome="Bolsa de Esporos TLOU")
+        self.raio_nuvem = 65.0
+        self.nuvem_ativa = False
+        self.timer_nuvem = 0.0
+        self.dano_por_segundo = 45.0
+
+    def ao_atingir(
+        self,
+        dano: int = 10,
+        vetor: tuple[float, float] = (0.0, 0.0),
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> bool:
+        if not self.pronto:
+            return False
+        super().ao_atingir(dano, vetor, jogador, efeitos, audio)
+        self.nuvem_ativa = True
+        self.timer_nuvem = 2.0
+        if efeitos and hasattr(efeitos, "criar_onda_choque"):
+            efeitos.criar_onda_choque(self.x, self.y, cor=(100, 200, 80), raio_max=self.raio_nuvem)
+        if audio and hasattr(audio, "tocar"):
+            audio.tocar("fenda")
+        return True
+
+    def atualizar(
+        self,
+        dt: float,
+        jogador: Any = None,
+        inimigos: list[Any] = None,
+        paredes: list[pygame.Rect] = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        super().atualizar(dt, jogador, inimigos, paredes, efeitos, audio)
+        if self.nuvem_ativa:
+            self.timer_nuvem -= dt
+            if inimigos:
+                for ini in inimigos:
+                    dist = math.hypot(getattr(ini, "x", 0) - self.x, getattr(ini, "y", 0) - self.y)
+                    if dist <= self.raio_nuvem:
+                        if hasattr(ini, "tomar_dano"):
+                            ini.tomar_dano(int(self.dano_por_segundo * dt) or 3)
+                        if hasattr(ini, "stagger_timer"):
+                            ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), 25)
+            if self.timer_nuvem <= 0.0:
+                self.nuvem_ativa = False
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if not surface:
+            return
+        # Desenho estilizado da bolsa de fungo orgânica
+        cor_base = (70, 110, 45) if self.pronto else (60, 60, 60)
+        cor_esporo = (140, 230, 90) if self.pronto else (80, 90, 80)
+        pygame.draw.ellipse(surface, cor_base, self.rect)
+        pygame.draw.ellipse(surface, cor_esporo, self.rect, 2)
+        # Nódulo brilhante pulsante no centro
+        r_nod = 4 + int(math.sin(tick * 0.15) * 2) if self.pronto else 3
+        pygame.draw.circle(surface, cor_esporo, self.rect.center, max(2, r_nod))
+        if self.nuvem_ativa:
+            # Efeito translúcido da nuvem de gás
+            s = pygame.Surface((round(self.raio_nuvem * 2), round(self.raio_nuvem * 2)), pygame.SRCALPHA)
+            pygame.draw.circle(s, (100, 220, 80, 55), (round(self.raio_nuvem), round(self.raio_nuvem)), round(self.raio_nuvem))
+            surface.blit(s, (round(self.x - self.raio_nuvem), round(self.y - self.raio_nuvem)))
+
+
+class GimmickRunaMidgard(GimmickInterativo):
+    """Fase 2: Totem rúnico com pulso criogênico de desaceleração e congelamento."""
+
+    def __init__(self, x: float, y: float) -> None:
+        super().__init__(x, y, largura=32, altura=32, fase=2, tempo_recarga=3.5, nome="Totem Rúnico Midgard")
+        self.raio_pulso = 72.0
+        self.pulso_ativo = False
+        self.timer_pulso = 0.0
+
+    def ao_atingir(
+        self,
+        dano: int = 15,
+        vetor: tuple[float, float] = (0.0, 0.0),
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> bool:
+        if not self.pronto:
+            return False
+        super().ao_atingir(dano, vetor, jogador, efeitos, audio)
+        self.pulso_ativo = True
+        self.timer_pulso = 1.5
+        if efeitos and hasattr(efeitos, "criar_onda_choque"):
+            efeitos.criar_onda_choque(self.x, self.y, cor=(140, 220, 255), raio_max=self.raio_pulso)
+        if audio and hasattr(audio, "tocar"):
+            audio.tocar("critico")
+        return True
+
+    def atualizar(
+        self,
+        dt: float,
+        jogador: Any = None,
+        inimigos: list[Any] = None,
+        paredes: list[pygame.Rect] = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        super().atualizar(dt, jogador, inimigos, paredes, efeitos, audio)
+        if self.pulso_ativo:
+            self.timer_pulso -= dt
+            if inimigos:
+                for ini in inimigos:
+                    dist = math.hypot(getattr(ini, "x", 0) - self.x, getattr(ini, "y", 0) - self.y)
+                    if dist <= self.raio_pulso:
+                        if hasattr(ini, "congelado"):
+                            ini.congelado = True
+                        if hasattr(ini, "stagger_timer"):
+                            ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), 60)
+                        if hasattr(ini, "tomar_dano"):
+                            ini.tomar_dano(8)
+            if self.timer_pulso <= 0.0:
+                self.pulso_ativo = False
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if not surface:
+            return
+        cor_rocha = (80, 95, 110)
+        cor_runa = (140, 220, 255) if self.pronto else (80, 110, 130)
+        pygame.draw.rect(surface, cor_rocha, self.rect)
+        pygame.draw.rect(surface, cor_runa, self.rect, 2)
+        # Runa nórdica em cruz / losango no centro
+        cx, cy = self.rect.centerx, self.rect.centery
+        pygame.draw.line(surface, cor_runa, (cx, cy - 8), (cx, cy + 8), 2)
+        pygame.draw.line(surface, cor_runa, (cx - 6, cy - 2), (cx + 6, cy + 2), 2)
+        pygame.draw.line(surface, cor_runa, (cx - 6, cy + 2), (cx + 6, cy - 2), 2)
+
+
+class GimmickBlocoTNT(GimmickInterativo):
+    """Fase 3: Bloco de TNT empurrável com pavio curto e detonação de 76px."""
+
+    def __init__(self, x: float, y: float) -> None:
+        super().__init__(x, y, largura=30, altura=30, fase=3, tempo_recarga=4.0, nome="Bloco de TNT")
+        self.raio_explosao = 76.0
+        self.pavio_aceso = False
+        self.timer_pavio = 0.6  # ~35 ticks
+        self.detonado = False
+
+    def ao_atingir(
+        self,
+        dano: int = 1,
+        vetor: tuple[float, float] = (0.0, 0.0),
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> bool:
+        if not self.pronto and not self.pavio_aceso:
+            return False
+        self.empurrar(vetor, forca=7.0)
+        if not self.pavio_aceso:
+            self.pavio_aceso = True
+            self.timer_pavio = 0.6
+            if audio and hasattr(audio, "tocar"):
+                audio.tocar("quebrar_bloco")
+        return True
+
+    def ao_colidir_jogador(
+        self,
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        if jogador:
+            dx = self.x - getattr(jogador, "x", self.x)
+            dy = self.y - getattr(jogador, "y", self.y)
+            self.empurrar((dx, dy), forca=8.0)
+            if not self.pavio_aceso:
+                self.pavio_aceso = True
+                self.timer_pavio = 0.6
+
+    def atualizar(
+        self,
+        dt: float,
+        jogador: Any = None,
+        inimigos: list[Any] = None,
+        paredes: list[pygame.Rect] = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        super().atualizar(dt, jogador, inimigos, paredes, efeitos, audio)
+        if self.pavio_aceso and not self.detonado:
+            self.timer_pavio -= dt
+            if self.timer_pavio <= 0.0:
+                self.detonado = True
+                self.timer_recarga = self.tempo_recarga
+                if inimigos:
+                    for ini in inimigos:
+                        dist = math.hypot(getattr(ini, "x", 0) - self.x, getattr(ini, "y", 0) - self.y)
+                        if dist <= self.raio_explosao:
+                            if hasattr(ini, "tomar_dano"):
+                                ini.tomar_dano(65)
+                            if hasattr(ini, "stagger_timer"):
+                                ini.stagger_timer = 40
+                if efeitos and hasattr(efeitos, "criar_onda_choque"):
+                    efeitos.criar_onda_choque(self.x, self.y, cor=(255, 120, 30), raio_max=self.raio_explosao)
+                if audio and hasattr(audio, "tocar"):
+                    audio.tocar("explosao")
+        elif self.detonado:
+            if self.timer_recarga <= 0.0:
+                self.detonado = False
+                self.pavio_aceso = False
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if not surface or (self.detonado and self.timer_recarga > 0.5):
+            return
+        cor_fundo = (210, 45, 30) if not self.pavio_aceso or (tick // 4) % 2 == 0 else (255, 255, 255)
+        pygame.draw.rect(surface, cor_fundo, self.rect)
+        pygame.draw.rect(surface, (40, 20, 20), self.rect, 2)
+        # Faixa branca central de TNT
+        faixa = pygame.Rect(self.rect.x, self.rect.y + 10, self.rect.width, 10)
+        pygame.draw.rect(surface, (230, 230, 230), faixa)
+        # Pavio fumegante no topo se aceso
+        if self.pavio_aceso:
+            pygame.draw.line(surface, (255, 230, 80), (self.rect.centerx, self.rect.top), (self.rect.centerx + 4, self.rect.top - 6), 2)
+            pygame.draw.circle(surface, (255, 100, 20), (self.rect.centerx + 4, self.rect.top - 6), 3)
+
+
 def criar_gimmicks_fase(fase: int, limites_arena: pygame.Rect) -> list[GimmickInterativo]:
     """Fábrica polimórfica que instancia os gimmicks correspondentes de cada fase."""
     cx = float(limites_arena.centerx)
     cy = float(limites_arena.centery)
     
     mapa_classes = {
-        1: [GimmickInterativo(cx - 90, cy, 32, 32, fase=1, nome="Bolsa de Esporos TLOU"),
-            GimmickInterativo(cx + 90, cy, 32, 32, fase=1, nome="Bolsa de Esporos TLOU")],
-        2: [GimmickInterativo(cx, cy - 60, 32, 32, fase=2, nome="Totem Rúnico Midgard")],
-        3: [GimmickInterativo(cx - 70, cy, 30, 30, fase=3, nome="Bloco de TNT"),
-            GimmickInterativo(cx + 70, cy, 30, 30, fase=3, nome="Bloco de TNT")],
+        1: [GimmickEsporosTLOU(cx - 90, cy),
+            GimmickEsporosTLOU(cx + 90, cy)],
+        2: [GimmickRunaMidgard(cx, cy - 60)],
+        3: [GimmickBlocoTNT(cx - 70, cy),
+            GimmickBlocoTNT(cx + 70, cy)],
         4: [GimmickInterativo(cx, cy, 32, 36, fase=4, nome="Fliperama Fazbear")],
         5: [GimmickInterativo(cx - 100, cy + 40, 30, 24, fase=5, nome="Mola Vermelha"),
             GimmickInterativo(cx + 100, cy - 40, 30, 24, fase=5, nome="Mola Vermelha")],
