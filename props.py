@@ -1049,6 +1049,270 @@ class GimmickArmadilhaSlasher(GimmickInterativo):
             pygame.draw.line(surface, cor_dente, (cx - 4, cy), (cx + 4, cy), 3)
 
 
+class GimmickTamborQuimico(GimmickInterativo):
+    """Fase 8: Tambor de lixívia cáustica com poça corrosiva de armadura."""
+
+    def __init__(self, x: float, y: float) -> None:
+        super().__init__(x, y, largura=28, altura=36, fase=8, tempo_recarga=3.5, nome="Tambor de Lixívia")
+        self.poca_ativa = False
+        self.timer_poca = 0.0
+        self.raio_poca = 60.0
+
+    def ao_atingir(
+        self,
+        dano: int = 20,
+        vetor: tuple[float, float] = (0.0, 0.0),
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> bool:
+        if not self.pronto:
+            return False
+        super().ao_atingir(dano, vetor, jogador, efeitos, audio)
+        self.poca_ativa = True
+        self.timer_poca = 2.0
+        if efeitos and hasattr(efeitos, "criar_onda_choque"):
+            efeitos.criar_onda_choque(self.x, self.y, cor=(255, 120, 180), raio_max=self.raio_poca)
+        if audio and hasattr(audio, "tocar"):
+            audio.tocar("fenda")
+        return True
+
+    def atualizar(
+        self,
+        dt: float,
+        jogador: Any = None,
+        inimigos: list[Any] = None,
+        paredes: list[pygame.Rect] = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        super().atualizar(dt, jogador, inimigos, paredes, efeitos, audio)
+        if self.poca_ativa:
+            self.timer_poca -= dt
+            if inimigos:
+                for ini in inimigos:
+                    dist = math.hypot(getattr(ini, "x", 0) - self.x, getattr(ini, "y", 0) - self.y)
+                    if dist <= self.raio_poca:
+                        if hasattr(ini, "armadura_reduzida"):
+                            ini.armadura_reduzida = True
+                        if hasattr(ini, "tomar_dano"):
+                            ini.tomar_dano(int(30 * dt) or 3)
+            if self.timer_poca <= 0.0:
+                self.poca_ativa = False
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if not surface:
+            return
+        cor_tambor = (180, 50, 120) if self.pronto else (90, 60, 70)
+        pygame.draw.rect(surface, cor_tambor, self.rect)
+        pygame.draw.rect(surface, (255, 160, 200), self.rect, 2)
+        if self.poca_ativa:
+            s = pygame.Surface((round(self.raio_poca * 2), round(self.raio_poca * 2)), pygame.SRCALPHA)
+            pygame.draw.circle(s, (255, 100, 180, 70), (round(self.raio_poca), round(self.raio_poca)), round(self.raio_poca))
+            surface.blit(s, (round(self.x - self.raio_poca), round(self.y - self.raio_poca)))
+
+
+class GimmickBlocoLego(GimmickInterativo):
+    """Fase 9: Barricada de blocos Lego que estilhaça em armadilhas de solo."""
+
+    def __init__(self, x: float, y: float) -> None:
+        super().__init__(x, y, largura=36, altura=24, fase=9, tempo_recarga=4.0, nome="Blocos Lego")
+        self.estilhacos: list[tuple[float, float]] = []
+
+    def ao_atingir(
+        self,
+        dano: int = 30,
+        vetor: tuple[float, float] = (0.0, 0.0),
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> bool:
+        if not self.pronto:
+            return False
+        self.destruido = True
+        self.timer_recarga = self.tempo_recarga
+        self.estilhacos = [(self.x + random.randint(-25, 25), self.y + random.randint(-20, 20)) for _ in range(8)]
+        if audio and hasattr(audio, "tocar"):
+            audio.tocar("quebrar_bloco")
+        if efeitos and hasattr(efeitos, "criar_onda_choque"):
+            efeitos.criar_onda_choque(self.x, self.y, cor=(240, 60, 60), raio_max=45.0)
+        return True
+
+    def atualizar(
+        self,
+        dt: float,
+        jogador: Any = None,
+        inimigos: list[Any] = None,
+        paredes: list[pygame.Rect] = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        super().atualizar(dt, jogador, inimigos, paredes, efeitos, audio)
+        if self.destruido:
+            if inimigos:
+                for px, py in self.estilhacos:
+                    for ini in inimigos:
+                        dist = math.hypot(getattr(ini, "x", 0) - px, getattr(ini, "y", 0) - py)
+                        if dist <= 20.0:
+                            if hasattr(ini, "tomar_dano"):
+                                ini.tomar_dano(12)
+                            if hasattr(ini, "stagger_timer"):
+                                ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), 20)
+            if self.timer_recarga <= 0.0:
+                self.destruido = False
+                self.estilhacos.clear()
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if not surface:
+            return
+        if not self.destruido:
+            pygame.draw.rect(surface, (230, 40, 40), self.rect)
+            pygame.draw.rect(surface, (255, 200, 50), self.rect, 2)
+            # Pinos do bloco lego no topo
+            for i in range(3):
+                px = self.rect.x + 6 + i * 11
+                pygame.draw.rect(surface, (255, 80, 80), (px, self.rect.y - 3, 6, 3))
+        else:
+            for px, py in self.estilhacos:
+                pygame.draw.rect(surface, (240, 50, 50), (round(px - 2), round(py - 2), 4, 4))
+
+
+class GimmickBobinaInGen(GimmickInterativo):
+    """Fase 10: Cerca e bobina elétrica com eletrocussão sequencial em cadeia."""
+
+    def __init__(self, x: float, y: float) -> None:
+        super().__init__(x, y, largura=32, altura=40, fase=10, tempo_recarga=3.0, nome="Bobina InGen")
+        self.eletrizada = False
+        self.timer_choque = 0.0
+        self.raio_arco = 80.0
+
+    def ao_atingir(
+        self,
+        dano: int = 10,
+        vetor: tuple[float, float] = (0.0, 0.0),
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> bool:
+        if not self.pronto:
+            return False
+        super().ao_atingir(dano, vetor, jogador, efeitos, audio)
+        self.eletrizada = True
+        self.timer_choque = 1.2
+        if audio and hasattr(audio, "tocar"):
+            audio.tocar("critico")
+        if efeitos and hasattr(efeitos, "criar_onda_choque"):
+            efeitos.criar_onda_choque(self.x, self.y, cor=(255, 240, 100), raio_max=self.raio_arco)
+        return True
+
+    def atualizar(
+        self,
+        dt: float,
+        jogador: Any = None,
+        inimigos: list[Any] = None,
+        paredes: list[pygame.Rect] = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        super().atualizar(dt, jogador, inimigos, paredes, efeitos, audio)
+        if self.eletrizada:
+            self.timer_choque -= dt
+            if inimigos:
+                for ini in inimigos:
+                    dist = math.hypot(getattr(ini, "x", 0) - self.x, getattr(ini, "y", 0) - self.y)
+                    if dist <= self.raio_arco:
+                        if hasattr(ini, "tomar_dano"):
+                            ini.tomar_dano(int(40 * dt) or 4)
+                        if hasattr(ini, "stagger_timer"):
+                            ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), 30)
+            if self.timer_choque <= 0.0:
+                self.eletrizada = False
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if not surface:
+            return
+        cor_bobina = (90, 100, 115)
+        cor_energia = (255, 240, 90) if self.eletrizada or (tick // 6) % 2 == 0 else (120, 140, 160)
+        pygame.draw.rect(surface, cor_bobina, self.rect)
+        pygame.draw.rect(surface, cor_energia, self.rect, 2)
+        # Espirais metálicas
+        cy = self.rect.y + 6
+        while cy < self.rect.bottom - 6:
+            pygame.draw.line(surface, cor_energia, (self.rect.left + 4, cy), (self.rect.right - 4, cy), 2)
+            cy += 8
+
+
+class GimmickGongoDojo(GimmickInterativo):
+    """Fase 11: Gongo sagrado com onda sonora dourada que afasta e abate clones."""
+
+    def __init__(self, x: float, y: float) -> None:
+        super().__init__(x, y, largura=42, altura=42, fase=11, tempo_recarga=4.0, nome="Gongo do Dojo SF")
+        self.onda_ativa = False
+        self.timer_onda = 0.0
+        self.raio_onda = 100.0
+
+    def ao_atingir(
+        self,
+        dano: int = 15,
+        vetor: tuple[float, float] = (0.0, 0.0),
+        jogador: Any = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> bool:
+        if not self.pronto:
+            return False
+        super().ao_atingir(dano, vetor, jogador, efeitos, audio)
+        self.onda_ativa = True
+        self.timer_onda = 1.0
+        if audio and hasattr(audio, "tocar"):
+            audio.tocar("critico")
+        if efeitos and hasattr(efeitos, "criar_onda_choque"):
+            efeitos.criar_onda_choque(self.x, self.y, cor=(255, 215, 0), raio_max=self.raio_onda)
+        return True
+
+    def atualizar(
+        self,
+        dt: float,
+        jogador: Any = None,
+        inimigos: list[Any] = None,
+        paredes: list[pygame.Rect] = None,
+        efeitos: Any = None,
+        audio: Any = None,
+    ) -> None:
+        super().atualizar(dt, jogador, inimigos, paredes, efeitos, audio)
+        if self.onda_ativa:
+            self.timer_onda -= dt
+            if inimigos:
+                for ini in inimigos:
+                    dx = getattr(ini, "x", self.x) - self.x
+                    dy = getattr(ini, "y", self.y) - self.y
+                    dist = math.hypot(dx, dy)
+                    if 0.1 < dist <= self.raio_onda:
+                        empurrao = 10.0
+                        if hasattr(ini, "x"):
+                            ini.x += (dx / dist) * empurrao
+                        if hasattr(ini, "y"):
+                            ini.y += (dy / dist) * empurrao
+                        if hasattr(ini, "rect"):
+                            ini.rect.center = (round(ini.x), round(ini.y))
+                        if hasattr(ini, "tomar_dano"):
+                            ini.tomar_dano(25)
+                        if hasattr(ini, "stagger_timer"):
+                            ini.stagger_timer = 45
+            if self.timer_onda <= 0.0:
+                self.onda_ativa = False
+
+    def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
+        if not surface:
+            return
+        cor_ouro = (255, 215, 0) if self.pronto else (150, 130, 40)
+        # Moldura de madeira vermelha
+        pygame.draw.rect(surface, (140, 30, 30), self.rect, 3)
+        # Disco circular dourado do gongo
+        pygame.draw.circle(surface, cor_ouro, self.rect.center, self.largura // 2 - 4)
+        pygame.draw.circle(surface, (80, 30, 10), self.rect.center, 5)
+
+
 def criar_gimmicks_fase(fase: int, limites_arena: pygame.Rect) -> list[GimmickInterativo]:
     """Fábrica polimórfica que instancia os gimmicks correspondentes de cada fase."""
     cx = float(limites_arena.centerx)
@@ -1066,10 +1330,10 @@ def criar_gimmicks_fase(fase: int, limites_arena: pygame.Rect) -> list[GimmickIn
         6: [GimmickReatorStark(cx, cy)],
         7: [GimmickArmadilhaSlasher(cx - 60, cy + 40),
             GimmickArmadilhaSlasher(cx + 60, cy - 40)],
-        8: [GimmickInterativo(cx, cy - 50, 28, 36, fase=8, nome="Tambor de Lixívia")],
-        9: [GimmickInterativo(cx - 80, cy, 36, 24, fase=9, nome="Blocos Lego"),
-            GimmickInterativo(cx + 80, cy, 36, 24, fase=9, nome="Blocos Lego")],
-        10: [GimmickInterativo(cx, cy, 32, 40, fase=10, nome="Bobina InGen")],
-        11: [GimmickInterativo(cx, cy - 70, 42, 42, fase=11, nome="Gongo do Dojo SF")],
+        8: [GimmickTamborQuimico(cx, cy - 50)],
+        9: [GimmickBlocoLego(cx - 80, cy),
+            GimmickBlocoLego(cx + 80, cy)],
+        10: [GimmickBobinaInGen(cx, cy)],
+        11: [GimmickGongoDojo(cx, cy - 70)],
     }
     return mapa_classes.get(fase, [GimmickInterativo(cx, cy, 32, 32, fase=fase)])
