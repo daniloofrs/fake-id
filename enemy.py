@@ -537,8 +537,8 @@ class Enemy:
     def tomar_dano(
         self,
         qtd: int,
-        knockback_vetor: tuple[float, float],
-        paredes: list[pygame.Rect],
+        knockback_vetor: tuple[float, float] = (0.0, 0.0),
+        paredes: list[pygame.Rect] | None = None,
         golpe_pesado: bool = False,
     ) -> None:
         """
@@ -546,6 +546,9 @@ class Enemy:
         knockback com verificação de colisão com paredes.
         Se golpe_pesado for True, arremessa o inimigo em alta velocidade com física de Wall Splat.
         """
+        if paredes is None:
+            paredes = []
+
         if getattr(self, "escudo_boss_ativo", False):
             # Barreira Dimensional ativa: reflete ataque sem sofrer dano
             self.tempo_hit = 3

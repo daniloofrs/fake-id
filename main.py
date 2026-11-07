@@ -3508,8 +3508,9 @@ class Jogo:
                 g.ao_colidir_jogador(jogador, efeitos=efeitos, audio=audio)
             if jogador and getattr(jogador, "atacando", False) and hasattr(jogador, "hitbox_ataque") and jogador.hitbox_ataque:
                 if g.rect.colliderect(jogador.hitbox_ataque):
-                    v_dir = getattr(jogador, "direcao", (1.0, 0.0))
-                    g.ao_atingir(dano=getattr(jogador, "dano", 15), vetor=v_dir, jogador=jogador, efeitos=efeitos, audio=audio)
+                    v_dir = getattr(jogador, "olhando_direcao", getattr(jogador, "direcao", (1.0, 0.0)))
+                    dano_atk = getattr(jogador, "ataque", getattr(jogador, "dano", 15))
+                    g.ao_atingir(dano=dano_atk, vetor=v_dir, jogador=jogador, efeitos=efeitos, audio=audio)
 
         # Projéteis de mascotes também interagem com os gimmicks
         for proj in getattr(self, "projeteis_mascotes", []):

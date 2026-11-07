@@ -512,6 +512,60 @@ class GimmickInterativo(pygame.sprite.Sprite):
             self.vx += (vetor[0] / mag) * forca
             self.vy += (vetor[1] / mag) * forca
 
+    def _pos_entidade(self, ent: Any) -> tuple[float, float]:
+        """Retorna (x, y) de forma resiliente tanto para Enemy, Player ou objetos genéricos."""
+        if hasattr(ent, "pos_x") and hasattr(ent, "pos_y"):
+            return float(ent.pos_x), float(ent.pos_y)
+        if hasattr(ent, "rect") and ent.rect is not None:
+            return float(ent.rect.centerx), float(ent.rect.centery)
+        return float(getattr(ent, "x", 0.0)), float(getattr(ent, "y", 0.0))
+
+    def _mover_entidade(self, ent: Any, delta_x: float, delta_y: float) -> None:
+        """Desloca a entidade sincronizando pos_x/pos_y, x/y e rect.center."""
+        if hasattr(ent, "pos_x"):
+            ent.pos_x += delta_x
+        if hasattr(ent, "pos_y"):
+            ent.pos_y += delta_y
+        if hasattr(ent, "x"):
+            ent.x += delta_x
+        if hasattr(ent, "y"):
+            ent.y += delta_y
+        if hasattr(ent, "rect") and ent.rect is not None:
+            px, py = self._pos_entidade(ent)
+            ent.rect.center = (round(px), round(py))
+
+    def _aplicar_dano_inimigo(
+        self,
+        ini: Any,
+        dano: int,
+        knockback_vetor: tuple[float, float] = (0.0, 0.0),
+        paredes: list[pygame.Rect] | None = None,
+        stun_ticks: int = 0,
+        golpe_pesado: bool = False,
+    ) -> None:
+        """Aplica dano de forma compatível com Enemy e define stun_timer/tempo_hit/stagger_timer."""
+        if hasattr(ini, "tomar_dano"):
+            try:
+                ini.tomar_dano(
+                    dano,
+                    knockback_vetor=knockback_vetor,
+                    paredes=paredes or [],
+                    golpe_pesado=golpe_pesado,
+                )
+            except TypeError:
+                try:
+                    ini.tomar_dano(dano)
+                except Exception:
+                    pass
+
+        if stun_ticks > 0:
+            if hasattr(ini, "stun_timer"):
+                ini.stun_timer = max(getattr(ini, "stun_timer", 0), stun_ticks)
+            if hasattr(ini, "tempo_hit"):
+                ini.tempo_hit = max(getattr(ini, "tempo_hit", 0), min(stun_ticks, 10))
+            if hasattr(ini, "stagger_timer"):
+                ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), stun_ticks)
+
     def ao_atingir(
         self,
         dano: int = 10,
@@ -575,6 +629,18 @@ class GimmickEsporosTLOU(GimmickInterativo):
         self.nuvem_ativa = False
         self.timer_nuvem = 0.0
         self.dano_por_segundo = 45.0
+        self._surf_nuvem: pygame.Surface | None = None
+        try:
+            diam = round(self.raio_nuvem * 2)
+            self._surf_nuvem = pygame.Surface((diam, diam), pygame.SRCALPHA)
+            pygame.draw.circle(
+                self._surf_nuvem,
+                (100, 220, 80, 55),
+                (round(self.raio_nuvem), round(self.raio_nuvem)),
+                round(self.raio_nuvem),
+            )
+        except Exception:
+            self._surf_nuvem = None
 
     def ao_atingir(
         self,
@@ -609,31 +675,30 @@ class GimmickEsporosTLOU(GimmickInterativo):
             self.timer_nuvem -= dt
             if inimigos:
                 for ini in inimigos:
-                    dist = math.hypot(getattr(ini, "x", 0) - self.x, getattr(ini, "y", 0) - self.y)
+                    ex, ey = self._pos_entidade(ini)
+                    dist = math.hypot(ex - self.x, ey - self.y)
                     if dist <= self.raio_nuvem:
-                        if hasattr(ini, "tomar_dano"):
-                            ini.tomar_dano(int(self.dano_por_segundo * dt) or 3)
-                        if hasattr(ini, "stagger_timer"):
-                            ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), 25)
+                        dano = int(self.dano_por_segundo * dt) or 3
+                        self._aplicar_dano_inimigo(ini, dano, stun_ticks=25)
             if self.timer_nuvem <= 0.0:
                 self.nuvem_ativa = False
 
     def desenhar(self, surface: pygame.Surface, tick: int = 0) -> None:
         if not surface:
             return
-        # Desenho estilizado da bolsa de fungo orgânica
         cor_base = (70, 110, 45) if self.pronto else (60, 60, 60)
         cor_esporo = (140, 230, 90) if self.pronto else (80, 90, 80)
         pygame.draw.ellipse(surface, cor_base, self.rect)
         pygame.draw.ellipse(surface, cor_esporo, self.rect, 2)
-        # Nódulo brilhante pulsante no centro
         r_nod = 4 + int(math.sin(tick * 0.15) * 2) if self.pronto else 3
         pygame.draw.circle(surface, cor_esporo, self.rect.center, max(2, r_nod))
         if self.nuvem_ativa:
-            # Efeito translúcido da nuvem de gás
-            s = pygame.Surface((round(self.raio_nuvem * 2), round(self.raio_nuvem * 2)), pygame.SRCALPHA)
-            pygame.draw.circle(s, (100, 220, 80, 55), (round(self.raio_nuvem), round(self.raio_nuvem)), round(self.raio_nuvem))
-            surface.blit(s, (round(self.x - self.raio_nuvem), round(self.y - self.raio_nuvem)))
+            if self._surf_nuvem:
+                surface.blit(self._surf_nuvem, (round(self.x - self.raio_nuvem), round(self.y - self.raio_nuvem)))
+            else:
+                s = pygame.Surface((round(self.raio_nuvem * 2), round(self.raio_nuvem * 2)), pygame.SRCALPHA)
+                pygame.draw.circle(s, (100, 220, 80, 55), (round(self.raio_nuvem), round(self.raio_nuvem)), round(self.raio_nuvem))
+                surface.blit(s, (round(self.x - self.raio_nuvem), round(self.y - self.raio_nuvem)))
 
 
 class GimmickRunaMidgard(GimmickInterativo):
@@ -678,14 +743,11 @@ class GimmickRunaMidgard(GimmickInterativo):
             self.timer_pulso -= dt
             if inimigos:
                 for ini in inimigos:
-                    dist = math.hypot(getattr(ini, "x", 0) - self.x, getattr(ini, "y", 0) - self.y)
+                    ex, ey = self._pos_entidade(ini)
+                    dist = math.hypot(ex - self.x, ey - self.y)
                     if dist <= self.raio_pulso:
-                        if hasattr(ini, "congelado"):
-                            ini.congelado = True
-                        if hasattr(ini, "stagger_timer"):
-                            ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), 60)
-                        if hasattr(ini, "tomar_dano"):
-                            ini.tomar_dano(8)
+                        ini.congelado = True
+                        self._aplicar_dano_inimigo(ini, 8, stun_ticks=60)
             if self.timer_pulso <= 0.0:
                 self.pulso_ativo = False
 
@@ -696,7 +758,6 @@ class GimmickRunaMidgard(GimmickInterativo):
         cor_runa = (140, 220, 255) if self.pronto else (80, 110, 130)
         pygame.draw.rect(surface, cor_rocha, self.rect)
         pygame.draw.rect(surface, cor_runa, self.rect, 2)
-        # Runa nórdica em cruz / losango no centro
         cx, cy = self.rect.centerx, self.rect.centery
         pygame.draw.line(surface, cor_runa, (cx, cy - 8), (cx, cy + 8), 2)
         pygame.draw.line(surface, cor_runa, (cx - 6, cy - 2), (cx + 6, cy + 2), 2)
@@ -710,7 +771,7 @@ class GimmickBlocoTNT(GimmickInterativo):
         super().__init__(x, y, largura=30, altura=30, fase=3, tempo_recarga=4.0, nome="Bloco de TNT")
         self.raio_explosao = 76.0
         self.pavio_aceso = False
-        self.timer_pavio = 0.6  # ~35 ticks
+        self.timer_pavio = 0.6
         self.detonado = False
 
     def ao_atingir(
@@ -738,8 +799,9 @@ class GimmickBlocoTNT(GimmickInterativo):
         audio: Any = None,
     ) -> None:
         if jogador:
-            dx = self.x - getattr(jogador, "x", self.x)
-            dy = self.y - getattr(jogador, "y", self.y)
+            px, py = self._pos_entidade(jogador)
+            dx = self.x - px
+            dy = self.y - py
             self.empurrar((dx, dy), forca=8.0)
             if not self.pavio_aceso:
                 self.pavio_aceso = True
@@ -762,12 +824,21 @@ class GimmickBlocoTNT(GimmickInterativo):
                 self.timer_recarga = self.tempo_recarga
                 if inimigos:
                     for ini in inimigos:
-                        dist = math.hypot(getattr(ini, "x", 0) - self.x, getattr(ini, "y", 0) - self.y)
+                        ex, ey = self._pos_entidade(ini)
+                        dx = ex - self.x
+                        dy = ey - self.y
+                        dist = math.hypot(dx, dy)
                         if dist <= self.raio_explosao:
-                            if hasattr(ini, "tomar_dano"):
-                                ini.tomar_dano(65)
-                            if hasattr(ini, "stagger_timer"):
-                                ini.stagger_timer = 40
+                            kx = (dx / dist) if dist > 0.001 else 1.0
+                            ky = (dy / dist) if dist > 0.001 else 0.0
+                            self._aplicar_dano_inimigo(
+                                ini,
+                                65,
+                                knockback_vetor=(kx * 12.0, ky * 12.0),
+                                paredes=paredes,
+                                stun_ticks=40,
+                                golpe_pesado=True,
+                            )
                 if efeitos and hasattr(efeitos, "criar_onda_choque"):
                     efeitos.criar_onda_choque(self.x, self.y, cor=(255, 120, 30), raio_max=self.raio_explosao)
                 if audio and hasattr(audio, "tocar"):
@@ -783,10 +854,8 @@ class GimmickBlocoTNT(GimmickInterativo):
         cor_fundo = (210, 45, 30) if not self.pavio_aceso or (tick // 4) % 2 == 0 else (255, 255, 255)
         pygame.draw.rect(surface, cor_fundo, self.rect)
         pygame.draw.rect(surface, (40, 20, 20), self.rect, 2)
-        # Faixa branca central de TNT
         faixa = pygame.Rect(self.rect.x, self.rect.y + 10, self.rect.width, 10)
         pygame.draw.rect(surface, (230, 230, 230), faixa)
-        # Pavio fumegante no topo se aceso
         if self.pavio_aceso:
             pygame.draw.line(surface, (255, 230, 80), (self.rect.centerx, self.rect.top), (self.rect.centerx + 4, self.rect.top - 6), 2)
             pygame.draw.circle(surface, (255, 100, 20), (self.rect.centerx + 4, self.rect.top - 6), 3)
@@ -834,21 +903,15 @@ class GimmickFliperamaFNAF(GimmickInterativo):
             self.timer_arco -= dt
             if inimigos:
                 for ini in inimigos:
-                    dx = self.x - getattr(ini, "x", self.x)
-                    dy = self.y - getattr(ini, "y", self.y)
+                    ex, ey = self._pos_entidade(ini)
+                    dx = self.x - ex
+                    dy = self.y - ey
                     dist = math.hypot(dx, dy)
                     if 0.1 < dist <= self.raio_magnetico:
                         puxao = 4.0
-                        if hasattr(ini, "x"):
-                            ini.x += (dx / dist) * puxao
-                        if hasattr(ini, "y"):
-                            ini.y += (dy / dist) * puxao
-                        if hasattr(ini, "rect"):
-                            ini.rect.center = (round(ini.x), round(ini.y))
-                        if hasattr(ini, "tomar_dano"):
-                            ini.tomar_dano(int(35 * dt) or 2)
-                        if hasattr(ini, "stagger_timer"):
-                            ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), 20)
+                        self._mover_entidade(ini, (dx / dist) * puxao, (dy / dist) * puxao)
+                        dano = int(35 * dt) or 2
+                        self._aplicar_dano_inimigo(ini, dano, stun_ticks=20)
             if self.timer_arco <= 0.0:
                 self.arco_ativo = False
 
@@ -887,6 +950,11 @@ class GimmickMolaRetro(GimmickInterativo):
         if jogador:
             mag = math.hypot(self.direcao[0], self.direcao[1]) or 1.0
             dir_norm = (self.direcao[0] / mag, self.direcao[1] / mag)
+            forca_mola = 16.0
+            if hasattr(jogador, "kb_vx"):
+                jogador.kb_vx = dir_norm[0] * forca_mola
+            if hasattr(jogador, "kb_vy"):
+                jogador.kb_vy = dir_norm[1] * forca_mola
             if hasattr(jogador, "vx"):
                 jogador.vx = dir_norm[0] * 12.0
             if hasattr(jogador, "vy"):
@@ -969,21 +1037,20 @@ class GimmickReatorStark(GimmickInterativo):
             self.timer_pulso -= dt
             if inimigos:
                 for ini in inimigos:
-                    dx = getattr(ini, "x", self.x) - self.x
-                    dy = getattr(ini, "y", self.y) - self.y
+                    ex, ey = self._pos_entidade(ini)
+                    dx = ex - self.x
+                    dy = ey - self.y
                     dist = math.hypot(dx, dy)
                     if 0.1 < dist <= self.raio_repulsor:
                         empurrao = 8.0
-                        if hasattr(ini, "x"):
-                            ini.x += (dx / dist) * empurrao
-                        if hasattr(ini, "y"):
-                            ini.y += (dy / dist) * empurrao
-                        if hasattr(ini, "rect"):
-                            ini.rect.center = (round(ini.x), round(ini.y))
-                        if hasattr(ini, "tomar_dano"):
-                            ini.tomar_dano(18)
-                        if hasattr(ini, "stagger_timer"):
-                            ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), 30)
+                        self._mover_entidade(ini, (dx / dist) * empurrao, (dy / dist) * empurrao)
+                        self._aplicar_dano_inimigo(
+                            ini,
+                            18,
+                            knockback_vetor=(dx / dist * 6.0, dy / dist * 6.0),
+                            paredes=paredes,
+                            stun_ticks=30,
+                        )
             if self.timer_pulso <= 0.0:
                 self.pulso_ativo = False
 
@@ -1017,16 +1084,13 @@ class GimmickArmadilhaSlasher(GimmickInterativo):
         super().atualizar(dt, jogador, inimigos, paredes, efeitos, audio)
         if self.armada and inimigos:
             for ini in inimigos:
-                dist = math.hypot(getattr(ini, "x", 0) - self.x, getattr(ini, "y", 0) - self.y)
+                ex, ey = self._pos_entidade(ini)
+                dist = math.hypot(ex - self.x, ey - self.y)
                 if dist <= 20.0:
                     self.armada = False
                     self.timer_recarga = self.tempo_recarga
-                    if hasattr(ini, "tomar_dano"):
-                        ini.tomar_dano(self.dano_fechamento)
-                    if hasattr(ini, "preso_timer"):
-                        ini.preso_timer = 65
-                    if hasattr(ini, "stagger_timer"):
-                        ini.stagger_timer = 65
+                    ini.preso_timer = 65
+                    self._aplicar_dano_inimigo(ini, self.dano_fechamento, stun_ticks=65)
                     if audio and hasattr(audio, "tocar"):
                         audio.tocar("critico")
                     if efeitos and hasattr(efeitos, "criar_onda_choque"):
@@ -1040,7 +1104,6 @@ class GimmickArmadilhaSlasher(GimmickInterativo):
             return
         cor_dente = (190, 60, 50) if self.armada else (90, 80, 80)
         pygame.draw.circle(surface, (45, 45, 45), self.rect.center, 10, 2)
-        # Mandíbulas denteadas
         cx, cy = self.rect.centerx, self.rect.centery
         if self.armada:
             pygame.draw.line(surface, cor_dente, (cx - 8, cy - 6), (cx + 8, cy - 6), 2)
@@ -1057,6 +1120,18 @@ class GimmickTamborQuimico(GimmickInterativo):
         self.poca_ativa = False
         self.timer_poca = 0.0
         self.raio_poca = 60.0
+        self._surf_poca: pygame.Surface | None = None
+        try:
+            diam = round(self.raio_poca * 2)
+            self._surf_poca = pygame.Surface((diam, diam), pygame.SRCALPHA)
+            pygame.draw.circle(
+                self._surf_poca,
+                (255, 100, 180, 70),
+                (round(self.raio_poca), round(self.raio_poca)),
+                round(self.raio_poca),
+            )
+        except Exception:
+            self._surf_poca = None
 
     def ao_atingir(
         self,
@@ -1091,12 +1166,14 @@ class GimmickTamborQuimico(GimmickInterativo):
             self.timer_poca -= dt
             if inimigos:
                 for ini in inimigos:
-                    dist = math.hypot(getattr(ini, "x", 0) - self.x, getattr(ini, "y", 0) - self.y)
+                    ex, ey = self._pos_entidade(ini)
+                    dist = math.hypot(ex - self.x, ey - self.y)
                     if dist <= self.raio_poca:
-                        if hasattr(ini, "armadura_reduzida"):
-                            ini.armadura_reduzida = True
-                        if hasattr(ini, "tomar_dano"):
-                            ini.tomar_dano(int(30 * dt) or 3)
+                        ini.armadura_reduzida = True
+                        if hasattr(ini, "timer_enfraquecido"):
+                            ini.timer_enfraquecido = max(getattr(ini, "timer_enfraquecido", 0), 90)
+                        dano = int(30 * dt) or 3
+                        self._aplicar_dano_inimigo(ini, dano)
             if self.timer_poca <= 0.0:
                 self.poca_ativa = False
 
@@ -1107,9 +1184,12 @@ class GimmickTamborQuimico(GimmickInterativo):
         pygame.draw.rect(surface, cor_tambor, self.rect)
         pygame.draw.rect(surface, (255, 160, 200), self.rect, 2)
         if self.poca_ativa:
-            s = pygame.Surface((round(self.raio_poca * 2), round(self.raio_poca * 2)), pygame.SRCALPHA)
-            pygame.draw.circle(s, (255, 100, 180, 70), (round(self.raio_poca), round(self.raio_poca)), round(self.raio_poca))
-            surface.blit(s, (round(self.x - self.raio_poca), round(self.y - self.raio_poca)))
+            if self._surf_poca:
+                surface.blit(self._surf_poca, (round(self.x - self.raio_poca), round(self.y - self.raio_poca)))
+            else:
+                s = pygame.Surface((round(self.raio_poca * 2), round(self.raio_poca * 2)), pygame.SRCALPHA)
+                pygame.draw.circle(s, (255, 100, 180, 70), (round(self.raio_poca), round(self.raio_poca)), round(self.raio_poca))
+                surface.blit(s, (round(self.x - self.raio_poca), round(self.y - self.raio_poca)))
 
 
 class GimmickBlocoLego(GimmickInterativo):
@@ -1152,12 +1232,10 @@ class GimmickBlocoLego(GimmickInterativo):
             if inimigos:
                 for px, py in self.estilhacos:
                     for ini in inimigos:
-                        dist = math.hypot(getattr(ini, "x", 0) - px, getattr(ini, "y", 0) - py)
+                        ex, ey = self._pos_entidade(ini)
+                        dist = math.hypot(ex - px, ey - py)
                         if dist <= 20.0:
-                            if hasattr(ini, "tomar_dano"):
-                                ini.tomar_dano(12)
-                            if hasattr(ini, "stagger_timer"):
-                                ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), 20)
+                            self._aplicar_dano_inimigo(ini, 12, stun_ticks=20)
             if self.timer_recarga <= 0.0:
                 self.destruido = False
                 self.estilhacos.clear()
@@ -1168,7 +1246,6 @@ class GimmickBlocoLego(GimmickInterativo):
         if not self.destruido:
             pygame.draw.rect(surface, (230, 40, 40), self.rect)
             pygame.draw.rect(surface, (255, 200, 50), self.rect, 2)
-            # Pinos do bloco lego no topo
             for i in range(3):
                 px = self.rect.x + 6 + i * 11
                 pygame.draw.rect(surface, (255, 80, 80), (px, self.rect.y - 3, 6, 3))
@@ -1219,12 +1296,11 @@ class GimmickBobinaInGen(GimmickInterativo):
             self.timer_choque -= dt
             if inimigos:
                 for ini in inimigos:
-                    dist = math.hypot(getattr(ini, "x", 0) - self.x, getattr(ini, "y", 0) - self.y)
+                    ex, ey = self._pos_entidade(ini)
+                    dist = math.hypot(ex - self.x, ey - self.y)
                     if dist <= self.raio_arco:
-                        if hasattr(ini, "tomar_dano"):
-                            ini.tomar_dano(int(40 * dt) or 4)
-                        if hasattr(ini, "stagger_timer"):
-                            ini.stagger_timer = max(getattr(ini, "stagger_timer", 0), 30)
+                        dano = int(40 * dt) or 4
+                        self._aplicar_dano_inimigo(ini, dano, stun_ticks=30)
             if self.timer_choque <= 0.0:
                 self.eletrizada = False
 
@@ -1235,7 +1311,6 @@ class GimmickBobinaInGen(GimmickInterativo):
         cor_energia = (255, 240, 90) if self.eletrizada or (tick // 6) % 2 == 0 else (120, 140, 160)
         pygame.draw.rect(surface, cor_bobina, self.rect)
         pygame.draw.rect(surface, cor_energia, self.rect, 2)
-        # Espirais metálicas
         cy = self.rect.y + 6
         while cy < self.rect.bottom - 6:
             pygame.draw.line(surface, cor_energia, (self.rect.left + 4, cy), (self.rect.right - 4, cy), 2)
@@ -1284,21 +1359,21 @@ class GimmickGongoDojo(GimmickInterativo):
             self.timer_onda -= dt
             if inimigos:
                 for ini in inimigos:
-                    dx = getattr(ini, "x", self.x) - self.x
-                    dy = getattr(ini, "y", self.y) - self.y
+                    ex, ey = self._pos_entidade(ini)
+                    dx = ex - self.x
+                    dy = ey - self.y
                     dist = math.hypot(dx, dy)
                     if 0.1 < dist <= self.raio_onda:
                         empurrao = 10.0
-                        if hasattr(ini, "x"):
-                            ini.x += (dx / dist) * empurrao
-                        if hasattr(ini, "y"):
-                            ini.y += (dy / dist) * empurrao
-                        if hasattr(ini, "rect"):
-                            ini.rect.center = (round(ini.x), round(ini.y))
-                        if hasattr(ini, "tomar_dano"):
-                            ini.tomar_dano(25)
-                        if hasattr(ini, "stagger_timer"):
-                            ini.stagger_timer = 45
+                        self._mover_entidade(ini, (dx / dist) * empurrao, (dy / dist) * empurrao)
+                        self._aplicar_dano_inimigo(
+                            ini,
+                            25,
+                            knockback_vetor=(dx / dist * 10.0, dy / dist * 10.0),
+                            paredes=paredes,
+                            stun_ticks=45,
+                            golpe_pesado=True,
+                        )
             if self.timer_onda <= 0.0:
                 self.onda_ativa = False
 
@@ -1306,9 +1381,7 @@ class GimmickGongoDojo(GimmickInterativo):
         if not surface:
             return
         cor_ouro = (255, 215, 0) if self.pronto else (150, 130, 40)
-        # Moldura de madeira vermelha
         pygame.draw.rect(surface, (140, 30, 30), self.rect, 3)
-        # Disco circular dourado do gongo
         pygame.draw.circle(surface, cor_ouro, self.rect.center, self.largura // 2 - 4)
         pygame.draw.circle(surface, (80, 30, 10), self.rect.center, 5)
 
@@ -1317,7 +1390,7 @@ def criar_gimmicks_fase(fase: int, limites_arena: pygame.Rect) -> list[GimmickIn
     """Fábrica polimórfica que instancia os gimmicks correspondentes de cada fase."""
     cx = float(limites_arena.centerx)
     cy = float(limites_arena.centery)
-    
+
     mapa_classes = {
         1: [GimmickEsporosTLOU(cx - 90, cy),
             GimmickEsporosTLOU(cx + 90, cy)],
