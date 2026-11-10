@@ -3895,6 +3895,32 @@ class Jogo:
         hitstop = self.efeitos.hitstop_ativo()
         if hitstop:
             self.efeitos.atualizar_hitstop()
+            bloqueio_dialogo = (
+                getattr(self, "dialogo_fase_ativo", False)
+                or getattr(self, "timer_fala_fase", 0) > 0
+                or getattr(self, "congelar_combate_intro", 0) > 0
+            )
+            if not bloqueio_dialogo:
+                teclas = pygame.key.get_pressed()
+
+                def _tecla_hitstop(k: int) -> bool:
+                    try:
+                        return bool(teclas[k])
+                    except (KeyError, IndexError, TypeError):
+                        return False
+
+                gp_atk_hitstop = False
+                for joy in getattr(self, "joysticks", []):
+                    try:
+                        if joy.get_button(0):
+                            gp_atk_hitstop = True
+                            break
+                    except Exception:
+                        pass
+
+                if _tecla_hitstop(pygame.K_SPACE) or _tecla_hitstop(pygame.K_j) or gp_atk_hitstop:
+                    if hasattr(self, "player") and hasattr(self.player, "buffer_ataque"):
+                        self.player.buffer_ataque(8)
         else:
             teclas = pygame.key.get_pressed()
             # Polling contínuo de analógico e botões do gamepad
@@ -3977,7 +4003,8 @@ class Jogo:
                     self.combo_rank = ""
 
             # Mecânica de Perfect Dash (esquiva tática em janela de risco)
-            if self.player.dash_timer == 12:
+            if getattr(self.player, "dash_just_started", False):
+                self.player.dash_just_started = False
                 ameaca_proxima = False
                 for ini in self.inimigos:
                     if not ini.ativo:

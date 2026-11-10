@@ -1662,9 +1662,7 @@ class UI:
         cur_x += w_slot + 3
 
         # 2. Habilidade Fake-ID de Honolulu (Atordoamento Cômico)
-        cd_fake_id = getattr(player, "cooldown_fake_id", 0)
-        pronto_fake_id = cd_fake_id <= 0
-        txt_fid = "[E: OK]" if pronto_fake_id else f"[E: {math.ceil(cd_fake_id / 60)}s]"
+        txt_fid, pronto_fake_id = self._obter_rotulo_fake_id(player)
         cor_fid = (255, 215, 0) if pronto_fake_id else (140, 150, 170)
         w_fid = self.fonte_pequena.size(txt_fid)[0] + 4
         r_fid = pygame.Rect(cur_x, pos_y_sub, w_fid, 12)
@@ -3545,6 +3543,15 @@ class UI:
         self._texto(surface, "[WASD] Navegar • [ENTER] Selecionar • [ESC] Voltar",
                     self.fonte_pequena, (120, 145, 175), center=(modal_rect.centerx, y_rodape + 6))
 
+    def _obter_rotulo_fake_id(self, player: Any) -> tuple[str, bool]:
+        """Retorna o rótulo formatado da habilidade Fake-ID e flag indicando se está pronta ([E: ...] ou [F: ...])."""
+        cd_fake_id = getattr(player, "cooldown_fake_id", 0)
+        pronto_fake_id = cd_fake_id <= 0
+        itens = getattr(player, "itens", []) or []
+        tecla = "F" if "Teia do Homem-Aranha" in itens else "E"
+        status = "OK" if pronto_fake_id else f"{math.ceil(cd_fake_id / 60)}s"
+        return f"[{tecla}: {status}]", pronto_fake_id
+
     def obter_largura_action_pills(self, player: Any) -> int:
         """Calcula a largura horizontal total ocupada pelas pílulas compactas de ação do jogador."""
         tipo_arma = player.obter_tipo_arma() if hasattr(player, "obter_tipo_arma") else ""
@@ -3558,9 +3565,7 @@ class UI:
         nome_txt = nomes_armas.get(tipo_arma, "SOCO")
         w_slot = self.fonte_pequena.size(f"[{nome_txt}]")[0] + 4
 
-        cd_fake_id = getattr(player, "cooldown_fake_id", 0)
-        pronto_fake_id = cd_fake_id <= 0
-        txt_fid = "[E: OK]" if pronto_fake_id else f"[E: {math.ceil(cd_fake_id / 60)}s]"
+        txt_fid, _ = self._obter_rotulo_fake_id(player)
         w_fid = self.fonte_pequena.size(txt_fid)[0] + 4
 
         w_sup = 0

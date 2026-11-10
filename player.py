@@ -88,6 +88,7 @@ class Player:
         self.sombras_dash: list[dict] = []
         self.perfect_dash_timer: int = 0
         self.perfect_dash_ativo: bool = False
+        self.dash_just_started: bool = False
 
         # Troca Tática de Armas e Habilidade Suprema ("Autoridade Havaiana")
         self.arma_equipada: str | None = None
@@ -150,7 +151,8 @@ class Player:
         """
         Lê teclas pressionadas e input opcional de gamepad:
         - W / S / A / D ou analógico/D-pad para movimentação.
-        - ESPAÇO ou Botão A do gamepad para atacar.
+        - ESPAÇO / J ou Botão A do gamepad para atacar.
+        - LSHIFT / RSHIFT / K ou Botão B/X/RB do gamepad para esquiva (dash).
         """
         def _tecla(k: int) -> bool:
             try:
@@ -203,7 +205,7 @@ class Player:
             self.y = float(self.rect.centery)
 
         # Acionamento da Esquiva / Dash
-        if (_tecla(pygame.K_LSHIFT) or _tecla(pygame.K_RSHIFT) or gp_dash) and self.dash_cooldown == 0 and self.dash_timer == 0:
+        if (_tecla(pygame.K_LSHIFT) or _tecla(pygame.K_RSHIFT) or _tecla(pygame.K_k) or gp_dash) and self.dash_cooldown == 0 and self.dash_timer == 0:
             self.iniciar_dash(dx, dy)
 
         if self.dash_timer > 0:
@@ -237,7 +239,7 @@ class Player:
             self.kb_vy = 0.0
 
         # Disparo de golpe/ataque com Input Buffer (skill input-systems)
-        quer_atacar = _tecla(pygame.K_SPACE) or gp_ataque
+        quer_atacar = _tecla(pygame.K_SPACE) or _tecla(pygame.K_j) or gp_ataque
         if quer_atacar:
             if self.cooldown_ataque == 0 and not self.atacando and self.dash_timer == 0:
                 self.iniciar_ataque()
@@ -271,6 +273,7 @@ class Player:
         self.dash_vy = dir_y * 7.6
         self.dash_timer = 10
         self.dash_cooldown = self.dash_cooldown_max
+        self.dash_just_started = True
         self.invulneravel_timer = max(self.invulneravel_timer, 15)
         self.escala_x = 1.05
         self.escala_y = 0.95
@@ -667,6 +670,7 @@ class Player:
         self.andando = False
         self.dash_timer = 0
         self.dash_cooldown = 0
+        self.dash_just_started = False
         self.sombras_dash.clear()
         self.supremo_timer = 0
         self.cooldown_fake_id = 0
