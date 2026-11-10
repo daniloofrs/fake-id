@@ -74,6 +74,7 @@ class Enemy:
         self.timer_ia: int = 0
         self.vetor_dash: tuple[float, float] = (0.0, 0.0)
         self.novos_projeteis: list[Any] = []
+        self._boss_alternar_ataque: bool = False
 
         self.ponto_escape: tuple[float, float] | None = None
         self.timer_escape: int = 0
@@ -338,8 +339,8 @@ class Enemy:
             self.olhando_direita = dx > 0
 
         # Identificação de Arquétipos
-        eh_rusher = self.tipo in ("velociraptor", "dilofossauro", "carnotauro_jovem", "robo_pilhas", "stalker_noturno")
-        eh_shooter = self.tipo in ("soldado_plastico",)
+        eh_rusher = self.tipo in ("velociraptor", "dilofossauro", "carnotauro_jovem", "robo_pilhas", "stalker_noturno", "foxy")
+        eh_shooter = self.tipo in ("soldado_plastico", "chitauri", "soldado_thanos", "buzz_bomber")
         eh_boss = self.tipo == "shadow_mclovin"
         eh_creeper = self.tipo in ("creeper", "creeper_pixel")
         eh_slasher = self.tipo in ("slasher", "stalker_noturno", "fantasma_panico")
@@ -385,7 +386,7 @@ class Enemy:
                 vel_efetiva = self.vel * 1.45  # Bote acelerado ao atacar pelas costas!
 
         # 1. Comportamento: Rusher / Charger (Investida Telegrafada)
-        if eh_campeao_rusher or (eh_boss and self.vida <= self.vida_max * 0.5):
+        if eh_campeao_rusher:
             if self.estado_ia == "dash":
                 vx, vy = self.vetor_dash
                 self._mover_e_colidir(vx, vy, paredes)
@@ -445,9 +446,30 @@ class Enemy:
                     self.timer_ia = 14  # Telegrafa tiro por 14 frames
                     return
 
-        # 3. Shadow McLovin (Fase 2: Modo Fúria com Hadouken sombrio telegrafado)
+        # 3. Shadow McLovin (Fase 2: Modo Fúria com Hadouken sombrio telegrafado e investida alternada)
         if eh_boss and self.vida <= self.vida_max * 0.5:
-            if self.estado_ia == "telegrafando_boss":
+            if self.estado_ia == "dash":
+                vx, vy = self.vetor_dash
+                self._mover_e_colidir(vx, vy, paredes)
+                self.timer_ia -= 1
+                if self.timer_ia <= 0:
+                    self.estado_ia = "normal"
+                    self.cooldown_especial = 90
+                return
+
+            elif self.estado_ia == "telegrafando":
+                self.timer_ia -= 1
+                if self.timer_ia <= 0:
+                    self.estado_ia = "dash"
+                    self.timer_ia = 14  # Duração da investida
+                    vel_dash = vel_efetiva * 2.8
+                    if dist > 0:
+                        self.vetor_dash = (dx / dist * vel_dash, dy / dist * vel_dash)
+                    else:
+                        self.vetor_dash = (vel_dash, 0.0)
+                return
+
+            elif self.estado_ia == "telegrafando_boss":
                 self.timer_ia -= 1
                 if self.timer_ia <= 0:
                     self.estado_ia = "normal"
@@ -460,11 +482,17 @@ class Enemy:
                             ProjetilInimigo(self.pos_x, self.pos_y, (dx / dist) * v_proj, (dy / dist) * v_proj, dano=20, cor=(180, 30, 220), raio=8)
                         )
                 return
+
             elif self.estado_ia == "normal":
                 self.cooldown_especial -= 1
                 if self.cooldown_especial <= 0:
-                    self.estado_ia = "telegrafando_boss"
-                    self.timer_ia = 16
+                    self._boss_alternar_ataque = not self._boss_alternar_ataque
+                    if 70.0 < dist < 240.0 and self._boss_alternar_ataque:
+                        self.estado_ia = "telegrafando"
+                        self.timer_ia = 15
+                    else:
+                        self.estado_ia = "telegrafando_boss"
+                        self.timer_ia = 16
                     return
 
         # Componente tangencial para Velociraptor (flanqueamento lateral)
