@@ -3444,7 +3444,7 @@ class UI:
     ) -> None:
         """
         Menu de pausa estilo Arcade Cyber-Glass Minimalista Compacto (better-ui):
-        - Modal centralizado flutuante translúcido (280x216) sobre a arena de jogo.
+        - Modal centralizado flutuante translúcido (280x232) sobre a arena de jogo.
         - Borda e cabeçalho temático iluminado pela cor da dimensão atual.
         - Chips modernos com LED para contagem de inimigos e status do portal.
         - Botões de ação cyber-glass com cantos arredondados, micro-ícones e feedback tátil.
@@ -3454,7 +3454,7 @@ class UI:
         self._overlay(surface, (6, 10, 18, 175))
 
         # 2. Dimensões e posicionamento do modal centralizado
-        w_modal, h_modal = 280, 216
+        w_modal, h_modal = 280, 232
         x_modal = (LARGURA - w_modal) // 2
         y_modal = (ALTURA - h_modal) // 2
         modal_rect = pygame.Rect(x_modal, y_modal, w_modal, h_modal)
@@ -3537,7 +3537,18 @@ class UI:
                 mostrar_cursor=True,
             )
 
-        # 8. Rodapé com Instruções de Atalhos
+        # 8. Guia Compacto de Atalhos de Combate (better-ui)
+        txt_combate = "Combate: [ESPAÇO/J] Golpe • [SHIFT/K] Dash • [TAB] Arma • [E/F] Teia/ID • [Q] Supremo"
+        y_combate = modal_rect.bottom - 53
+        self._texto(
+            surface,
+            txt_combate,
+            self.fonte_pequena,
+            (170, 200, 235),
+            center=(modal_rect.centerx, y_combate),
+        )
+
+        # 9. Rodapé com Instruções de Atalhos
         y_rodape = modal_rect.bottom - 22
         pygame.draw.line(surface, (25, 38, 60), (x_modal + 12, y_rodape - 4), (modal_rect.right - 12, y_rodape - 4), 1)
         self._texto(surface, "[WASD] Navegar • [ENTER] Selecionar • [ESC] Voltar",

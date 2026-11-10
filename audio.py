@@ -886,19 +886,41 @@ class AudioManager:
         if "menu" in PARTITURAS_BGM:
             _ = self.bgm_trilhas["menu"]
 
+    @staticmethod
+    def _ganho_perceptual(vol: float) -> float:
+        """
+        Aplica curva perceptual logarítmica/quadrática clampada em [0.0, 1.0] (skill audio-design).
+        A percepção auditiva humana de amplitude sonora é não-linear; elevar o ganho ao quadrado
+        permite maior precisão nos volumes médios e baixos dos sliders.
+        """
+        v = max(0.0, min(1.0, float(vol)))
+        return v * v
+
+    def _aplicar_volume_bgm(self) -> None:
+        """
+        Aplica o volume da trilha no canal BGM combinando ganho perceptual e ducking ativo.
+        Garante preservação do ducking caso o usuário altere os sliders de volume durante falas.
+        """
+        if not self.disponivel or not self.canal_bgm:
+            return
+        try:
+            ganho = (
+                self._ganho_perceptual(self.volume_bgm)
+                * self._ganho_perceptual(self.volume_geral)
+                * self.ducking_fator
+            )
+            self.canal_bgm.set_volume(ganho)
+        except Exception:
+            pass
+
     def duck_bgm(self, ativo: bool, fator: float = 0.60) -> None:
         """
         Sidechain Ducking de BGM (skill audio-design):
         Atenua o volume da música durante falas do Codec e slow-mo sem sobrescrever o volume base.
         """
-        if not self.disponivel or not self.canal_bgm:
-            return
         self.ducking_ativo = ativo
         self.ducking_fator = fator if ativo else 1.0
-        try:
-            self.canal_bgm.set_volume(self.volume_bgm * self.volume_geral * self.ducking_fator)
-        except Exception:
-            pass
+        self._aplicar_volume_bgm()
 
     def tocar(self, nome: str, variacao: bool = True) -> None:
         """Toca efeito sonoro com polifonia e variação sutil para evitar efeito metralhadora (skill audio-design)."""
@@ -914,7 +936,8 @@ class AudioManager:
         if som:
             try:
                 fator_var = random.uniform(0.94, 1.04) if variacao else 1.0
-                vol_final = max(0.0, min(1.0, self.volume_sfx * self.volume_geral * fator_var))
+                ganho_sfx = self._ganho_perceptual(self.volume_sfx) * self._ganho_perceptual(self.volume_geral)
+                vol_final = max(0.0, min(1.0, ganho_sfx * fator_var))
                 som.set_volume(vol_final)
                 som.play()
             except Exception:
@@ -951,8 +974,9 @@ class AudioManager:
         if trilha:
             try:
                 self.canal_bgm.stop()
-                trilha.set_volume(self.volume_bgm * self.volume_geral)
+                trilha.set_volume(self._ganho_perceptual(self.volume_bgm) * self._ganho_perceptual(self.volume_geral))
                 self.canal_bgm.play(trilha, loops=-1 if loop else 0)
+                self._aplicar_volume_bgm()
                 self.bgm_atual = nome
             except Exception:
                 pass
@@ -973,25 +997,24 @@ class AudioManager:
         try:
             self.canal_bgm.stop()
             snd = pygame.mixer.Sound(caminho)
-            snd.set_volume(self.volume_bgm * self.volume_geral)
+            snd.set_volume(self._ganho_perceptual(self.volume_bgm) * self._ganho_perceptual(self.volume_geral))
             self.canal_bgm.play(snd, loops=-1 if loop else 0)
+            self._aplicar_volume_bgm()
             self.bgm_atual = caminho
         except Exception:
             pass
 
     def definir_volume_geral(self, vol: float) -> None:
         """Define o volume geral (master) entre 0.0 e 1.0."""
-        self.volume_geral = max(0.0, min(1.0, vol))
-        if self.canal_bgm:
-            self.canal_bgm.set_volume(self.volume_bgm * self.volume_geral)
+        self.volume_geral = max(0.0, min(1.0, float(vol)))
+        self._aplicar_volume_bgm()
 
     def definir_volume_bgm(self, vol: float) -> None:
-        self.volume_bgm = max(0.0, min(1.0, vol))
-        if self.canal_bgm:
-            self.canal_bgm.set_volume(self.volume_bgm * self.volume_geral)
+        self.volume_bgm = max(0.0, min(1.0, float(vol)))
+        self._aplicar_volume_bgm()
 
     def definir_volume_sfx(self, vol: float) -> None:
-        self.volume_sfx = max(0.0, min(1.0, vol))
+        self.volume_sfx = max(0.0, min(1.0, float(vol)))
 
     def obter_lista_trilhas(self) -> list[str]:
         """Retorna lista de nomes das trilhas de música disponíveis."""
