@@ -17,6 +17,7 @@ from player import Player
 from enemy import Enemy
 from ui import UI
 from main import Jogo, ESTADO_FASE, ESTADO_PAUSA
+from props import GimmickMolaRetro, GimmickBlocoLego
 
 
 class TestNovosSistemasEGameplay(unittest.TestCase):
@@ -162,26 +163,26 @@ class TestNovosSistemasEGameplay(unittest.TestCase):
     def test_objetos_arena_fase_05_mola(self):
         """Valida impulsão de mola na Fase 5."""
         self.jogo.iniciar_fase(5)
-        self.assertTrue(any(obj["tipo"] == "mola" for obj in self.jogo.objetos_arena))
+        self.assertTrue(any(isinstance(obj, GimmickMolaRetro) for obj in self.jogo.gimmicks_arena))
 
-        mola = self.jogo.objetos_arena[0]
-        self.jogo.player.rect.center = mola["rect"].center
+        mola = next(obj for obj in self.jogo.gimmicks_arena if isinstance(obj, GimmickMolaRetro))
+        self.jogo.player.rect.center = mola.rect.center
 
-        self.jogo._atualizar_objetos_arena()
+        self.jogo._atualizar_gimmicks(0.016)
         # Jogador deve ter recebido impulso de knockback da mola
         self.assertNotEqual((self.jogo.player.kb_vx, self.jogo.player.kb_vy), (0.0, 0.0))
 
     def test_objetos_arena_fase_09_lego(self):
         """Valida que blocos de lego da Fase 9 são destruídos com ataque."""
         self.jogo.iniciar_fase(9)
-        self.assertTrue(any(obj["tipo"] == "lego" for obj in self.jogo.objetos_arena))
+        self.assertTrue(any(isinstance(obj, GimmickBlocoLego) for obj in self.jogo.gimmicks_arena))
 
-        lego = self.jogo.objetos_arena[0]
+        lego = next(obj for obj in self.jogo.gimmicks_arena if isinstance(obj, GimmickBlocoLego))
         self.jogo.player.atacando = True
-        self.jogo.player.hitbox_ataque = lego["rect"].copy()
+        self.jogo.player.hitbox_ataque = lego.rect.copy()
 
-        self.jogo._atualizar_objetos_arena()
-        self.assertFalse(lego["ativo"])
+        self.jogo._atualizar_gimmicks(0.016)
+        self.assertTrue(lego.destruido)
 
     def test_hud_e_radar_renderizacao(self):
         """Valida renderização do HUD com Speedrun, Combo e Radar de borda sem exceções."""

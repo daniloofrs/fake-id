@@ -944,6 +944,7 @@ class Jogo:
         self.objetos_arena: list[dict] = []
         self.gimmicks_arena: list[Any] = []
         self.limites_arena: pygame.Rect = pygame.Rect(32, 32, 576, 296)
+        self.ultimo_dt: float = 1.0 / FPS
         self.evento_arena_ativo: dict | None = None
         self.evento_arena_timer: int = 0
         self.zonas_anomalia: list[dict] = []
@@ -1381,70 +1382,6 @@ class Jogo:
                 {"tipo": "tijolo", "x": 220.0, "y": 140.0, "vx": 0.0, "vy": 0.0, "voando": False, "ativo": True},
                 {"tipo": "tijolo", "x": 420.0, "y": 230.0, "vx": 0.0, "vy": 0.0, "voando": False, "ativo": True},
                 {"tipo": "tijolo", "x": 300.0, "y": 270.0, "vx": 0.0, "vy": 0.0, "voando": False, "ativo": True},
-            ]
-        elif numero_fase == 2:
-            # Fase 2 (God of War): Totens de Runa de Gelo de Midgard
-            self.objetos_arena = [
-                {"tipo": "runa_gelo", "rect": pygame.Rect(200, 138, 20, 24), "cooldown": 0, "ativo": True},
-                {"tipo": "runa_gelo", "rect": pygame.Rect(420, 228, 20, 24), "cooldown": 0, "ativo": True},
-            ]
-        elif numero_fase == 3:
-            # Fase 3 (Minecraft): Blocos de TNT acionáveis por golpe
-            self.objetos_arena = [
-                {"tipo": "bloco_tnt", "rect": pygame.Rect(218, 144, 22, 22), "pavio_timer": 0, "ativo": True},
-                {"tipo": "bloco_tnt", "rect": pygame.Rect(410, 224, 22, 22), "pavio_timer": 0, "ativo": True},
-            ]
-        elif numero_fase == 4:
-            # Fase 4 (FNAF): Gabinetes Fliperama Fazbear em curto-circuito
-            self.objetos_arena = [
-                {"tipo": "fliperama_fnaf", "rect": pygame.Rect(195, 134, 20, 26), "cooldown": 0, "ativo": True},
-                {"tipo": "fliperama_fnaf", "rect": pygame.Rect(430, 226, 20, 26), "cooldown": 0, "ativo": True},
-            ]
-        elif numero_fase == 5:
-            # Fase 5 (Sonic): Molas vermelhas retrô
-            self.objetos_arena = [
-                {"tipo": "mola", "rect": pygame.Rect(170, 170, 20, 20), "dir": (1.0, 0.0), "cooldown": 0},
-                {"tipo": "mola", "rect": pygame.Rect(470, 170, 20, 20), "dir": (-1.0, 0.0), "cooldown": 0},
-                {"tipo": "mola", "rect": pygame.Rect(320, 280, 20, 20), "dir": (0.0, -1.0), "cooldown": 0},
-            ]
-        elif numero_fase == 6:
-            # Fase 6 (Vingadores): Baterias de Núcleo Stark / Reator Arc
-            self.objetos_arena = [
-                {"tipo": "nucleo_stark", "rect": pygame.Rect(210, 145, 20, 20), "cooldown": 0, "ativo": True},
-                {"tipo": "nucleo_stark", "rect": pygame.Rect(415, 225, 20, 20), "cooldown": 0, "ativo": True},
-            ]
-        elif numero_fase == 7:
-            # Fase 7 (Halloween / Slasher): Armadilhas de Caça no piso
-            self.objetos_arena = [
-                {"tipo": "armadilha_urso", "rect": pygame.Rect(220, 152, 18, 14), "cooldown": 0, "ativo": True},
-                {"tipo": "armadilha_urso", "rect": pygame.Rect(320, 226, 18, 14), "cooldown": 0, "ativo": True},
-                {"tipo": "armadilha_urso", "rect": pygame.Rect(425, 172, 18, 14), "cooldown": 0, "ativo": True},
-            ]
-        elif numero_fase == 8:
-            # Fase 8 (Clube da Luta): Tambores Químicos de Lixívia/Sabão
-            self.objetos_arena = [
-                {"tipo": "tambor_quimico", "rect": pygame.Rect(210, 148, 18, 24), "ativo": True},
-                {"tipo": "tambor_quimico", "rect": pygame.Rect(415, 224, 18, 24), "ativo": True},
-            ]
-        elif numero_fase == 9:
-            # Fase 9 (Toy Story): Blocos Lego destrutíveis
-            self.objetos_arena = [
-                {"tipo": "lego", "rect": pygame.Rect(200, 140, 24, 24), "cor": (220, 40, 40), "ativo": True},
-                {"tipo": "lego", "rect": pygame.Rect(224, 140, 24, 24), "cor": (40, 120, 220), "ativo": True},
-                {"tipo": "lego", "rect": pygame.Rect(400, 210, 24, 24), "cor": (240, 200, 30), "ativo": True},
-                {"tipo": "lego", "rect": pygame.Rect(424, 210, 24, 24), "cor": (40, 180, 60), "ativo": True},
-            ]
-        elif numero_fase == 10:
-            # Fase 10 (Jurassic Park): Bobinas de Contenção Elétrica InGen
-            self.objetos_arena = [
-                {"tipo": "bobina_ingen", "rect": pygame.Rect(210, 142, 18, 26), "cooldown": 0, "ativo": True},
-                {"tipo": "bobina_ingen", "rect": pygame.Rect(420, 226, 18, 26), "cooldown": 0, "ativo": True},
-            ]
-        elif numero_fase == 11:
-            # Fase 11 (Street Fighter): Gongos Sagrados do Dojo
-            self.objetos_arena = [
-                {"tipo": "gongo_dojo", "rect": pygame.Rect(190, 134, 24, 26), "cooldown": 0, "ativo": True},
-                {"tipo": "gongo_dojo", "rect": pygame.Rect(430, 134, 24, 26), "cooldown": 0, "ativo": True},
             ]
 
         # Reseta o jogador para o spawn da fase, restaurando vida = vida_max (com bônus acumulados)
@@ -3516,9 +3453,10 @@ class Jogo:
                 g.ao_colidir_jogador(jogador, efeitos=efeitos, audio=audio)
             if jogador and getattr(jogador, "atacando", False) and hasattr(jogador, "hitbox_ataque") and jogador.hitbox_ataque:
                 if g.rect.colliderect(jogador.hitbox_ataque):
-                    v_dir = getattr(jogador, "olhando_direcao", getattr(jogador, "direcao", (1.0, 0.0)))
-                    dano_atk = getattr(jogador, "ataque", getattr(jogador, "dano", 15))
-                    g.ao_atingir(dano=dano_atk, vetor=v_dir, jogador=jogador, efeitos=efeitos, audio=audio)
+                    if not hasattr(jogador, "registrar_acerto") or jogador.registrar_acerto(g):
+                        v_dir = getattr(jogador, "olhando_direcao", getattr(jogador, "direcao", (1.0, 0.0)))
+                        dano_atk = getattr(jogador, "ataque", getattr(jogador, "dano", 15))
+                        g.ao_atingir(dano=dano_atk, vetor=v_dir, jogador=jogador, efeitos=efeitos, audio=audio)
 
         # Projéteis de mascotes também interagem com os gimmicks
         for proj in getattr(self, "projeteis_mascotes", []):
@@ -4043,7 +3981,7 @@ class Jogo:
 
             # Atualização dos Objetos Interativos de Arena e Gimmicks Polimórficos
             self._atualizar_objetos_arena()
-            self._atualizar_gimmicks(0.016)
+            self._atualizar_gimmicks(getattr(self, "ultimo_dt", 0.016))
 
             # Afterimages do jogador em alta velocidade (Sonic, teia ou corrida rápida)
             if ((self.player.andando and self.player.vel >= 1.8) or self.player.rastro_teia is not None or abs(self.player.kb_vx) > 2.2) and self.player.sprite is not None:
@@ -5505,7 +5443,8 @@ class Jogo:
 
     def run(self) -> None:
         while self.rodando:
-            self.relogio.tick(FPS)
+            delta_ms = self.relogio.tick(FPS)
+            self.ultimo_dt = min(max(1e-4, delta_ms / 1000.0), 0.05)
             self.processar_eventos()
             self.atualizar()
             self.desenhar()
