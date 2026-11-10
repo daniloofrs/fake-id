@@ -66,6 +66,31 @@ class TestIAChefesEArquetipos(unittest.TestCase):
             "Shadow McLovin deve alternar estritamente entre investida e hadouken a média distância"
         )
 
+    def test_shadow_mclovin_fora_da_faixa_dispara_hadouken_sem_dash(self) -> None:
+        """Verifica que dist >= 240px (ex: 300px) ou dist <= 70px (ex: 50px) dispara telegrafando_boss sem dash."""
+        boss = Enemy(400, 100, vida=400, vel=1.25, dano=30, tipo="shadow_mclovin")
+        boss.vida = 150  # Modo Fúria <= 50%
+        alvo = pygame.Rect(100, 100, 24, 32)  # dist ~ 288px (> 240px)
+
+        # Mesmo com _boss_alternar_ataque alternando, dist >= 240px sempre deve escolher telegrafando_boss
+        boss.cooldown_especial = 1
+        boss.atualizar(alvo, [])
+        self.assertEqual(
+            boss.estado_ia, "telegrafando_boss",
+            "A longa distância (>= 240px) Shadow McLovin deve priorizar Hadouken sombrio"
+        )
+
+        # Testa a curta distância (<= 70px)
+        boss.estado_ia = "normal"
+        boss.pos_x = 150.0  # dist ~ 41px (< 70px)
+        boss.rect.topleft = (150, 100)
+        boss.cooldown_especial = 1
+        boss.atualizar(alvo, [])
+        self.assertEqual(
+            boss.estado_ia, "telegrafando_boss",
+            "A curta distância (<= 70px) Shadow McLovin deve priorizar Hadouken sombrio"
+        )
+
     def test_arquetipos_fases_4_5_6_ativos(self) -> None:
         alvo = pygame.Rect(100, 100, 24, 32)
 

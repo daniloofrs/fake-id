@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 import pygame
 
+from efeitos import ProjetilInimigo
 from recursos import carregar_sprite, silhueta
 
 ALTURA_SPRITE = 42
@@ -193,6 +194,47 @@ class Enemy:
                 cand_y = max(48.0, min(328.0, float(cand_y)))
                 self.ponto_escape = (cand_x, cand_y)
                 self.timer_escape = 50
+
+    def _atualizar_estado_investida(
+        self,
+        alvo_rect: pygame.Rect,
+        paredes: list[pygame.Rect],
+        vel_efetiva: float,
+        cooldown_pos_dash: int = 90,
+        mult_vel: float | None = None,
+    ) -> bool:
+        """
+        Executa a máquina de estados de investida (telegrafia -> dash) compartilhada entre Rushers e Boss.
+        Retorna True caso o estado tenha sido tratado ('dash' ou 'telegrafando'), permitindo retorno antecipado.
+        """
+        if self.estado_ia == "dash":
+            vx, vy = self.vetor_dash
+            self._mover_e_colidir(vx, vy, paredes)
+            self.timer_ia -= 1
+            if self.timer_ia <= 0:
+                self.estado_ia = "normal"
+                self.cooldown_especial = cooldown_pos_dash
+            return True
+
+        if self.estado_ia == "telegrafando":
+            self.timer_ia -= 1
+            if self.timer_ia <= 0:
+                self.estado_ia = "dash"
+                self.timer_ia = 14  # Duração da investida
+                if mult_vel is None:
+                    eh_camp = getattr(self, "eh_campeao_alfa", False) and self.tipo != "shadow_mclovin"
+                    mult_vel = 3.0 if eh_camp else 2.8
+                vel_dash = vel_efetiva * mult_vel
+                dx = alvo_rect.centerx - self.pos_x
+                dy = alvo_rect.centery - self.pos_y
+                dist = math.hypot(dx, dy)
+                if dist > 0:
+                    self.vetor_dash = (dx / dist * vel_dash, dy / dist * vel_dash)
+                else:
+                    self.vetor_dash = (vel_dash, 0.0)
+            return True
+
+        return False
 
     def atualizar(
         self,
@@ -387,27 +429,8 @@ class Enemy:
 
         # 1. Comportamento: Rusher / Charger (Investida Telegrafada)
         if eh_campeao_rusher:
-            if self.estado_ia == "dash":
-                vx, vy = self.vetor_dash
-                self._mover_e_colidir(vx, vy, paredes)
-                self.timer_ia -= 1
-                if self.timer_ia <= 0:
-                    self.estado_ia = "normal"
-                    self.cooldown_especial = 90
+            if self._atualizar_estado_investida(alvo_rect, paredes, vel_efetiva, cooldown_pos_dash=90):
                 return
-
-            elif self.estado_ia == "telegrafando":
-                self.timer_ia -= 1
-                if self.timer_ia <= 0:
-                    self.estado_ia = "dash"
-                    self.timer_ia = 14  # Duração da investida
-                    vel_dash = vel_efetiva * (3.0 if eh_campeao else 2.8)
-                    if dist > 0:
-                        self.vetor_dash = (dx / dist * vel_dash, dy / dist * vel_dash)
-                    else:
-                        self.vetor_dash = (vel_dash, 0.0)
-                return
-
             else:
                 self.cooldown_especial -= 1
                 # Se estiver a média distância (70 a 240 px), inicia telegrafia de investida
@@ -424,7 +447,6 @@ class Enemy:
                     self.estado_ia = "normal"
                     self.cooldown_especial = 110
                     if dist > 0:
-                        from efeitos import ProjetilInimigo
                         if eh_campeao_shooter:
                             v_proj = 3.5
                             self.disparar_animacao_ataque(14)
@@ -448,25 +470,7 @@ class Enemy:
 
         # 3. Shadow McLovin (Fase 2: Modo Fúria com Hadouken sombrio telegrafado e investida alternada)
         if eh_boss and self.vida <= self.vida_max * 0.5:
-            if self.estado_ia == "dash":
-                vx, vy = self.vetor_dash
-                self._mover_e_colidir(vx, vy, paredes)
-                self.timer_ia -= 1
-                if self.timer_ia <= 0:
-                    self.estado_ia = "normal"
-                    self.cooldown_especial = 90
-                return
-
-            elif self.estado_ia == "telegrafando":
-                self.timer_ia -= 1
-                if self.timer_ia <= 0:
-                    self.estado_ia = "dash"
-                    self.timer_ia = 14  # Duração da investida
-                    vel_dash = vel_efetiva * 2.8
-                    if dist > 0:
-                        self.vetor_dash = (dx / dist * vel_dash, dy / dist * vel_dash)
-                    else:
-                        self.vetor_dash = (vel_dash, 0.0)
+            if self._atualizar_estado_investida(alvo_rect, paredes, vel_efetiva, cooldown_pos_dash=90):
                 return
 
             elif self.estado_ia == "telegrafando_boss":
@@ -475,7 +479,6 @@ class Enemy:
                     self.estado_ia = "normal"
                     self.cooldown_especial = 130
                     if dist > 0:
-                        from efeitos import ProjetilInimigo
                         v_proj = 3.6
                         self.disparar_animacao_ataque(16)
                         self.novos_projeteis.append(
