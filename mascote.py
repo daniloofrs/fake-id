@@ -69,6 +69,15 @@ class ProjetilMascote:
 
 
 class Mascote:
+    _sombra_padrao: pygame.Surface | None = None
+
+    @classmethod
+    def _obter_sombra_cache(cls) -> pygame.Surface:
+        if cls._sombra_padrao is None:
+            cls._sombra_padrao = pygame.Surface((16, 6), pygame.SRCALPHA)
+            pygame.draw.ellipse(cls._sombra_padrao, (0, 0, 0, 95), (0, 0, 16, 6))
+        return cls._sombra_padrao
+
     def __init__(self, nome: str, x: float = 0, y: float = 0):
         self.nome = nome
         self.config = MASCOTES_CONFIG.get(nome, {
@@ -209,8 +218,7 @@ class Mascote:
 
     def desenhar(self, surface: pygame.Surface) -> None:
         # Sombra suave projetada no solo logo abaixo do mascote (efeito 2.5D)
-        sombra = pygame.Surface((16, 6), pygame.SRCALPHA)
-        pygame.draw.ellipse(sombra, (0, 0, 0, 95), sombra.get_rect())
+        sombra = self._obter_sombra_cache()
         surface.blit(sombra, (round(self.x) - 8, round(self.y) + 10))
 
         if self.sprite is not None:

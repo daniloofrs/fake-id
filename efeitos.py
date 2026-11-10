@@ -10,6 +10,18 @@ import random
 from typing import Any
 import pygame
 
+# Caches de renderização a 60 FPS
+_CACHE_DETRITOS_SURF: dict[tuple[str, tuple[int, int, int], int], pygame.Surface] = {}
+_SOMBRA_DROP_CACHE: pygame.Surface | None = None
+
+
+def _obter_sombra_drop_cache() -> pygame.Surface:
+    global _SOMBRA_DROP_CACHE
+    if _SOMBRA_DROP_CACHE is None:
+        _SOMBRA_DROP_CACHE = pygame.Surface((12, 4), pygame.SRCALPHA)
+        pygame.draw.ellipse(_SOMBRA_DROP_CACHE, (0, 0, 0, 90), (0, 0, 12, 4))
+    return _SOMBRA_DROP_CACHE
+
 
 class Particula:
     def __init__(
@@ -128,67 +140,75 @@ class DetritoFisico:
         if not self.ativa:
             return
 
-        alpha = 255
-        if self.tempo_vida < 30:
-            alpha = max(0, min(255, int(255 * (self.tempo_vida / 30.0))))
+        if self.tempo_vida >= 30:
+            alpha = 255
+        else:
+            raw_alpha = max(0, min(255, int(255 * (self.tempo_vida / 30.0))))
+            alpha = (raw_alpha // 32) * 32
 
         px = round(self.x)
         py = round(self.y)
 
-        # Superfície com canal alfa para renderização suave e leve
-        surf = pygame.Surface((8, 8), pygame.SRCALPHA)
-        c = self.cor
-
         t = self.tipo.lower()
-        if t == "lego":
-            # Bloco de lego 5x4 com 2 pinos superiores
-            cor_alfa = (*c[:3], alpha)
-            cor_pino = (min(255, c[0] + 40), min(255, c[1] + 40), min(255, c[2] + 40), alpha)
-            pygame.draw.rect(surf, cor_alfa, (1, 3, 6, 4))
-            pygame.draw.rect(surf, cor_pino, (2, 1, 2, 2))
-            pygame.draw.rect(surf, cor_pino, (4, 1, 2, 2))
-        elif t == "engrenagem":
-            # Cruz de metal 5x5 com centro amarelo
-            cor_alfa = (*c[:3], alpha)
-            pygame.draw.rect(surf, cor_alfa, (3, 1, 2, 6))
-            pygame.draw.rect(surf, cor_alfa, (1, 3, 6, 2))
-            pygame.draw.rect(surf, (255, 230, 80, alpha), (3, 3, 2, 2))
-        elif t == "esporo":
-            # Cluster globular de fungo 5x5
-            pygame.draw.circle(surf, (*c[:3], alpha), (4, 4), 3)
-            pygame.draw.circle(surf, (40, 60, 20, alpha), (3, 3), 1)
-        elif t == "gelo":
-            # Losango / cristal rúnico de gelo 5x5
-            cor_alfa = (*c[:3], alpha)
-            pts = [(4, 1), (7, 4), (4, 7), (1, 4)]
-            pygame.draw.polygon(surf, cor_alfa, pts)
-            pygame.draw.circle(surf, (255, 255, 255, alpha), (4, 4), 1)
-        elif t == "cubo":
-            # Cubo estilo Minecraft 4x4 com borda escura
-            pygame.draw.rect(surf, (*c[:3], alpha), (2, 2, 4, 4))
-            pygame.draw.rect(surf, (30, 30, 30, min(180, alpha)), (2, 2, 4, 4), 1)
-        elif t == "anel":
-            # Micro-anel dourado
-            pygame.draw.circle(surf, (255, 215, 0, alpha), (4, 4), 3, 1)
-        elif t == "plasma":
-            # Centelha cósmica brilhante 4x4
-            pygame.draw.rect(surf, (*c[:3], alpha), (2, 2, 4, 4))
-            pygame.draw.rect(surf, (255, 255, 255, alpha), (3, 3, 2, 2))
-        elif t == "madeira":
-            # Lasca de madeira retangular 6x2
-            pygame.draw.rect(surf, (*c[:3], alpha), (1, 3, 6, 2))
-        elif t in ("osso", "ambar"):
-            # Dente / garra ou pedra de âmbar
-            cor_alfa = (*c[:3], alpha)
-            pts = [(2, 2), (6, 3), (4, 6)]
-            pygame.draw.polygon(surf, cor_alfa, pts)
-        elif t == "papelao":
-            # Pedaço de caixa de papelão com faixa bege
-            pygame.draw.rect(surf, (170, 130, 80, alpha), (1, 2, 6, 4))
-            pygame.draw.line(surf, (210, 190, 150, alpha), (2, 4), (5, 4))
-        else:
-            # Padrão: fragmento angular
-            pygame.draw.rect(surf, (*c[:3], alpha), (2, 2, 4, 4))
+        c = (int(self.cor[0]), int(self.cor[1]), int(self.cor[2]))
+        chave = (t, c, alpha)
+
+        global _CACHE_DETRITOS_SURF
+        surf = _CACHE_DETRITOS_SURF.get(chave)
+        if surf is None:
+            if len(_CACHE_DETRITOS_SURF) >= 256:
+                _CACHE_DETRITOS_SURF.clear()
+            surf = pygame.Surface((8, 8), pygame.SRCALPHA)
+            if t == "lego":
+                # Bloco de lego 5x4 com 2 pinos superiores
+                cor_alfa = (*c[:3], alpha)
+                cor_pino = (min(255, c[0] + 40), min(255, c[1] + 40), min(255, c[2] + 40), alpha)
+                pygame.draw.rect(surf, cor_alfa, (1, 3, 6, 4))
+                pygame.draw.rect(surf, cor_pino, (2, 1, 2, 2))
+                pygame.draw.rect(surf, cor_pino, (4, 1, 2, 2))
+            elif t == "engrenagem":
+                # Cruz de metal 5x5 com centro amarelo
+                cor_alfa = (*c[:3], alpha)
+                pygame.draw.rect(surf, cor_alfa, (3, 1, 2, 6))
+                pygame.draw.rect(surf, cor_alfa, (1, 3, 6, 2))
+                pygame.draw.rect(surf, (255, 230, 80, alpha), (3, 3, 2, 2))
+            elif t == "esporo":
+                # Cluster globular de fungo 5x5
+                pygame.draw.circle(surf, (*c[:3], alpha), (4, 4), 3)
+                pygame.draw.circle(surf, (40, 60, 20, alpha), (3, 3), 1)
+            elif t == "gelo":
+                # Losango / cristal rúnico de gelo 5x5
+                cor_alfa = (*c[:3], alpha)
+                pts = [(4, 1), (7, 4), (4, 7), (1, 4)]
+                pygame.draw.polygon(surf, cor_alfa, pts)
+                pygame.draw.circle(surf, (255, 255, 255, alpha), (4, 4), 1)
+            elif t == "cubo":
+                # Cubo estilo Minecraft 4x4 com borda escura
+                pygame.draw.rect(surf, (*c[:3], alpha), (2, 2, 4, 4))
+                pygame.draw.rect(surf, (30, 30, 30, min(180, alpha)), (2, 2, 4, 4), 1)
+            elif t == "anel":
+                # Micro-anel dourado
+                pygame.draw.circle(surf, (255, 215, 0, alpha), (4, 4), 3, 1)
+            elif t == "plasma":
+                # Centelha cósmica brilhante 4x4
+                pygame.draw.rect(surf, (*c[:3], alpha), (2, 2, 4, 4))
+                pygame.draw.rect(surf, (255, 255, 255, alpha), (3, 3, 2, 2))
+            elif t == "madeira":
+                # Lasca de madeira retangular 6x2
+                pygame.draw.rect(surf, (*c[:3], alpha), (1, 3, 6, 2))
+            elif t in ("osso", "ambar"):
+                # Dente / garra ou pedra de âmbar
+                cor_alfa = (*c[:3], alpha)
+                pts = [(2, 2), (6, 3), (4, 6)]
+                pygame.draw.polygon(surf, cor_alfa, pts)
+            elif t == "papelao":
+                # Pedaço de caixa de papelão com faixa bege
+                pygame.draw.rect(surf, (170, 130, 80, alpha), (1, 2, 6, 4))
+                pygame.draw.line(surf, (210, 190, 150, alpha), (2, 4), (5, 4))
+            else:
+                # Padrão: fragmento angular
+                pygame.draw.rect(surf, (*c[:3], alpha), (2, 2, 4, 4))
+            _CACHE_DETRITOS_SURF[chave] = surf
 
         surface.blit(surf, (px - 4, py - 4))
 
@@ -463,9 +483,7 @@ class ItemDrop:
         if self.tempo_vida < 60 and (self.tempo_vida // 4) % 2 == 0:
             return
         # Sombra no chão
-        sombra = pygame.Surface((12, 4), pygame.SRCALPHA)
-        pygame.draw.ellipse(sombra, (0, 0, 0, 90), (0, 0, 12, 4))
-        surface.blit(sombra, (self.rect.centerx - 6, round(self.y) + 7))
+        surface.blit(_obter_sombra_drop_cache(), (self.rect.centerx - 6, round(self.y) + 7))
 
         if self.sprite:
             surface.blit(self.sprite, self.sprite.get_rect(center=self.rect.center))

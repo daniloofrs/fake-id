@@ -4364,6 +4364,8 @@ class Jogo:
 
                 for haz in self.hazards:
                     hr = pygame.Rect(haz["x"], haz["y"], haz.get("largura", 16), haz.get("altura", 16))
+                    if haz.get("tipo") == "fogueira":
+                        self.efeitos.criar_brasas_fogueira(hr.centerx, hr.centery - 4)
                     if hr.colliderect(self.player.rect):
                         efeito = haz.get("efeito", "dano_imediato")
                         dano = haz.get("dano", 5)
@@ -4862,7 +4864,6 @@ class Jogo:
                 pygame.draw.circle(self.tela_virtual, cor_fogo_ext, (hr.centerx, hr.centery - 2), r_chama + 3)
                 pygame.draw.circle(self.tela_virtual, cor_fogo_med, (hr.centerx, hr.centery - 3), r_chama)
                 pygame.draw.circle(self.tela_virtual, (255, 245, 180), (hr.centerx, hr.centery - 4), max(2, r_chama // 2))
-                self.efeitos.criar_brasas_fogueira(hr.centerx, hr.centery - 4)
             elif tipo_haz == "mola":
                 pygame.draw.rect(self.tela_virtual, (220, 40, 40), hr)
                 pygame.draw.circle(self.tela_virtual, (255, 230, 80), hr.center, 4)
