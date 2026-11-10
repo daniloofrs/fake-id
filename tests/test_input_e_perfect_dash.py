@@ -47,6 +47,58 @@ class TestInputEPerfectDash(unittest.TestCase):
         self.assertGreater(jogo.player.perfect_dash_timer, 0, "Perfect Dash deve ativar em runtime!")
         self.assertFalse(jogo.player.dash_just_started, "Flag deve ser consumida após um dash")
 
+    def test_perfect_dash_dispara_com_tecla_k(self) -> None:
+        jogo = Jogo(escala=1)
+        jogo.iniciar_fase(1)
+        jogo.dialogo_fase_ativo = False
+        jogo.timer_fala_fase = 0
+        jogo.congelar_combate_intro = 0
+
+        ini = Enemy(jogo.player.rect.centerx + 30, jogo.player.rect.centery, tipo="infectado")
+        jogo.inimigos = [ini]
+
+        orig_get_pressed = pygame.key.get_pressed
+        try:
+            pygame.key.get_pressed = lambda: defaultdict(bool, {pygame.K_k: True})
+            jogo.atualizar()
+        finally:
+            pygame.key.get_pressed = orig_get_pressed
+
+        self.assertGreater(jogo.player.perfect_dash_timer, 0, "Perfect Dash com tecla K deve ativar em runtime!")
+        self.assertFalse(jogo.player.dash_just_started, "Flag deve ser consumida após um dash")
+
+    def test_buffer_dash_registrado_durante_hitstop_e_executa_no_frame_seguinte(self) -> None:
+        jogo = Jogo(escala=1)
+        jogo.iniciar_fase(1)
+        jogo.dialogo_fase_ativo = False
+        jogo.timer_fala_fase = 0
+        jogo.congelar_combate_intro = 0
+        jogo.efeitos.aplicar_hitstop(1)
+        jogo.player.dash_cooldown = 0
+        jogo.player.dash_timer = 0
+
+        orig_get_pressed = pygame.key.get_pressed
+        try:
+            pygame.key.get_pressed = lambda: defaultdict(bool, {pygame.K_k: True})
+            jogo.atualizar()
+            self.assertGreater(getattr(jogo.player, "buffer_dash_timer", 0), 0, "Deveria registrar buffer_dash_timer no hitstop")
+            self.assertEqual(jogo.player.dash_timer, 0, "Não deve executar dash durante hitstop")
+
+            pygame.key.get_pressed = lambda: defaultdict(bool)
+            jogo.atualizar()
+            self.assertGreater(jogo.player.dash_timer, 0, "Dash enfileirado deve executar no frame seguinte")
+            self.assertEqual(getattr(jogo.player, "buffer_dash_timer", 0), 0, "Buffer de dash deve ser consumido")
+        finally:
+            pygame.key.get_pressed = orig_get_pressed
+
+    def test_buffer_dash_com_shift_durante_cooldown(self) -> None:
+        p = Player(100, 100)
+        p.dash_cooldown = 10
+        p.dash_timer = 0
+        p.processar_input({pygame.K_LSHIFT: True}, [])
+        self.assertEqual(p.dash_timer, 0)
+        self.assertGreater(getattr(p, "buffer_dash_timer", 0), 0)
+
     def test_buffer_ataque_registrado_durante_hitstop(self) -> None:
         jogo = Jogo(escala=1)
         jogo.iniciar_fase(1)

@@ -89,6 +89,8 @@ class Player:
         self.perfect_dash_timer: int = 0
         self.perfect_dash_ativo: bool = False
         self.dash_just_started: bool = False
+        self.buffer_dash_timer: int = 0
+        self.vetor_movimento: tuple[float, float] = (0.0, 0.0)
 
         # Troca Tática de Armas e Habilidade Suprema ("Autoridade Havaiana")
         self.arma_equipada: str | None = None
@@ -204,9 +206,15 @@ class Player:
         if abs(self.y - self.rect.centery) > 1.5:
             self.y = float(self.rect.centery)
 
-        # Acionamento da Esquiva / Dash
-        if (_tecla(pygame.K_LSHIFT) or _tecla(pygame.K_RSHIFT) or _tecla(pygame.K_k) or gp_dash) and self.dash_cooldown == 0 and self.dash_timer == 0:
-            self.iniciar_dash(dx, dy)
+        self.vetor_movimento = (dx, dy)
+
+        # Acionamento da Esquiva / Dash com Input Buffer
+        quer_dash = _tecla(pygame.K_LSHIFT) or _tecla(pygame.K_RSHIFT) or _tecla(pygame.K_k) or gp_dash
+        if quer_dash:
+            if self.dash_cooldown == 0 and self.dash_timer == 0 and not getattr(self, "atordoado", False):
+                self.iniciar_dash(dx, dy)
+            else:
+                self.buffer_dash(8)
 
         if self.dash_timer > 0:
             mov_x = self.dash_vx
@@ -376,6 +384,10 @@ class Player:
         """Enfileira comando de ataque por uma janela de tolerância de frames (Input Buffer)."""
         self.buffer_ataque_timer = frames
 
+    def buffer_dash(self, frames: int = 8) -> None:
+        """Enfileira comando de dash/esquiva por uma janela de tolerância de frames (Input Buffer)."""
+        self.buffer_dash_timer = frames
+
     def usar_teia(self, pontos_teia: list[tuple[int, int]], paredes: list[pygame.Rect]) -> bool:
         """
         Puxa o jogador na direção do ponto de teia marcado mais próximo dentro do alcance.
@@ -482,6 +494,15 @@ class Player:
             if not self.atacando and self.cooldown_ataque <= 0 and self.dash_timer <= 0:
                 self.iniciar_ataque()
                 self.buffer_ataque_timer = 0
+
+        # Input Buffering de esquiva / dash
+        if hasattr(self, "buffer_dash_timer") and self.buffer_dash_timer > 0:
+            self.buffer_dash_timer -= 1
+            if self.dash_cooldown == 0 and self.dash_timer == 0 and not getattr(self, "atordoado", False):
+                v_mov = getattr(self, "vetor_movimento", (0.0, 0.0))
+                dir_x, dir_y = v_mov if (v_mov[0] != 0.0 or v_mov[1] != 0.0) else self.olhando_direcao
+                self.iniciar_dash(dir_x, dir_y)
+                self.buffer_dash_timer = 0
 
         # Decaimento suave da Ghost Bar de vida (estilo beat em up / fighting game)
         if hasattr(self, 'vida_ghost'):
@@ -671,6 +692,8 @@ class Player:
         self.dash_timer = 0
         self.dash_cooldown = 0
         self.dash_just_started = False
+        self.buffer_dash_timer = 0
+        self.vetor_movimento = (0.0, 0.0)
         self.sombras_dash.clear()
         self.supremo_timer = 0
         self.cooldown_fake_id = 0

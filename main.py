@@ -983,6 +983,14 @@ class Jogo:
         self.tick_contador = 0
         self.audio.tocar_bgm("menu", loop=True)
 
+    @staticmethod
+    def _tecla_segura(teclas: Any, tecla: int) -> bool:
+        """Lê seguramente o estado de uma tecla a partir de mapeamento, lista ou tupla."""
+        try:
+            return bool(teclas[tecla])
+        except (KeyError, IndexError, TypeError):
+            return False
+
     def obter_rank_combo(self, hits: int | None = None) -> str:
         """Retorna o rank estilizado de combo conforme o número de acertos consecutivos."""
         c = self.combo_atual if hits is None else hits
@@ -3902,25 +3910,36 @@ class Jogo:
             )
             if not bloqueio_dialogo:
                 teclas = pygame.key.get_pressed()
-
-                def _tecla_hitstop(k: int) -> bool:
-                    try:
-                        return bool(teclas[k])
-                    except (KeyError, IndexError, TypeError):
-                        return False
-
                 gp_atk_hitstop = False
+                gp_dash_hitstop = False
+                itens_player = getattr(self.player, "itens", []) if hasattr(self, "player") else []
+                tem_teia = "Teia do Homem-Aranha" in itens_player
                 for joy in getattr(self, "joysticks", []):
                     try:
                         if joy.get_button(0):
                             gp_atk_hitstop = True
-                            break
+                        num_b = joy.get_numbuttons()
+                        if num_b > 1 and joy.get_button(1) and not tem_teia:
+                            gp_dash_hitstop = True
+                        if num_b > 2 and joy.get_button(2):
+                            gp_dash_hitstop = True
+                        if num_b > 5 and joy.get_button(5):
+                            gp_dash_hitstop = True
                     except Exception:
                         pass
 
-                if _tecla_hitstop(pygame.K_SPACE) or _tecla_hitstop(pygame.K_j) or gp_atk_hitstop:
+                if self._tecla_segura(teclas, pygame.K_SPACE) or self._tecla_segura(teclas, pygame.K_j) or gp_atk_hitstop:
                     if hasattr(self, "player") and hasattr(self.player, "buffer_ataque"):
                         self.player.buffer_ataque(8)
+
+                if (
+                    self._tecla_segura(teclas, pygame.K_LSHIFT)
+                    or self._tecla_segura(teclas, pygame.K_RSHIFT)
+                    or self._tecla_segura(teclas, pygame.K_k)
+                    or gp_dash_hitstop
+                ):
+                    if hasattr(self, "player") and hasattr(self.player, "buffer_dash"):
+                        self.player.buffer_dash(8)
         else:
             teclas = pygame.key.get_pressed()
             # Polling contínuo de analógico e botões do gamepad
