@@ -974,7 +974,7 @@ class AudioManager:
         if trilha:
             try:
                 self.canal_bgm.stop()
-                trilha.set_volume(self._ganho_perceptual(self.volume_bgm) * self._ganho_perceptual(self.volume_geral))
+                trilha.set_volume(1.0)
                 self.canal_bgm.play(trilha, loops=-1 if loop else 0)
                 self._aplicar_volume_bgm()
                 self.bgm_atual = nome
@@ -997,7 +997,7 @@ class AudioManager:
         try:
             self.canal_bgm.stop()
             snd = pygame.mixer.Sound(caminho)
-            snd.set_volume(self._ganho_perceptual(self.volume_bgm) * self._ganho_perceptual(self.volume_geral))
+            snd.set_volume(1.0)
             self.canal_bgm.play(snd, loops=-1 if loop else 0)
             self._aplicar_volume_bgm()
             self.bgm_atual = caminho

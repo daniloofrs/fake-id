@@ -52,6 +52,35 @@ class TestAudioMixerEPausaControles(unittest.TestCase):
         chamado_vol = mock_canal.set_volume.call_args[0][0]
         self.assertAlmostEqual(chamado_vol, 0.0625, places=4)
 
+    def test_tocar_bgm_escala_unica_e_ajuste_posterior(self) -> None:
+        """Garante escala única (Sound em 1.0, Channel controla volume) sem dupla atenuação e sem congelamento."""
+        am = AudioManager()
+        am.disponivel = True
+        mock_canal = MagicMock()
+        mock_canal.get_busy.return_value = False
+        am.canal_bgm = mock_canal
+
+        # Inicia com volume baixo: 0.5 (ganho perceptual = 0.25)
+        am.definir_volume_geral(0.5)
+        am.definir_volume_bgm(0.5)
+        mock_trilha = MagicMock()
+        am.bgm_trilhas = {"menu": mock_trilha}
+
+        am.tocar_bgm("menu")
+        # trilha.set_volume deve ser 1.0 (não atenua previamente o objeto Sound)
+        mock_trilha.set_volume.assert_called_with(1.0)
+        # O canal recebe a atenuação perceptual única (0.25 * 0.25 = 0.0625)
+        chamado_vol = mock_canal.set_volume.call_args[0][0]
+        self.assertAlmostEqual(chamado_vol, 0.0625, places=4)
+
+        # Posteriormente o usuário aumenta os sliders para 100% (1.0)
+        mock_canal.set_volume.reset_mock()
+        am.definir_volume_geral(1.0)
+        am.definir_volume_bgm(1.0)
+        # O canal alcança 1.0 perfeitamente sem ficar congelado pela escala do Sound
+        chamado_vol_max = mock_canal.set_volume.call_args[0][0]
+        self.assertAlmostEqual(chamado_vol_max, 1.0, places=4)
+
     def test_pausa_renderiza_com_lembrete_de_controles_sem_erro(self) -> None:
         ui = UI()
         surf = pygame.Surface((LARGURA, ALTURA))
@@ -70,8 +99,18 @@ class TestAudioMixerEPausaControles(unittest.TestCase):
 
         ui._texto = mock_texto  # type: ignore[assignment]
         ui.desenhar_pausa(surf, opcao_sel=0, fase_id=1, tick=0)
-        texto_esperado = "Combate: [ESPAÇO/J] Golpe • [SHIFT/K] Dash • [TAB] Arma • [E/F] Teia/ID • [Q] Supremo"
-        self.assertIn(texto_esperado, textos_renderizados)
+
+        linha_1 = "[ESPAÇO/J] Golpe • [SHIFT/K] Dash • [TAB] Arma"
+        linha_2 = "[E/F] Teia / Fake ID • [Q] Supremo"
+
+        self.assertIn(linha_1, textos_renderizados)
+        self.assertIn(linha_2, textos_renderizados)
+
+        # Valida rigorosamente limite de largura <= 268px para caber no modal w=280
+        w1 = ui.fonte_pequena.size(linha_1)[0]
+        w2 = ui.fonte_pequena.size(linha_2)[0]
+        self.assertLessEqual(w1, 268, f"Linha 1 excede limite: {w1}px > 268px")
+        self.assertLessEqual(w2, 268, f"Linha 2 excede limite: {w2}px > 268px")
 
 
 if __name__ == "__main__":
