@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fake ID — Spatial 3D Keynote</title>
+  <link rel="icon" type="image/png" href="../../assets/ui/fake_id_symbol.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #f5f5f7;
+      --bg-glass: oklch(1 0 0 / 0.72);
+      --bg-glass-strong: oklch(1 0 0 / 0.88);
+      --border-ring: 0 0 0 1px oklch(0.18 0.02 285 / 0.08), 0 16px 34px -14px oklch(0.18 0.02 285 / 0.12);
+      --border-ring-hover: 0 0 0 1px oklch(0.18 0.02 285 / 0.16), 0 22px 42px -12px oklch(0.18 0.02 285 / 0.18);
+      --img-outline: 1px solid oklch(0.18 0.02 285 / 0.12);
+
+      --text-primary: #111116;
+      --text-secondary: #484856;
+      --text-muted: #595966;
+      --gold: #8f5300;
+      --cyan: #0b63ce;
+      --green: #057a55;
+      --red: #c81e3a;
+      --ink-dark: #ffffff;
+
+      --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+      --font-pixel: "Silkscreen", "Consolas", monospace;
+
+      --radius-outer: 20px;
+      --radius-inner: 12px;
+      --radius-pill: 999px;
+      --pad-shell: 8px;
+
+      --ease-spatial: cubic-bezier(0.16, 1, 0.3, 1);
+      --mx: 0;
+      --my: 0;
+      --cam-x: 0px;
+      --cam-y: 0px;
+      --cam-scale: 1.04;
+      --cam-rot: 0deg;
+      --deck-progress: 0.2;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    ::selection { background: oklch(0.54 0.19 258 / 0.2); color: var(--text-primary); }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse 85% 65% at 50% 0%, #ffffff 0%, #f5f5f7 62%, #e8e8ee 100%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    /* Parallax Studio Floor Grid + Subtle Morphing Studio Wash */
+    .ambient-canvas {
+      position: fixed;
+      inset: -14vh -14vw;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(ellipse 70% 48% at 50% 94%, oklch(0.2 0.02 260 / 0.05), transparent 72%),
+        linear-gradient(to right, oklch(0.15 0.02 260 / 0.036) 1px, transparent 1px),
+        linear-gradient(to bottom, oklch(0.15 0.02 260 / 0.036) 1px, transparent 1px);
+      background-size: 100% 100%, 64px 64px, 64px 64px;
+      -webkit-mask-image: radial-gradient(ellipse 76% 70% at 50% 48%, #000 28%, transparent 90%);
+      mask-image: radial-gradient(ellipse 76% 70% at 50% 48%, #000 28%, transparent 90%);
+      transform: perspective(1200px) rotateX(14deg) rotateZ(var(--cam-rot)) translate3d(var(--cam-x), var(--cam-y), -80px) scale(var(--cam-scale));
+      transition-property: transform;
+      transition-duration: 920ms;
+      transition-timing-function: var(--ease-spatial);
+      will-change: transform;
+    }
+
+    .morph-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.72;
+      background:
+        radial-gradient(ellipse 46% 40% at 74% 38%, oklch(0.56 0.19 258 / 0.06) 0%, transparent 70%),
+        radial-gradient(ellipse 44% 38% at 26% 64%, oklch(0.75 0.16 75 / 0.055) 0%, transparent 72%);
+      transition-property: transform;
+      transition-duration: 900ms;
+      transition-timing-function: var(--ease-spatial);
+      will-change: transform;
+    }
+
+    /* Minimalist Top HUD */
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 28px;
+      right: 28px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      pointer-events: none;
+    }
+    .top-bar > * { pointer-events: auto; }
+
+    .brand-seal {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: #14141a;
+      box-shadow: 0 6px 16px -6px oklch(0.18 0.02 285 / 0.28);
+    }
+
+    .logo-lockup {
+      height: 30px;
+      width: auto;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .top-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .micro-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-glass-strong);
+      border: 1px solid transparent;
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.09), 0 6px 16px -6px oklch(0.18 0.02 285 / 0.12);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      backdrop-filter: blur(14px);
+    }
+    .micro-badge--gold { color: #663b00; background: oklch(0.95 0.04 80 / 0.94); box-shadow: 0 0 0 1px oklch(0.66 0.16 75 / 0.3), 0 6px 14px -6px oklch(0.18 0.02 285 / 0.1); }
+    .micro-badge--cyan { color: #094ca1; background: oklch(0.95 0.03 255 / 0.9); box-shadow: 0 0 0 1px oklch(0.54 0.18 258 / 0.25), 0 6px 14px -6px oklch(0.18 0.02 285 / 0.1); }
+
+    .scene-counter {
+      font-family: var(--font-pixel);
+      font-size: 0.9375rem;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+
+    /* ============================================================
+       PERSISTENT 3D MAGIC MOVE STAGE (#persistent-stage)
+       ============================================================ */
+    .persistent-stage {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      perspective: 2000px;
+      perspective-origin: 50% 50%;
+      transform-style: preserve-3d;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .morph-parallax {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      transform: rotateY(calc(var(--mx) * 3deg)) rotateX(calc(var(--my) * -2.5deg));
+      transition: transform 320ms var(--ease-spatial);
+    }
+
+    .stage-actor {
+      position: absolute;
+      transform-style: preserve-3d;
+      pointer-events: none;
+      transition:
+        transform 900ms var(--ease-spatial),
+        opacity 520ms var(--ease-spatial),
+        visibility 0s linear 520ms;
+    }
+
+    /* Actor 1: Hawaii ID Card Stage */
+    .stage-id-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stage-id-wrap::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 36px;
+      bottom: -44px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, oklch(0.18 0.02 285 / 0.28) 0%, transparent 72%);
+      filter: blur(14px);
+      transform: rotateX(75deg) translateZ(-40px);
+      pointer-events: none;
+    }
+
+    /* Actor 2: Full-Bleed 3D Coverflow Stage */
+    .stage-coverflow-wrap {
+      width: min(1240px, 94vw);
+      height: clamp(320px, 50vh, 460px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Actor 3: Morphable Console + Isometric Architecture Rig */
+    .stage-console-rig {
+      width: min(680px, 51vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+    }
+
+    .console-chassis {
+      position: relative;
+      width: 100%;
+      transform-style: preserve-3d;
+      transition: transform 900ms var(--ease-spatial);
+    }
+
+    .console-bezel {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      transition:
+        transform 900ms var(--ease-spatial),
+        opacity 520ms var(--ease-spatial),
+        visibility 0s linear 520ms;
+    }
+
+    .screen-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-inner);
+      overflow: hidden;
+      background: #05040a;
+    }
+
+    .screen-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #05040a;
+      transition: transform 900ms var(--ease-spatial);
+    }
+
+    .console-meta {
+      position: absolute;
+      top: calc(100% + 16px);
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate3d(0, 10px, 0);
+      transition:
+        opacity 420ms var(--ease-spatial),
+        transform 520ms var(--ease-spatial),
+        visibility 0s linear 420ms;
+    }
+
+    /* Scene 1: Cover (Hawaii ID on Right) */
+    #persistent-stage[data-scene="1"] .stage-id-wrap {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(21vw, 1vh, 60px) rotateY(-16deg) rotateX(6deg) scale(1);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="1"] #idCard3d { pointer-events: auto; }
+    #persistent-stage[data-scene="1"] .stage-coverflow-wrap {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(21vw, 1vh, -320px) rotateY(-88deg) rotateX(10deg) scale(0.36);
+    }
+    #persistent-stage[data-scene="1"] .stage-console-rig {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 3vh, -380px) rotateY(32deg) rotateX(14deg) scale(0.55);
+    }
+
+    /* Scene 2: 11 Fixed Dimensions (ID Retreats in Z, Coverflow Blooms Center) */
+    #persistent-stage[data-scene="2"] .stage-id-wrap {
+      opacity: 0.14;
+      visibility: visible;
+      transform: translate3d(0vw, -2vh, -400px) rotateY(180deg) rotateX(12deg) scale(0.4);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="2"] .stage-coverflow-wrap {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(0, 1vh, 0) rotateY(0deg) rotateX(0deg) scale(1);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="2"] .cf-card:not([aria-hidden="true"]) { pointer-events: auto; }
+    #persistent-stage[data-scene="2"] .stage-console-rig {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(0vw, 2vh, -340px) rotateY(-24deg) rotateX(8deg) scale(0.62);
+    }
+
+    /* Scene 3: Gameplay Monitor 3D on Left */
+    #persistent-stage[data-scene="3"] .stage-id-wrap {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 2vh, -460px) rotateY(220deg) scale(0.32);
+    }
+    #persistent-stage[data-scene="3"] .stage-coverflow-wrap {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 2vh, -260px) rotateY(18deg) rotateX(6deg) scale(0.58);
+    }
+    #persistent-stage[data-scene="3"] .stage-console-rig {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(-19vw, 2vh, 0) scale(1);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="3"] .console-chassis {
+      transform: rotateY(10deg) rotateX(4deg) rotateZ(0deg) scale(1);
+    }
+    #persistent-stage[data-scene="3"] .console-bezel {
+      opacity: 1;
+      visibility: visible;
+      transform: translateZ(0) scale(1);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="3"] .console-meta--s3 {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(0, 0, 0);
+      transition-delay: 140ms, 140ms, 0s;
+    }
+
+    /* Scene 4: Engineering Top-Down Isometric Split into 3 Z-Slabs */
+    #persistent-stage[data-scene="4"] .stage-id-wrap {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 2vh, -520px) rotateY(240deg) scale(0.28);
+    }
+    #persistent-stage[data-scene="4"] .stage-coverflow-wrap {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 2vh, -340px) rotateX(30deg) scale(0.5);
+    }
+    #persistent-stage[data-scene="4"] .stage-console-rig {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(-18vw, 4.8vh, 0) scale(1);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="4"] .console-chassis {
+      transform: rotateX(38deg) rotateY(0deg) rotateZ(-18deg) scale(0.88);
+    }
+    #persistent-stage[data-scene="4"] .console-bezel {
+      opacity: 0.14;
+      visibility: visible;
+      transform: translateZ(-56px) scale(0.98);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="4"] .iso-stack {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(0, 0, 24px) scale(1);
+      transition-delay: 60ms, 100ms, 0s;
+    }
+    #persistent-stage[data-scene="4"] .iso-slab { pointer-events: auto; }
+    #persistent-stage[data-scene="4"] .iso-slab:nth-child(1) { transform: translate3d(0, -64px, 72px); }
+    #persistent-stage[data-scene="4"] .iso-slab:nth-child(2) { transform: translate3d(0, 0px, 36px); }
+    #persistent-stage[data-scene="4"] .iso-slab:nth-child(3) { transform: translate3d(0, 64px, 0px); }
+    #persistent-stage[data-scene="4"] .iso-slab:nth-child(1)[aria-selected="true"] { transform: translate3d(0, -68px, 94px); }
+    #persistent-stage[data-scene="4"] .iso-slab:nth-child(2)[aria-selected="true"] { transform: translate3d(0, -4px, 58px); }
+    #persistent-stage[data-scene="4"] .iso-slab:nth-child(3)[aria-selected="true"] { transform: translate3d(0, 60px, 22px); }
+    #persistent-stage[data-scene="4"] .console-meta--s4 {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(0, 6px, 0);
+      transition-delay: 160ms, 160ms, 0s;
+    }
+
+    /* Scene 5: UNIESP Final Demo Front-Featured Console */
+    #persistent-stage[data-scene="5"] .stage-id-wrap {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 2vh, -520px) rotateY(240deg) scale(0.28);
+    }
+    #persistent-stage[data-scene="5"] .stage-coverflow-wrap {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 2vh, -340px) rotateY(-12deg) scale(0.5);
+    }
+    #persistent-stage[data-scene="5"] .stage-console-rig {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(-19vw, 1.5vh, 0) scale(1);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="5"] .console-chassis {
+      transform: rotateY(-6deg) rotateX(2deg) rotateZ(0deg) scale(1.05);
+    }
+    #persistent-stage[data-scene="5"] .console-bezel {
+      opacity: 1;
+      visibility: visible;
+      transform: translateZ(0) scale(1);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="5"] .screen-img {
+      object-fit: cover;
+    }
+    #persistent-stage[data-scene="5"] .console-meta--s5 {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate3d(0, 8px, 0);
+      transition-delay: 140ms, 140ms, 0s;
+    }
+
+    /* Foreground Typography & Controls Overlay Layer */
+    .deck-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      perspective: 2000px;
+      perspective-origin: 50% 48%;
+      z-index: 3;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 68px 36px 76px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate3d(0, 14px, 0);
+      transition:
+        opacity 320ms cubic-bezier(0.32, 0, 0.67, 0),
+        transform 640ms var(--ease-spatial),
+        visibility 0s linear 320ms;
+    }
+
+    .slide.is-prev {
+      opacity: 0;
+      transform: translate3d(0, -12px, 0);
+    }
+
+    .slide.is-next {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0);
+    }
+
+    .slide.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: none;
+      transform: translate3d(0, 0, 0);
+      transition:
+        opacity 480ms var(--ease-spatial) 60ms,
+        transform 680ms var(--ease-spatial) 40ms,
+        visibility 0s linear 0s;
+    }
+
+    .slide.is-active .slide-copy,
+    .slide.is-active .scene-head,
+    .slide.is-active .cf-rail,
+    .slide.is-active .mascot-bento,
+    .slide.is-active .metrics-bento,
+    .slide.is-active .demo-controls {
+      pointer-events: auto;
+    }
+
+    .stage-slot {
+      pointer-events: none;
+      min-height: 1px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .slide:not(.is-active) .mascot-cell,
+      .slide:not(.is-active) .metric-bento-card,
+      .slide:not(.is-active) .keycap-tile {
+        opacity: 0;
+        transform: translate3d(0, 18px, -44px) scale(0.96);
+        transition: transform 280ms ease-out, opacity 240ms ease-out, box-shadow 150ms ease-out;
+      }
+      .slide.is-active .mascot-cell,
+      .slide.is-active .metric-bento-card,
+      .slide.is-active .keycap-tile {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        transition: transform 580ms var(--ease-spatial) var(--stagger, 0ms), opacity 460ms var(--ease-spatial) var(--stagger, 0ms), box-shadow 150ms ease-out 0ms;
+      }
+      .slide.is-active :is(.mascot-cell, .metric-bento-card, .keycap-tile):nth-child(1) { --stagger: 90ms; }
+      .slide.is-active :is(.mascot-cell, .metric-bento-card, .keycap-tile):nth-child(2) { --stagger: 135ms; }
+      .slide.is-active :is(.mascot-cell, .metric-bento-card, .keycap-tile):nth-child(3) { --stagger: 180ms; }
+      .slide.is-active :is(.mascot-cell, .metric-bento-card, .keycap-tile):nth-child(4) { --stagger: 225ms; }
+      @media (hover: hover) {
+        .slide.is-active .keycap-tile:hover {
+          transform: translateY(3px);
+          transition: transform 150ms ease-out 0ms, box-shadow 150ms ease-out 0ms;
+        }
+      }
+    }
+
+    /* Shared Spatial Surfaces (Better-UI concentric + shadow rings) */
+    .bento-card {
+      background: var(--bg-glass);
+      border: 1px solid transparent;
+      box-shadow: var(--border-ring);
+      border-radius: var(--radius-outer);
+      padding: 20px;
+      backdrop-filter: blur(20px);
+      transform-style: preserve-3d;
+      transition-property: box-shadow, transform;
+      transition-duration: 220ms;
+      transition-timing-function: var(--ease-spatial);
+    }
+
+    .media-shell {
+      background: var(--bg-glass);
+      border: 1px solid transparent;
+      box-shadow: var(--border-ring);
+      border-radius: var(--radius-outer);
+      padding: var(--pad-shell);
+      backdrop-filter: blur(16px);
+      transform-style: preserve-3d;
+    }
+
+    .content-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-inner);
+      outline: var(--img-outline);
+      outline-offset: -1px;
+      image-rendering: pixelated;
+    }
+
+    /* Buttons & Press Scale */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-glass-strong);
+      color: var(--text-primary);
+      border: 1px solid transparent;
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.12), 0 4px 12px -4px oklch(0.18 0.02 285 / 0.08);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition-property: background-color, color, box-shadow, scale;
+      transition-duration: 150ms;
+      transition-timing-function: ease-out;
+    }
+    .btn:disabled { opacity: 0.36; cursor: not-allowed; }
+    .btn:not(:disabled):active { scale: 0.96; }
+    .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .btn[aria-selected="true"], .btn[aria-pressed="true"] {
+      background: var(--text-primary);
+      color: #ffffff;
+      box-shadow: 0 0 0 1px var(--text-primary), 0 8px 18px -6px oklch(0.18 0.02 285 / 0.28);
+    }
+
+    @media (hover: hover) {
+      .btn:hover:not(:disabled):not([aria-selected="true"]):not([aria-pressed="true"]) {
+        box-shadow: 0 0 0 1px oklch(0.54 0.18 258 / 0.5), 0 6px 14px -4px oklch(0.18 0.02 285 / 0.14);
+        color: var(--cyan);
+      }
+      .bento-card:hover { box-shadow: var(--border-ring-hover); }
+    }
+
+    /* Typography Helpers */
+    .scene-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+    }
+
+    .scene-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: clamp(1.75rem, 2.8vw, 2.65rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.06;
+      color: var(--text-primary);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-secondary);
+    }
+
+    .meta-sep {
+      color: oklch(0.18 0.02 285 / 0.24);
+      user-select: none;
+    }
+
+    .pixel-tag {
+      font-family: var(--font-pixel);
+      font-size: 0.75rem;
+      letter-spacing: 0.02em;
+      color: var(--gold);
+    }
+    .pixel-tag--cyan { color: var(--cyan); }
+
+    .gold { color: var(--gold); }
+    .cyan { color: var(--cyan); }
+    .green { color: var(--green); }
+
+    /* ============================================================
+       CENA 1: HERO 3D MOCKUP STAGE
+       ============================================================ */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: 32px;
+      align-items: center;
+      height: 100%;
+      transform-style: preserve-3d;
+    }
+
+    .hero-h1 {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-weight: 800;
+      font-size: clamp(2.5rem, 4.4vw, 4.15rem);
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+      color: var(--text-primary);
+    }
+
+    .hero-one-liner {
+      margin: 0;
+      font-size: clamp(1.0625rem, 1.35vw, 1.25rem);
+      line-height: 1.45;
+      color: var(--text-secondary);
+      max-width: 48ch;
+      text-wrap: balance;
+    }
+
+    .slide-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .id-card-btn {
+      position: relative;
+      width: min(312px, 26vw, 43vh);
+      aspect-ratio: 3 / 4.35;
+      transform-style: preserve-3d;
+      transform: rotateY(0deg);
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      color: inherit;
+      text-align: left;
+      -webkit-tap-highlight-color: transparent;
+      transition-property: transform;
+      transition-duration: 580ms;
+      transition-timing-function: var(--ease-spatial);
+    }
+    .id-card-btn.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .id-card-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 8px; border-radius: var(--radius-outer); }
+
+    .id-face {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-outer);
+      background: linear-gradient(155deg, #192646 0%, #0d1426 100%);
+      border: 1px solid transparent;
+      box-shadow:
+        inset 0 1.5px 0 0 oklch(1 0 0 / 0.42),
+        inset 1px 0 0 0 oklch(1 0 0 / 0.16),
+        0 0 0 1px oklch(0.78 0.16 80 / 0.55),
+        -1px 1px 0 0 #cfd5e3,
+        -2px 2px 0 0 #b8c0d4,
+        -3px 3px 0 0 #9aa4bd,
+        -4px 4px 0 0 #7a85a1,
+        -18px 34px 56px -14px oklch(0.18 0.03 260 / 0.34);
+      backface-visibility: hidden;
+      transform-style: preserve-3d;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      color: #eef3ff;
+    }
+    .id-face--back {
+      transform: rotateY(180deg);
+      box-shadow:
+        inset 0 1.5px 0 0 oklch(1 0 0 / 0.36),
+        inset 1px 0 0 0 oklch(1 0 0 / 0.14),
+        0 0 0 1px oklch(0.6 0.18 258 / 0.55),
+        -1px 1px 0 0 #cfd5e3,
+        -2px 2px 0 0 #b8c0d4,
+        -3px 3px 0 0 #9aa4bd,
+        -4px 4px 0 0 #7a85a1,
+        -18px 34px 56px -14px oklch(0.18 0.03 260 / 0.34);
+      background: linear-gradient(155deg, #1a1530 0%, #0c0a18 100%);
+    }
+
+    .id-header-band {
+      margin: -16px -16px 0;
+      padding: 8px 14px;
+      background: #1a54ad;
+      border-top: 5px solid #ffc000;
+      box-shadow: inset 0 3px 0 #d9383a;
+      text-align: center;
+      transform: translateZ(10px);
+    }
+    .id-header-band strong { display: block; font-family: var(--font-pixel); font-size: 0.8125rem; letter-spacing: 0.08em; color: #fff; }
+    .id-header-band span { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; color: #e2ecff; }
+
+    .id-row { display: grid; grid-template-columns: 44% 1fr; gap: 12px; align-items: start; transform-style: preserve-3d; }
+    .id-photo {
+      aspect-ratio: 1 / 1.04;
+      background: #0a0f1c;
+      border-radius: 10px;
+      box-shadow: 0 0 0 1.5px #5982c4, 0 12px 20px oklch(0 0 0 / 0.45);
+      padding: 4px;
+      transform: translateZ(26px);
+    }
+    .id-photo img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; display: block; }
+
+    .id-chip {
+      width: 34px; height: 22px; margin-bottom: 6px; border-radius: 4px;
+      background: linear-gradient(135deg, #ffe066, #d49600);
+      box-shadow: 0 6px 12px oklch(0 0 0 / 0.45);
+      transform: translateZ(18px);
+    }
+    .id-mono { font-family: var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; font-weight: 600; font-size: 0.72rem; line-height: 1.45; color: #dbe5ff; }
+    .id-quote { text-align: center; color: #cbd8f6; font-size: 0.72rem; font-weight: 600; }
+    .id-name { font-family: var(--font-pixel); font-size: 0.95rem; color: #ffc000; margin: 3px 0; transform: translateZ(20px); }
+
+    .id-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 8px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; font-weight: 600; font-size: 0.7rem; color: #c7d4f2; }
+    .id-donor {
+      padding: 5px 8px; text-align: center; border-radius: 8px;
+      background: oklch(0.65 0.23 22 / 0.14);
+      box-shadow: 0 0 0 1px oklch(0.65 0.23 22 / 0.65);
+      font-family: var(--font-pixel); font-size: 0.6875rem; color: #ffccd2;
+      transform: translateZ(22px);
+    }
+    .id-bars {
+      display: block;
+      width: 100%;
+      height: 16px;
+      margin-bottom: 5px;
+      opacity: 0.85;
+    }
+    .id-glint {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      background:
+        radial-gradient(
+          circle at calc(50% + var(--mx) * 42%) calc(42% + var(--my) * 42%),
+          oklch(0.95 0.08 205 / 0.36) 0%,
+          oklch(0.84 0.18 85 / 0.2) 28%,
+          oklch(0.72 0.2 330 / 0.12) 48%,
+          transparent 70%
+        ),
+        linear-gradient(
+          calc(125deg + var(--mx) * 28deg),
+          transparent 30%,
+          oklch(1 0 0 / 0.14) 48%,
+          oklch(0.86 0.15 205 / 0.18) 52%,
+          transparent 68%
+        );
+    }
+
+    /* ============================================================
+       CENA 2: FULL-BLEED 3D COVERFLOW
+       ============================================================ */
+    .coverflow-scene {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      gap: 12px;
+    }
+
+    .cf-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 290px;
+      perspective: 1800px;
+      transform-style: preserve-3d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cf-card {
+      position: absolute;
+      width: min(640px, 52vw);
+      aspect-ratio: 16 / 9;
+      padding: var(--pad-shell);
+      border-radius: var(--radius-outer);
+      background: linear-gradient(165deg, #ffffff 0%, #ececf2 100%);
+      border: 1px solid transparent;
+      box-shadow:
+        inset 0 1.5px 0 0 #ffffff,
+        0 0 0 1px oklch(0.18 0.02 285 / 0.12),
+        0 24px 48px -14px oklch(0.18 0.02 285 / 0.24);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition-property: transform, opacity, filter, box-shadow;
+      transition-duration: 560ms;
+      transition-timing-function: var(--ease-spatial);
+    }
+    .cf-card.is-center {
+      box-shadow:
+        inset 0 1.5px 0 0 #ffffff,
+        0 0 0 1.5px oklch(0.54 0.18 258 / 0.55),
+        0 34px 64px -16px oklch(0.18 0.03 260 / 0.32);
+    }
+    .cf-card:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
+    .cf-card img { object-fit: cover; }
+
+    .cf-caption-hud {
+      position: absolute;
+      bottom: clamp(22px, 6vh, 46px);
+      left: 50%;
+      width: min(604px, calc(52vw - 36px));
+      transform: translate3d(-50%, 0, 128px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .cf-caption-clean {
+      padding: 6px 12px;
+      border-radius: var(--radius-inner);
+      background: oklch(1 0 0 / 0.92);
+      backdrop-filter: blur(12px);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.1), 0 8px 20px oklch(0.18 0.02 285 / 0.16);
+    }
+
+    .cf-rail {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      margin: 0 auto;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-radius: var(--radius-pill);
+      background: var(--bg-glass-strong);
+      border: 1px solid transparent;
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.09), 0 10px 24px -8px oklch(0.18 0.02 285 / 0.14);
+      backdrop-filter: blur(16px);
+    }
+    .cf-rail::-webkit-scrollbar { display: none; }
+    .cf-step {
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition-property: background-color, color, padding, scale;
+      transition-duration: 180ms;
+      transition-timing-function: var(--ease-spatial);
+    }
+    .cf-step:not(:disabled):active { scale: 0.95; }
+    .cf-step:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .cf-step[aria-selected="true"] {
+      background: var(--text-primary);
+      color: #ffffff;
+      padding: 5px 14px;
+    }
+    @media (hover: hover) {
+      .cf-step:hover:not([aria-selected="true"]) {
+        color: var(--text-primary);
+        background: oklch(0.18 0.02 285 / 0.06);
+      }
+    }
+
+    /* ============================================================
+       HARDWARE CONSOLE MOCKUP + CENA 3 MASCOTS (EDITORIAL GALLERY)
+       ============================================================ */
+    .hardware-mockup {
+      position: relative;
+      background: linear-gradient(165deg, #25252d 0%, #141418 65%, #0c0c10 100%);
+      border-radius: 22px;
+      padding: 11px 11px 16px;
+      border: 1px solid transparent;
+      box-shadow:
+        inset 0 1.5px 0 0 oklch(1 0 0 / 0.34),
+        0 0 0 1px oklch(0.84 0.01 260),
+        -2px 2px 0 0 #d3d3dc,
+        -4px 4px 0 0 #bcbcc8,
+        -12px 30px 54px -16px oklch(0.18 0.02 260 / 0.34);
+      transform-style: preserve-3d;
+    }
+    .hardware-mockup::before {
+      content: "";
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      width: 24px;
+      height: 3px;
+      transform: translateX(-50%);
+      border-radius: var(--radius-pill);
+      background: oklch(1 0 0 / 0.42);
+      pointer-events: none;
+    }
+    .hardware-mockup::after {
+      content: "";
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      bottom: -26px;
+      height: 26px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, oklch(0.18 0.02 260 / 0.24) 0%, transparent 72%);
+      filter: blur(12px);
+      transform: translateZ(-24px);
+      pointer-events: none;
+    }
+
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.9fr);
+      gap: 28px;
+      align-items: center;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .mascot-bento {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0;
+      perspective: 1000px;
+      background: oklch(1 0 0 / 0.62);
+      border-radius: var(--radius-outer);
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.08), 0 16px 34px -16px oklch(0.18 0.02 285 / 0.14);
+      backdrop-filter: blur(16px);
+      overflow: hidden;
+    }
+
+    .mascot-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 20px 14px;
+      text-align: center;
+      background: transparent;
+      border-radius: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      border-right: 1px solid oklch(0.18 0.02 285 / 0.07);
+      border-bottom: 1px solid oklch(0.18 0.02 285 / 0.07);
+    }
+    .mascot-cell:nth-child(2n) { border-right: 0; }
+    .mascot-cell:nth-child(n+3) { border-bottom: 0; }
+    .mascot-cell:hover { box-shadow: none; background: oklch(1 0 0 / 0.45); }
+    .mascot-name {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .mascot-cell img {
+      width: 62px;
+      height: 62px;
+      padding: 6px;
+      border-radius: 50%;
+      background: #ececf2;
+      box-shadow: inset 0 1px 0 #ffffff, 0 4px 10px -4px oklch(0.18 0.02 285 / 0.16);
+      object-fit: contain;
+      image-rendering: pixelated;
+      transform: translateZ(32px);
+      transition-property: transform;
+      transition-duration: 240ms;
+      transition-timing-function: var(--ease-spatial);
+    }
+    @media (hover: hover) {
+      .mascot-cell:hover img { transform: translateZ(48px) translateY(-4px) scale(1.08); }
+    }
+
+    /* ============================================================
+       CENA 4: ISOMETRIC 3D SLABS + OPEN KEYNOTE METRICS
+       ============================================================ */
+    .eng-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 36px;
+      align-items: center;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .iso-stack {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      transform-style: preserve-3d;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(0, 0, -40px) scale(0.9);
+      transition:
+        transform 900ms var(--ease-spatial),
+        opacity 480ms var(--ease-spatial),
+        visibility 0s linear 480ms;
+    }
+
+    .iso-slab {
+      width: 82%;
+      padding: 15px 20px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid transparent;
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.12), 0 8px 0 #dcdce5, 0 20px 34px -10px oklch(0.18 0.02 285 / 0.2);
+      transform: translateZ(0);
+      transform-style: preserve-3d;
+      cursor: pointer;
+      pointer-events: none;
+      text-align: left;
+      color: var(--text-primary);
+      -webkit-tap-highlight-color: transparent;
+      transition-property: transform, box-shadow, scale;
+      transition-duration: 720ms, 320ms, 180ms;
+      transition-timing-function: var(--ease-spatial), var(--ease-spatial), ease-out;
+    }
+    .iso-slab[aria-selected="true"] {
+      box-shadow: 0 0 0 1.5px var(--cyan), 0 10px 0 #c5d9f5, 0 26px 42px -12px oklch(0.54 0.18 258 / 0.25);
+    }
+    .iso-slab:not(:disabled):active { scale: 0.96; }
+    .iso-slab:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
+    .iso-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .iso-slab strong { display: block; font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); }
+    .iso-index { font-family: var(--font-pixel); font-size: 0.78rem; color: var(--text-muted); flex-shrink: 0; }
+    .iso-slab[aria-selected="true"] .iso-index { color: var(--cyan); }
+    .iso-sub {
+      display: block;
+      margin-top: 4px;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .metrics-bento {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px 32px;
+    }
+
+    .metric-bento-card {
+      padding: 18px 0 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 8px;
+      background: transparent;
+      border-radius: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      border-top: 2px solid oklch(0.18 0.02 285 / 0.12);
+    }
+    .metric-bento-card:hover { box-shadow: none; }
+    .metric-val {
+      font-family: var(--font-pixel);
+      font-size: clamp(2.15rem, 3.5vw, 3.15rem);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-label {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text-secondary);
+    }
+
+    /* ============================================================
+       CENA 5: LIVE DEMO MOCKUP + 3D KEYCAP DECK
+       ============================================================ */
+    .demo-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.95fr);
+      gap: 28px;
+      align-items: center;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .demo-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .repo-float {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      width: fit-content;
+      margin: 0 auto;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: var(--bg-glass-strong);
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.1), 0 8px 18px -6px oklch(0.18 0.02 285 / 0.12);
+      text-decoration: none;
+      border-radius: var(--radius-pill);
+      padding: 6px 14px;
+      transition: color 150ms ease-out, box-shadow 150ms ease-out;
+    }
+    .repo-float:hover { color: var(--cyan); box-shadow: 0 0 0 1px oklch(0.54 0.18 258 / 0.4), 0 8px 18px -6px oklch(0.18 0.02 285 / 0.16); }
+    .repo-float:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .repo-float img { width: 20px; height: 20px; image-rendering: pixelated; }
+
+    .gameplay-box {
+      padding: 14px 4px 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: transparent;
+      border-radius: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      border-top: 1px solid oklch(0.18 0.02 285 / 0.1);
+    }
+    .gameplay-box:hover { box-shadow: none; }
+    .gameplay-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .keycaps-bento {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .keycap-tile {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid transparent;
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.1), 0 5px 0 #d5d5df, 0 14px 24px -8px oklch(0.18 0.02 285 / 0.16);
+      transition-property: transform, box-shadow;
+      transition-duration: 150ms;
+      transition-timing-function: ease-out;
+    }
+    .keycap-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    @media (hover: hover) {
+      .keycap-tile:hover {
+        transform: translateY(2px);
+        box-shadow: 0 0 0 1px oklch(0.54 0.18 258 / 0.38), 0 3px 0 #d5d5df, 0 8px 16px -6px oklch(0.18 0.02 285 / 0.18);
+      }
+    }
+    .key-cap {
+      min-width: 48px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f2f2f7;
+      color: var(--text-primary);
+      font-family: var(--font-pixel);
+      font-size: 0.9375rem;
+      letter-spacing: 0.04em;
+      text-align: center;
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.12), inset 0 -2px 0 #d6d6e0;
+    }
+
+    /* ============================================================
+       FLOATING BOTTOM GLASS DOCK & NOTES DRAWER
+       ============================================================ */
+    .dock {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-glass-strong);
+      border: 1px solid transparent;
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.1), 0 16px 36px -10px oklch(0.18 0.02 285 / 0.18);
+      backdrop-filter: blur(20px);
+      z-index: 30;
+      max-width: calc(100vw - 24px);
+    }
+    .dock::after {
+      content: "";
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 0;
+      height: 2px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(90deg, var(--cyan) 0%, var(--gold) 100%);
+      opacity: 0.85;
+      pointer-events: none;
+      transform-origin: left center;
+      transform: scaleX(var(--deck-progress, 0.2));
+      transition: transform 680ms var(--ease-spatial);
+    }
+
+    .dock-group { display: flex; align-items: center; gap: 6px; }
+    .dock .btn { white-space: nowrap; }
+    .timer-pill {
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--cyan);
+      padding: 4px 8px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: transparent;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      transition: opacity 150ms ease-out, background-color 150ms ease-out;
+    }
+    .timer-pill:hover { background: oklch(0.18 0.02 285 / 0.06); }
+    .timer-pill:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .timer-pill.is-paused { opacity: 0.55; color: var(--gold); }
+
+    .notes-drawer {
+      position: fixed;
+      top: 64px;
+      right: 28px;
+      left: auto;
+      bottom: auto;
+      transform: none;
+      width: min(460px, calc(100vw - 32px));
+      max-height: min(44vh, 340px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: oklch(0.54 0.18 258 / 0.35) transparent;
+      background: oklch(1 0 0 / 0.94);
+      border: 1px solid transparent;
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.12), 0 24px 48px -12px oklch(0.18 0.02 285 / 0.22);
+      backdrop-filter: blur(22px);
+      border-radius: var(--radius-outer);
+      padding: 16px 20px;
+      z-index: 28;
+      display: none;
+    }
+    .notes-drawer.is-open { display: block; }
+    .notes-drawer p { margin: 6px 0 0; font-size: 0.9375rem; line-height: 1.5; color: var(--text-primary); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .persistent-stage, .morph-parallax, .stage-actor, .console-chassis, .console-bezel, .iso-stack, .screen-img, .console-meta,
+      .slide, .ambient-canvas, .morph-glow, .id-card-btn, .cf-card, .cf-step, .iso-slab, .bento-card, .keycap-tile, .btn, .mascot-cell img, .dock::after {
+        transition: none !important;
+      }
+      .ambient-canvas, .morph-glow, .morph-parallax {
+        transform: none !important;
+      }
+    }
+
+    @media (max-height: 660px) {
+      .slide { overflow-y: auto; overflow-x: clip; justify-content: flex-start; padding-bottom: 18px; }
+    }
+
+    /* ============================================================
+       RESPONSIVE BREAKPOINTS
+       ============================================================ */
+    @media (max-width: 1024px) {
+      .slide { inset: 64px 20px 74px 20px; padding-bottom: 24px; overflow-y: auto; overflow-x: clip; justify-content: flex-start; scrollbar-width: thin; scrollbar-color: oklch(1 0 0 / 0.2) transparent; }
+      .hero-grid, .showcase-grid, .eng-grid, .demo-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; height: auto; flex: none; }
+      .stage-slot { min-height: 274px; }
+      .id-card-btn { width: min(230px, 56vw); }
+      .stage-console-rig { width: min(410px, 86vw); }
+      .console-meta { top: calc(100% + 10px); }
+      #persistent-stage[data-scene="1"] .stage-id-wrap { transform: translate3d(0, 14vh, 40px) rotateY(-10deg) rotateX(4deg) scale(0.82); }
+      #persistent-stage[data-scene="2"] .stage-coverflow-wrap { transform: translate3d(0, 2vh, 0) scale(0.88); }
+      #persistent-stage[data-scene="3"] .stage-console-rig { transform: translate3d(0, -14.5vh, 0) scale(1); }
+      #persistent-stage[data-scene="4"] .stage-console-rig { transform: translate3d(0, -12.5vh, 0) scale(1); }
+      #persistent-stage[data-scene="4"] .console-chassis { transform: rotateX(28deg) rotateZ(-8deg) scale(0.68); }
+      #persistent-stage[data-scene="5"] .stage-console-rig { transform: translate3d(0, -14.5vh, 0) scale(1); }
+      #persistent-stage[data-scene="5"] .console-chassis { transform: rotateY(-4deg) rotateX(2deg) scale(1); }
+      .iso-slab { width: 100%; }
+    }
+
+    @media (max-width: 640px) {
+      .top-bar { left: 16px; right: 16px; top: 10px; }
+      .top-meta .micro-badge { display: none; }
+      .slide { inset: 56px 18px 76px 18px; padding-bottom: 24px; }
+      .stage-slot { min-height: 266px; }
+      .showcase-grid { gap: 12px; }
+      .mascot-bento { gap: 10px; }
+      .mascot-cell { padding: 12px 10px; }
+      .mascot-cell img { width: 44px; height: 44px; }
+      .dock { padding: 5px 8px; gap: 6px; }
+      .dock .btn { padding: 6px 9px; font-size: 0.72rem; white-space: nowrap; }
+      .kbd-hint { display: none; }
+      .timer-pill { padding: 4px; font-size: 0.72rem; }
+      .metrics-bento, .keycaps-bento { grid-template-columns: minmax(0, 1fr); }
+      .cf-card { width: 82vw; }
+      .cf-caption-hud { width: calc(82vw - 24px); bottom: 14px; }
+      .console-meta { font-size: 0.78rem; gap: 6px 10px; }
+      .notes-drawer { right: 16px; top: 56px; width: calc(100vw - 32px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-canvas" aria-hidden="true"></div>
+  <div class="morph-glow" id="morphGlow" aria-hidden="true"></div>
+  <div class="sr-only" id="slideLive" aria-live="polite"></div>
+
+  <header class="top-bar">
+    <span class="brand-seal">
+      <img class="logo-lockup" src="../../assets/ui/fake_id_logo_lockup.png" alt="Logotipo Fake ID" />
+    </span>
+    <div class="top-meta">
+      <span class="micro-badge micro-badge--cyan" id="sceneTag">Palco 3D · Identidade</span>
+      <span class="scene-counter" id="slideCounter">01 / 05</span>
+    </div>
+  </header>
+
+  <div class="persistent-stage" id="persistent-stage" data-scene="1">
+    <div class="morph-parallax" id="morphParallax">
+      <!-- ATOR 1: Carteira do Havaí 3D (Destaque no Slide 1, recua em Z no Slide 2) -->
+      <div class="stage-actor stage-id-wrap" id="stageIdWrap">
+        <button type="button" class="id-card-btn" id="idCard3d" aria-pressed="false" aria-label="Carteira do Havaí de McLovin em 3D. Clique para girar.">
+          <div class="id-face">
+            <div class="id-header-band"><strong>HAWAII</strong><span>DRIVER LICENSE</span></div>
+            <div class="id-row">
+              <div class="id-photo"><img src="img/mclovin_portrait.png" alt="McLovin 8-bit" /></div>
+              <div>
+                <div class="id-chip" aria-hidden="true"></div>
+                <div class="id-mono">4a LIC: 01-47-87441</div>
+                <div class="id-name">MCLOVIN</div>
+                <div class="id-mono">HONOLULU, HI</div>
+              </div>
+            </div>
+            <div class="id-meta">
+              <span>DOB: 06/03/1981</span><span>EXP: 06/03/2008</span>
+              <span>SEX: M</span><span>HGT: 5-10</span>
+            </div>
+            <div class="id-donor">♥ ORGAN DONOR: YES</div>
+            <div>
+              <svg class="id-bars" viewBox="0 0 180 16" preserveAspectRatio="none" aria-hidden="true" fill="#e2e8f0">
+                <rect x="0" y="0" width="3" height="16"/><rect x="6" y="0" width="2" height="16"/><rect x="11" y="0" width="5" height="16"/><rect x="19" y="0" width="2" height="16"/><rect x="25" y="0" width="4" height="16"/><rect x="33" y="0" width="2" height="16"/><rect x="39" y="0" width="6" height="16"/><rect x="49" y="0" width="2" height="16"/><rect x="55" y="0" width="4" height="16"/><rect x="63" y="0" width="3" height="16"/><rect x="70" y="0" width="2" height="16"/><rect x="76" y="0" width="5" height="16"/><rect x="85" y="0" width="2" height="16"/><rect x="91" y="0" width="4" height="16"/><rect x="99" y="0" width="3" height="16"/><rect x="106" y="0" width="6" height="16"/><rect x="116" y="0" width="2" height="16"/><rect x="122" y="0" width="4" height="16"/><rect x="130" y="0" width="2" height="16"/><rect x="136" y="0" width="5" height="16"/><rect x="145" y="0" width="3" height="16"/><rect x="152" y="0" width="2" height="16"/><rect x="158" y="0" width="5" height="16"/><rect x="167" y="0" width="2" height="16"/><rect x="173" y="0" width="4" height="16"/>
+              </svg>
+              <div class="id-mono id-quote">"It was either that or Muhammad"</div>
+            </div>
+            <div class="id-glint" aria-hidden="true"></div>
+          </div>
+
+          <div class="id-face id-face--back">
+            <div class="id-header-band" style="background: #1e1730; border-top: 4px solid var(--cyan); box-shadow: none;"><strong>TERRA-616</strong><span>PORTAL #01–11</span></div>
+            <img class="content-img" style="aspect-ratio: 16/9; height: auto; object-fit: cover;" src="../../assets/banner_mclovin_8bit.png" alt="Universos do Fake ID" />
+            <div class="meta-strip" style="justify-content: center;">
+              <span class="micro-badge micro-badge--gold">11 Fases Fixas</span>
+              <span class="pixel-tag pixel-tag--cyan">Shadow McLovin</span>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <!-- ATOR 2: Coverflow 3D das 11 Dimensões (Expande no Slide 2) -->
+      <div class="stage-actor stage-coverflow-wrap" id="stageCoverflowWrap">
+        <div class="cf-stage" id="cfStage" role="tabpanel"></div>
+        <div class="cf-caption-hud" id="cfCaptionHud"></div>
+      </div>
+
+      <!-- ATOR 3: Console/Monitor 3D Unificado + Placas Isométricas (Slides 3, 4 e 5) -->
+      <div class="stage-actor stage-console-rig" id="stageConsoleRig">
+        <div class="console-chassis" id="consoleChassis">
+          <div class="hardware-mockup console-bezel" id="cinemaPanel" role="tabpanel">
+            <div class="screen-viewport">
+              <img class="content-img screen-img" id="cinemaImg" src="../../tests/screenshots/smoke_deflect_reflect.png" alt="Supremo refletindo projéteis" />
+            </div>
+          </div>
+          <div class="iso-stack" id="archSlabs" role="tablist" aria-label="Camadas isométricas da arquitetura"></div>
+        </div>
+
+        <div class="console-meta console-meta--s3 meta-strip" id="cinemaBadges"></div>
+        <div class="console-meta console-meta--s4 meta-strip" id="archBadges" role="tabpanel" aria-live="polite"></div>
+        <a class="console-meta console-meta--s5 repo-float" id="repoFloatLink" href="https://github.com/daniloofrs/Fake-id" target="_blank" rel="noopener noreferrer">
+          <img src="../../assets/ui/fake_id_symbol.png" alt="F-ID" />
+          <span>github.com/daniloofrs/Fake-id</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <main class="deck-viewport" id="deck">
+    <!-- CENA 1: HERO 3D (TIPOGRAFIA + CONTROLES) -->
+    <section class="slide is-active" data-tag="Palco 3D · Identidade" data-note="0:00 – 0:15 | Somos Danilo, Gabriel e João. Fake ID começa quando Fogell falsifica um ID do Havaí dizendo ser feiticeiro da Terra-616, rasgando 11 dimensões até voltar para casa. Clique na carteira 3D para virar!">
+      <div class="hero-grid">
+        <div class="slide-copy">
+          <h1 class="hero-h1">Um Fake ID.<br /><span class="cyan">Onze Dimensões.</span></h1>
+          <p class="hero-one-liner">Aventura top-down 2D em Python + Pygame-CE a 60&nbsp;FPS.</p>
+          <div class="meta-strip">
+            <span>Danilo · Gabriel · João</span>
+            <span class="meta-sep" aria-hidden="true">/</span>
+            <span>UNIESP · CC 2026</span>
+            <span class="micro-badge micro-badge--cyan">640×360 → 1080p</span>
+          </div>
+          <div style="padding-top: 4px;">
+            <button type="button" class="btn" id="flipIdBtn">Virar Carteira 3D</button>
+          </div>
+        </div>
+        <div class="stage-slot" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- CENA 2: COVERFLOW 3D (CABEÇALHO + TRILHO) -->
+    <section class="slide is-next" data-tag="Coverflow 3D · 11 Fases" data-note="0:15 – 0:35 | Não é roguelike: são 11 dimensões fixas em ordem determinística, sem morte permanente. Navegue pelo carrossel 3D para mostrar os gimmicks e a progressão de atributos.">
+      <div class="coverflow-scene">
+        <div class="scene-head">
+          <h2 class="scene-title">11 dimensões fixas em ordem determinística.</h2>
+          <div class="meta-strip">
+            <span class="micro-badge micro-badge--gold">Zero Roguelike</span>
+            <span class="meta-item"><span class="pixel-tag pixel-tag--cyan">HP</span> 100 → 150</span>
+            <span class="meta-sep" aria-hidden="true">/</span>
+            <span class="meta-item"><span class="pixel-tag">ATK</span> 15 → 50</span>
+            <span class="meta-sep" aria-hidden="true">/</span>
+            <span class="meta-item"><span class="pixel-tag pixel-tag--cyan">RES</span> 0 → 40%</span>
+          </div>
+        </div>
+
+        <div class="stage-slot" style="flex: 1;" aria-hidden="true"></div>
+
+        <div class="cf-rail" id="cfTabs" role="tablist" aria-label="Dimensões no Coverflow 3D"></div>
+      </div>
+    </section>
+
+    <!-- CENA 3: GAMEPLAY + MASCOT BENTO GRID -->
+    <section class="slide is-next" data-tag="Gameplay 3D · Mascotes" data-note="0:35 – 0:55 | Alterne o monitor 3D entre Deflexão [Q], Combate Fase 06, Códice Multiversal e Sala de Som 8-bit. Os 4 mascotes à direita atacam de forma passiva.">
+      <div class="scene-head">
+        <h2 class="scene-title">Combate 2.0, mascotes passivos e som 8-bit.</h2>
+        <div class="badge-row" id="cinemaTabs" role="tablist" aria-label="Telas reais do jogo"></div>
+      </div>
+
+      <div class="showcase-grid">
+        <div class="stage-slot" aria-hidden="true"></div>
+
+        <div class="mascot-bento">
+          <div class="bento-card mascot-cell">
+            <img src="../../assets/sprites/pet_freddy.png" alt="Mascote Freddy" />
+            <strong class="mascot-name">Freddy</strong>
+            <span class="pixel-tag">F04 · Laser</span>
+          </div>
+          <div class="bento-card mascot-cell">
+            <img src="../../assets/sprites/pet_tails.png" alt="Mascote Tails" />
+            <strong class="mascot-name">Tails</strong>
+            <span class="pixel-tag pixel-tag--cyan">F05 · Cinético</span>
+          </div>
+          <div class="bento-card mascot-cell">
+            <img src="../../assets/sprites/pet_woody.png" alt="Mascote Woody" />
+            <strong class="mascot-name">Woody</strong>
+            <span class="pixel-tag">F09 · Precisão</span>
+          </div>
+          <div class="bento-card mascot-cell">
+            <img src="../../assets/sprites/pet_dino.png" alt="Mascote Mini Dino" />
+            <strong class="mascot-name">Mini Dino</strong>
+            <span class="pixel-tag pixel-tag--cyan">F10 · Mordida</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENA 4: ARQUITETURA + BENTO METRICS -->
+    <section class="slide is-next" data-tag="Arquitetura & Métricas" data-note="0:55 – 1:15 | Fases são dicionários puros em levels/ separados da máquina de 18 estados. Áudio chiptune nasce em RAM sem MP3, garantido por 384 testes unitários.">
+      <div class="scene-head">
+        <h2 class="scene-title">Dados puros desacoplados e áudio sintetizado em RAM.</h2>
+        <div class="meta-strip">
+          <span class="micro-badge micro-badge--gold">GitHub Actions CI</span>
+          <span class="meta-sep" aria-hidden="true">/</span>
+          <span>FakeID.exe PyInstaller</span>
+        </div>
+      </div>
+
+      <div class="eng-grid">
+        <div class="stage-slot" aria-hidden="true"></div>
+
+        <div class="metrics-bento">
+          <div class="bento-card metric-bento-card">
+            <div class="metric-val gold">11</div>
+            <span class="metric-label">Fases Fixas Determinísticas</span>
+          </div>
+          <div class="bento-card metric-bento-card">
+            <div class="metric-val cyan">60 FPS</div>
+            <span class="metric-label">Escala 3× 1080p Pixel-Perfect</span>
+          </div>
+          <div class="bento-card metric-bento-card">
+            <div class="metric-val gold">384</div>
+            <span class="metric-label">Testes Automatizados Unittest</span>
+          </div>
+          <div class="bento-card metric-bento-card">
+            <div class="metric-val cyan">0</div>
+            <span class="metric-label">MP3s Externos (Síntese RAM)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENA 5: PALCO DEMO AO VIVO -->
+    <section class="slide is-next" data-tag="Demo ao Vivo" data-note="1:15 – 1:30+ | Encerre mostrando a Cena Final dentro da sala da UNIESP e dê Alt+Tab para rodar python main.py com F8 Imortal e F9 Pular Fase.">
+      <div class="scene-head">
+        <h2 class="scene-title">Modo Apresentação pronto para o palco.</h2>
+        <div class="meta-strip">
+          <span class="micro-badge micro-badge--gold">Alt+Tab → python main.py</span>
+          <span class="meta-sep" aria-hidden="true">/</span>
+          <span>Win32 DPI-Aware</span>
+        </div>
+      </div>
+
+      <div class="demo-grid">
+        <div class="stage-slot" aria-hidden="true"></div>
+
+        <div class="demo-controls">
+          <div class="keycaps-bento">
+            <div class="keycap-tile"><span class="key-cap">F8</span><span class="keycap-label">Imortal</span></div>
+            <div class="keycap-tile"><span class="key-cap">F9</span><span class="keycap-label">Pular Fase</span></div>
+            <div class="keycap-tile"><span class="key-cap">M</span><span class="keycap-label">Mute Áudio</span></div>
+            <div class="keycap-tile"><span class="key-cap">F11</span><span class="keycap-label">Tela Cheia</span></div>
+          </div>
+
+          <div class="bento-card gameplay-box">
+            <div class="gameplay-title">
+              <span class="pixel-tag">Gameplay</span>
+              <span>Teclado · Combate 2.0</span>
+            </div>
+            <div class="meta-strip">
+              <span class="meta-item"><span class="pixel-tag">WASD</span> Mover</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span class="meta-item"><span class="pixel-tag pixel-tag--cyan">J / Espaço</span> Atacar</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span class="meta-item"><span class="pixel-tag">K / Shift</span> Dash</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span class="meta-item"><span class="pixel-tag pixel-tag--cyan">Q</span> Supremo</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span class="meta-item"><span class="pixel-tag">Tab</span> Arma</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span class="meta-item"><span class="pixel-tag pixel-tag--cyan">E</span> Teia</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="notes-drawer" id="notesDrawer" aria-label="Notas do Orador" aria-live="polite" hidden>
+    <strong class="gold" style="font-size: 0.78rem;">Notas do Orador (N ou Esc para fechar)</strong>
+    <p id="notesText"></p>
+  </aside>
+
+  <nav class="dock" aria-label="Navegação da apresentação">
+    <div class="dock-group">
+      <button type="button" class="btn" id="prevBtn" aria-label="Cena anterior">←</button>
+      <button type="button" class="btn" id="nextBtn" aria-label="Próxima cena">Próximo →</button>
+      <button type="button" class="btn" id="notesBtn" aria-controls="notesDrawer" aria-expanded="false" aria-pressed="false">Notas<span class="kbd-hint"> [N]</span></button>
+      <button type="button" class="btn" id="fsBtn">Tela Cheia<span class="kbd-hint"> [F]</span></button>
+    </div>
+    <button type="button" class="timer-pill" id="timerDisplay" title="Clique para pausar/retomar · Duplo clique para zerar" aria-label="Cronômetro da apresentação">00:00</button>
+  </nav>
+
+  <script>
+    (function () {
+      const DIMENSIONS = [
+        { code: "F01", short: "TLoU", name: "Zona de Quarentena (TLoU)", img: "../../assets/fases/FASE-1-TLOU.jpg", gimmick: "Esporos + Barris", reward: "+20 HP & +10% Res" },
+        { code: "F02", short: "GoW", name: "Reino Nórdico (GoW)", img: "../../assets/fases/FASE-2-GOW.jpg", gimmick: "Totem Criogênico", reward: "+10 ATK & Lâmina do Caos" },
+        { code: "F03", short: "Minecraft", name: "Mina Cúbica (Minecraft)", img: "../../assets/fases/FASE-3-MINECRAFT.jpg", gimmick: "Blocos + TNT", reward: "+15% Def & Picareta" },
+        { code: "F04", short: "FNAF", name: "Pizzaria (FNAF)", img: "../../assets/fases/fase-4-FNAF.jpg", gimmick: "Fliperama Fazbear", reward: "Mascote Freddy" },
+        { code: "F05", short: "Sonic", name: "Colina Verde (Sonic)", img: "../../assets/fases/FASE-5-SONIC.jpg", gimmick: "Molas Supersônicas", reward: "+0.5 Vel & Mascote Tails" },
+        { code: "F06", short: "Vingadores", name: "Wakanda (Vingadores)", img: "../../assets/fases/FASE-6-VINGADORES.jpg", gimmick: "Reator Arc Stark", reward: "Teia Stark [E] & +10 ATK" },
+        { code: "F07", short: "Slasher", name: "Acampamento (Slasher)", img: "../../assets/fases/FASE-7-SLASHER.jpg", gimmick: "Armadilha de Urso", reward: "+0.3 Vel & Faca Myers" },
+        { code: "F08", short: "Clube", name: "Porão (Clube da Luta)", img: "../../assets/fases/FASE-8-CLUBE-LUTA.jpg", gimmick: "Lixívia Cáustica", reward: "+15 Dano Físico" },
+        { code: "F09", short: "Toy Story", name: "Quarto (Toy Story)", img: "../../assets/fases/FASE-9-TOY-STORY.jpg", gimmick: "Barricada Lego", reward: "+30 HP & Mascote Woody" },
+        { code: "F10", short: "Jurassic", name: "Parque (Jurassic Park)", img: "../../assets/fases/FASE-10-JURASSIC.jpg", gimmick: "Cerca Elétrica", reward: "+15% Res & Mini Dino" },
+        { code: "F11", short: "Street", name: "Torneio (Street Fighter)", img: "img/cap_fase_11_boss.png", gimmick: "Shadow McLovin", reward: "Cena Final UNIESP" }
+      ];
+
+      const SHOWCASE_VIEWS = [
+        { label: "Deflexão [Q]", img: "../../tests/screenshots/smoke_deflect_reflect.png", alt: "Supremo refletindo projéteis", badges: ["[Q] Autoridade", "45 AoE Deflect", "Salva Mascotes", "Invulnerável"] },
+        { label: "Combate F06", img: "img/cap_fase_06_combate.png", alt: "Combate Fase 06 com Codec ativo", badges: ["[Tab] Arsenal", "[E] Teia Stark", "Codec 140.85 MHz", "Fase 06"] },
+        { label: "Códice", img: "img/cap_codice.png", alt: "Códice Multiversal interativo", badges: ["11 Bestiários", "Arsenal Mítico", "8 Conquistas", "Lore McLovin"] },
+        { label: "Sound Test", img: "img/cap_sound_test.png", alt: "Sala Retrô Sound Test 8-bit", badges: ["Synth 22.050 Hz", "EQ 12 Bandas", "0 MP3 Externos", "Jukebox"] }
+      ];
+
+      const ARCH_LAYERS = [
+        { title: "Camada 01 · Dados Puros", sub: "levels/level_01..11.py", badges: ["Dicionários LEVEL_DATA", "Zero Lógica de Jogo", "11 Arenas Fixas"] },
+        { title: "Camada 02 · Motor 18 Estados", sub: "main.py · player · enemy · props", badges: ["Delta-Time 60 FPS", "IA Chefes", "Safe Room Cap 5.5"] },
+        { title: "Camada 03 · Audio RAM & Save", sub: "audio.py · save.py · Acessibilidade", badges: ["Buffer Wave 22kHz", "JSON Atômico", "Daltonismo + Assist"] }
+      ];
+
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const total = slides.length;
+      const startParam = parseInt(new URLSearchParams(window.location.search).get("slide") || "1", 10);
+      let idx = Number.isFinite(startParam) ? Math.max(0, Math.min(total - 1, startParam - 1)) : 0;
+      let seconds = 0;
+      let timerPaused = false;
+
+      const morphGlow = document.getElementById("morphGlow");
+      const sceneTag = document.getElementById("sceneTag");
+      const slideCounter = document.getElementById("slideCounter");
+      const slideLive = document.getElementById("slideLive");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const notesDrawer = document.getElementById("notesDrawer");
+      const notesText = document.getElementById("notesText");
+      const notesBtn = document.getElementById("notesBtn");
+      const timerDisplay = document.getElementById("timerDisplay");
+      const deckEl = document.getElementById("deck");
+      const persistentStage = document.getElementById("persistent-stage");
+      const stageIdWrap = document.getElementById("stageIdWrap");
+      const stageCoverflowWrap = document.getElementById("stageCoverflowWrap");
+      const stageConsoleRig = document.getElementById("stageConsoleRig");
+      const cinemaImgEl = document.getElementById("cinemaImg");
+      const cfCaptionHud = document.getElementById("cfCaptionHud");
+      const cinemaBadgesEl = document.getElementById("cinemaBadges");
+      const archBadgesEl = document.getElementById("archBadges");
+      const archSlabsEl = document.getElementById("archSlabs");
+      const repoFloatLink = document.getElementById("repoFloatLink");
+      const DEMO_VIEW = { img: "../../tests/screenshots/smoke_cena_final_01_danilo_60fps.png", alt: "Cena Final UNIESP a 60 FPS" };
+      const demoPreload = new Image();
+      demoPreload.src = DEMO_VIEW.img;
+      let prevIdx = -1;
+      const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let deckBooted = false;
+
+      function pulseTransition(el, keyframes, duration = 260) {
+        if (!el || reducedMotionQuery.matches || typeof el.animate !== "function") return;
+        el.getAnimations?.().forEach((anim) => anim.cancel());
+        el.animate(keyframes, {
+          duration,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          fill: "none"
+        });
+      }
+
+      function updateTimerText() {
+        timerDisplay.textContent = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+      }
+
+      setInterval(() => {
+        if (timerPaused) return;
+        seconds += 1;
+        updateTimerText();
+      }, 1000);
+
+      timerDisplay.addEventListener("click", () => {
+        timerPaused = !timerPaused;
+        timerDisplay.classList.toggle("is-paused", timerPaused);
+        timerDisplay.setAttribute("aria-pressed", String(timerPaused));
+      });
+      timerDisplay.addEventListener("dblclick", () => {
+        seconds = 0;
+        timerPaused = false;
+        timerDisplay.classList.remove("is-paused");
+        timerDisplay.setAttribute("aria-pressed", "false");
+        updateTimerText();
+      });
+
+      function renderDeck() {
+        slides.forEach((s, i) => {
+          const active = i === idx;
+          s.classList.toggle("is-active", active);
+          s.classList.toggle("is-prev", i < idx);
+          s.classList.toggle("is-next", i > idx);
+          s.inert = !active;
+          s.setAttribute("aria-hidden", String(!active));
+        });
+        prevBtn.disabled = idx === 0;
+        nextBtn.disabled = idx === total - 1;
+        persistentStage.dataset.scene = String(idx + 1);
+        stageIdWrap.inert = idx !== 0;
+        stageIdWrap.setAttribute("aria-hidden", String(idx !== 0));
+        stageCoverflowWrap.inert = idx !== 1;
+        stageCoverflowWrap.setAttribute("aria-hidden", String(idx !== 1));
+        stageConsoleRig.setAttribute("aria-hidden", String(idx < 2));
+        archSlabsEl.inert = idx !== 3;
+        archSlabsEl.setAttribute("aria-hidden", String(idx !== 3));
+        repoFloatLink.inert = idx !== 4;
+        repoFloatLink.setAttribute("aria-hidden", String(idx !== 4));
+        cfCaptionHud.setAttribute("aria-hidden", String(idx !== 1));
+        cinemaImgEl.setAttribute("aria-hidden", String(idx < 2));
+        cinemaBadgesEl.setAttribute("aria-hidden", String(idx !== 2));
+        archBadgesEl.setAttribute("aria-hidden", String(idx !== 3));
+        const targetScreen = idx === 4 ? DEMO_VIEW : SHOWCASE_VIEWS[viewIdx];
+        if (cinemaImgEl.getAttribute("src") !== targetScreen.img) {
+          cinemaImgEl.src = targetScreen.img;
+          cinemaImgEl.alt = targetScreen.alt;
+          if (deckBooted && prevIdx !== idx) {
+            pulseTransition(cinemaImgEl, [
+              { opacity: 0.42, transform: "scale(1.03)" },
+              { opacity: 1, transform: "scale(1)" }
+            ], 400);
+          }
+        }
+        prevIdx = idx;
+        const cur = slides[idx];
+        const centerOffset = idx - (total - 1) / 2;
+        morphGlow.style.transform = `translate3d(${-centerOffset * 2.5}vw, ${(idx % 2 === 0 ? -1 : 1) * 2}vh, 0)`;
+        document.documentElement.style.setProperty("--cam-x", `${-centerOffset * 38}px`);
+        document.documentElement.style.setProperty("--cam-y", `${idx % 2 === 0 ? -12 : 12}px`);
+        document.documentElement.style.setProperty("--cam-rot", `${(centerOffset * 0.65).toFixed(2)}deg`);
+        document.documentElement.style.setProperty("--cam-scale", String(1.04 + idx * 0.015));
+        document.documentElement.style.setProperty("--deck-progress", ((idx + 1) / total).toFixed(3));
+        sceneTag.textContent = cur.dataset.tag || "";
+        slideCounter.textContent = `${String(idx + 1).padStart(2, "0")} / 0${total}`;
+        if (deckBooted) {
+          pulseTransition(sceneTag, [
+            { opacity: 0.35, transform: "translate3d(0, 5px, 0)" },
+            { opacity: 1, transform: "translate3d(0, 0, 0)" }
+          ], 260);
+          pulseTransition(slideCounter, [
+            { opacity: 0.35, transform: "translate3d(0, -5px, 0)" },
+            { opacity: 1, transform: "translate3d(0, 0, 0)" }
+          ], 260);
+        }
+        notesText.textContent = cur.dataset.note || "";
+        const h = cur.querySelector("h1, h2");
+        slideLive.textContent = `Slide ${idx + 1} de ${total}: ${h ? h.textContent.trim() : ""}`;
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.set("slide", String(idx + 1));
+          window.history.replaceState(null, "", u);
+        } catch (_) {}
+      }
+
+      function go(delta) {
+        const next = Math.max(0, Math.min(total - 1, idx + delta));
+        if (next !== idx) { idx = next; renderDeck(); }
+      }
+
+      function toggleNotes(force) {
+        const open = typeof force === "boolean" ? force : !notesDrawer.classList.contains("is-open");
+        notesDrawer.classList.toggle("is-open", open);
+        notesDrawer.hidden = !open;
+        notesBtn.setAttribute("aria-pressed", String(open));
+        notesBtn.setAttribute("aria-expanded", String(open));
+        if (open) {
+          pulseTransition(notesDrawer, [
+            { opacity: 0, transform: "translate3d(0, -10px, 0) scale(0.97)" },
+            { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
+          ], 260);
+        }
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.()?.catch?.(() => {});
+        } else {
+          document.exitFullscreen?.()?.catch?.(() => {});
+        }
+      }
+
+      prevBtn.addEventListener("click", () => go(-1));
+      nextBtn.addEventListener("click", () => go(1));
+      notesBtn.addEventListener("click", () => toggleNotes());
+      document.getElementById("fsBtn").addEventListener("click", toggleFullscreen);
+
+      window.addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const active = document.activeElement;
+        if (active?.getAttribute("role") === "tab" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+          const list = active.closest('[role="tablist"]');
+          if (list) {
+            const tabs = Array.from(list.querySelectorAll('[role="tab"]'));
+            const cur = tabs.indexOf(active);
+            if (cur !== -1) {
+              e.preventDefault();
+              const nextTab = tabs[(cur + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+              nextTab.focus();
+              nextTab.click();
+              return;
+            }
+          }
+        }
+        if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(1); }
+        else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(-1); }
+        else if (e.key === "Home") { e.preventDefault(); go(-idx); }
+        else if (e.key === "End") { e.preventDefault(); go(total - 1 - idx); }
+        else if (e.key === " " && active?.tagName !== "BUTTON" && active?.tagName !== "A") { e.preventDefault(); go(1); }
+        else if (e.key === "n" || e.key === "N") { toggleNotes(); }
+        else if (e.key === "f" || e.key === "F") { toggleFullscreen(); }
+        else if (e.key === "Escape" && notesDrawer.classList.contains("is-open")) { toggleNotes(false); }
+        else if (/^[1-5]$/.test(e.key)) { idx = Number(e.key) - 1; renderDeck(); }
+      });
+
+      /* Mouse Wheel & Touch Swipe Navigation */
+      let lastWheelTs = 0;
+      window.addEventListener("wheel", (e) => {
+        if (e.target instanceof Element && e.target.closest(".notes-drawer")) return;
+        const activeSlide = slides[idx];
+        const canScrollVertically = activeSlide && activeSlide.scrollHeight > activeSlide.clientHeight + 8;
+        if (canScrollVertically && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+          const atTop = activeSlide.scrollTop <= 2;
+          const atBottom = activeSlide.scrollTop + activeSlide.clientHeight >= activeSlide.scrollHeight - 2;
+          if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) return;
+        }
+        const dominant = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(dominant) < 28) return;
+        const now = Date.now();
+        if (now - lastWheelTs < 650) return;
+        lastWheelTs = now;
+        go(dominant > 0 ? 1 : -1);
+      }, { passive: true });
+
+      let touchStartX = 0;
+      let touchStartY = 0;
+      deckEl.addEventListener("touchstart", (e) => {
+        if (e.changedTouches.length !== 1) return;
+        touchStartX = e.changedTouches[0].clientX;
+        touchStartY = e.changedTouches[0].clientY;
+      }, { passive: true });
+      deckEl.addEventListener("touchend", (e) => {
+        if (e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          go(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+      /* Continuous Spatial Mouse Parallax (--mx, --my) with rAF throttle */
+      if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+        let rafPending = false;
+        let nextMx = 0;
+        let nextMy = 0;
+        window.addEventListener("mousemove", (e) => {
+          nextMx = ((e.clientX / window.innerWidth) - 0.5).toFixed(3);
+          nextMy = ((e.clientY / window.innerHeight) - 0.5).toFixed(3);
+          if (rafPending) return;
+          rafPending = true;
+          requestAnimationFrame(() => {
+            document.documentElement.style.setProperty("--mx", String(nextMx));
+            document.documentElement.style.setProperty("--my", String(nextMy));
+            rafPending = false;
+          });
+        }, { passive: true });
+      }
+
+      /* Slide 1: Interactive 3D Hawaii ID Card Flip */
+      const idCard = document.getElementById("idCard3d");
+      const flipIdBtn = document.getElementById("flipIdBtn");
+      function flipCard() {
+        const flipped = idCard.classList.toggle("is-flipped");
+        idCard.setAttribute("aria-pressed", String(flipped));
+        flipIdBtn.textContent = flipped ? "Mostrar Frente 3D" : "Virar Carteira 3D";
+      }
+      idCard.addEventListener("click", flipCard);
+      flipIdBtn.addEventListener("click", flipCard);
+
+      /* Slide 2: Full-Bleed 3D Coverflow (All 11 Fixed Dimensions) */
+      const cfStage = document.getElementById("cfStage");
+      const cfTabs = document.getElementById("cfTabs");
+      let cfIndex = 2;
+      const cfCards = [];
+      const cfBtns = [];
+
+      DIMENSIONS.forEach((dim, i) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "cf-card";
+        card.setAttribute("aria-label", `${dim.code} ${dim.name}`);
+        card.innerHTML = `<img class="content-img" src="${dim.img}" alt="${dim.name}" />`;
+        card.addEventListener("click", () => { cfIndex = i; renderCoverflow(); });
+        cfStage.appendChild(card);
+        cfCards.push(card);
+
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.className = "cf-step";
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-controls", "cfStage");
+        tab.setAttribute("aria-label", `${dim.code} · ${dim.name}`);
+        tab.textContent = dim.code.slice(1);
+        tab.addEventListener("click", () => { cfIndex = i; renderCoverflow(); });
+        cfTabs.appendChild(tab);
+        cfBtns.push(tab);
+      });
+
+      function renderCoverflow() {
+        const stepX = window.innerWidth < 720 ? 150 : 280;
+        cfCards.forEach((c, i) => {
+          const d = i - cfIndex;
+          const abs = Math.abs(d);
+          const isCenter = abs === 0;
+          const x = d * stepX;
+          const z = isCenter ? 110 : -abs * 140;
+          const rotY = isCenter ? 0 : d < 0 ? 28 : -28;
+          const scale = isCenter ? 1 : Math.max(0.72, 0.9 - abs * 0.08);
+          c.style.transform = `translate3d(${x}px, 0, ${z}px) rotateY(${rotY}deg) scale(${scale})`;
+          c.style.visibility = abs > 2 ? "hidden" : "visible";
+          c.tabIndex = abs > 2 ? -1 : 0;
+          c.setAttribute("aria-hidden", String(abs > 2));
+          c.style.opacity = abs > 2 ? "0" : String(Math.max(0.42, 1 - abs * 0.26));
+          c.style.filter = isCenter || abs > 2 ? "none" : `blur(${abs * 1.4}px) brightness(${Math.max(0.64, 1 - abs * 0.16)})`;
+          c.style.zIndex = String(12 - abs);
+          c.classList.toggle("is-center", isCenter);
+
+          const dim = DIMENSIONS[i];
+          cfBtns[i].setAttribute("aria-selected", String(isCenter));
+          cfBtns[i].textContent = isCenter ? `${dim.code.slice(1)} · ${dim.short}` : dim.code.slice(1);
+        });
+        const curDim = DIMENSIONS[cfIndex];
+        cfCaptionHud.innerHTML = `<span class="micro-badge micro-badge--gold">${curDim.code} · ${curDim.name}</span><span class="cf-caption-clean">${curDim.gimmick} · ${curDim.reward}</span>`;
+        if (deckBooted) {
+          pulseTransition(cfCaptionHud, [
+            { opacity: 0.4, transform: "translate3d(-50%, 6px, 128px)" },
+            { opacity: 1, transform: "translate3d(-50%, 0, 128px)" }
+          ], 260);
+        }
+      }
+      window.addEventListener("resize", renderCoverflow);
+
+      /* Slide 3: 3D Cinema Switcher */
+      const cinemaTabs = document.getElementById("cinemaTabs");
+      const cinemaImg = document.getElementById("cinemaImg");
+      const cinemaBadges = document.getElementById("cinemaBadges");
+      let viewIdx = 0;
+      const cinemaBtns = [];
+
+      SHOWCASE_VIEWS.forEach((v, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn";
+        b.setAttribute("role", "tab");
+        b.setAttribute("aria-controls", "cinemaPanel");
+        b.textContent = v.label;
+        b.addEventListener("click", () => { if (viewIdx !== i) { viewIdx = i; renderShowcase(); } });
+        cinemaTabs.appendChild(b);
+        cinemaBtns.push(b);
+      });
+
+      function renderShowcase() {
+        const v = SHOWCASE_VIEWS[viewIdx];
+        cinemaImg.src = v.img;
+        cinemaImg.alt = v.alt;
+        cinemaBadges.innerHTML = v.badges.map((t, k) => k === 0
+          ? `<span class="micro-badge micro-badge--cyan">${t}</span>`
+          : `<span class="meta-item">${t}</span>`).join('<span class="meta-sep" aria-hidden="true">·</span>');
+        cinemaBtns.forEach((b, i) => b.setAttribute("aria-selected", String(i === viewIdx)));
+        if (deckBooted) {
+          pulseTransition(cinemaImg, [
+            { opacity: 0.45, transform: "scale(1.03)" },
+            { opacity: 1, transform: "scale(1)" }
+          ], 300);
+          pulseTransition(cinemaBadges, [
+            { opacity: 0.35, transform: "translate3d(0, 6px, 0)" },
+            { opacity: 1, transform: "translate3d(0, 0, 0)" }
+          ], 260);
+        }
+      }
+
+      /* Slide 4: Interactive 3D Isometric Slabs */
+      const archSlabs = document.getElementById("archSlabs");
+      const archBadges = document.getElementById("archBadges");
+      let archIdx = 0;
+      const slabBtns = [];
+
+      ARCH_LAYERS.forEach((l, i) => {
+        const s = document.createElement("button");
+        s.type = "button";
+        s.className = "iso-slab";
+        s.setAttribute("role", "tab");
+        s.setAttribute("aria-controls", "archBadges");
+        s.innerHTML = `<div class="iso-head"><strong>${l.title}</strong><span class="iso-index">0${i + 1}</span></div><span class="iso-sub">${l.sub}</span>`;
+        s.addEventListener("click", () => { if (archIdx !== i) { archIdx = i; renderArch(); } });
+        archSlabs.appendChild(s);
+        slabBtns.push(s);
+      });
+
+      function renderArch() {
+        const l = ARCH_LAYERS[archIdx];
+        archBadges.innerHTML = l.badges.map((t) => `<span class="meta-item">${t}</span>`).join('<span class="meta-sep" aria-hidden="true">·</span>');
+        slabBtns.forEach((s, i) => s.setAttribute("aria-selected", String(i === archIdx)));
+        if (deckBooted) {
+          pulseTransition(archBadges, [
+            { opacity: 0.35, transform: "translate3d(0, 6px, 0)" },
+            { opacity: 1, transform: "translate3d(0, 0, 0)" }
+          ], 240);
+        }
+      }
+
+      renderCoverflow();
+      renderShowcase();
+      renderArch();
+      renderDeck();
+      deckBooted = true;
+    })();
+  </script>
+</body>
+</html>
