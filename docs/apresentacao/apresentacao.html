@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="../../assets/ui/fake_id_symbol.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
   <script src="vendor/three.min.js"></script>
   <style>
     :root {
@@ -27,7 +27,7 @@
       --red: #c81e3a;
       --ink-dark: #ffffff;
 
-      --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
       --font-pixel: "Silkscreen", "Consolas", monospace;
 
       --radius-outer: 20px;
@@ -69,19 +69,14 @@
       white-space: nowrap;
     }
 
-    /* Parallax Studio Floor Grid + Subtle Morphing Studio Wash */
+    /* Clean Studio Wash Backdrop (No Grid) */
     .ambient-canvas {
       position: fixed;
       inset: -14vh -14vw;
       pointer-events: none;
       z-index: 0;
       background-image:
-        radial-gradient(ellipse 70% 48% at 50% 94%, oklch(0.2 0.02 260 / 0.05), transparent 72%),
-        linear-gradient(to right, oklch(0.15 0.02 260 / 0.036) 1px, transparent 1px),
-        linear-gradient(to bottom, oklch(0.15 0.02 260 / 0.036) 1px, transparent 1px);
-      background-size: 100% 100%, 64px 64px, 64px 64px;
-      -webkit-mask-image: radial-gradient(ellipse 76% 70% at 50% 48%, #000 28%, transparent 90%);
-      mask-image: radial-gradient(ellipse 76% 70% at 50% 48%, #000 28%, transparent 90%);
+        radial-gradient(ellipse 72% 52% at 50% 92%, oklch(0.2 0.02 260 / 0.045), transparent 74%);
       transform: perspective(1200px) rotateX(14deg) rotateZ(var(--cam-rot)) translate3d(var(--cam-x), var(--cam-y), -80px) scale(var(--cam-scale));
       transition-property: transform;
       transition-duration: 920ms;
@@ -321,138 +316,180 @@
       transform: translate3d(-19vw, 3vh, -380px) rotateY(32deg) rotateX(14deg) scale(0.55);
     }
 
-    /* Scene 2: 11 Fixed Dimensions (ID Retreats in Z, Coverflow Blooms Center) */
+    /* Scene 2: Premissa (Monitor F01 on Left) */
     #persistent-stage[data-scene="2"] .stage-id-wrap {
-      opacity: 0.14;
-      visibility: visible;
-      transform: translate3d(0vw, -2vh, -400px) rotateY(180deg) rotateX(12deg) scale(0.4);
-      transition-delay: 0s, 0s, 0s;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 2vh, -460px) rotateY(160deg) scale(0.32);
     }
     #persistent-stage[data-scene="2"] .stage-coverflow-wrap {
-      opacity: 1;
-      visibility: visible;
-      transform: translate3d(0, 1vh, 0) rotateY(0deg) rotateX(0deg) scale(1);
-      transition-delay: 0s, 0s, 0s;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(0vw, 2vh, -340px) rotateY(18deg) scale(0.5);
     }
     #persistent-stage[data-scene="2"] .stage-console-rig {
-      opacity: 0;
-      visibility: hidden;
-      transform: translate3d(0vw, 2vh, -340px) rotateY(-24deg) rotateX(8deg) scale(0.62);
-    }
-
-    /* Scene 3: Gameplay Monitor 3D on Left */
-    #persistent-stage[data-scene="3"] .stage-id-wrap {
-      opacity: 0;
-      visibility: hidden;
-      transform: translate3d(-19vw, 2vh, -460px) rotateY(220deg) scale(0.32);
-    }
-    #persistent-stage[data-scene="3"] .stage-coverflow-wrap {
-      opacity: 0;
-      visibility: hidden;
-      transform: translate3d(-19vw, 2vh, -260px) rotateY(18deg) rotateX(6deg) scale(0.58);
-    }
-    #persistent-stage[data-scene="3"] .stage-console-rig {
       opacity: 1;
       visibility: visible;
       transform: translate3d(-19vw, 2vh, 0) scale(1);
       transition-delay: 0s, 0s, 0s;
     }
-    #persistent-stage[data-scene="3"] .console-chassis {
+    #persistent-stage[data-scene="2"] .console-chassis {
       transform: rotateY(10deg) rotateX(4deg) rotateZ(0deg) scale(1);
     }
-    #persistent-stage[data-scene="3"] .console-bezel {
+    #persistent-stage[data-scene="2"] .console-bezel {
       opacity: 1;
       visibility: visible;
       transform: translateZ(0) scale(1);
       transition-delay: 0s, 0s, 0s;
     }
-    #persistent-stage[data-scene="3"] .console-meta--s3 {
-      opacity: 1;
-      visibility: visible;
-      transform: translate3d(0, 0, 0);
-      transition-delay: 140ms, 140ms, 0s;
-    }
 
-    /* Scene 4: Engineering Top-Down Isometric Split into 3 Z-Slabs */
-    #persistent-stage[data-scene="4"] .stage-id-wrap {
-      opacity: 0;
-      visibility: hidden;
-      transform: translate3d(-19vw, 2vh, -520px) rotateY(240deg) scale(0.28);
-    }
-    #persistent-stage[data-scene="4"] .stage-coverflow-wrap {
-      opacity: 0;
-      visibility: hidden;
-      transform: translate3d(-19vw, 2vh, -340px) rotateX(30deg) scale(0.5);
-    }
-    #persistent-stage[data-scene="4"] .stage-console-rig {
-      opacity: 1;
-      visibility: visible;
-      transform: translate3d(-18vw, 4.8vh, 0) scale(1);
-      transition-delay: 0s, 0s, 0s;
-    }
-    #persistent-stage[data-scene="4"] .console-chassis {
-      transform: rotateX(38deg) rotateY(0deg) rotateZ(-18deg) scale(0.88);
-    }
-    #persistent-stage[data-scene="4"] .console-bezel {
+    /* Scene 3: 11 Fixed Dimensions (ID Retreats in Z, Coverflow Blooms Center) */
+    #persistent-stage[data-scene="3"] .stage-id-wrap {
       opacity: 0.14;
       visibility: visible;
-      transform: translateZ(-56px) scale(0.98);
+      transform: translate3d(0vw, -2vh, -400px) rotateY(180deg) rotateX(12deg) scale(0.4);
       transition-delay: 0s, 0s, 0s;
     }
-    #persistent-stage[data-scene="4"] .iso-stack {
+    #persistent-stage[data-scene="3"] .stage-coverflow-wrap {
       opacity: 1;
       visibility: visible;
-      transform: translate3d(0, 0, 24px) scale(1);
-      transition-delay: 60ms, 100ms, 0s;
+      transform: translate3d(0, 1vh, 0) rotateY(0deg) rotateX(0deg) scale(1);
+      transition-delay: 0s, 0s, 0s;
     }
-    #persistent-stage[data-scene="4"] .iso-slab:nth-child(1) { transform: translate3d(0, -64px, 72px); }
-    #persistent-stage[data-scene="4"] .iso-slab:nth-child(2) { transform: translate3d(0, 0px, 36px); }
-    #persistent-stage[data-scene="4"] .iso-slab:nth-child(3) { transform: translate3d(0, 64px, 0px); }
-    #persistent-stage[data-scene="4"] .iso-slab:nth-child(1)[data-active="true"] { transform: translate3d(0, -68px, 94px); }
-    #persistent-stage[data-scene="4"] .iso-slab:nth-child(2)[data-active="true"] { transform: translate3d(0, -4px, 58px); }
-    #persistent-stage[data-scene="4"] .iso-slab:nth-child(3)[data-active="true"] { transform: translate3d(0, 60px, 22px); }
-    #persistent-stage[data-scene="4"] .console-meta--s4 {
-      opacity: 1;
-      visibility: visible;
-      transform: translate3d(0, 6px, 0);
-      transition-delay: 160ms, 160ms, 0s;
+    #persistent-stage[data-scene="3"] .stage-console-rig {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(0vw, 2vh, -340px) rotateY(-24deg) rotateX(8deg) scale(0.62);
     }
 
-    /* Scene 5: UNIESP Final Demo Front-Featured Console */
+    /* Scenes 4 & 5: Gameplay / Codex & Audio Monitor 3D on Left */
+    #persistent-stage[data-scene="4"] .stage-id-wrap,
     #persistent-stage[data-scene="5"] .stage-id-wrap {
       opacity: 0;
       visibility: hidden;
-      transform: translate3d(-19vw, 2vh, -520px) rotateY(240deg) scale(0.28);
+      transform: translate3d(-19vw, 2vh, -460px) rotateY(220deg) scale(0.32);
     }
+    #persistent-stage[data-scene="4"] .stage-coverflow-wrap,
     #persistent-stage[data-scene="5"] .stage-coverflow-wrap {
       opacity: 0;
       visibility: hidden;
-      transform: translate3d(-19vw, 2vh, -340px) rotateY(-12deg) scale(0.5);
+      transform: translate3d(-19vw, 2vh, -260px) rotateY(18deg) rotateX(6deg) scale(0.58);
     }
+    #persistent-stage[data-scene="4"] .stage-console-rig,
     #persistent-stage[data-scene="5"] .stage-console-rig {
       opacity: 1;
       visibility: visible;
-      transform: translate3d(-19vw, 1.5vh, 0) scale(1);
+      transform: translate3d(-19vw, 2vh, 0) scale(1);
       transition-delay: 0s, 0s, 0s;
     }
+    #persistent-stage[data-scene="4"] .console-chassis,
     #persistent-stage[data-scene="5"] .console-chassis {
-      transform: rotateY(-6deg) rotateX(2deg) rotateZ(0deg) scale(1.05);
+      transform: rotateY(10deg) rotateX(4deg) rotateZ(0deg) scale(1);
     }
+    #persistent-stage[data-scene="4"] .console-bezel,
     #persistent-stage[data-scene="5"] .console-bezel {
       opacity: 1;
       visibility: visible;
       transform: translateZ(0) scale(1);
       transition-delay: 0s, 0s, 0s;
     }
-    #persistent-stage[data-scene="5"] .screen-img {
-      object-fit: cover;
+
+    /* Scene 6: Engineering Top-Down Isometric Split into 3 Z-Slabs */
+    #persistent-stage[data-scene="6"] .stage-id-wrap {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 2vh, -520px) rotateY(240deg) scale(0.28);
     }
-    #persistent-stage[data-scene="5"] .console-meta--s5 {
+    #persistent-stage[data-scene="6"] .stage-coverflow-wrap {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 2vh, -340px) rotateX(30deg) scale(0.5);
+    }
+    #persistent-stage[data-scene="6"] .stage-console-rig {
       opacity: 1;
       visibility: visible;
-      pointer-events: auto;
-      transform: translate3d(0, 8px, 0);
-      transition-delay: 140ms, 140ms, 0s;
+      transform: translate3d(-18vw, 4.8vh, 0) scale(1);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="6"] .console-chassis {
+      transform: rotateX(38deg) rotateY(0deg) rotateZ(-18deg) scale(0.92);
+    }
+    #persistent-stage[data-scene="6"] .console-bezel {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateZ(-56px) scale(0.92);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="6"] .iso-stack {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(0, 0, 24px) scale(1);
+      transition-delay: 60ms, 100ms, 0s;
+    }
+    #persistent-stage[data-scene="6"] .iso-slab:nth-child(1) { transform: translate3d(0, -64px, 72px); }
+    #persistent-stage[data-scene="6"] .iso-slab:nth-child(2) { transform: translate3d(0, 0px, 36px); }
+    #persistent-stage[data-scene="6"] .iso-slab:nth-child(3) { transform: translate3d(0, 64px, 0px); }
+    #persistent-stage[data-scene="6"] .iso-slab:nth-child(1)[data-active="true"] { transform: translate3d(0, -68px, 94px); }
+    #persistent-stage[data-scene="6"] .iso-slab:nth-child(2)[data-active="true"] { transform: translate3d(0, -4px, 58px); }
+    #persistent-stage[data-scene="6"] .iso-slab:nth-child(3)[data-active="true"] { transform: translate3d(0, 60px, 22px); }
+    #persistent-stage[data-scene="6"] .console-meta--s4 {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(0, 6px, 0);
+      transition-delay: 160ms, 160ms, 0s;
+    }
+
+    /* Scene 7: Quality & Commit History (Monitor GitHub Commits on Left + Metrics 2x2) */
+    #persistent-stage[data-scene="7"] .stage-id-wrap,
+    #persistent-stage[data-scene="7"] .stage-coverflow-wrap {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 4vh, -420px) scale(0.45);
+    }
+    #persistent-stage[data-scene="7"] .stage-console-rig {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(-19vw, 2vh, 0) scale(1);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="7"] .console-chassis {
+      transform: rotateY(8deg) rotateX(3deg) rotateZ(0deg) scale(1);
+    }
+    #persistent-stage[data-scene="7"] .console-bezel {
+      opacity: 1;
+      visibility: visible;
+      transform: translateZ(0) scale(1);
+      transition-delay: 0s, 0s, 0s;
+    }
+
+    /* Scene 8: UNIESP Final Demo Front-Featured Console + QR Code */
+    #persistent-stage[data-scene="8"] .stage-id-wrap {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 2vh, -520px) rotateY(240deg) scale(0.28);
+    }
+    #persistent-stage[data-scene="8"] .stage-coverflow-wrap {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(-19vw, 2vh, -340px) rotateY(-12deg) scale(0.5);
+    }
+    #persistent-stage[data-scene="8"] .stage-console-rig {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(-19vw, 1.5vh, 0) scale(1);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="8"] .console-chassis {
+      transform: rotateY(-6deg) rotateX(2deg) rotateZ(0deg) scale(1.05);
+    }
+    #persistent-stage[data-scene="8"] .console-bezel {
+      opacity: 1;
+      visibility: visible;
+      transform: translateZ(0) scale(1);
+      transition-delay: 0s, 0s, 0s;
+    }
+    #persistent-stage[data-scene="8"] .screen-img {
+      object-fit: cover;
     }
 
     /* Foreground Typography & Controls Overlay Layer */
@@ -759,10 +796,8 @@
         inset 0 1.5px 0 0 oklch(1 0 0 / 0.42),
         inset 1px 0 0 0 oklch(1 0 0 / 0.16),
         0 0 0 1px oklch(0.78 0.16 80 / 0.55),
-        -1px 1px 0 0 #cfd5e3,
-        -2px 2px 0 0 #b8c0d4,
-        -3px 3px 0 0 #9aa4bd,
-        -4px 4px 0 0 #7a85a1,
+        -2px 2px 3px 0 oklch(0.58 0.03 260 / 0.35),
+        -5px 5px 8px -1px oklch(0.42 0.03 260 / 0.28),
         -18px 34px 56px -14px oklch(0.18 0.03 260 / 0.34);
       backface-visibility: hidden;
       transform-style: preserve-3d;
@@ -779,10 +814,8 @@
         inset 0 1.5px 0 0 oklch(1 0 0 / 0.36),
         inset 1px 0 0 0 oklch(1 0 0 / 0.14),
         0 0 0 1px oklch(0.6 0.18 258 / 0.55),
-        -1px 1px 0 0 #cfd5e3,
-        -2px 2px 0 0 #b8c0d4,
-        -3px 3px 0 0 #9aa4bd,
-        -4px 4px 0 0 #7a85a1,
+        -2px 2px 3px 0 oklch(0.58 0.03 260 / 0.35),
+        -5px 5px 8px -1px oklch(0.42 0.03 260 / 0.28),
         -18px 34px 56px -14px oklch(0.18 0.03 260 / 0.34);
       background: linear-gradient(155deg, #1a1530 0%, #0c0a18 100%);
     }
@@ -909,9 +942,9 @@
 
     .cf-caption-hud {
       position: absolute;
-      bottom: clamp(22px, 6vh, 46px);
+      bottom: -24px;
       left: 50%;
-      width: min(604px, calc(52vw - 36px));
+      width: min(640px, 52vw);
       transform: translate3d(-50%, 0, 128px);
       display: flex;
       flex-wrap: wrap;
@@ -985,8 +1018,7 @@
       box-shadow:
         inset 0 1.5px 0 0 oklch(1 0 0 / 0.34),
         0 0 0 1px oklch(0.84 0.01 260),
-        -2px 2px 0 0 #d3d3dc,
-        -4px 4px 0 0 #bcbcc8,
+        -2px 3px 6px -1px oklch(0.55 0.02 260 / 0.35),
         -12px 30px 54px -16px oklch(0.18 0.02 260 / 0.34);
       transform-style: preserve-3d;
     }
@@ -1023,6 +1055,21 @@
       align-items: center;
       flex: 1;
       min-height: 0;
+    }
+
+    .showcase-right {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .showcase-badges {
+      justify-content: center;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: oklch(1 0 0 / 0.78);
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.08);
+      backdrop-filter: blur(12px);
+      font-size: 0.8rem;
     }
 
     .mascot-bento {
@@ -1084,7 +1131,7 @@
        ============================================================ */
     .eng-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
       gap: 36px;
       align-items: center;
       flex: 1;
@@ -1116,7 +1163,7 @@
       border-radius: 16px;
       background: #ffffff;
       border: 1px solid transparent;
-      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.12), 0 8px 0 #dcdce5, 0 20px 34px -10px oklch(0.18 0.02 285 / 0.2);
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.12), 0 6px 3px -1px #dcdce5, 0 20px 34px -10px oklch(0.18 0.02 285 / 0.2);
       transform: translateZ(0);
       transform-style: preserve-3d;
       cursor: pointer;
@@ -1129,7 +1176,7 @@
       transition-timing-function: var(--ease-spatial), var(--ease-spatial), ease-out;
     }
     .iso-slab[data-active="true"] {
-      box-shadow: 0 0 0 1.5px var(--cyan), 0 10px 0 #c5d9f5, 0 26px 42px -12px oklch(0.54 0.18 258 / 0.25);
+      box-shadow: 0 0 0 1.5px var(--cyan), 0 8px 4px -1px #c5d9f5, 0 26px 42px -12px oklch(0.54 0.18 258 / 0.22);
     }
     .iso-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .iso-slab strong { display: block; font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); }
@@ -1253,7 +1300,7 @@
       border-radius: 16px;
       background: #ffffff;
       border: 1px solid transparent;
-      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.1), 0 5px 0 #d5d5df, 0 14px 24px -8px oklch(0.18 0.02 285 / 0.16);
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.1), 0 4px 2px -1px #d5d5df, 0 14px 24px -8px oklch(0.18 0.02 285 / 0.16);
       transition-property: transform, box-shadow;
       transition-duration: 150ms;
       transition-timing-function: ease-out;
@@ -1266,7 +1313,7 @@
     @media (hover: hover) {
       .keycap-tile:hover {
         transform: translateY(2px);
-        box-shadow: 0 0 0 1px oklch(0.54 0.18 258 / 0.38), 0 3px 0 #d5d5df, 0 8px 16px -6px oklch(0.18 0.02 285 / 0.18);
+        box-shadow: 0 0 0 1px oklch(0.54 0.18 258 / 0.38), 0 2px 2px -1px #d5d5df, 0 8px 16px -6px oklch(0.18 0.02 285 / 0.18);
       }
     }
     .key-cap {
@@ -1381,20 +1428,112 @@
     /* ============================================================
        RESPONSIVE BREAKPOINTS
        ============================================================ */
+    .qr-card {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 18px 22px;
+      border-radius: 20px;
+      background: #ffffff;
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.1), 0 18px 38px -12px oklch(0.18 0.02 285 / 0.18);
+    }
+    .qr-card > img {
+      width: min(210px, 19vw);
+      height: min(210px, 19vw);
+      flex-shrink: 0;
+      display: block;
+      border-radius: 12px;
+      image-rendering: pixelated;
+    }
+    .keycaps-bento--compact {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .keycaps-bento--compact .keycap-tile {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      padding: 10px 8px;
+    }
+    .keycaps-bento--compact .key-cap {
+      min-width: 40px;
+      padding: 6px 8px;
+      font-size: 0.8125rem;
+    }
+    .keycaps-bento--compact .keycap-label {
+      font-size: 0.78rem;
+    }
+    .qr-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .qr-copy .repo-float {
+      white-space: nowrap;
+      font-size: 0.78rem;
+      padding: 5px 12px;
+    }
+    .qr-cta {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .qr-sub {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .feature-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .feature-line {
+      padding-top: 14px;
+      border-top: 2px solid oklch(0.18 0.02 285 / 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .feature-line strong {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .feature-line span {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+    .metrics-bento--wide {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 28px;
+      width: 100%;
+    }
+    @media (max-width: 1024px) {
+      .metrics-bento--wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #persistent-stage[data-scene="2"] .stage-console-rig,
+      #persistent-stage[data-scene="4"] .stage-console-rig,
+      #persistent-stage[data-scene="5"] .stage-console-rig { transform: translate3d(0, -14.5vh, 0) scale(1); }
+      #persistent-stage[data-scene="3"] .stage-coverflow-wrap { transform: translate3d(0, 2vh, 0) scale(0.88); }
+      #persistent-stage[data-scene="6"] .stage-console-rig { transform: translate3d(0, -12.5vh, 0) scale(1); }
+      #persistent-stage[data-scene="6"] .console-chassis { transform: rotateX(28deg) rotateZ(-8deg) scale(0.68); }
+      #persistent-stage[data-scene="8"] .stage-console-rig { transform: translate3d(0, -14.5vh, 0) scale(1); }
+      #persistent-stage[data-scene="8"] .console-chassis { transform: rotateY(-4deg) rotateX(2deg) scale(1); }
+    }
     @media (max-width: 1024px) {
       .slide { inset: 64px 20px 74px 20px; padding-bottom: 24px; overflow-y: auto; overflow-x: clip; justify-content: flex-start; scrollbar-width: thin; scrollbar-color: oklch(1 0 0 / 0.2) transparent; }
       .hero-grid, .showcase-grid, .eng-grid, .demo-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; height: auto; flex: none; }
-      .stage-slot { min-height: 274px; }
+      .stage-slot { min-height: 230px; }
       .id-card-btn { width: min(230px, 56vw); }
       .stage-console-rig { width: min(410px, 86vw); }
       .console-meta { top: calc(100% + 10px); }
       #persistent-stage[data-scene="1"] .stage-id-wrap { transform: translate3d(0, 14vh, 40px) rotateY(-10deg) rotateX(4deg) scale(0.82); }
-      #persistent-stage[data-scene="2"] .stage-coverflow-wrap { transform: translate3d(0, 2vh, 0) scale(0.88); }
-      #persistent-stage[data-scene="3"] .stage-console-rig { transform: translate3d(0, -14.5vh, 0) scale(1); }
-      #persistent-stage[data-scene="4"] .stage-console-rig { transform: translate3d(0, -12.5vh, 0) scale(1); }
-      #persistent-stage[data-scene="4"] .console-chassis { transform: rotateX(28deg) rotateZ(-8deg) scale(0.68); }
-      #persistent-stage[data-scene="5"] .stage-console-rig { transform: translate3d(0, -14.5vh, 0) scale(1); }
-      #persistent-stage[data-scene="5"] .console-chassis { transform: rotateY(-4deg) rotateX(2deg) scale(1); }
       .iso-slab { width: 100%; }
     }
 
@@ -1402,9 +1541,24 @@
       .top-bar { left: 16px; right: 16px; top: 10px; }
       .top-meta .micro-badge { display: none; }
       .slide { inset: 56px 18px 76px 18px; padding-bottom: 24px; }
-      .stage-slot { min-height: 266px; }
+      .stage-slot { min-height: 224px; }
       .showcase-grid { gap: 12px; }
-      .mascot-bento { gap: 10px; }
+      .showcase-right {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .showcase-badges {
+      justify-content: center;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: oklch(1 0 0 / 0.78);
+      box-shadow: 0 0 0 1px oklch(0.18 0.02 285 / 0.08);
+      backdrop-filter: blur(12px);
+      font-size: 0.8rem;
+    }
+
+    .mascot-bento { gap: 10px; }
       .mascot-cell { padding: 12px 10px; }
       .mascot-cell img { width: 44px; height: 44px; }
       .dock { padding: 5px 8px; gap: 6px; }
@@ -1494,46 +1648,67 @@
           <div class="iso-stack" id="archSlabs" aria-label="Camadas isométricas da arquitetura"></div>
         </div>
 
-        <div class="console-meta console-meta--s3 meta-strip" id="cinemaBadges"></div>
         <div class="console-meta console-meta--s4 meta-strip" id="archBadges" role="tabpanel" aria-live="polite"></div>
-        <a class="console-meta console-meta--s5 repo-float" id="repoFloatLink" href="https://github.com/daniloofrs/Fake-id" target="_blank" rel="noopener noreferrer">
-          <img src="../../assets/ui/fake_id_symbol.png" alt="F-ID" />
-          <span>github.com/daniloofrs/Fake-id</span>
-        </a>
       </div>
     </div>
   </div>
 
   <main class="deck-viewport" id="deck">
-    <!-- CENA 1: HERO 3D (TIPOGRAFIA + PALCO) -->
-    <section class="slide is-active" data-tag="Palco 3D · Identidade" data-note="0:00 – 0:15 | Somos Danilo, Gabriel e João. Fake ID começa quando Fogell falsifica um ID do Havaí dizendo ser feiticeiro da Terra-616, rasgando 11 dimensões até voltar para casa. Aperte a seta → para avançar!">
+    <!-- CENA 1: CAPA (DANILO) -->
+    <section class="slide is-active" data-tag="01 · Danilo · Capa" data-note="[DANILO · ~15s] Apresentar a equipe (Danilo, Gabriel e João — CC UNIESP). Gancho: todo mundo conhece o McLovin tentando comprar bebida com ID falso do Havaí; no nosso jogo essa mentira abre 11 universos até a nossa própria sala na UNIESP.">
       <div class="hero-grid">
         <div class="slide-copy">
           <h1 class="hero-h1">Um Fake ID.<br /><span class="cyan">Onze Dimensões.</span></h1>
-          <p class="hero-one-liner">Aventura top-down 2D em Python + Pygame-CE a 60&nbsp;FPS.</p>
+          <p class="hero-one-liner">Você só queria comprar bebida. Agora precisa sobreviver a 11 universos em 5 minutos até chegar à UNIESP.</p>
           <div class="meta-strip">
             <span>Danilo · Gabriel · João</span>
             <span class="meta-sep" aria-hidden="true">/</span>
             <span>UNIESP · CC 2026</span>
-            <span class="micro-badge micro-badge--cyan">640×360 → 1080p</span>
+            <span class="micro-badge micro-badge--cyan">Python + Pygame-CE</span>
           </div>
         </div>
         <div class="stage-slot" aria-hidden="true"></div>
       </div>
     </section>
 
-    <!-- CENA 2: COVERFLOW 3D (CABEÇALHO + TRILHO) -->
-    <section class="slide is-next" data-tag="Coverflow 3D · 11 Fases" data-note="0:15 – 0:35 | Não é roguelike: são 11 dimensões fixas em ordem determinística, sem morte permanente. O carrossel 3D alterna as fases automaticamente enquanto você explica os gimmicks e a progressão.">
+    <!-- CENA 2: DILEMA IA VS MÃO (GABRIEL) -->
+    <section class="slide is-next" data-tag="02 · Gabriel · Agentes de IA" data-note="[GABRIEL · ~25s] Contar o dilema real: escrever tudo na mão ou trabalhar com agentes de IA. Escolhemos dirigir agentes de IA para entregar um jogo completo do zero no 2º período, mantendo a equipe no papel de arquitetos (definindo regras, revisando e testando).">
+      <div class="scene-head">
+        <h2 class="scene-title">Fazer na mão ou dirigir agentes de IA?</h2>
+        <div class="meta-strip">
+          <span class="micro-badge micro-badge--gold">Escolha do Projeto</span>
+          <span class="meta-item">Python + Pygame-CE do zero</span>
+        </div>
+      </div>
+
+      <div class="showcase-grid">
+        <div class="stage-slot" aria-hidden="true"></div>
+
+        <div class="feature-stack">
+          <div class="feature-line">
+            <strong>O dilema de desenvolver no 2º período</strong>
+            <span>Criar 11 fases, IA de chefes, UI e áudio na mão levaria meses.</span>
+          </div>
+          <div class="feature-line">
+            <strong>Nossa escolha: dirigir agentes de IA</strong>
+            <span>Nós definimos arquitetura, regras fixas e visão de produto — a IA acelerou a execução.</span>
+          </div>
+          <div class="feature-line">
+            <strong>Engenharia guiada por regras e revisão</strong>
+            <span>Nada de código solto: cada mudança passou por testes e validação visual real.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENA 3: 11 DIMENSÕES IN-GAME (GABRIEL) -->
+    <section class="slide is-next" data-tag="03 · Gabriel · 11 Dimensões" data-note="[GABRIEL · ~35s] Apontar os prints reais in-game no Coverflow. Mostrar que cada um dos 11 universos tem uma mecânica única de arena: esporos (TLoU), totem de gelo (GoW), TNT (Minecraft), fliperama (FNAF), molas (Sonic), reator Stark... até o Shadow McLovin.">
       <div class="coverflow-scene">
         <div class="scene-head">
-          <h2 class="scene-title">11 dimensões fixas em ordem determinística.</h2>
+          <h2 class="scene-title">11 dimensões. Cada universo com sua regra.</h2>
           <div class="meta-strip">
-            <span class="micro-badge micro-badge--gold">Zero Roguelike</span>
-            <span class="meta-item"><span class="pixel-tag pixel-tag--cyan">HP</span> 100 → 150</span>
-            <span class="meta-sep" aria-hidden="true">/</span>
-            <span class="meta-item"><span class="pixel-tag">ATK</span> 15 → 50</span>
-            <span class="meta-sep" aria-hidden="true">/</span>
-            <span class="meta-item"><span class="pixel-tag pixel-tag--cyan">RES</span> 0 → 40%</span>
+            <span class="micro-badge micro-badge--cyan">11 Fases In-Game</span>
+            <span>Mecânica e recompensa únicas por arena</span>
           </div>
         </div>
 
@@ -1543,49 +1718,113 @@
       </div>
     </section>
 
-    <!-- CENA 3: GAMEPLAY + MASCOT BENTO GRID -->
-    <section class="slide is-next" data-tag="Gameplay 3D · Mascotes" data-note="0:35 – 0:55 | O monitor 3D alterna automaticamente entre Deflexão [Q], Combate Fase 06, Códice Multiversal e Sala de Som 8-bit. Os 4 mascotes à direita atacam de forma passiva.">
+    <!-- CENA 4: COMBATE 2.0 & MASCOTES (JOÃO) -->
+    <section class="slide is-next" data-tag="04 · João · Combate & Mascotes" data-note="[JOÃO · ~35s] Combate 2.0: troca rápida entre Lâmina do Caos, Picareta e Teia Stark [E]. Supremo [Q] reflete projéteis em área e salva os mascotes. 4 mascotes passivos (Freddy, Tails, Woody, Mini Dino) atacam sozinhos por você.">
       <div class="scene-head">
-        <h2 class="scene-title">Combate 2.0, mascotes passivos e som 8-bit.</h2>
-        <div class="badge-row" id="cinemaTabs" aria-label="Telas reais do jogo"></div>
+        <h2 class="scene-title">Devolva balas com [Q] e lute em grupo.</h2>
+        <div class="badge-row" id="cinemaTabs" aria-label="Telas de combate do jogo"></div>
       </div>
 
       <div class="showcase-grid">
         <div class="stage-slot" aria-hidden="true"></div>
 
-        <div class="mascot-bento">
-          <div class="bento-card mascot-cell">
-            <img src="../../assets/sprites/pet_freddy.png" alt="Mascote Freddy" />
-            <strong class="mascot-name">Freddy</strong>
-            <span class="pixel-tag">F04 · Laser</span>
-          </div>
-          <div class="bento-card mascot-cell">
-            <img src="../../assets/sprites/pet_tails.png" alt="Mascote Tails" />
-            <strong class="mascot-name">Tails</strong>
-            <span class="pixel-tag pixel-tag--cyan">F05 · Cinético</span>
-          </div>
-          <div class="bento-card mascot-cell">
-            <img src="../../assets/sprites/pet_woody.png" alt="Mascote Woody" />
-            <strong class="mascot-name">Woody</strong>
-            <span class="pixel-tag">F09 · Precisão</span>
-          </div>
-          <div class="bento-card mascot-cell">
-            <img src="../../assets/sprites/pet_dino.png" alt="Mascote Mini Dino" />
-            <strong class="mascot-name">Mini Dino</strong>
-            <span class="pixel-tag pixel-tag--cyan">F10 · Mordida</span>
+        <div class="showcase-right">
+          <div class="meta-strip showcase-badges" id="cinemaBadges"></div>
+
+          <div class="mascot-bento">
+            <div class="mascot-cell">
+              <img src="../../assets/sprites/pet_freddy.png" alt="Mascote Freddy" />
+              <strong class="mascot-name">Freddy</strong>
+              <span class="pixel-tag">F04 · Laser</span>
+            </div>
+            <div class="mascot-cell">
+              <img src="../../assets/sprites/pet_tails.png" alt="Mascote Tails" />
+              <strong class="mascot-name">Tails</strong>
+              <span class="pixel-tag pixel-tag--cyan">F05 · Cinético</span>
+            </div>
+            <div class="mascot-cell">
+              <img src="../../assets/sprites/pet_woody.png" alt="Mascote Woody" />
+              <strong class="mascot-name">Woody</strong>
+              <span class="pixel-tag">F09 · Precisão</span>
+            </div>
+            <div class="mascot-cell">
+              <img src="../../assets/sprites/pet_dino.png" alt="Mascote Mini Dino" />
+              <strong class="mascot-name">Mini Dino</strong>
+              <span class="pixel-tag pixel-tag--cyan">F10 · Mordida</span>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- CENA 4: ARQUITETURA + BENTO METRICS -->
-    <section class="slide is-next" data-tag="Arquitetura & Métricas" data-note="0:55 – 1:15 | Fases são dicionários puros em levels/ separados da máquina de 18 estados. Áudio chiptune nasce em RAM sem MP3, garantido por 384 testes unitários.">
+    <!-- CENA 5: ÁUDIO 8-BIT POR MATEMÁTICA (JOÃO) -->
+    <section class="slide is-next" data-tag="05 · João · Sound Test & Áudio" data-note="[JOÃO · ~30s] Focar na curiosidade técnica: não existe nenhum MP3 ou WAV no jogo. Todas as trilhas e os 28 efeitos sonoros são sintetizados matematicamente em RAM a 22.050 Hz, com o equalizador 8-bit tocando ao vivo no Sound Test.">
       <div class="scene-head">
-        <h2 class="scene-title">Dados puros desacoplados e áudio sintetizado em RAM.</h2>
+        <h2 class="scene-title">Trilha 8-bit criada por matemática — zero MP3.</h2>
+        <div class="meta-strip">
+          <span class="micro-badge micro-badge--cyan">Sound Test + Equalizador</span>
+          <span>Síntese em RAM · 22.050 Hz</span>
+        </div>
+      </div>
+
+      <div class="showcase-grid">
+        <div class="stage-slot" aria-hidden="true"></div>
+
+        <div class="feature-stack">
+          <div class="feature-line">
+            <strong>Nenhum arquivo de áudio em disco</strong>
+            <span>Zero .mp3 e zero .wav — o jogo inteiro pesa leve e não depende de packs externos.</span>
+          </div>
+          <div class="feature-line">
+            <strong>Ondas quadradas, triângulo e ruído em código</strong>
+            <span>Música adaptativa e 28 efeitos sonoros calculados na hora direto na memória RAM.</span>
+          </div>
+          <div class="feature-line">
+            <strong>Equalizador 8-bit ao vivo no Sound Test</strong>
+            <span>Jukebox com 13 faixas das dimensões e visualização de 12 bandas em tempo real.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENA 6: ARQUITETURA DESACOPLADA (DANILO) -->
+    <section class="slide is-next" data-tag="06 · Danilo · Arquitetura" data-note="[DANILO · ~25s] Falar apenas da arquitetura técnica em Python + Pygame-CE sem Unity nem Godot: levels/level_01..11.py guarda só dados puros (zero lógica de jogo), isolado do motor de 18 estados a 60 FPS e áudio/save.">
+      <div class="scene-head">
+        <h2 class="scene-title">Sem Unity, sem Godot. Código desacoplado.</h2>
+        <div class="meta-strip">
+          <span class="micro-badge micro-badge--cyan">3 Camadas Isoladas</span>
+          <span>Zero lógica nos arquivos de fase</span>
+        </div>
+      </div>
+
+      <div class="eng-grid">
+        <div class="stage-slot" aria-hidden="true"></div>
+
+        <div class="feature-stack">
+          <div class="feature-line">
+            <strong>Dados puros em <span class="pixel-tag pixel-tag--cyan">levels/level_01..11.py</span></strong>
+            <span>Background, spawns, objetivos e recompensas sem acoplamento.</span>
+          </div>
+          <div class="feature-line">
+            <strong>Motor de 18 estados em <span class="pixel-tag">main.py</span></strong>
+            <span>Delta-time cravado a 60 FPS, IA de chefes e Safe Room Cap 5.5.</span>
+          </div>
+          <div class="feature-line">
+            <strong>Serviços isolados de Áudio &amp; Save</strong>
+            <span>Síntese em memória e persistência atômica testáveis sem janela.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENA 7: HISTÓRIA DE REFATORAÇÃO, 173 COMMITS & 393 TESTES (DANILO) -->
+    <section class="slide is-next" data-tag="07 · Danilo · 173 Commits & Testes" data-note="[DANILO · ~25s] Mostrar o print real do histórico do GitHub com 173 commits e contar a história do desenvolvimento: quantas rodadas de teste, auditoria de bugs e refatoração foram necessárias até chegar nos 393 testes unittest verdes a 60 FPS e gerar o FakeID.exe.">
+      <div class="scene-head">
+        <h2 class="scene-title">173 commits e várias refatorações até 393 testes verdes.</h2>
         <div class="meta-strip">
           <span class="micro-badge micro-badge--gold">GitHub Actions CI</span>
           <span class="meta-sep" aria-hidden="true">/</span>
-          <span>FakeID.exe PyInstaller</span>
+          <span>FakeID.exe (PyInstaller)</span>
         </div>
       </div>
 
@@ -1593,19 +1832,19 @@
         <div class="stage-slot" aria-hidden="true"></div>
 
         <div class="metrics-bento">
-          <div class="bento-card metric-bento-card">
-            <div class="metric-val gold">11</div>
-            <span class="metric-label">Fases Fixas Determinísticas</span>
+          <div class="metric-bento-card">
+            <div class="metric-val gold">173</div>
+            <span class="metric-label">Commits no Repositório Git</span>
           </div>
-          <div class="bento-card metric-bento-card">
-            <div class="metric-val cyan">60 FPS</div>
-            <span class="metric-label">Escala 3× 1080p Pixel-Perfect</span>
-          </div>
-          <div class="bento-card metric-bento-card">
-            <div class="metric-val gold">384</div>
+          <div class="metric-bento-card">
+            <div class="metric-val cyan">393</div>
             <span class="metric-label">Testes Automatizados Unittest</span>
           </div>
-          <div class="bento-card metric-bento-card">
+          <div class="metric-bento-card">
+            <div class="metric-val gold">60 FPS</div>
+            <span class="metric-label">640×360 → 1080p Pixel-Perfect</span>
+          </div>
+          <div class="metric-bento-card">
             <div class="metric-val cyan">0</div>
             <span class="metric-label">MP3s Externos (Síntese RAM)</span>
           </div>
@@ -1613,14 +1852,14 @@
       </div>
     </section>
 
-    <!-- CENA 5: PALCO DEMO AO VIVO -->
-    <section class="slide is-next" data-tag="Demo ao Vivo" data-note="1:15 – 1:30+ | Encerre mostrando a Cena Final dentro da sala da UNIESP e dê Alt+Tab para rodar python main.py com F8 Imortal e F9 Pular Fase.">
+    <!-- CENA 8: DEMO AO VIVO & QR CODE (DANILO / TODOS) -->
+    <section class="slide is-next" data-tag="08 · Todos · Demo & QR Code" data-note="[DANILO / TODOS · ~30s+] Teaser da nossa sala da UNIESP (Prof. Ravel e equipe em pixel art). Convidar a turma a escanear o QR Code grande na tela para baixar e tentar bater o Rank Global. Dar Alt+Tab para python main.py (F8 Imortal / F9 Pular Fase).">
       <div class="scene-head">
-        <h2 class="scene-title">Modo Apresentação pronto para o palco.</h2>
+        <h2 class="scene-title">Zere em 5 minutos. Bata o Rank Global.</h2>
         <div class="meta-strip">
           <span class="micro-badge micro-badge--gold">Alt+Tab → python main.py</span>
           <span class="meta-sep" aria-hidden="true">/</span>
-          <span>Win32 DPI-Aware</span>
+          <span>Teaser: Sala da UNIESP</span>
         </div>
       </div>
 
@@ -1628,31 +1867,23 @@
         <div class="stage-slot" aria-hidden="true"></div>
 
         <div class="demo-controls">
-          <div class="keycaps-bento">
-            <div class="keycap-tile"><span class="key-cap">F8</span><span class="keycap-label">Imortal</span></div>
-            <div class="keycap-tile"><span class="key-cap">F9</span><span class="keycap-label">Pular Fase</span></div>
-            <div class="keycap-tile"><span class="key-cap">M</span><span class="keycap-label">Mute Áudio</span></div>
-            <div class="keycap-tile"><span class="key-cap">F11</span><span class="keycap-label">Tela Cheia</span></div>
+          <div class="qr-card">
+            <img src="img/qrcode_repo.png" alt="QR Code grande para o repositório GitHub de Fake ID" />
+            <div class="qr-copy">
+              <span class="qr-cta">Escaneie para baixar e jogar</span>
+              <span class="qr-sub">Aponte a câmera do fundo da sala para abrir o repositório oficial.</span>
+              <a class="repo-float" id="repoFloatLink" href="https://github.com/daniloofrs/fake-id" target="_blank" rel="noopener noreferrer" style="margin: 4px 0 0; align-self: flex-start;">
+                <img src="../../assets/ui/fake_id_symbol.png" alt="F-ID" />
+                <span>github.com/daniloofrs/fake-id</span>
+              </a>
+            </div>
           </div>
 
-          <div class="bento-card gameplay-box">
-            <div class="gameplay-title">
-              <span class="pixel-tag">Gameplay</span>
-              <span>Teclado · Combate 2.0</span>
-            </div>
-            <div class="meta-strip">
-              <span class="meta-item"><span class="pixel-tag">WASD</span> Mover</span>
-              <span class="meta-sep" aria-hidden="true">·</span>
-              <span class="meta-item"><span class="pixel-tag pixel-tag--cyan">J / Espaço</span> Atacar</span>
-              <span class="meta-sep" aria-hidden="true">·</span>
-              <span class="meta-item"><span class="pixel-tag">K / Shift</span> Dash</span>
-              <span class="meta-sep" aria-hidden="true">·</span>
-              <span class="meta-item"><span class="pixel-tag pixel-tag--cyan">Q</span> Supremo</span>
-              <span class="meta-sep" aria-hidden="true">·</span>
-              <span class="meta-item"><span class="pixel-tag">Tab</span> Arma</span>
-              <span class="meta-sep" aria-hidden="true">·</span>
-              <span class="meta-item"><span class="pixel-tag pixel-tag--cyan">E</span> Teia</span>
-            </div>
+          <div class="keycaps-bento keycaps-bento--compact">
+            <div class="keycap-tile"><span class="key-cap">F8</span><span class="keycap-label">Imortal</span></div>
+            <div class="keycap-tile"><span class="key-cap">F9</span><span class="keycap-label">Pular Fase</span></div>
+            <div class="keycap-tile"><span class="key-cap">M</span><span class="keycap-label">Mute</span></div>
+            <div class="keycap-tile"><span class="key-cap">F11</span><span class="keycap-label">Tela Cheia</span></div>
           </div>
         </div>
       </div>
@@ -1677,24 +1908,25 @@
   <script>
     (function () {
       const DIMENSIONS = [
-        { code: "F01", short: "TLoU", name: "Zona de Quarentena (TLoU)", img: "../../assets/fases/FASE-1-TLOU.jpg", gimmick: "Esporos + Barris", reward: "+20 HP & +10% Res" },
-        { code: "F02", short: "GoW", name: "Reino Nórdico (GoW)", img: "../../assets/fases/FASE-2-GOW.jpg", gimmick: "Totem Criogênico", reward: "+10 ATK & Lâmina do Caos" },
-        { code: "F03", short: "Minecraft", name: "Mina Cúbica (Minecraft)", img: "../../assets/fases/FASE-3-MINECRAFT.jpg", gimmick: "Blocos + TNT", reward: "+15% Def & Picareta" },
-        { code: "F04", short: "FNAF", name: "Pizzaria (FNAF)", img: "../../assets/fases/fase-4-FNAF.jpg", gimmick: "Fliperama Fazbear", reward: "Mascote Freddy" },
-        { code: "F05", short: "Sonic", name: "Colina Verde (Sonic)", img: "../../assets/fases/FASE-5-SONIC.jpg", gimmick: "Molas Supersônicas", reward: "+0.5 Vel & Mascote Tails" },
-        { code: "F06", short: "Vingadores", name: "Wakanda (Vingadores)", img: "../../assets/fases/FASE-6-VINGADORES.jpg", gimmick: "Reator Arc Stark", reward: "Teia Stark [E] & +10 ATK" },
-        { code: "F07", short: "Slasher", name: "Acampamento (Slasher)", img: "../../assets/fases/FASE-7-SLASHER.jpg", gimmick: "Armadilha de Urso", reward: "+0.3 Vel & Faca Myers" },
-        { code: "F08", short: "Clube", name: "Porão (Clube da Luta)", img: "../../assets/fases/FASE-8-CLUBE-LUTA.jpg", gimmick: "Lixívia Cáustica", reward: "+15 Dano Físico" },
-        { code: "F09", short: "Toy Story", name: "Quarto (Toy Story)", img: "../../assets/fases/FASE-9-TOY-STORY.jpg", gimmick: "Barricada Lego", reward: "+30 HP & Mascote Woody" },
-        { code: "F10", short: "Jurassic", name: "Parque (Jurassic Park)", img: "../../assets/fases/FASE-10-JURASSIC.jpg", gimmick: "Cerca Elétrica", reward: "+15% Res & Mini Dino" },
-        { code: "F11", short: "Street", name: "Torneio (Street Fighter)", img: "img/cap_fase_11_boss.png", gimmick: "Shadow McLovin", reward: "Cena Final UNIESP" }
+        { code: "F01", short: "TLoU", name: "Zona de Quarentena (TLoU)", img: "img/fase_01_ingame.png", gimmick: "Esporos + Barris", reward: "+20 HP & +10% Res" },
+        { code: "F02", short: "GoW", name: "Reino Nórdico (GoW)", img: "img/fase_02_ingame.png", gimmick: "Totem Criogênico", reward: "+10 ATK & Lâmina do Caos" },
+        { code: "F03", short: "Minecraft", name: "Mina Cúbica (Minecraft)", img: "img/fase_03_ingame.png", gimmick: "Blocos + TNT", reward: "+15% Def & Picareta" },
+        { code: "F04", short: "FNAF", name: "Pizzaria (FNAF)", img: "img/fase_04_ingame.png", gimmick: "Fliperama Fazbear", reward: "Mascote Freddy" },
+        { code: "F05", short: "Sonic", name: "Colina Verde (Sonic)", img: "img/fase_05_ingame.png", gimmick: "Molas Supersônicas", reward: "+0.5 Vel & Mascote Tails" },
+        { code: "F06", short: "Vingadores", name: "Wakanda (Vingadores)", img: "img/fase_06_ingame.png", gimmick: "Reator Arc Stark", reward: "Teia Stark [E] & +10 ATK" },
+        { code: "F07", short: "Slasher", name: "Acampamento (Slasher)", img: "img/fase_07_ingame.png", gimmick: "Armadilha de Urso", reward: "+0.3 Vel & Faca Myers" },
+        { code: "F08", short: "Clube", name: "Porão (Clube da Luta)", img: "img/fase_08_ingame.png", gimmick: "Lixívia Cáustica", reward: "+15 Dano Físico" },
+        { code: "F09", short: "Toy Story", name: "Quarto (Toy Story)", img: "img/fase_09_ingame.png", gimmick: "Barricada Lego", reward: "+30 HP & Mascote Woody" },
+        { code: "F10", short: "Jurassic", name: "Parque (Jurassic Park)", img: "img/fase_10_ingame.png", gimmick: "Cerca Elétrica", reward: "+15% Res & Mini Dino" },
+        { code: "F11", short: "Street", name: "Torneio (Street Fighter)", img: "img/fase_11_ingame.png", gimmick: "Shadow McLovin", reward: "Cena Final UNIESP" }
       ];
 
-      const SHOWCASE_VIEWS = [
+      const F01_VIEW = { img: "img/fase_01_ingame.png", alt: "Dimensão 01 in-game: Zona de Quarentena" };
+      const SOUND_TEST_VIEW = { img: "img/cap_sound_test.png", alt: "Sala Retrô Sound Test e Equalizador 8-bit" };
+      const COMMITS_VIEW = { img: "img/cap_commits_github.png", alt: "Histórico real do repositório GitHub com 173 commits" };
+      const GAMEPLAY_VIEWS = [
         { label: "Deflexão [Q]", img: "../../tests/screenshots/smoke_deflect_reflect.png", alt: "Supremo refletindo projéteis", badges: ["[Q] Autoridade", "45 AoE Deflect", "Salva Mascotes", "Invulnerável"] },
-        { label: "Combate F06", img: "img/cap_fase_06_combate.png", alt: "Combate Fase 06 com Codec ativo", badges: ["[Tab] Arsenal", "[E] Teia Stark", "Codec 140.85 MHz", "Fase 06"] },
-        { label: "Códice", img: "img/cap_codice.png", alt: "Códice Multiversal interativo", badges: ["11 Bestiários", "Arsenal Mítico", "8 Conquistas", "Lore McLovin"] },
-        { label: "Sound Test", img: "img/cap_sound_test.png", alt: "Sala Retrô Sound Test 8-bit", badges: ["Synth 22.050 Hz", "EQ 12 Bandas", "0 MP3 Externos", "Jukebox"] }
+        { label: "Combate F06", img: "img/cap_fase_06_combate.png", alt: "Combate Fase 06 com Codec ativo", badges: ["[Tab] Arsenal", "[E] Teia Stark", "Codec 140.85 MHz", "Fase 06"] }
       ];
 
       const ARCH_LAYERS = [
@@ -1785,18 +2017,21 @@
         persistentStage.dataset.scene = String(idx + 1);
         stageIdWrap.inert = idx !== 0;
         stageIdWrap.setAttribute("aria-hidden", String(idx !== 0));
-        stageCoverflowWrap.inert = idx !== 1;
-        stageCoverflowWrap.setAttribute("aria-hidden", String(idx !== 1));
-        stageConsoleRig.setAttribute("aria-hidden", String(idx < 2));
-        archSlabsEl.inert = idx !== 3;
-        archSlabsEl.setAttribute("aria-hidden", String(idx !== 3));
-        repoFloatLink.inert = idx !== 4;
-        repoFloatLink.setAttribute("aria-hidden", String(idx !== 4));
-        cfCaptionHud.setAttribute("aria-hidden", String(idx !== 1));
-        cinemaImgEl.setAttribute("aria-hidden", String(idx < 2));
-        cinemaBadgesEl.setAttribute("aria-hidden", String(idx !== 2));
-        archBadgesEl.setAttribute("aria-hidden", String(idx !== 3));
-        const targetScreen = idx === 4 ? DEMO_VIEW : SHOWCASE_VIEWS[viewIdx];
+        stageCoverflowWrap.inert = idx !== 2;
+        stageCoverflowWrap.setAttribute("aria-hidden", String(idx !== 2));
+        const hasMonitor = idx === 1 || idx === 3 || idx === 4 || idx === 5 || idx === 6 || idx === 7;
+        stageConsoleRig.setAttribute("aria-hidden", String(!hasMonitor));
+        archSlabsEl.inert = idx !== 5;
+        archSlabsEl.setAttribute("aria-hidden", String(idx !== 5));
+        cfCaptionHud.setAttribute("aria-hidden", String(idx !== 2));
+        cinemaImgEl.setAttribute("aria-hidden", String(!(idx === 1 || idx === 3 || idx === 4 || idx === 6 || idx === 7)));
+        archBadgesEl.setAttribute("aria-hidden", String(idx !== 5));
+        const targetScreen =
+          idx === 1 ? F01_VIEW :
+          idx === 4 ? SOUND_TEST_VIEW :
+          idx === 6 ? COMMITS_VIEW :
+          idx === 7 ? DEMO_VIEW :
+          GAMEPLAY_VIEWS[viewIdx];
         if (cinemaImgEl.getAttribute("src") !== targetScreen.img) {
           cinemaImgEl.src = targetScreen.img;
           cinemaImgEl.alt = targetScreen.alt;
@@ -1881,7 +2116,7 @@
         else if (e.key === "n" || e.key === "N") { toggleNotes(); }
         else if (e.key === "f" || e.key === "F") { toggleFullscreen(); }
         else if (e.key === "Escape" && notesDrawer.classList.contains("is-open")) { toggleNotes(false); }
-        else if (/^[1-5]$/.test(e.key)) { idx = Number(e.key) - 1; renderDeck(); }
+        else if (/^[1-8]$/.test(e.key)) { idx = Number(e.key) - 1; renderDeck(); }
       });
 
       /* Mouse Wheel & Touch Swipe Navigation */
@@ -1992,14 +2227,14 @@
       }
       window.addEventListener("resize", renderCoverflow);
 
-      /* Slide 3: 3D Cinema Auto-Switcher */
+      /* Slide 4: 3D Gameplay Auto-Switcher */
       const cinemaTabs = document.getElementById("cinemaTabs");
       const cinemaImg = document.getElementById("cinemaImg");
       const cinemaBadges = document.getElementById("cinemaBadges");
       let viewIdx = 0;
       const cinemaBtns = [];
 
-      SHOWCASE_VIEWS.forEach((v) => {
+      GAMEPLAY_VIEWS.forEach((v) => {
         const b = document.createElement("span");
         b.className = "btn";
         b.textContent = v.label;
@@ -2008,14 +2243,16 @@
       });
 
       function renderShowcase() {
-        const v = SHOWCASE_VIEWS[viewIdx];
-        cinemaImg.src = v.img;
-        cinemaImg.alt = v.alt;
+        const v = GAMEPLAY_VIEWS[viewIdx];
+        if (idx === 3) {
+          cinemaImg.src = v.img;
+          cinemaImg.alt = v.alt;
+        }
         cinemaBadges.innerHTML = v.badges.map((t, k) => k === 0
           ? `<span class="micro-badge micro-badge--cyan">${t}</span>`
           : `<span class="meta-item">${t}</span>`).join('<span class="meta-sep" aria-hidden="true">·</span>');
         cinemaBtns.forEach((b, i) => b.setAttribute("data-active", String(i === viewIdx)));
-        if (deckBooted) {
+        if (deckBooted && idx === 3) {
           pulseTransition(cinemaImg, [
             { opacity: 0.45, transform: "scale(1.03)" },
             { opacity: 1, transform: "scale(1)" }
@@ -2027,7 +2264,7 @@
         }
       }
 
-      /* Slide 4: 3D Isometric Slabs Auto-Highlight */
+      /* Slide 6: 3D Isometric Slabs Auto-Highlight */
       const archSlabs = document.getElementById("archSlabs");
       const archBadges = document.getElementById("archBadges");
       let archIdx = 0;
@@ -2056,13 +2293,13 @@
       /* Auto-Showcase timers (zero manual internal clicks needed) */
       if (!reducedMotionQuery.matches) {
         setInterval(() => {
-          if (idx === 1) { cfIndex = (cfIndex + 1) % DIMENSIONS.length; renderCoverflow(); }
+          if (idx === 2) { cfIndex = (cfIndex + 1) % DIMENSIONS.length; renderCoverflow(); }
         }, 2600);
         setInterval(() => {
-          if (idx === 2) { viewIdx = (viewIdx + 1) % SHOWCASE_VIEWS.length; renderShowcase(); }
+          if (idx === 3) { viewIdx = (viewIdx + 1) % GAMEPLAY_VIEWS.length; renderShowcase(); }
         }, 3200);
         setInterval(() => {
-          if (idx === 3) { archIdx = (archIdx + 1) % ARCH_LAYERS.length; renderArch(); }
+          if (idx === 5) { archIdx = (archIdx + 1) % ARCH_LAYERS.length; renderArch(); }
         }, 3000);
       }
 
@@ -2135,8 +2372,8 @@
         ring2.rotation.x = Math.PI / 3;
         ring3.rotation.y = Math.PI / 4;
         portalGroup.add(ring1, ring2, ring3);
-        portalGroup.position.set(idx === 0 ? 2.15 : 0.0, 0.1, -1.6);
-        const initPortalScale = idx === 0 ? 1.0 : idx === 1 ? 1.55 : 0.01;
+        portalGroup.position.set(2.15, 0.1, -1.6);
+        const initPortalScale = idx === 0 ? 1.0 : 0.01;
         portalGroup.scale.setScalar(initPortalScale);
         portalGroup.visible = initPortalScale > 0.08;
         scene.add(portalGroup);
@@ -2157,38 +2394,11 @@
         accentRing.rotation.x = Math.PI / 2;
         accentRing.position.y = -2.45;
         pedestalGroup.add(baseMesh, neckMesh, accentRing);
-        pedestalGroup.position.set(-2.0, 0, -0.8);
-        const initPedScale = (idx === 2 || idx === 4) ? 1.0 : 0.01;
+        pedestalGroup.position.set(-2.15, 0, -0.8);
+        const initPedScale = (idx === 1 || idx === 3 || idx === 4 || idx === 6 || idx === 7) ? 1.0 : 0.01;
         pedestalGroup.scale.setScalar(initPedScale);
         pedestalGroup.visible = initPedScale > 0.08;
         scene.add(pedestalGroup);
-
-        /* Actor C: 3D Physical Isometric Architecture Slabs (Scene 4) */
-        const slabsGroup = new THREE.Group();
-        const slabMeshes = [];
-        for (let i = 0; i < 3; i++) {
-          const mat = new THREE.MeshPhysicalMaterial({
-            color: 0xffffff,
-            roughness: 0.22,
-            metalness: 0.06,
-            clearcoat: 0.72,
-            clearcoatRoughness: 0.2,
-            emissive: new THREE.Color(0x0b63ce),
-            emissiveIntensity: i === 0 ? 0.14 : 0.02
-          });
-          const slab = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.16, 1.65), mat);
-          slab.position.set(0, (1 - i) * 0.65, (1 - i) * 0.32);
-          slab.castShadow = true;
-          slab.receiveShadow = true;
-          slabsGroup.add(slab);
-          slabMeshes.push(slab);
-        }
-        slabsGroup.position.set(-1.95, 0.05, -0.6);
-        slabsGroup.rotation.set(0.55, 0.25, -0.28);
-        const initSlabsScale = idx === 3 ? 1.0 : 0.01;
-        slabsGroup.scale.setScalar(initSlabsScale);
-        slabsGroup.visible = initSlabsScale > 0.08;
-        scene.add(slabsGroup);
 
         /* Actor D: Subtle Studio Depth Particles */
         const pCount = 100;
@@ -2216,9 +2426,12 @@
 
         const SCENE_CAM = [
           { x: 0.35, y: 0.22, z: 8.4, lx: 0.2, ly: 0.0 },
+          { x: -1.1, y: 0.22, z: 8.5, lx: -0.55, ly: -0.18 },
           { x: 0.0, y: 0.45, z: 10.6, lx: 0.0, ly: 0.05 },
           { x: -1.15, y: 0.25, z: 8.6, lx: -0.6, ly: -0.2 },
+          { x: -1.15, y: 0.25, z: 8.6, lx: -0.6, ly: -0.2 },
           { x: -1.45, y: 2.1, z: 7.9, lx: -0.9, ly: -0.1 },
+          { x: 0.0, y: 0.3, z: 9.2, lx: 0.0, ly: 0.0 },
           { x: -1.0, y: 0.18, z: 8.0, lx: -0.5, ly: -0.2 }
         ];
         const initCam = SCENE_CAM[idx] || SCENE_CAM[0];
@@ -2250,11 +2463,9 @@
           lookAtCurrent.y += (camTarget.ly - lookAtCurrent.y) * ease;
           camera.lookAt(lookAtCurrent);
 
-          /* Portal rings visibility & motion (Scenes 1 & 2) */
-          const portalTargetScale = idx === 0 ? 1.0 : idx === 1 ? 1.55 : 0.01;
-          const portalTargetX = idx === 0 ? 2.15 : 0.0;
+          /* Portal rings visibility & motion (Scene 1 only) */
+          const portalTargetScale = idx === 0 ? 1.0 : 0.01;
           portalGroup.scale.lerp(new THREE.Vector3(portalTargetScale, portalTargetScale, portalTargetScale), portalTargetScale < 0.1 ? 0.22 : ease);
-          portalGroup.position.x += (portalTargetX - portalGroup.position.x) * ease;
           portalGroup.visible = portalGroup.scale.x > 0.08;
           if (!reduced && portalGroup.visible) {
             ring1.rotation.z = t * 0.25;
@@ -2263,26 +2474,10 @@
             ring3.rotation.x = t * 0.18;
           }
 
-          /* Studio pedestal visibility (Scenes 3 & 5) */
-          const pedTargetScale = (idx === 2 || idx === 4) ? 1.0 : 0.01;
+          /* Studio pedestal visibility (Monitor scenes 2, 4, 5, 7, 8) */
+          const pedTargetScale = (idx === 1 || idx === 3 || idx === 4 || idx === 6 || idx === 7) ? 1.0 : 0.01;
           pedestalGroup.scale.lerp(new THREE.Vector3(pedTargetScale, pedTargetScale, pedTargetScale), pedTargetScale < 0.1 ? 0.22 : ease);
           pedestalGroup.visible = pedestalGroup.scale.x > 0.08;
-
-          /* 3D PBR Isometric Slabs (Scene 4) */
-          const slabsTargetScale = idx === 3 ? 1.0 : 0.01;
-          slabsGroup.scale.lerp(new THREE.Vector3(slabsTargetScale, slabsTargetScale, slabsTargetScale), slabsTargetScale < 0.1 ? 0.22 : ease);
-          slabsGroup.visible = slabsGroup.scale.x > 0.08;
-          if (slabsGroup.visible) {
-            slabMeshes.forEach((slab, i) => {
-              const active = i === archIdx;
-              const targetZ = (1 - i) * 0.32 + (active ? 0.36 : 0);
-              slab.position.z += (targetZ - slab.position.z) * 0.12;
-              slab.material.emissiveIntensity += ((active ? 0.14 : 0.01) - slab.material.emissiveIntensity) * 0.12;
-            });
-            if (!reduced) {
-              slabsGroup.rotation.y = 0.25 + Math.sin(t * 0.65) * 0.06;
-            }
-          }
 
           if (!reduced) {
             particles.rotation.y = t * 0.025;
