@@ -240,6 +240,8 @@ class UI:
         self.simbolo_vitoria: pygame.Surface | None = None
         self.simbolo_hud_supremo: pygame.Surface | None = None
         self._overlay_surf: pygame.Surface = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+        self._surf_fade_abertura: pygame.Surface = pygame.Surface((LARGURA, ALTURA))
+        self._surf_fade_abertura.fill((4, 6, 12))
         self._surf_vinheta_critica: pygame.Surface | None = None
         self._cursor_menu_y: float = 126.0
         self._ultimo_combo_hud: int = 0
@@ -5254,3 +5256,232 @@ class UI:
         pulso = 0.55 + 0.45 * math.sin(tick * 0.16)
         self._surf_vinheta_critica.set_alpha(max(80, min(255, int(255 * pulso))))
         surface.blit(self._surf_vinheta_critica, (0, 0))
+
+    def desenhar_abertura_pre_menu(
+        self,
+        surface: pygame.Surface,
+        tick: int = 0,
+        timer: int = 0,
+        duracao_total: int = 450,
+        etapa: int = 0,
+    ) -> None:
+        """
+        Renderiza a abertura cinematográfica/arcade pré-menu em 3 atos sem alocar
+        pygame.Surface por frame após o warm-up.
+        """
+        etapa_segura = max(0, min(2, int(etapa)))
+        cx = LARGURA // 2
+
+        # Fundo cósmico profundo + feixes volumétricos cacheados
+        surface.fill((7, 9, 17))
+        for fa in range(0, ALTURA, 12):
+            fator = fa / float(ALTURA)
+            cor_faixa = (
+                int(10 * (1.0 - fator) + 5 * fator),
+                int(14 * (1.0 - fator) + 7 * fator),
+                int(26 * (1.0 - fator) + 15 * fator),
+            )
+            pygame.draw.rect(surface, cor_faixa, (0, fa, LARGURA, 12))
+
+        if getattr(self, "_surf_godrays_hk", None) is not None:
+            surface.blit(self._surf_godrays_hk, (0, 0))
+
+        # Campo estelar determinístico em 2 camadas (zero alocação)
+        for i in range(28):
+            sx = (i * 53 + int(tick * (0.35 + (i % 3) * 0.2))) % LARGURA
+            sy = 26 + ((i * 31 + (i % 5) * 19) % (ALTURA - 70))
+            cor_s = (0, 230, 255) if i % 3 == 0 else ((241, 196, 15) if i % 4 == 0 else (180, 200, 230))
+            tam_s = 2 if i % 5 == 0 else 1
+            pygame.draw.rect(surface, cor_s, (sx, sy, tam_s, tam_s))
+
+        # Halo aditivo cacheado com chaves fixas por etapa
+        cores_halo = ((255, 165, 45), (0, 225, 255), (255, 215, 50))
+        try:
+            from efeitos import desenhar_halo_luz
+            desenhar_halo_luz(surface, cx, 138, 64, cores_halo[etapa_segura], alpha_max=48)
+        except Exception:
+            pass
+
+        # --- Ato Visual da Abertura ---
+        if etapa_segura == 0:
+            # Etapa 0: Selo Acadêmico UNIESP & Portal Multiversal
+            cy_p = 136
+            for i in range(16):
+                ang = math.radians(i * 22.5 + tick * 2.2)
+                r_arc = 54 + 5 * math.sin(tick * 0.1 + i)
+                ax = round(cx + math.cos(ang) * r_arc)
+                ay = round(cy_p + math.sin(ang) * r_arc)
+                pygame.draw.rect(surface, (255, 175, 40) if i % 2 == 0 else CIANO, (ax - 1, ay - 1, 3, 3))
+
+            if getattr(self, "sprite_portal_estranho", None) is not None:
+                p_rect = self.sprite_portal_estranho.get_rect(center=(cx, cy_p))
+                surface.blit(self.sprite_portal_estranho, p_rect)
+            else:
+                pygame.draw.circle(surface, (255, 145, 30), (cx, cy_p), 40, 2)
+                pygame.draw.circle(surface, CIANO, (cx, cy_p), 31, 1)
+
+            if getattr(self, "simbolo_vitoria", None) is not None:
+                s_rect = self.simbolo_vitoria.get_rect(center=(cx, cy_p))
+                surface.blit(self.simbolo_vitoria, s_rect)
+
+            badge = pygame.Rect(cx - 156, 204, 312, 24)
+            pygame.draw.rect(surface, (12, 18, 32), badge, border_radius=4)
+            pygame.draw.rect(surface, AMARELO, badge, 1, border_radius=4)
+            self._texto(
+                surface,
+                "UNIESP • SISTEMAS DE INFORMAÇÃO",
+                self.fonte_hud_bold,
+                AMARELO,
+                center=badge.center,
+            )
+            self._texto(
+                surface,
+                "APRESENTA UMA PRODUÇÃO MULTIVERSE ARCADE",
+                self.fonte_hud,
+                (195, 225, 245),
+                center=(cx, 248),
+            )
+
+        elif etapa_segura == 1:
+            # Etapa 1: A Identidade Falsa do Havaí & 11 Dimensões em Colapso
+            card = pygame.Rect(cx - 122, 74, 244, 124)
+            for idx_d in range(11):
+                ang_d = math.radians(idx_d * (360.0 / 11.0) + tick * 1.4)
+                dx_d = round(cx + math.cos(ang_d) * 168)
+                dy_d = round(136 + math.sin(ang_d) * 68)
+                cor_orb = CIANO if idx_d % 2 == 0 else AMARELO
+                pygame.draw.circle(surface, cor_orb, (dx_d, dy_d), 3)
+                pygame.draw.circle(surface, BRANCO, (dx_d, dy_d), 1)
+
+            pygame.draw.rect(surface, (228, 236, 248), card, border_radius=5)
+            pygame.draw.rect(surface, (35, 105, 205), card, 2, border_radius=5)
+            pygame.draw.rect(surface, (35, 105, 205), (card.x + 2, card.y + 4, card.width - 4, 20))
+            self._texto(surface, "HAWAII  •  DRIVER LICENSE", self.fonte_hud_bold, BRANCO, center=(cx, card.y + 14), sombra=False)
+
+            foto = pygame.Rect(card.x + 12, card.y + 34, 46, 56)
+            pygame.draw.rect(surface, (18, 24, 38), foto, border_radius=3)
+            pygame.draw.rect(surface, (70, 120, 195), foto, 1, border_radius=3)
+            if getattr(self, "retrato_mclovin", None) is not None:
+                r_ret = self.retrato_mclovin.get_rect(center=foto.center)
+                surface.blit(self.retrato_mclovin, r_ret)
+            else:
+                pygame.draw.circle(surface, (240, 210, 175), (foto.centerx, foto.y + 20), 10)
+                pygame.draw.rect(surface, (36, 112, 130), (foto.x + 8, foto.y + 32, 30, 20))
+
+            if getattr(self, "_surf_selo_hawai", None) is None:
+                selo_surf = pygame.Surface((44, 44), pygame.SRCALPHA)
+                pygame.draw.circle(selo_surf, (55, 80, 125, 45), (22, 22), 20, 1)
+                pygame.draw.circle(selo_surf, (55, 80, 125, 35), (22, 22), 16, 1)
+                pygame.draw.circle(selo_surf, (55, 80, 125, 25), (22, 22), 10)
+                self._surf_selo_hawai = selo_surf
+            surface.blit(self._surf_selo_hawai, (card.right - 56, card.bottom - 52))
+
+            x_info = card.x + 68
+            self._texto(surface, "NAME: McLOVIN", self.fonte_hud_bold, (20, 32, 56), topleft=(x_info, card.y + 36), sombra=False)
+            self._texto(surface, "AGE: 21 • HONOLULU", self.fonte_hud, (35, 75, 145), topleft=(x_info, card.y + 56), sombra=False)
+            self._texto(surface, "MAGO TERRA-616", self.fonte_hud_bold, (185, 32, 48), topleft=(x_info, card.y + 76), sombra=False)
+
+            selo_21 = pygame.Rect(card.right - 36, card.bottom - 26, 26, 18)
+            pygame.draw.rect(surface, AMARELO, selo_21, border_radius=2)
+            pygame.draw.rect(surface, (165, 120, 15), selo_21, 1, border_radius=2)
+            self._texto(surface, "21", self.fonte_hud_bold, (35, 25, 10), center=selo_21.center, sombra=False)
+
+            self._texto(
+                surface,
+                "1 IDENTIDADE FALSA DO HAVAÍ",
+                self.fonte_grande,
+                AMARELO,
+                center=(cx, 224),
+            )
+            self._texto(
+                surface,
+                "11 DIMENSÕES EM COLAPSO NO MULTIVERSO",
+                self.fonte_hud_bold,
+                CIANO,
+                center=(cx, 252),
+            )
+
+        else:
+            # Etapa 2: Logo Oficial FAKE ID & Clímax Pré-Menu
+            w_f = int(28 + 10 * math.sin(tick * 0.14))
+            pygame.draw.polygon(
+                surface,
+                (16, 48, 72),
+                [(cx - w_f - 36, 46), (cx + w_f + 36, 46), (cx + 18, 212), (cx - 18, 212)],
+            )
+            pygame.draw.line(surface, CIANO, (cx - w_f - 36, 46), (cx - 18, 212), 1)
+            pygame.draw.line(surface, CIANO, (cx + w_f + 36, 46), (cx + 18, 212), 1)
+
+            if getattr(self, "logo_fake_id", None) is not None:
+                r_logo = self.logo_fake_id.get_rect(center=(cx, 122))
+                surface.blit(self.logo_fake_id, r_logo)
+            else:
+                self._texto(surface, "FAKE ID", self.fonte_titulo, AMARELO, center=(cx, 122))
+
+            self._texto(
+                surface,
+                "A RUPTURA DO MULTIVERSO",
+                self.fonte_grande,
+                (255, 225, 110),
+                center=(cx, 178),
+            )
+            self._texto(
+                surface,
+                "HONOLULU  •  TERRA-616  •  11 DIMENSÕES",
+                self.fonte_hud,
+                (180, 215, 245),
+                center=(cx, 206),
+            )
+
+            piscando = (tick // 16) % 2 == 0
+            cor_pill = AMARELO if piscando else CIANO
+            pill = pygame.Rect(cx - 156, 232, 312, 24)
+            pygame.draw.rect(surface, (10, 16, 30), pill, border_radius=4)
+            pygame.draw.rect(surface, cor_pill, pill, 1, border_radius=4)
+            self._texto(
+                surface,
+                "PRESSIONE [ESPAÇO / ENTER] PARA CONTINUAR",
+                self.fonte_hud_bold,
+                BRANCO if piscando else CIANO,
+                center=pill.center,
+            )
+
+        # Vinheta e tarjas cinematográficas superiores/inferiores
+        if getattr(self, "_surf_vinheta_hk", None) is not None:
+            surface.blit(self._surf_vinheta_hk, (0, 0))
+
+        pygame.draw.rect(surface, (4, 6, 12), (0, 0, LARGURA, 20))
+        pygame.draw.line(surface, (35, 65, 105), (0, 20), (LARGURA, 20), 1)
+
+        pygame.draw.rect(surface, (4, 6, 12), (0, ALTURA - 38, LARGURA, 38))
+        pygame.draw.line(surface, (35, 65, 105), (0, ALTURA - 38), (LARGURA, ALTURA - 38), 1)
+
+        # Indicador de progresso das 3 etapas da abertura
+        total_pills_w = 18 + 8 + 8 + 16
+        x_pill = cx - total_pills_w // 2
+        for idx_p in range(3):
+            ativo = idx_p == etapa_segura
+            pw = 18 if ativo else 8
+            cor_p = AMARELO if ativo else (70, 95, 130)
+            pygame.draw.rect(surface, cor_p, (x_pill, ALTURA - 29, pw, 4), border_radius=2)
+            x_pill += pw + 8
+
+        self._texto(
+            surface,
+            "[ESPAÇO / ENTER] Avançar   •   [ESC] Pular Intro",
+            self.fonte_hud_bold,
+            (175, 205, 235),
+            center=(cx, ALTURA - 12),
+        )
+
+        # Transição suave de entrada/saída entre atos usando superfície pré-alocada
+        dur_etapa = max(1, int(duracao_total) // 3)
+        etapa_t = max(0, timer - etapa_segura * dur_etapa) % dur_etapa
+        alfa_fade = 0
+        if etapa_t < 14:
+            alfa_fade = int(255 * (1.0 - etapa_t / 14.0))
+        elif etapa_t > dur_etapa - 14:
+            alfa_fade = int(255 * ((etapa_t - (dur_etapa - 14)) / 14.0))
+        if alfa_fade > 0 and getattr(self, "_surf_fade_abertura", None) is not None:
+            self._surf_fade_abertura.set_alpha(max(0, min(255, alfa_fade)))
+            surface.blit(self._surf_fade_abertura, (0, 0))

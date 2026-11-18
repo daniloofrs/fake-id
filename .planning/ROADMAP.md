@@ -33,3 +33,10 @@
   - [x] `04-01`: Wave 1 — Marcas Táticas de Batalha no Chão (`MarcaChao`), `OndaChoque` Zero-Alloc & Gatilhos de Combate (`efeitos.py`, `main.py`)
   - [x] `04-02`: Wave 2 — Cursor Suave no Menu, HUD Reativo & Caches Zero-Alloc de UI (`ui.py`)
 - **Status:** Completed
+
+### Phase 05: Automatic Fullscreen Boot & Pre-Menu Cinematic/Arcade Intro
+- **Goal:** Configurar inicialização automática em Tela Cheia (`pygame.FULLSCREEN` por padrão em displays reais) e adicionar uma sequência de abertura em 3 atos (`ESTADO_ABERTURA`) antes de entrar no Menu Principal (`ESTADO_MENU`), com renderização zero-alloc pós-warm-up e compatibilidade preservada com testes headless.
+- **Plans:**
+  - [x] `05-01`: Wave 1 — Inicialização Automática em Tela Cheia & Máquina de Estados da Abertura Pré-Menu (`save.py`, `main.py`)
+  - [x] `05-02`: Wave 2 — Renderizador Zero-Alloc da Abertura Pré-Menu (`ui.py`) & Suíte TDD Fase 05 (`tests/test_aaa_fullscreen_e_intro_pre_menu_fase05.py`)
+- **Status:** Completed

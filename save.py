@@ -27,7 +27,7 @@ NOME_ARQUIVO_SAVE = "save.json"
 
 CONFIGURACOES_PADRAO: dict[str, Any] = {
     "screenshake": True,
-    "tela_cheia": False,
+    "tela_cheia": True,
     "vibracao": True,
     "speedrun": False,
     "idioma": "pt",
@@ -156,7 +156,7 @@ def carregar_progresso() -> dict | None:
 
         configuracoes = {
             "screenshake": bool(cfg_raw.get("screenshake", True)),
-            "tela_cheia": bool(cfg_raw.get("tela_cheia", False)),
+            "tela_cheia": bool(cfg_raw.get("tela_cheia", True)),
         }
         if "crt" in cfg_raw:
             configuracoes["crt"] = str(cfg_raw["crt"])

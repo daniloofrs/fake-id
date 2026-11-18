@@ -58,6 +58,7 @@ ESCALA_PADRAO = 3  # Modo nativo Full HD 1920x1080 (3x 640x360)
 FPS = 60
 
 # --- Estados do Jogo ---
+ESTADO_ABERTURA = "abertura"
 ESTADO_MENU = "menu"
 ESTADO_FASE = "fase"
 ESTADO_PAUSA = "pausa"
@@ -669,11 +670,11 @@ def carregar_dados_fase(numero_fase: int) -> dict:
 
 
 class Jogo:
-    def __init__(self, escala: int | None = None) -> None:
+    def __init__(self, escala: int | None = None, pular_abertura: bool | None = None) -> None:
         pygame.init()
         pygame.display.set_caption("Fake ID")
 
-        self.tela_cheia = False
+        self.tela_cheia = True
         driver = os.environ.get("SDL_VIDEODRIVER", "")
 
         # Cálculo de escala proporcional adaptada à tela do usuário (Padrão Nativo Full HD 1920x1080 -> 3x)
@@ -719,10 +720,14 @@ class Jogo:
         if driver == "dummy":
             self.janela = pygame.display.set_mode((self.largura_janela, self.altura_janela))
         else:
-            # Janela ajustável dinamicamente (RESIZABLE)
-            self.janela = pygame.display.set_mode(
-                (self.largura_janela, self.altura_janela), pygame.RESIZABLE
-            )
+            # Inicializa automaticamente em tela cheia no display real (F11 / ALT+ENTER alterna)
+            try:
+                self.janela = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+            except pygame.error:
+                self.tela_cheia = False
+                self.janela = pygame.display.set_mode(
+                    (self.largura_janela, self.altura_janela), pygame.RESIZABLE
+                )
 
         self.tela_virtual = pygame.Surface((LARGURA_LOGICA, ALTURA_LOGICA))
         self._buffer_janela_escalada: pygame.Surface | None = None
@@ -744,6 +749,7 @@ class Jogo:
 
         # Configurações do jogo e opções persistentes
         self.configuracoes: dict = save.carregar_configuracoes()
+        self.configuracoes["tela_cheia"] = self.tela_cheia
         self.screenshake_habilitado: bool = bool(self.configuracoes.get("screenshake", True))
         self.vibracao_habilitada: bool = bool(self.configuracoes.get("vibracao", True))
         self.tema_menu: str = str(self.configuracoes.get("tema_menu", "hollow_knight"))
@@ -984,10 +990,19 @@ class Jogo:
         self._attract_indice_fase: int = 0
         self._snapshot_attract: dict | None = None
 
-        self.estado = ESTADO_MENU
+        self.abertura_timer: int = 0
+        self.abertura_duracao_total: int = 450
+        self.abertura_etapa: int = 0
+        self.abertura_concluida: bool = False
+
         self.rodando = True
         self.tick_contador = 0
-        self.audio.tocar_bgm("menu", loop=True)
+        deve_iniciar_abertura = (driver != "dummy") if pular_abertura is None else (not bool(pular_abertura))
+        if deve_iniciar_abertura:
+            self.iniciar_abertura_pre_menu()
+        else:
+            self.estado = ESTADO_MENU
+            self.audio.tocar_bgm("menu", loop=True)
 
     @staticmethod
     def _tecla_segura(teclas: Any, tecla: int) -> bool:
@@ -1178,6 +1193,36 @@ class Jogo:
         self.msg_toast_apresentacao = msg
         self.cor_toast_apresentacao = cor
         self.timer_toast_apresentacao = 180
+
+    def iniciar_abertura_pre_menu(self) -> None:
+        """Inicia a sequência de abertura cinematográfica/arcade antes do Menu Principal."""
+        self.abertura_timer = 0
+        self.abertura_etapa = 0
+        self.abertura_concluida = False
+        self.menu_idle_timer = 0
+        self.estado = ESTADO_ABERTURA
+        self.audio.tocar_bgm("menu", loop=True)
+        self.audio.tocar("fenda")
+
+    def avancar_abertura_pre_menu(self) -> None:
+        """Avança para a próxima etapa da abertura pré-menu ou conclui para o Menu Principal."""
+        if self.abertura_etapa < 2:
+            self.abertura_etapa += 1
+            self.abertura_timer = self.abertura_etapa * 150
+            som = "combo_milestone" if self.abertura_etapa == 2 else "fenda"
+            self.audio.tocar(som)
+        else:
+            self.encerrar_abertura_pre_menu()
+
+    def encerrar_abertura_pre_menu(self) -> None:
+        """Encerra a abertura pré-menu e entra no Menu Principal com a trilha ativa."""
+        if self.estado == ESTADO_MENU and self.abertura_concluida:
+            return
+        self.abertura_concluida = True
+        self.menu_idle_timer = 0
+        self.estado = ESTADO_MENU
+        self.audio.tocar("menu_selecionar")
+        self.audio.tocar_bgm("menu", loop=True)
 
     def iniciar_video_intro(self) -> None:
         """Inicia o Prólogo de 4 Atos começando pelo vídeo do Ato 1 com áudio e legenda."""
@@ -1756,7 +1801,7 @@ class Jogo:
         """Retorna as configurações ativas para serialização no save."""
         return {
             "screenshake": getattr(self, "screenshake_habilitado", True),
-            "tela_cheia": getattr(self, "tela_cheia", False),
+            "tela_cheia": getattr(self, "tela_cheia", True),
             "vibracao": getattr(self, "vibracao_habilitada", True),
             "speedrun": getattr(self, "speedrun_ativo", False),
             "idioma": getattr(self, "idioma", "pt"),
@@ -2001,6 +2046,10 @@ class Jogo:
     def alternar_tela_cheia(self) -> None:
         """Alterna entre modo janela e tela cheia (F11)."""
         self.tela_cheia = not self.tela_cheia
+        driver = os.environ.get("SDL_VIDEODRIVER", "")
+        if driver == "dummy":
+            self.janela = pygame.display.set_mode((self.largura_janela, self.altura_janela))
+            return
         if self.tela_cheia:
             self.janela = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
         else:
@@ -2166,7 +2215,13 @@ class Jogo:
                         self._ativar_easter_egg_desenvolvedor()
                         return
 
-                if self.estado == ESTADO_MENU:
+                if self.estado == ESTADO_ABERTURA:
+                    if evento.key == pygame.K_ESCAPE:
+                        self.encerrar_abertura_pre_menu()
+                    elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        self.avancar_abertura_pre_menu()
+
+                elif self.estado == ESTADO_MENU:
                     opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True, True, True]
                     if evento.key in (pygame.K_UP, pygame.K_w):
                         for _ in range(9):
@@ -2551,6 +2606,10 @@ class Jogo:
                             self.audio.tocar("menu_selecionar")
                             self.iniciar_maratona()
 
+            elif evento.type == pygame.MOUSEBUTTONDOWN:
+                if self.estado == ESTADO_ABERTURA:
+                    self.avancar_abertura_pre_menu()
+
             # Eventos de Gamepad Plug-and-Play
             elif evento.type == pygame.JOYDEVICEADDED:
                 try:
@@ -2567,7 +2626,9 @@ class Jogo:
                 btn = evento.button
                 # Botão Sul (0: A / X) - Ação principal / Confirmar
                 if btn == 0:
-                    if self.estado == ESTADO_MENU:
+                    if self.estado == ESTADO_ABERTURA:
+                        self.avancar_abertura_pre_menu()
+                    elif self.estado == ESTADO_MENU:
                         if self.menu_opcao == 0:
                             self.iniciar_nova_campanha()
                         elif self.menu_opcao == 1 and self.tem_save:
@@ -2704,6 +2765,8 @@ class Jogo:
                         self.estado = ESTADO_MENU
                     elif self.estado == ESTADO_HALL_DA_FAMA:
                         self.estado = ESTADO_SOUND_TEST
+                    elif self.estado == ESTADO_ABERTURA:
+                        self.encerrar_abertura_pre_menu()
                     elif self.estado == ESTADO_INTRO:
                         self.audio.parar_bgm()
                         self.iniciar_fase(0)
@@ -2761,9 +2824,11 @@ class Jogo:
                         if not getattr(self, "dialogo_fase_ativo", False) and getattr(self.player, "vida", 0) > 0:
                             self.executar_habilidade_fake_id()
 
-                # Botão Start / Menu (6, 7 ou 8) - Pausar
+                # Botão Start / Menu (6, 7 ou 8) - Pausar ou Pular Abertura
                 elif btn in (6, 7, 8):
-                    if self.estado == ESTADO_FASE:
+                    if self.estado == ESTADO_ABERTURA:
+                        self.encerrar_abertura_pre_menu()
+                    elif self.estado == ESTADO_FASE:
                         self.pausa_opcao_selecionada = 0
                         self.audio.tocar("menu_selecionar")
                         self.estado = ESTADO_PAUSA
@@ -3868,6 +3933,17 @@ class Jogo:
             if self.menu_idle_timer >= self.menu_idle_limite:
                 self.iniciar_attract_mode()
                 return
+
+        if self.estado == ESTADO_ABERTURA:
+            self.abertura_timer += 1
+            nova_etapa = min(2, self.abertura_timer // 150)
+            if nova_etapa != self.abertura_etapa:
+                self.abertura_etapa = nova_etapa
+                som = "combo_milestone" if nova_etapa == 2 else "fenda"
+                self.audio.tocar(som)
+            if self.abertura_timer >= self.abertura_duracao_total:
+                self.encerrar_abertura_pre_menu()
+            return
 
         if self.estado == ESTADO_INTRO:
             limite_frames = 144 if self.intro_quadro == 0 else 192
@@ -5317,7 +5393,16 @@ class Jogo:
             self.gerenciador_codec.desenhar(self.tela_virtual, self.ui)
 
     def desenhar(self) -> None:
-        if self.estado == ESTADO_MENU:
+        if self.estado == ESTADO_ABERTURA:
+            self.ui.desenhar_abertura_pre_menu(
+                self.tela_virtual,
+                tick=self.tick_contador,
+                timer=self.abertura_timer,
+                duracao_total=self.abertura_duracao_total,
+                etapa=self.abertura_etapa,
+            )
+
+        elif self.estado == ESTADO_MENU:
             self.ui.desenhar_menu(
                 self.tela_virtual,
                 fundo=self.fundo_imagem,
