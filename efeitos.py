@@ -13,6 +13,8 @@ import pygame
 # Caches de renderização a 60 FPS
 _CACHE_DETRITOS_SURF: dict[tuple[str, tuple[int, int, int], int], pygame.Surface] = {}
 _SOMBRA_DROP_CACHE: pygame.Surface | None = None
+_CACHE_HALO_LUZ: dict[tuple[int, tuple[int, int, int], int], pygame.Surface] = {}
+_CACHE_SOMBRA_PROJ: dict[tuple[int, int], pygame.Surface] = {}
 
 
 def _obter_sombra_drop_cache() -> pygame.Surface:
@@ -21,6 +23,59 @@ def _obter_sombra_drop_cache() -> pygame.Surface:
         _SOMBRA_DROP_CACHE = pygame.Surface((12, 4), pygame.SRCALPHA)
         pygame.draw.ellipse(_SOMBRA_DROP_CACHE, (0, 0, 0, 90), (0, 0, 12, 4))
     return _SOMBRA_DROP_CACHE
+
+
+def obter_sombra_projetil(largura: int = 8, altura: int = 4) -> pygame.Surface:
+    """Retorna superfície elíptica cacheada para sombra de projétil no piso (zero-alloc)."""
+    chave = (max(4, int(largura)), max(2, int(altura)))
+    surf = _CACHE_SOMBRA_PROJ.get(chave)
+    if surf is None:
+        if len(_CACHE_SOMBRA_PROJ) >= 32:
+            _CACHE_SOMBRA_PROJ.clear()
+        surf = pygame.Surface(chave, pygame.SRCALPHA)
+        pygame.draw.ellipse(surf, (0, 0, 0, 85), (0, 0, chave[0], chave[1]))
+        _CACHE_SOMBRA_PROJ[chave] = surf
+    return surf
+
+
+def obter_halo_luz(raio: int, cor: tuple[int, int, int], alpha_max: int = 55) -> pygame.Surface:
+    """Gera e cacheia um halo radial em camadas para composição aditiva BLEND_RGBA_ADD."""
+    r_clamp = max(4, min(64, int(raio)))
+    a_clamp = max(8, min(255, int(alpha_max)))
+    c_rgb = tuple(max(0, min(255, int(round(c)))) for c in cor[:3])
+    chave = (r_clamp, c_rgb, a_clamp)
+    surf = _CACHE_HALO_LUZ.get(chave)
+    if surf is None:
+        if len(_CACHE_HALO_LUZ) >= 128:
+            _CACHE_HALO_LUZ.clear()
+        diam = r_clamp * 2
+        surf = pygame.Surface((diam, diam), pygame.SRCALPHA)
+        pygame.draw.circle(surf, (*c_rgb, max(4, a_clamp // 3)), (r_clamp, r_clamp), r_clamp)
+        r_med = max(2, int(r_clamp * 0.65))
+        pygame.draw.circle(surf, (*c_rgb, max(8, (a_clamp * 2) // 3)), (r_clamp, r_clamp), r_med)
+        r_int = max(2, int(r_clamp * 0.35))
+        pygame.draw.circle(surf, (*c_rgb, a_clamp), (r_clamp, r_clamp), r_int)
+        _CACHE_HALO_LUZ[chave] = surf
+    return surf
+
+
+def desenhar_halo_luz(
+    surface: pygame.Surface | None,
+    x: int,
+    y: int,
+    raio: int,
+    cor: tuple[int, int, int],
+    alpha_max: int = 55,
+) -> None:
+    """Blita halo luminoso cacheado usando BLEND_RGBA_ADD sem alocar Surface por frame."""
+    if surface is None or raio <= 0:
+        return
+    halo = obter_halo_luz(raio, cor, alpha_max=alpha_max)
+    surface.blit(
+        halo,
+        (int(x) - halo.get_width() // 2, int(y) - halo.get_height() // 2),
+        special_flags=pygame.BLEND_RGBA_ADD,
+    )
 
 
 class Particula:
@@ -1378,11 +1433,31 @@ class ProjetilInimigo:
         if not self.ativo:
             return
         cor_valida = tuple(max(0, min(255, int(round(c)))) for c in self.cor[:4]) if isinstance(self.cor, (tuple, list)) else self.cor
+        cx, cy = round(self.x), round(self.y)
+
+        # Sombra 2.5D projetada no piso abaixo do projétil em voo
+        sombra = obter_sombra_projetil(max(6, self.raio * 2 + 2), max(3, self.raio + 1))
+        surface.blit(sombra, (cx - sombra.get_width() // 2, cy + self.raio + 4))
+
+        # Cauda direcional de cometa oposta ao vetor de deslocamento
+        mag = math.hypot(self.vx, self.vy)
+        if mag > 0.05:
+            nx, ny = self.vx / mag, self.vy / mag
+            t1x, t1y = round(self.x - nx * (self.raio + 3.5)), round(self.y - ny * (self.raio + 3.5))
+            t2x, t2y = round(self.x - nx * (self.raio + 7.0)), round(self.y - ny * (self.raio + 7.0))
+            cor_cauda = tuple(max(0, c // 2) for c in cor_valida[:3]) if isinstance(cor_valida, tuple) else (180, 60, 60)
+            pygame.draw.line(surface, cor_cauda, (cx, cy), (t2x, t2y), max(1, self.raio - 1))
+            pygame.draw.circle(surface, cor_valida[:3] if isinstance(cor_valida, tuple) else (255, 80, 80), (t1x, t1y), max(1, self.raio - 1))
+
+        # Halo aditivo luminoso cacheado
+        cor_rgb = cor_valida[:3] if isinstance(cor_valida, tuple) else (255, 80, 80)
+        desenhar_halo_luz(surface, cx, cy, self.raio + 5, cor_rgb, alpha_max=55)
+
         if self.refletido:
             # Aura externa luminosa ciano de projétil rebatido pelo jogador
-            pygame.draw.circle(surface, (0, 200, 255), (round(self.x), round(self.y)), self.raio + 2, 1)
-        pygame.draw.circle(surface, cor_valida, (round(self.x), round(self.y)), self.raio)
-        pygame.draw.circle(surface, (255, 255, 255), (round(self.x), round(self.y)), max(1, self.raio - 2))
+            pygame.draw.circle(surface, (0, 200, 255), (cx, cy), self.raio + 2, 1)
+        pygame.draw.circle(surface, cor_valida, (cx, cy), self.raio)
+        pygame.draw.circle(surface, (255, 255, 255), (cx, cy), max(1, self.raio - 2))
 
 
 class CardFase:

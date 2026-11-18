@@ -64,6 +64,23 @@ class ProjetilMascote:
 
     def desenhar(self, surface: pygame.Surface) -> None:
         if self.ativo:
+            cx, cy = round(self.x), round(self.y)
+            try:
+                from efeitos import desenhar_halo_luz, obter_sombra_projetil
+
+                sombra = obter_sombra_projetil(8, 4)
+                surface.blit(sombra, (cx - sombra.get_width() // 2, cy + 7))
+
+                mag = math.hypot(self.vx, self.vy)
+                if mag > 0.05:
+                    nx, ny = self.vx / mag, self.vy / mag
+                    tx, ty = round(self.x - nx * 7.5), round(self.y - ny * 7.5)
+                    pygame.draw.line(surface, (215, 160, 25), (cx, cy), (tx, ty), 2)
+                    pygame.draw.circle(surface, (255, 225, 90), (round(self.x - nx * 4.0), round(self.y - ny * 4.0)), 2)
+
+                desenhar_halo_luz(surface, cx, cy, 8, (255, 200, 40), alpha_max=50)
+            except Exception:
+                pass
             pygame.draw.rect(surface, (255, 215, 0), self.rect)
             pygame.draw.rect(surface, (255, 255, 255), self.rect.inflate(-4, -4))
 
@@ -215,6 +232,11 @@ class Mascote:
         vx = (dx / dist) * vel_proj
         vy = (dy / dist) * vel_proj
         return ProjetilMascote(self.x, self.y, vx, vy, dano=14)
+
+    @property
+    def rect(self) -> pygame.Rect:
+        """Retângulo espacial para ordenação de profundidade 2.5D (Y-sorting)."""
+        return pygame.Rect(round(self.x) - 8, round(self.y) - 10, 16, 20)
 
     def desenhar(self, surface: pygame.Surface) -> None:
         # Sombra suave projetada no solo logo abaixo do mascote (efeito 2.5D)

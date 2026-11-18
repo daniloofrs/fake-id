@@ -37,6 +37,7 @@ from mascote import Mascote, ProjetilMascote
 import recursos
 from recursos import carregar_fundo, carregar_textura_obstaculo
 from audio import get_audio
+import efeitos
 from efeitos import GerenciadorEfeitos, ProjetilInimigo, CardFase, FendaDimensional
 from conquistas import GerenciadorConquistas
 import codice
@@ -727,6 +728,8 @@ class Jogo:
         self._buffer_janela_escalada: pygame.Surface | None = None
         self._tamanho_buffer_escalado: tuple[int, int] = (0, 0)
         self._cache_halo_portal: dict[int, pygame.Surface] = {}
+        self._cache_sombra_parede: dict[tuple[int, int, int], pygame.Surface] = {}
+        self._surf_ao_arena: pygame.Surface | None = None
         self.relogio = pygame.time.Clock()
         self.ui = UI()
         self.audio = get_audio()
@@ -3361,9 +3364,65 @@ class Jogo:
                 restantes.append(z)
         self.zonas_anomalia = restantes
 
+    def _obter_sombra_retangulo(self, w: int, h: int, alpha: int = 85) -> pygame.Surface:
+        """Retorna superfície retangular translúcida em cache para sombra 2.5D de obstáculos."""
+        chave = (max(4, int(w)), max(4, int(h)), max(10, min(255, int(alpha))))
+        cache = getattr(self, "_cache_sombra_parede", None)
+        if cache is None:
+            cache = {}
+            self._cache_sombra_parede = cache
+        surf = cache.get(chave)
+        if surf is None:
+            if len(cache) >= 128:
+                cache.clear()
+            surf = pygame.Surface((chave[0], chave[1]), pygame.SRCALPHA)
+            surf.fill((0, 0, 0, chave[2]))
+            cache[chave] = surf
+        return surf
+
+    def _obter_ambient_occlusion_arena(self) -> pygame.Surface:
+        """Gera e cacheia faixas suaves de Ambient Occlusion nas bordas internas da arena (640x360)."""
+        surf = getattr(self, "_surf_ao_arena", None)
+        if surf is None:
+            surf = pygame.Surface((LARGURA_LOGICA, ALTURA_LOGICA), pygame.SRCALPHA)
+            # Tira superior (y=32..42), inferior (y=334..344), esquerda (x=16..26) e direita (x=614..624)
+            for passo in range(10):
+                alfa = max(4, 48 - passo * 4)
+                pygame.draw.line(surf, (0, 0, 0, alfa), (16, 32 + passo), (623, 32 + passo), 1)
+                pygame.draw.line(surf, (0, 0, 0, alfa), (16, 343 - passo), (623, 343 - passo), 1)
+                pygame.draw.line(surf, (0, 0, 0, alfa), (16 + passo, 32), (16 + passo, 343), 1)
+                pygame.draw.line(surf, (0, 0, 0, alfa), (623 - passo, 32), (623 - passo, 343), 1)
+            self._surf_ao_arena = surf
+        return surf
+
+    def _desenhar_inimigo_ou_boss_morte(self, ini: Enemy) -> None:
+        """Desenha um inimigo ativo ou a coreografia glitch/raio da morte do chefe final."""
+        if ini == self.chefe and self.morte_chefe_iniciada:
+            if self.timer_morte_chefe > 50:
+                frame_g = (self.timer_morte_chefe // 3) % 3
+                if frame_g == 1:
+                    silhueta = pygame.Surface(ini.rect.size, pygame.SRCALPHA)
+                    silhueta.fill((255, 255, 255, 240))
+                    self.tela_virtual.blit(silhueta, ini.rect)
+                elif frame_g == 2 and self.player.sprite:
+                    q_fogell = self.player.animador.obter_quadro_atual()
+                    self.tela_virtual.blit(q_fogell, ini.rect)
+                else:
+                    ini.desenhar(self.tela_virtual)
+                cx, cy = ini.rect.centerx, ini.rect.centery
+                for _ in range(3):
+                    ang = random.uniform(0, 2 * math.pi)
+                    comp = random.randint(8, 20)
+                    ex = cx + int(math.cos(ang) * comp)
+                    ey = cy + int(math.sin(ang) * comp)
+                    cor_raio = random.choice([(0, 240, 255), (255, 60, 180), (255, 255, 255)])
+                    pygame.draw.line(self.tela_virtual, cor_raio, (cx, cy), (ex, ey), 1)
+        else:
+            ini.desenhar(self.tela_virtual)
+
     def _desenhar_objetos_arena(self) -> None:
         """Renderiza os objetos interativos das 11 arenas e os telegraphs de anomalia na tela virtual."""
-        # 1. Zonas de Telegraph das Anomalias Dimensionais (no piso da arena)
+        # 1. Zonas de Telegraph das Anomalias Dimensionais (zero alocação de Surface por frame)
         for z in getattr(self, "zonas_anomalia", []):
             zx, zy = int(z["x"]), int(z["y"])
             raio_z = max(8, int(z.get("raio", 32)))
@@ -3371,15 +3430,12 @@ class Jogo:
             t_rest = max(0, int(z.get("timer", 1)))
             t_max = max(1, int(z.get("timer_max", 45)))
             prog = 1.0 - (t_rest / t_max)
-            surf_z = pygame.Surface((raio_z * 2 + 4, raio_z * 2 + 4), pygame.SRCALPHA)
-            cz = raio_z + 2
-            pygame.draw.circle(surf_z, (*cor_z[:3], 45), (cz, cz), raio_z)
-            pygame.draw.circle(surf_z, (*cor_z[:3], 210), (cz, cz), raio_z, 1)
+            efeitos.desenhar_halo_luz(self.tela_virtual, zx, zy, raio_z, cor_z[:3], alpha_max=40)
+            pygame.draw.circle(self.tela_virtual, cor_z[:3], (zx, zy), raio_z, 1)
             r_interno = max(2, int(raio_z * prog))
-            pygame.draw.circle(surf_z, (*cor_z[:3], 140), (cz, cz), r_interno, 1)
-            pygame.draw.line(surf_z, (*cor_z[:3], 180), (cz - 6, cz), (cz + 6, cz), 1)
-            pygame.draw.line(surf_z, (*cor_z[:3], 180), (cz, cz - 6), (cz, cz + 6), 1)
-            self.tela_virtual.blit(surf_z, (zx - cz, zy - cz))
+            pygame.draw.circle(self.tela_virtual, cor_z[:3], (zx, zy), r_interno, 1)
+            pygame.draw.line(self.tela_virtual, cor_z[:3], (zx - 6, zy), (zx + 6, zy), 1)
+            pygame.draw.line(self.tela_virtual, cor_z[:3], (zx, zy - 6), (zx, zy + 6), 1)
 
         # 2. Objetos Interativos Táticos por Dimensão
         for obj in self.objetos_arena:
@@ -3409,6 +3465,8 @@ class Jogo:
                 rr = obj["rect"]
                 cd = obj.get("cooldown", 0)
                 cor_r = (70, 110, 140) if cd > 0 else (90, 220, 255)
+                if cd == 0:
+                    efeitos.desenhar_halo_luz(self.tela_virtual, rr.centerx, rr.centery, 18, (90, 220, 255), alpha_max=45)
                 pygame.draw.rect(self.tela_virtual, (24, 34, 48), rr, border_radius=3)
                 pygame.draw.rect(self.tela_virtual, cor_r, rr, 1, border_radius=3)
                 pygame.draw.polygon(self.tela_virtual, cor_r, [(rr.centerx, rr.y + 3), (rr.right - 4, rr.centery), (rr.centerx, rr.bottom - 3), (rr.x + 4, rr.centery)], 1)
@@ -3424,6 +3482,8 @@ class Jogo:
                 fr = obj["rect"]
                 cd = obj.get("cooldown", 0)
                 cor_tela = (60, 70, 90) if cd > 0 else ((255, 220, 60) if (self.tick_contador // 6) % 2 == 0 else (0, 230, 255))
+                if cd == 0:
+                    efeitos.desenhar_halo_luz(self.tela_virtual, fr.centerx, fr.centery, 18, (0, 230, 255), alpha_max=45)
                 pygame.draw.rect(self.tela_virtual, (38, 24, 58), fr, border_radius=2)
                 pygame.draw.rect(self.tela_virtual, cor_tela, (fr.x + 3, fr.y + 4, fr.width - 6, 9))
                 pygame.draw.rect(self.tela_virtual, (180, 90, 240), fr, 1, border_radius=2)
@@ -3431,6 +3491,8 @@ class Jogo:
                 nr = obj["rect"]
                 cd = obj.get("cooldown", 0)
                 cor_arc = (60, 100, 120) if cd > 0 else (0, 240, 255)
+                if cd == 0:
+                    efeitos.desenhar_halo_luz(self.tela_virtual, nr.centerx, nr.centery, 20, (0, 240, 255), alpha_max=55)
                 pygame.draw.circle(self.tela_virtual, (20, 32, 48), nr.center, 10)
                 pygame.draw.circle(self.tela_virtual, cor_arc, nr.center, 8, 2)
                 pygame.draw.circle(self.tela_virtual, (220, 255, 255) if cd == 0 else cor_arc, nr.center, 4)
@@ -3451,6 +3513,8 @@ class Jogo:
                 br = obj["rect"]
                 cd = obj.get("cooldown", 0)
                 cor_b = (70, 95, 80) if cd > 0 else (85, 250, 135)
+                if cd == 0:
+                    efeitos.desenhar_halo_luz(self.tela_virtual, br.centerx, br.centery, 18, (85, 250, 135), alpha_max=45)
                 pygame.draw.rect(self.tela_virtual, (28, 38, 46), br, border_radius=2)
                 pygame.draw.rect(self.tela_virtual, cor_b, br, 1, border_radius=2)
                 pygame.draw.circle(self.tela_virtual, (255, 220, 40) if cd == 0 else cor_b, (br.centerx, br.y + 5), 4)
@@ -3464,6 +3528,7 @@ class Jogo:
             elif tipo == "capsula_sanctum" and obj.get("ativo", True):
                 cr = obj["rect"]
                 pulso = 2 if (self.tick_contador // 8) % 2 == 0 else 0
+                efeitos.desenhar_halo_luz(self.tela_virtual, cr.centerx, cr.centery, 20, (255, 195, 50), alpha_max=55)
                 pygame.draw.circle(self.tela_virtual, (255, 150, 30), cr.center, 10 + pulso, 1)
                 pygame.draw.circle(self.tela_virtual, (35, 24, 52), cr.center, 8)
                 pygame.draw.circle(self.tela_virtual, (255, 220, 65), cr.center, 8, 2)
@@ -4728,8 +4793,10 @@ class Jogo:
         else:
             self.tela_virtual.fill(self.level_data.get("background_color", (30, 35, 30)))
 
-        # Marcas de passos e terreno no chão
+        # Marcas de passos e Ambient Occlusion periférico da arena
         self.efeitos.desenhar_pegadas(self.tela_virtual)
+        if self.fase_atual != 0:
+            self.tela_virtual.blit(self._obter_ambient_occlusion_arena(), (0, 0))
 
         # Objetos interativos de arena e Gimmicks Polimórficos
         self._desenhar_objetos_arena()
@@ -4757,12 +4824,17 @@ class Jogo:
             pygame.draw.rect(self.tela_virtual, (160, 25, 35), (palco_rect.x, palco_rect.y, palco_rect.width, 10))
             pygame.draw.rect(self.tela_virtual, (255, 215, 0), (palco_rect.x, palco_rect.y + 8, palco_rect.width, 2))
 
-        # Paredes sólidas (com suporte a textura ladrilhada e fallback temático)
+        # Paredes sólidas (com sombra 2.5D projetada, chanfro, rachaduras e textura)
         cor_parede = self.level_data.get("cor_parede", (50, 56, 46))
         cor_borda = self.level_data.get("cor_borda", (34, 40, 32))
+        cor_luz_parede = tuple(min(255, c + 32) for c in cor_parede[:3])
+        cor_lip_parede = tuple(max(0, c - 24) for c in cor_parede[:3])
         for p in self.paredes:
             if self.fase_atual == 0:
                 continue
+            eh_interno = p.x > 16 and p.right < 624 and p.y > 32 and p.bottom < 344
+            if eh_interno and p.width > 0 and p.height > 0:
+                self.tela_virtual.blit(self._obter_sombra_retangulo(p.width, p.height, 85), (p.x + 3, p.y + 4))
             if self.fase_atual == 4 and p.width == 56 and p.height == 44:
                 # Mesas de pizzaria FNAF com toalha xadrez vermelha e branca
                 pygame.draw.rect(self.tela_virtual, (38, 24, 16), p)
@@ -4803,19 +4875,27 @@ class Jogo:
                             pygame.draw.circle(self.tela_virtual, c_sombra, (pin_x, pin_y), 4)
                             pygame.draw.circle(self.tela_virtual, c_luz, (pin_x - 1, pin_y - 1), 3)
                             pygame.draw.circle(self.tela_virtual, c_corpo, (pin_x, pin_y), 3)
-                elif self.textura_destrutivel:
-                    tw, th = self.textura_destrutivel.get_size()
-                    for tx in range(p.x, p.right, tw):
-                        for ty in range(p.y, p.bottom, th):
-                            bw = min(tw, p.right - tx)
-                            bh = min(th, p.bottom - ty)
-                            self.tela_virtual.blit(self.textura_destrutivel, (tx, ty), (0, 0, bw, bh))
-                    pygame.draw.rect(self.tela_virtual, (70, 50, 30), p, 1)
                 else:
-                    # Obstáculo destrutível padrão rachado
-                    pygame.draw.rect(self.tela_virtual, (110, 80, 50), p)
+                    if self.textura_destrutivel:
+                        tw, th = self.textura_destrutivel.get_size()
+                        for tx in range(p.x, p.right, tw):
+                            for ty in range(p.y, p.bottom, th):
+                                bw = min(tw, p.right - tx)
+                                bh = min(th, p.bottom - ty)
+                                self.tela_virtual.blit(self.textura_destrutivel, (tx, ty), (0, 0, bw, bh))
+                    else:
+                        pygame.draw.rect(self.tela_virtual, (110, 80, 50), p)
+                    # Chanfro 2.5D + face de espessura inferior + rachaduras progressivas
+                    if p.width >= 6 and p.height >= 6:
+                        pygame.draw.line(self.tela_virtual, (165, 130, 88), (p.left + 1, p.top + 1), (p.right - 2, p.top + 1), 1)
+                        pygame.draw.line(self.tela_virtual, (165, 130, 88), (p.left + 1, p.top + 1), (p.left + 1, p.bottom - 4), 1)
+                        pygame.draw.rect(self.tela_virtual, (60, 42, 24), (p.x + 1, p.bottom - 3, p.width - 2, 3))
+                        cx_r, cy_r = p.centerx, p.centery - 1
+                        pygame.draw.line(self.tela_virtual, (42, 28, 16), (p.x + 3, p.y + 3), (cx_r, cy_r), 1)
+                        pygame.draw.line(self.tela_virtual, (42, 28, 16), (cx_r, cy_r), (p.right - 3, p.bottom - 5), 1)
+                        pygame.draw.line(self.tela_virtual, (42, 28, 16), (cx_r, cy_r), (p.right - 4, p.y + 4), 1)
+                        pygame.draw.line(self.tela_virtual, (185, 150, 105), (p.x + 3, p.y + 4), (cx_r, cy_r + 1), 1)
                     pygame.draw.rect(self.tela_virtual, (70, 50, 30), p, 1)
-                    pygame.draw.line(self.tela_virtual, (160, 130, 90), (p.x + 2, p.y + 2), (p.right - 2, p.bottom - 2))
             elif self.fase_atual == 7 and p.x > 16 and p.right < 624 and p.y > 32 and p.bottom < 344:
                 # Cabanas de madeira rústica do acampamento slasher (Halloween)
                 pygame.draw.rect(self.tela_virtual, (55, 34, 24), p)
@@ -4872,10 +4952,13 @@ class Jogo:
                             bw = min(tw, p.right - tx)
                             bh = min(th, p.bottom - ty)
                             self.tela_virtual.blit(self.textura_obstaculo, (tx, ty), (0, 0, bw, bh))
-                    pygame.draw.rect(self.tela_virtual, cor_borda, p, 1)
                 else:
                     pygame.draw.rect(self.tela_virtual, cor_parede, p)
-                    pygame.draw.rect(self.tela_virtual, cor_borda, p, 1)
+                if eh_interno and p.width >= 8 and p.height >= 8:
+                    pygame.draw.line(self.tela_virtual, cor_luz_parede, (p.left + 1, p.top + 1), (p.right - 2, p.top + 1), 1)
+                    pygame.draw.line(self.tela_virtual, cor_luz_parede, (p.left + 1, p.top + 1), (p.left + 1, p.bottom - 4), 1)
+                    pygame.draw.rect(self.tela_virtual, cor_lip_parede, (p.x + 1, p.bottom - 3, p.width - 2, 3))
+                pygame.draw.rect(self.tela_virtual, cor_borda, p, 1)
 
         # Perigos de cenário (Hazards)
         for haz in self.hazards:
@@ -4883,12 +4966,15 @@ class Jogo:
             tipo_haz = haz.get("tipo", "esporos")
             cor_haz = haz.get("cor", (180, 80, 40))
             if tipo_haz == "esporos":
+                efeitos.desenhar_halo_luz(self.tela_virtual, hr.centerx, hr.centery, 18, cor_haz[:3], alpha_max=36)
                 pygame.draw.ellipse(self.tela_virtual, cor_haz, hr)
                 pygame.draw.circle(self.tela_virtual, (140, 200, 80), hr.center, 2)
             elif tipo_haz in ("lava", "fogo"):
+                efeitos.desenhar_halo_luz(self.tela_virtual, hr.centerx, hr.centery, 22, (255, 110, 30), alpha_max=55)
                 pygame.draw.rect(self.tela_virtual, (220, 60, 20), hr)
                 pygame.draw.rect(self.tela_virtual, (255, 200, 30), hr.inflate(-4, -4))
             elif tipo_haz in ("eletricidade", "cerca_eletrica"):
+                efeitos.desenhar_halo_luz(self.tela_virtual, hr.centerx, hr.centery, 24, (110, 230, 255), alpha_max=45)
                 # Estrutura metálica de alta voltagem de Jurassic Park
                 pygame.draw.rect(self.tela_virtual, (20, 28, 40), hr)
                 # Postes laterais cinza-chumbo
@@ -4914,6 +5000,7 @@ class Jogo:
                     pygame.draw.line(self.tela_virtual, cor_raio, (hr.x + 4, y_arco), (hr.right - 4, y_arco + 4), 2)
                 pygame.draw.rect(self.tela_virtual, (75, 95, 125), hr, 1)
             elif tipo_haz == "fogueira":
+                efeitos.desenhar_halo_luz(self.tela_virtual, hr.centerx, hr.centery - 2, 26, (255, 150, 40), alpha_max=60)
                 # Anel de pedras na base
                 pygame.draw.ellipse(self.tela_virtual, (60, 60, 70), (hr.x + 2, hr.bottom - 10, hr.width - 4, 10))
                 # Lenhas cruzadas
@@ -4980,15 +5067,7 @@ class Jogo:
                     pygame.draw.circle(self.tela_virtual, (255, 140, 20), (cx, cy), raio_p, 2)
                     pygame.draw.circle(self.tela_virtual, (255, 210, 50), (cx, cy), max(2, raio_p - 4), 1)
 
-        # Props destrutíveis do cenário (Padrão Hallmark)
-        for prop in self.props_destrutiveis:
-            prop.desenhar(self.tela_virtual, tick=self.tick_contador)
-
-        # Snacks de cura retrô
-        for snack in self.snacks_cura:
-            snack.desenhar(self.tela_virtual, tick=self.tick_contador)
-
-        # Partículas de estilhaços
+        # Partículas de estilhaços no piso
         for p in self.particulas_props:
             p.desenhar(self.tela_virtual)
 
@@ -4997,33 +5076,59 @@ class Jogo:
             if ini.ativo and hasattr(ini, "desenhar_telegrafo_chao"):
                 ini.desenhar_telegrafo_chao(self.tela_virtual)
 
-        # Inimigos
+        # Y-sorting unificado 2.5D por rect.bottom (Props, Snacks, Inimigos, Mascotes e Player)
+        fila_profundidade: list[tuple[int, int, str, Any]] = []
+        for prop in self.props_destrutiveis:
+            if not prop.destruido:
+                fila_profundidade.append((prop.rect.bottom, 0, "prop", prop))
+        for snack in self.snacks_cura:
+            if not snack.coletado and snack.tempo_vida > 0:
+                fila_profundidade.append((snack.rect.bottom, 1, "snack", snack))
         for ini in self.inimigos:
-            if ini == self.chefe and self.morte_chefe_iniciada:
-                if self.timer_morte_chefe > 50:
-                    frame_g = (self.timer_morte_chefe // 3) % 3
-                    if frame_g == 1:
-                        # Silhueta branca pura (hitflash invertido retrô)
-                        silhueta = pygame.Surface(ini.rect.size, pygame.SRCALPHA)
-                        silhueta.fill((255, 255, 255, 240))
-                        self.tela_virtual.blit(silhueta, ini.rect)
-                    elif frame_g == 2 and self.player.sprite:
-                        # Revelação do McLovin/Fogell original sob a sombra
-                        q_fogell = self.player.animador.obter_quadro_atual()
-                        self.tela_virtual.blit(q_fogell, ini.rect)
-                    else:
-                        ini.desenhar(self.tela_virtual)
-                    # Raios de energia dimensional saindo do peito
-                    cx, cy = ini.rect.centerx, ini.rect.centery
-                    for _ in range(3):
-                        ang = random.uniform(0, 2 * math.pi)
-                        comp = random.randint(8, 20)
-                        ex = cx + int(math.cos(ang) * comp)
-                        ey = cy + int(math.sin(ang) * comp)
-                        cor_raio = random.choice([(0, 240, 255), (255, 60, 180), (255, 255, 255)])
-                        pygame.draw.line(self.tela_virtual, cor_raio, (cx, cy), (ex, ey), 1)
-            else:
-                ini.desenhar(self.tela_virtual)
+            if ini.ativo or (ini == self.chefe and self.morte_chefe_iniciada):
+                fila_profundidade.append((ini.rect.bottom, 2, "inimigo", ini))
+        for mascote in self.mascotes_ativos:
+            m_rect = getattr(mascote, "rect", None)
+            m_bot = m_rect.bottom if m_rect is not None else round(mascote.y) + 10
+            fila_profundidade.append((m_bot, 3, "mascote", mascote))
+        fila_profundidade.append((self.player.rect.bottom, 4, "player", self.player))
+
+        fila_profundidade.sort(key=lambda item: (item[0], item[1]))
+        for _, _, tipo_ent, ent in fila_profundidade:
+            if tipo_ent == "prop":
+                ent.desenhar(self.tela_virtual, tick=self.tick_contador)
+            elif tipo_ent == "snack":
+                ent.desenhar(self.tela_virtual, tick=self.tick_contador)
+            elif tipo_ent == "inimigo":
+                self._desenhar_inimigo_ou_boss_morte(ent)
+            elif tipo_ent == "mascote":
+                ent.desenhar(self.tela_virtual)
+            elif tipo_ent == "player":
+                ent.desenhar(self.tela_virtual)
+
+        # Detecção de oclusão e silhueta semitransparente quando McLovin fica atrás de entidades/obstáculos
+        pr = self.player.rect
+        ocluso = False
+        for ini in self.inimigos:
+            if ini.ativo and ini.rect.bottom > pr.bottom:
+                r_occ = ini.rect.move(0, -10).inflate(0, 20) if ini.tipo == "shadow_mclovin" else ini.rect
+                if r_occ.colliderect(pr):
+                    ocluso = True
+                    break
+        if not ocluso:
+            for prop in self.props_destrutiveis:
+                if not prop.destruido and prop.rect.bottom > pr.bottom and prop.rect.colliderect(pr):
+                    ocluso = True
+                    break
+        if not ocluso and self.fase_atual != 0:
+            for p in self.paredes:
+                if p.x > 16 and p.right < 624 and p.y > 32 and p.bottom < 344:
+                    if p.bottom > pr.bottom and p.inflate(2, 4).colliderect(pr):
+                        ocluso = True
+                        break
+        self.player.ocluso_no_frame = ocluso
+        if ocluso and hasattr(self.player, "desenhar_silhueta_oclusao"):
+            self.player.desenhar_silhueta_oclusao(self.tela_virtual)
 
         # Fake ID Mítico caindo no chão após o colapso dimensional
         if self.morte_chefe_iniciada and self.timer_morte_chefe <= 50:
@@ -5056,13 +5161,6 @@ class Jogo:
         # Projéteis dos mascotes
         for proj in self.projeteis_mascotes:
             proj.desenhar(self.tela_virtual)
-
-        # Mascotes ativos
-        for mascote in self.mascotes_ativos:
-            mascote.desenhar(self.tela_virtual)
-
-        # Jogador
-        self.player.desenhar(self.tela_virtual)
 
         # Partículas e números de dano flutuantes
         self.efeitos.desenhar(self.tela_virtual, self.ui.fonte_hud)

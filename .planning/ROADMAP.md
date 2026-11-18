@@ -10,5 +10,12 @@
 - **Plans:**
   - [x] `01-01`: Wave 1 [Tracer] — Telemetria Geométrica de Ameaça no Chão + Dash-Strike, Micro-Lunge & Arco de Corte (`3f52296`)
   - [x] `01-02`: Wave 2 — Materialização Dimensional Segura + Marcos de Combo Arcade & Vinheta Crítica (`235c8b7`)
-  - [x] `01-03`: Wave 3 — Relatório Mestre de Telemetria da Campanha (Victory Telemetry Card na Fase 11)
+  - [x] `01-03`: Wave 3 — Relatório Mestre de Telemetria da Campanha (Victory Telemetry Card na Fase 11) (`aa1ae19`)
+- **Status:** Completed
+
+### Phase 02: 2.5D Depth, Dynamic Shadows & Additive Lighting
+- **Goal:** Elevar a fidelidade visual das 11 arenas com profundidade 2.5D (Y-sorting unificado, silhueta de oclusão, sombras projetadas, chanfro 3D nos obstáculos, Ambient Occlusion nas bordas da arena e iluminação aditiva `BLEND_RGBA_ADD` em cache zero-alloc por frame).
+- **Plans:**
+  - [x] `02-01`: Wave 1 — Cache Zero-Alloc em Props/Anomalias, Paredes 2.5D, Ambient Occlusion, Y-Sorting Unificado & Silhueta de Oclusão
+  - [x] `02-02`: Wave 2 — Halos Aditivos `BLEND_RGBA_ADD` Cacheados & Projéteis 2.5D com Sombra e Cauda Direcional
 - **Status:** Completed

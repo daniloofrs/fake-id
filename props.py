@@ -13,6 +13,21 @@ import random
 from typing import Any
 import pygame
 
+_CACHE_SOMBRA_ELIPSE: dict[tuple[int, int, int], pygame.Surface] = {}
+
+
+def _obter_sombra_elipse(largura: int, altura: int, alpha: int) -> pygame.Surface:
+    """Retorna superfície de sombra elíptica em cache para renderização sem alocações por frame."""
+    chave = (max(4, int(largura)), max(2, int(altura)), max(10, min(255, int(alpha))))
+    surf = _CACHE_SOMBRA_ELIPSE.get(chave)
+    if surf is None:
+        if len(_CACHE_SOMBRA_ELIPSE) >= 128:
+            _CACHE_SOMBRA_ELIPSE.clear()
+        surf = pygame.Surface((chave[0], chave[1]), pygame.SRCALPHA)
+        pygame.draw.ellipse(surf, (0, 0, 0, chave[2]), surf.get_rect())
+        _CACHE_SOMBRA_ELIPSE[chave] = surf
+    return surf
+
 # ----------------------------------------------------------------------
 # Banco de Dados dos Props e Snacks por Dimensão
 # ----------------------------------------------------------------------
@@ -239,11 +254,15 @@ class SnackCura:
         cy = round(self.y) + dy
         self.rect.center = (cx, cy)
 
-        # Auréola de brilho pulsante no chão
+        # Auréola de brilho pulsante no chão (em cache) e halo aditivo de energia
         raio_aureola = 9 + int(2 * math.sin(tick * 0.15))
-        sombra = pygame.Surface((raio_aureola * 2, 8), pygame.SRCALPHA)
-        pygame.draw.ellipse(sombra, (0, 0, 0, 90), sombra.get_rect())
+        sombra = _obter_sombra_elipse(raio_aureola * 2, 8, 90)
         surface.blit(sombra, (cx - raio_aureola, round(self.y) + 8))
+        try:
+            from efeitos import desenhar_halo_luz
+            desenhar_halo_luz(surface, cx, cy, 12, self.cor[:3], alpha_max=48)
+        except Exception:
+            pass
 
         # Desenho do ícone retrô do snack
         if self.tipo == "pizza":
@@ -370,9 +389,8 @@ class PropDestrutivel:
         c_borda = self.info["cor_borda"]
         c_det = self.info["cor_detalhe"]
 
-        # Sombra no chão
-        sombra = pygame.Surface((r.width + 4, 8), pygame.SRCALPHA)
-        pygame.draw.ellipse(sombra, (0, 0, 0, 110), sombra.get_rect())
+        # Sombra no chão (cacheada)
+        sombra = _obter_sombra_elipse(r.width + 4, 8, 110)
         surface.blit(sombra, (r.x - 2, r.bottom - 4))
 
         if self.tipo == "caixote_tlou":
@@ -434,6 +452,11 @@ class PropDestrutivel:
             pygame.draw.circle(surface, c_det, r_tela.center, 4, 1)
             if (tick // 12) % 2 == 0:
                 pygame.draw.circle(surface, (255, 255, 255), r_tela.center, 2)
+            try:
+                from efeitos import desenhar_halo_luz
+                desenhar_halo_luz(surface, r_tela.centerx, r_tela.centery, 16, c_det[:3], alpha_max=45)
+            except Exception:
+                pass
 
         elif self.tipo == "abobora_slasher":
             # Abóbora Jack-o'-lantern entalhada e iluminada
@@ -448,6 +471,11 @@ class PropDestrutivel:
                 (r.x + 7, r.y + 14), (r.x + 9, r.y + 16), (r.x + 11, r.y + 14),
                 (r.x + 13, r.y + 16), (r.x + 15, r.y + 14)
             ])
+            try:
+                from efeitos import desenhar_halo_luz
+                desenhar_halo_luz(surface, r.centerx, r.centery, 18, (255, 165, 45), alpha_max=50)
+            except Exception:
+                pass
 
         elif self.tipo == "barril_sf":
             # Barril clássico do Street Fighter
@@ -466,6 +494,12 @@ class PropDestrutivel:
             pygame.draw.rect(surface, c_borda, r, 2)
             pygame.draw.rect(surface, c_det, r.inflate(-8, -8), 1)
             pygame.draw.line(surface, (255, 255, 255), (r.x + 3, r.y + 3), (r.right - 4, r.y + 3), 1)
+            if self.tipo == "terminal_shield":
+                try:
+                    from efeitos import desenhar_halo_luz
+                    desenhar_halo_luz(surface, r.centerx, r.centery, 16, c_det[:3], alpha_max=45)
+                except Exception:
+                    pass
 
 
 class GimmickInterativo(pygame.sprite.Sprite):

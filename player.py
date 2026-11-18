@@ -117,6 +117,8 @@ class Player:
         self.escala_y: float = 1.0
         self._sombra = pygame.Surface((24, 8), pygame.SRCALPHA)
         pygame.draw.ellipse(self._sombra, (0, 0, 0, 110), self._sombra.get_rect())
+        self.ocluso_no_frame: bool = False
+        self._cache_silhueta_oclusao: dict[tuple[int, int, int], pygame.Surface] = {}
         self.fase_atual: int = 1
         self._sprites_armas: dict[str, pygame.Surface] = {}
         self.timer_rosto_anim: int = 0
@@ -821,6 +823,27 @@ class Player:
         pygame.draw.rect(surface, (235, 215, 180), (self.rect.x + 2, self.rect.y + 2, 8, 6))
         dir_x, dir_y = self.olhando_direcao
         pygame.draw.rect(surface, (20, 20, 20), (self.rect.x + 4 + dir_x * 2, self.rect.y + 4 + dir_y, 2, 2))
+
+    def desenhar_silhueta_oclusao(self, surface: pygame.Surface) -> None:
+        """Renderiza silhueta semitransparente ciano quando McLovin fica atrás de chefes, props ou obstáculos."""
+        if self.sprite is not None:
+            img = self.animador.obter_quadro_atual()
+            escala_vis_x, escala_vis_y = self.obter_escala_visual()
+            if abs(escala_vis_x - 1.0) > 0.02 or abs(escala_vis_y - 1.0) > 0.02:
+                nw = max(2, round(img.get_width() * escala_vis_x))
+                nh = max(2, round(img.get_height() * escala_vis_y))
+                img = pygame.transform.scale(img, (nw, nh))
+            chave = (id(img), img.get_width(), img.get_height())
+            sil = self._cache_silhueta_oclusao.get(chave)
+            if sil is None:
+                if len(self._cache_silhueta_oclusao) >= 64:
+                    self._cache_silhueta_oclusao.clear()
+                mask = pygame.mask.from_surface(img)
+                sil = mask.to_surface(setcolor=(0, 235, 255, 95), unsetcolor=(0, 0, 0, 0))
+                self._cache_silhueta_oclusao[chave] = sil
+            surface.blit(sil, sil.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1)))
+        else:
+            pygame.draw.rect(surface, (0, 235, 255), self.rect, 1)
 
     def obter_armas_disponiveis(self) -> list[str]:
         """Retorna a lista ordenada de armas desbloqueadas pelo jogador."""
