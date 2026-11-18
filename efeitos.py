@@ -609,8 +609,70 @@ class Pegada:
         pygame.draw.rect(surface, self.cor, rect)
 
 
+class MarcaChao:
+    """Marca tática temporária de batalha no piso da arena (zero alocação de Surface)."""
+
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        tipo: str = "rachadura",
+        nx: float = 1.0,
+        ny: float = 0.0,
+        raio: int = 12,
+        tempo_vida: int = 360,
+    ) -> None:
+        self.x = float(x)
+        self.y = float(y)
+        self.tipo = tipo if tipo in ("cratera", "rachadura", "escoriacao") else "rachadura"
+        mag = math.hypot(nx, ny)
+        self.nx = (nx / mag) if mag > 1e-4 else 1.0
+        self.ny = (ny / mag) if mag > 1e-4 else 0.0
+        self.raio = max(6, int(raio))
+        self.tempo_vida = max(1, int(tempo_vida))
+        self.vida_max = self.tempo_vida
+        self.ativa = True
+
+    def atualizar(self) -> None:
+        if not self.ativa:
+            return
+        self.tempo_vida -= 1
+        if self.tempo_vida <= 0:
+            self.ativa = False
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativa or self.tempo_vida <= 0:
+            return
+        fator = 1.0 if self.tempo_vida >= 90 else (self.tempo_vida / 90.0)
+        cx, cy = round(self.x), round(self.y)
+        c_escura = tuple(max(12, int(round(44 - 28 * fator))) for _ in range(3))
+        c_media = tuple(max(18, int(round(44 - 16 * fator))) for _ in range(3))
+        c_borda = tuple(min(120, int(round(44 + 34 * fator))) for _ in range(3))
+
+        if self.tipo == "cratera":
+            rx, ry = self.raio, max(4, int(self.raio * 0.6))
+            pygame.draw.ellipse(surface, c_escura, (cx - rx, cy - ry, rx * 2, ry * 2))
+            pygame.draw.ellipse(surface, c_borda, (cx - rx, cy - ry, rx * 2, ry * 2), 1)
+            pygame.draw.ellipse(surface, c_media, (cx - max(3, rx // 2), cy - max(2, ry // 2), max(6, rx), max(4, ry)))
+            for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+                pygame.draw.line(surface, c_escura, (cx, cy), (cx + sx * (rx - 1), cy + sy * (ry - 1)), 1)
+        elif self.tipo == "escoriacao":
+            px, py = -self.ny, self.nx
+            for d in (-3, 0, 3):
+                ox, oy = cx + px * d, cy + py * d
+                ex, ey = ox + self.nx * self.raio, oy + self.ny * (self.raio * 0.65)
+                pygame.draw.line(surface, c_escura, (round(ox), round(oy)), (round(ex), round(ey)), 2 if d == 0 else 1)
+        else:
+            pontas = ((1.0, 0.2), (-0.9, 0.3), (0.3, -0.7), (-0.4, -0.6), (0.5, 0.7))
+            for dx, dy in pontas:
+                ex = round(cx + dx * self.raio)
+                ey = round(cy + dy * (self.raio * 0.65))
+                pygame.draw.line(surface, c_escura, (cx, cy), (ex, ey), 1)
+            pygame.draw.circle(surface, c_media, (cx, cy), 3)
+
+
 class OndaChoque:
-    """Onda de choque circular expansiva com anel luminoso e fade de alfa."""
+    """Onda de choque circular expansiva vetorial com fade suave (zero alocação por frame)."""
     def __init__(
         self,
         x: float,
@@ -639,19 +701,15 @@ class OndaChoque:
     def desenhar(self, surface: pygame.Surface) -> None:
         if not self.ativa:
             return
-        progresso = self.raio_atual / max(1.0, self.raio_max)
-        alfa = max(0, min(255, int(255 * (1.0 - progresso))))
-        r_int = int(round(self.raio_atual))
-        tam = (r_int + self.largura_anel + 2) * 2
-        surf_onda = pygame.Surface((tam, tam), pygame.SRCALPHA)
-        centro = (tam // 2, tam // 2)
-        cor_com_alfa = (*self.cor[:3], alfa)
-        pygame.draw.circle(surf_onda, cor_com_alfa, centro, r_int, self.largura_anel)
-        if r_int > 2:
-            cor_brilho = (255, 255, 255, min(255, int(alfa * 0.8)))
-            pygame.draw.circle(surf_onda, cor_brilho, centro, max(1, r_int - 1), 1)
-        rect = surf_onda.get_rect(center=(round(self.x), round(self.y)))
-        surface.blit(surf_onda, rect)
+        progresso = max(0.0, min(1.0, self.raio_atual / max(1.0, self.raio_max)))
+        fator = max(0.15, 1.0 - progresso)
+        r_int = max(2, int(round(self.raio_atual)))
+        cx, cy = round(self.x), round(self.y)
+        cor_anel = tuple(max(0, min(255, int(round(c * fator)))) for c in self.cor[:3])
+        pygame.draw.circle(surface, cor_anel, (cx, cy), r_int, self.largura_anel)
+        if r_int > 2 and progresso < 0.65:
+            br = max(40, min(255, int(round(255 * fator))))
+            pygame.draw.circle(surface, (br, br, br), (cx, cy), max(1, r_int - 1), 1)
 
 
 class ArcoCorte:
@@ -718,6 +776,7 @@ class GerenciadorEfeitos:
         self.numeros_dano: list[NumeroDano] = []
         self.drops: list[ItemDrop] = []
         self.pegadas: list[Pegada] = []
+        self.marcas_chao: list[MarcaChao] = []
         self.lado_passo: int = 1
         self.screenshake = GerenciadorScreenshake()
         self.hitstop_frames: int = 0
@@ -1184,8 +1243,23 @@ class GerenciadorEfeitos:
             self.pegadas.pop(0)
 
     def limpar_pegadas(self) -> None:
-        """Descarta marcas de passos na transição de fases."""
+        """Descarta marcas de passos e batalha no piso na transição de fases."""
         self.pegadas.clear()
+        self.marcas_chao.clear()
+
+    def registrar_marca_chao(
+        self,
+        x: float,
+        y: float,
+        tipo: str = "rachadura",
+        nx: float = 1.0,
+        ny: float = 0.0,
+        raio: int = 12,
+    ) -> None:
+        """Registra marca de batalha no piso respeitando ring-buffer máximo de 24 itens."""
+        if len(self.marcas_chao) >= 24:
+            self.marcas_chao.pop(0)
+        self.marcas_chao.append(MarcaChao(x, y, tipo=tipo, nx=nx, ny=ny, raio=raio))
 
     def criar_onda_choque(
         self,
@@ -1265,10 +1339,11 @@ class GerenciadorEfeitos:
             )
 
     def limpar_boss_efeitos(self) -> None:
-        """Limpa ondas de choque, flashes e detritos ao reiniciar ou transicionar."""
+        """Limpa ondas de choque, marcas de piso, flashes e detritos ao reiniciar ou transicionar."""
         self.ondas_choque.clear()
         self.arcos_corte.clear()
         self.detritos.clear()
+        self.marcas_chao.clear()
         self.flash_ko_alpha = 0.0
 
     def atualizar(self) -> None:
@@ -1305,6 +1380,10 @@ class GerenciadorEfeitos:
             peg.atualizar()
         self.pegadas = [peg for peg in self.pegadas if peg.ativa]
 
+        for mc in self.marcas_chao:
+            mc.atualizar()
+        self.marcas_chao = [mc for mc in self.marcas_chao if mc.ativa]
+
         for nd in self.numeros_dano:
             nd.atualizar()
         self.numeros_dano = [nd for nd in self.numeros_dano if nd.ativa]
@@ -1312,7 +1391,9 @@ class GerenciadorEfeitos:
         self.transicao.atualizar()
 
     def desenhar_pegadas(self, surface: pygame.Surface) -> None:
-        """Desenha marcas de terreno no chão (abaixo dos personagens)."""
+        """Desenha marcas táticas de combate e terreno no chão (abaixo dos personagens)."""
+        for mc in self.marcas_chao:
+            mc.desenhar(surface)
         for peg in self.pegadas:
             peg.desenhar(surface)
 

@@ -1279,6 +1279,7 @@ class Jogo:
         self.efeitos.afterimages.limpar()
         self.efeitos.clima.configurar_para_fase(numero_fase)
         self.efeitos.limpar_drops()
+        self.efeitos.limpar_pegadas()
 
         # Configura paredes
         self.paredes = [pygame.Rect(*p) for p in self.level_data.get("paredes", [])]
@@ -2927,6 +2928,7 @@ class Jogo:
 
         px = float(self.player.rect.centerx)
         py = float(self.player.rect.centery)
+        self.efeitos.registrar_marca_chao(px, self.player.rect.bottom, tipo="cratera", raio=22)
         for ini in self.inimigos:
             if not ini.ativo:
                 continue
@@ -2981,6 +2983,7 @@ class Jogo:
 
         px = float(self.player.rect.centerx)
         py = float(self.player.rect.centery)
+        self.efeitos.registrar_marca_chao(px, self.player.rect.bottom, tipo="cratera", raio=22)
 
         for ini in self.inimigos:
             if not ini.ativo:
@@ -4226,6 +4229,7 @@ class Jogo:
                         inimigo.tomar_dano(self.player.ataque, (kx, ky), self.paredes, golpe_pesado=eh_pesado)
                         self.efeitos.adicionar_trauma(0.42 if eh_pesado else 0.16)
                         if eh_pesado:
+                            self.efeitos.registrar_marca_chao(inimigo.rect.centerx, inimigo.rect.bottom, tipo="rachadura", nx=kx, ny=ky, raio=12)
                             if inimigo.vida > 0:
                                 self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top - 8, 0, cor=(255, 200, 50), texto="SMASH!")
 
@@ -4277,6 +4281,7 @@ class Jogo:
                         inimigo.explodindo = False
                         self.audio.tocar("explosao")
                         self.efeitos.criar_explosao_creeper(inimigo.pos_x, inimigo.pos_y, raio=42.0)
+                        self.efeitos.registrar_marca_chao(inimigo.pos_x, inimigo.pos_y, tipo="cratera", raio=18)
                         self.efeitos.screenshake.tremer(intensidade=4.5, duracao=12)
                         dist_p = math.hypot(self.player.rect.centerx - inimigo.pos_x, self.player.rect.centery - inimigo.pos_y)
                         if dist_p < 62.0:
@@ -4459,6 +4464,7 @@ class Jogo:
                         self.telemetria_campanha["wall_splats"] = self.telemetria_campanha.get("wall_splats", 0) + 1
                         self.audio.tocar("wall_splat")
                         self.efeitos.criar_poeira_wall_splat(ev["x"], ev["y"], ev["nx"], ev["ny"])
+                        self.efeitos.registrar_marca_chao(ev["x"], ev["y"], tipo="escoriacao", nx=ev["nx"], ny=ev["ny"], raio=11)
                         self.efeitos.screenshake.tremer(intensidade=3.5, duracao=8)
                         self.efeitos.adicionar_numero_dano(round(ev["x"]), round(ev["y"] - 12), ev["dano"], cor=(255, 190, 60), texto="CRUNCH!")
                         self.disparar_rumble(0.6, 0.7, 140)

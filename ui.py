@@ -241,6 +241,14 @@ class UI:
         self.simbolo_hud_supremo: pygame.Surface | None = None
         self._overlay_surf: pygame.Surface = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
         self._surf_vinheta_critica: pygame.Surface | None = None
+        self._cursor_menu_y: float = 126.0
+        self._ultimo_combo_hud: int = 0
+        self._timer_pop_combo_hud: int = 0
+        self._surf_hud_barra: pygame.Surface = pygame.Surface((LARGURA, 46), pygame.SRCALPHA)
+        self._cache_sombras_ui: dict[tuple[int, int, int, int], pygame.Surface] = {}
+        self._cache_retrato_mclovin: dict[str, pygame.Surface] = {}
+        self._surf_selo_hawai: pygame.Surface | None = None
+        self._cache_sheen_card: dict[int, pygame.Surface] = {}
         self._cache_molduras: dict[tuple[int, int], pygame.Surface] = {}
         self._cache_sprites_museu: dict[str, pygame.Surface] = {}
         self._cache_walk_bestiario: dict[tuple[str, int], list[pygame.Surface]] = {}
@@ -621,6 +629,26 @@ class UI:
         cx = LARGURA // 2
         y_base = 126
         espaco_y = 20
+        alvo_y = float(y_base + max(0, min(len(opcoes) - 1, opcao_selecionada)) * espaco_y)
+        cursor_atual = float(getattr(self, "_cursor_menu_y", alvo_y))
+        if abs(alvo_y - cursor_atual) < 0.4:
+            self._cursor_menu_y = alvo_y
+        else:
+            self._cursor_menu_y = cursor_atual + (alvo_y - cursor_atual) * 0.38
+        cursor_y = round(self._cursor_menu_y)
+
+        if 0 <= opcao_selecionada < len(opcoes):
+            nome_sel, hab_sel = opcoes[opcao_selecionada]
+            if hab_sel:
+                try:
+                    from efeitos import desenhar_halo_luz
+                    desenhar_halo_luz(surface, cx, cursor_y, 20, (140, 200, 255), alpha_max=22)
+                except Exception:
+                    pass
+                largura_sel = self.fonte_hud_bold.size(nome_sel)[0]
+                offset_marcador = largura_sel // 2 + 16
+                self._desenhar_marcador_hollow_knight(surface, cx - offset_marcador, cursor_y, direcao=-1, tick=tick)
+                self._desenhar_marcador_hollow_knight(surface, cx + offset_marcador, cursor_y, direcao=1, tick=tick)
 
         for idx, (nome, habilitada) in enumerate(opcoes):
             cy = y_base + idx * espaco_y
@@ -634,12 +662,6 @@ class UI:
                 cor_texto = (255, 255, 255)
                 self._texto(surface, nome, self.fonte_hud_bold, (180, 215, 255), center=(cx, cy + 1), sombra=False)
                 self._texto(surface, nome, self.fonte_hud_bold, cor_texto, center=(cx, cy), sombra=False)
-
-                # Mede largura do texto para posicionar os marcadores procedurais
-                largura_txt = self.fonte_hud_bold.size(nome)[0]
-                offset_marcador = largura_txt // 2 + 16
-                self._desenhar_marcador_hollow_knight(surface, cx - offset_marcador, cy, direcao=-1, tick=tick)
-                self._desenhar_marcador_hollow_knight(surface, cx + offset_marcador, cy, direcao=1, tick=tick)
             else:
                 # Opção inativa: prata suave com respiro
                 cor_texto = (168, 182, 202)
@@ -1066,6 +1088,22 @@ class UI:
             # Ponto de marcador padrão
             pygame.draw.rect(surface, cor, (cx - 2, cy - 2, 4, 4))
 
+    def _obter_sombra_arredondada(self, w: int, h: int, alpha: int, radius: int) -> pygame.Surface:
+        """Retorna superfície de sombra arredondada em cache (zero-alloc pós-warmup)."""
+        chave = (max(2, int(w)), max(2, int(h)), max(4, min(255, int(alpha))), max(0, int(radius)))
+        cache = getattr(self, "_cache_sombras_ui", None)
+        if cache is None:
+            cache = {}
+            self._cache_sombras_ui = cache
+        surf = cache.get(chave)
+        if surf is None:
+            if len(cache) >= 64:
+                cache.clear()
+            surf = pygame.Surface((chave[0], chave[1]), pygame.SRCALPHA)
+            pygame.draw.rect(surf, (0, 0, 0, chave[2]), surf.get_rect(), border_radius=chave[3])
+            cache[chave] = surf
+        return surf
+
     def _desenhar_botao_cyber_glass(
         self,
         surface: pygame.Surface,
@@ -1105,11 +1143,10 @@ class UI:
             c_texto = (195, 212, 235)
             c_icone = (130, 160, 200)
 
-        # Sombra de elevação sutil
+        # Sombra de elevação sutil (cacheada)
         if habilitado:
             sombra_rect = pygame.Rect(b_rect.x, b_rect.y + 2, b_rect.width, b_rect.height)
-            s_surf = pygame.Surface((sombra_rect.width, sombra_rect.height), pygame.SRCALPHA)
-            pygame.draw.rect(s_surf, (0, 0, 0, 75 if selecionado else 40), s_surf.get_rect(), border_radius=5)
+            s_surf = self._obter_sombra_arredondada(sombra_rect.width, sombra_rect.height, 75 if selecionado else 40, 5)
             surface.blit(s_surf, sombra_rect.topleft)
 
         # Corpo e borda arredondada concêntrica (better-ui)
@@ -1169,10 +1206,9 @@ class UI:
         # Linha de brilho neon no dock
         pygame.draw.line(surface, (60, 130, 225), (rect.x + 2, y_dock + 1), (rect.right - 2, y_dock + 1), 1)
 
-        # 2. Sombra projetada de elevação
+        # 2. Sombra projetada de elevação (cacheada)
         sombra_card = pygame.Rect(rect.x + 2, rect.y + 3, rect.width, rect.height)
-        s_surf = pygame.Surface((sombra_card.width, sombra_card.height), pygame.SRCALPHA)
-        pygame.draw.rect(s_surf, (0, 0, 0, 85), s_surf.get_rect(), border_radius=6)
+        s_surf = self._obter_sombra_arredondada(sombra_card.width, sombra_card.height, 85, 6)
         surface.blit(s_surf, sombra_card.topleft)
 
         # 3. Corpo do Cartão em plástico laminado
@@ -1197,14 +1233,16 @@ class UI:
         self._texto(surface, "HAWAII", self.fonte_hud_bold, BRANCO, center=(rect.centerx, y_top + 13), sombra=False)
         self._texto(surface, "DRIVER LICENSE", self.fonte_pequena, (200, 230, 255), center=(rect.centerx, y_top + 20), sombra=False)
 
-        # 5. Selo Holográfico D'água do Estado do Havaí (Marca D'água)
+        # 5. Selo Holográfico D'água do Estado do Havaí (cacheado)
         selo_cx = rect.centerx + 20
         selo_cy = rect.y + 115
-        selo_surf = pygame.Surface((44, 44), pygame.SRCALPHA)
-        pygame.draw.circle(selo_surf, (55, 80, 125, 45), (22, 22), 20, 1)
-        pygame.draw.circle(selo_surf, (55, 80, 125, 35), (22, 22), 16, 1)
-        pygame.draw.circle(selo_surf, (55, 80, 125, 25), (22, 22), 10)
-        surface.blit(selo_surf, (selo_cx - 22, selo_cy - 22))
+        if getattr(self, "_surf_selo_hawai", None) is None:
+            selo_surf = pygame.Surface((44, 44), pygame.SRCALPHA)
+            pygame.draw.circle(selo_surf, (55, 80, 125, 45), (22, 22), 20, 1)
+            pygame.draw.circle(selo_surf, (55, 80, 125, 35), (22, 22), 16, 1)
+            pygame.draw.circle(selo_surf, (55, 80, 125, 25), (22, 22), 10)
+            self._surf_selo_hawai = selo_surf
+        surface.blit(self._surf_selo_hawai, (selo_cx - 22, selo_cy - 22))
 
         # 6. Moldura 3x4 da Foto do McLovin
         foto_rect = pygame.Rect(rect.x + 10, rect.y + 28, 48, 54)
@@ -1280,10 +1318,19 @@ class UI:
         if fase_sheen < 40:
             sheen_prog = fase_sheen / 40.0
             sheen_x = rect.x - 16 + int(sheen_prog * (rect.width + 32))
-            sheen_surf = pygame.Surface((14, rect.height), pygame.SRCALPHA)
-            for lx in range(14):
-                alfa_l = int(95 * math.sin((lx / 13.0) * math.pi))
-                pygame.draw.line(sheen_surf, (220, 245, 255, alfa_l), (lx, 0), (lx, rect.height))
+            cache_sheen = getattr(self, "_cache_sheen_card", None)
+            if cache_sheen is None:
+                cache_sheen = {}
+                self._cache_sheen_card = cache_sheen
+            sheen_surf = cache_sheen.get(rect.height)
+            if sheen_surf is None:
+                if len(cache_sheen) >= 16:
+                    cache_sheen.clear()
+                sheen_surf = pygame.Surface((14, rect.height), pygame.SRCALPHA)
+                for lx in range(14):
+                    alfa_l = int(95 * math.sin((lx / 13.0) * math.pi))
+                    pygame.draw.line(sheen_surf, (220, 245, 255, alfa_l), (lx, 0), (lx, rect.height))
+                cache_sheen[rect.height] = sheen_surf
             surface.blit(sheen_surf, (sheen_x, rect.y), special_flags=pygame.BLEND_RGBA_ADD)
 
         # Restaura o recorte original da surface com segurança
@@ -1358,73 +1405,74 @@ class UI:
         - 30% <= HP < 70%: Tenso com gota de suor na têmpora.
         - HP < 30%: Pânico com óculos tortos/desalinhados e boca aberta.
         """
-        rosto = pygame.Surface((12, 12), pygame.SRCALPHA)
-        pygame.draw.rect(rosto, (25, 28, 38), (0, 0, 12, 12))
-
         vida = max(0, int(getattr(player, "vida", 100)))
         vida_max = max(1, int(getattr(player, "vida_max", 100)))
         proporcao = vida / vida_max
         em_acerto = getattr(player, "timer_rosto_anim", 0) > 0
+        chave_r = "smirk" if em_acerto else ("ok" if proporcao >= 0.70 else ("tenso" if proporcao >= 0.30 else "panico"))
+        cache_r = getattr(self, "_cache_retrato_mclovin", None)
+        if cache_r is None:
+            cache_r = {}
+            self._cache_retrato_mclovin = cache_r
+        rosto_escalado = cache_r.get(chave_r)
+        if rosto_escalado is None:
+            rosto = pygame.Surface((12, 12), pygame.SRCALPHA)
+            pygame.draw.rect(rosto, (25, 28, 38), (0, 0, 12, 12))
 
-        # Base da pele (tom de McLovin)
-        tom_pele = (245, 212, 178)
-        if proporcao < 0.30:
-            tom_pele = (225, 195, 175)
-        pygame.draw.rect(rosto, tom_pele, (1, 1, 10, 10))
+            tom_pele = (225, 195, 175) if chave_r == "panico" else (245, 212, 178)
+            pygame.draw.rect(rosto, tom_pele, (1, 1, 10, 10))
 
-        # Cabelo castanho cacheado
-        cor_cabelo = (65, 42, 26)
-        pygame.draw.rect(rosto, cor_cabelo, (1, 1, 10, 2))
-        rosto.set_at((2, 3), cor_cabelo)
-        rosto.set_at((9, 3), cor_cabelo)
-        rosto.set_at((5, 3), cor_cabelo)
+            cor_cabelo = (65, 42, 26)
+            pygame.draw.rect(rosto, cor_cabelo, (1, 1, 10, 2))
+            rosto.set_at((2, 3), cor_cabelo)
+            rosto.set_at((9, 3), cor_cabelo)
+            rosto.set_at((5, 3), cor_cabelo)
 
-        cor_armacao = (20, 20, 25)
-        cor_lente = (220, 240, 255)
+            cor_armacao = (20, 20, 25)
+            cor_lente = (220, 240, 255)
 
-        if em_acerto:
-            # Estado Smirk / Piscadela triunfante ao golpear
-            pygame.draw.rect(rosto, cor_armacao, (2, 4, 3, 3), 1)
-            rosto.set_at((3, 5), cor_armacao)
-            pygame.draw.rect(rosto, cor_armacao, (6, 4, 4, 3))
-            pygame.draw.rect(rosto, cor_lente, (7, 5, 2, 1))
-            rosto.set_at((5, 5), cor_armacao)
-            rosto.set_at((4, 9), (160, 60, 60))
-            rosto.set_at((5, 9), (160, 60, 60))
-            rosto.set_at((6, 8), (160, 60, 60))
-        elif proporcao >= 0.70:
-            # Estado Confiante
-            pygame.draw.rect(rosto, cor_armacao, (2, 4, 3, 3))
-            rosto.set_at((3, 5), cor_lente)
-            pygame.draw.rect(rosto, cor_armacao, (6, 4, 3, 3))
-            rosto.set_at((7, 5), cor_lente)
-            rosto.set_at((5, 5), cor_armacao)
-            rosto.set_at((4, 9), (170, 70, 70))
-            rosto.set_at((5, 9), (170, 70, 70))
-            rosto.set_at((6, 9), (170, 70, 70))
-        elif proporcao >= 0.30:
-            # Estado Tenso com gota de suor
-            pygame.draw.rect(rosto, cor_armacao, (2, 4, 3, 3))
-            rosto.set_at((3, 5), cor_lente)
-            pygame.draw.rect(rosto, cor_armacao, (6, 4, 3, 3))
-            rosto.set_at((7, 5), cor_lente)
-            rosto.set_at((5, 5), cor_armacao)
-            pygame.draw.line(rosto, (150, 60, 60), (4, 9), (7, 9))
-            rosto.set_at((10, 4), (0, 200, 255))
-            rosto.set_at((10, 5), (0, 150, 255))
-        else:
-            # Estado Pânico Crítico com óculos tortos e boca aberta
-            pygame.draw.rect(rosto, cor_armacao, (2, 5, 3, 3))
-            rosto.set_at((3, 6), (255, 255, 255))
-            pygame.draw.rect(rosto, cor_armacao, (6, 4, 3, 3))
-            rosto.set_at((7, 5), (255, 255, 255))
-            rosto.set_at((5, 4), cor_armacao)
-            pygame.draw.rect(rosto, (140, 30, 30), (4, 8, 4, 2))
-            rosto.set_at((5, 8), (240, 240, 240))
-            rosto.set_at((1, 4), (0, 220, 255))
-            rosto.set_at((10, 3), (0, 220, 255))
+            if chave_r == "smirk":
+                pygame.draw.rect(rosto, cor_armacao, (2, 4, 3, 3), 1)
+                rosto.set_at((3, 5), cor_armacao)
+                pygame.draw.rect(rosto, cor_armacao, (6, 4, 4, 3))
+                pygame.draw.rect(rosto, cor_lente, (7, 5, 2, 1))
+                rosto.set_at((5, 5), cor_armacao)
+                rosto.set_at((4, 9), (160, 60, 60))
+                rosto.set_at((5, 9), (160, 60, 60))
+                rosto.set_at((6, 8), (160, 60, 60))
+            elif chave_r == "ok":
+                pygame.draw.rect(rosto, cor_armacao, (2, 4, 3, 3))
+                rosto.set_at((3, 5), cor_lente)
+                pygame.draw.rect(rosto, cor_armacao, (6, 4, 3, 3))
+                rosto.set_at((7, 5), cor_lente)
+                rosto.set_at((5, 5), cor_armacao)
+                rosto.set_at((4, 9), (170, 70, 70))
+                rosto.set_at((5, 9), (170, 70, 70))
+                rosto.set_at((6, 9), (170, 70, 70))
+            elif chave_r == "tenso":
+                pygame.draw.rect(rosto, cor_armacao, (2, 4, 3, 3))
+                rosto.set_at((3, 5), cor_lente)
+                pygame.draw.rect(rosto, cor_armacao, (6, 4, 3, 3))
+                rosto.set_at((7, 5), cor_lente)
+                rosto.set_at((5, 5), cor_armacao)
+                pygame.draw.line(rosto, (150, 60, 60), (4, 9), (7, 9))
+                rosto.set_at((10, 4), (0, 200, 255))
+                rosto.set_at((10, 5), (0, 150, 255))
+            else:
+                pygame.draw.rect(rosto, cor_armacao, (2, 5, 3, 3))
+                rosto.set_at((3, 6), (255, 255, 255))
+                pygame.draw.rect(rosto, cor_armacao, (6, 4, 3, 3))
+                rosto.set_at((7, 5), (255, 255, 255))
+                rosto.set_at((5, 4), cor_armacao)
+                pygame.draw.rect(rosto, (140, 30, 30), (4, 8, 4, 2))
+                rosto.set_at((5, 8), (240, 240, 240))
+                rosto.set_at((1, 4), (0, 220, 255))
+                rosto.set_at((10, 3), (0, 220, 255))
 
-        surface.blit(pygame.transform.scale_by(rosto, 2), (x, y))
+            rosto_escalado = pygame.transform.scale_by(rosto, 2)
+            cache_r[chave_r] = rosto_escalado
+
+        surface.blit(rosto_escalado, (x, y))
         pygame.draw.rect(surface, (70, 80, 105), (x, y, 24, 24), 1)
 
     # ------------------------------------------------------------------ SUB-MÓDULOS HUD CYBER-GLASS
@@ -1551,6 +1599,12 @@ class UI:
         total_hordas: int = 3,
     ) -> None:
         """Roteia a renderização do HUD conforme estilo configurado (minimalista ou clássico)."""
+        if combo > getattr(self, "_ultimo_combo_hud", 0):
+            self._timer_pop_combo_hud = 8
+        elif getattr(self, "_timer_pop_combo_hud", 0) > 0:
+            self._timer_pop_combo_hud -= 1
+        self._ultimo_combo_hud = combo
+
         if getattr(self, "estilo_hud", "minimalista") == "minimalista":
             self._desenhar_hud_minimalista(
                 surface, player, id_fase, nome_fase, inimigos_derrotados,
@@ -1594,10 +1648,15 @@ class UI:
         # -------------------------------------------------------------------------
         # CANTO SUPERIOR ESQUERDO: Perfil, Vida e Dash Compactos
         # -------------------------------------------------------------------------
-        rx, ry, rw, rh = 8, 5, 22, 22
+        hit_flash = int(getattr(player, "hit_flash_timer", 0))
+        jx = (-2 if (hit_flash // 2) % 2 == 0 else 2) if hit_flash > 0 else 0
+        cor_borda_hp = (255, 65, 65) if hit_flash > 0 else (45, 60, 85)
+        cor_moldura_ret = (255, 65, 65) if hit_flash > 0 else (0, 210, 255)
+
+        rx, ry, rw, rh = 8 + jx, 5, 22, 22
         pygame.draw.rect(surface, (10, 14, 24), (rx - 1, ry - 1, rw + 2, rh + 2), border_radius=4)
         self._desenhar_retrato_mclovin(surface, player, x=rx, y=ry)
-        pygame.draw.rect(surface, (0, 210, 255), (rx - 1, ry - 1, rw + 2, rh + 2), width=1, border_radius=4)
+        pygame.draw.rect(surface, cor_moldura_ret, (rx - 1, ry - 1, rw + 2, rh + 2), width=1, border_radius=4)
 
         vida = max(0, int(getattr(player, "vida", 0)))
         vida_max = max(1, int(getattr(player, "vida_max", 1)))
@@ -1609,10 +1668,10 @@ class UI:
         # Barra de Vida Minimalista
         larg_barra = 120
         alt_barra = 7
-        bx, by = 34, 5
+        bx, by = 34 + jx, 5
         r_calha = pygame.Rect(bx, by, larg_barra, alt_barra)
         pygame.draw.rect(surface, (12, 16, 26, 220), r_calha, border_radius=3)
-        pygame.draw.rect(surface, (45, 60, 85), r_calha, width=1, border_radius=3)
+        pygame.draw.rect(surface, cor_borda_hp, r_calha, width=1, border_radius=3)
 
         w_ghost = round((larg_barra - 2) * prop_ghost)
         if w_ghost > 0:
@@ -1677,9 +1736,15 @@ class UI:
         if getattr(player, "fase_atual", 1) != 0 and energia_sup > 0.0:
             pronto_sup = energia_sup >= 100.0
             txt_sup = "[Q: OK]" if pronto_sup else f"[{int(energia_sup)}%]"
-            cor_sup = (255, 215, 0) if pronto_sup else (0, 225, 255)
+            cor_sup = ((255, 255, 255) if (pygame.time.get_ticks() // 150) % 2 == 0 else (255, 215, 0)) if pronto_sup else (0, 225, 255)
             w_sup = self.fonte_pequena.size(txt_sup)[0] + 4
             r_sup = pygame.Rect(cur_x, pos_y_sub, w_sup, 12)
+            if pronto_sup:
+                try:
+                    from efeitos import desenhar_halo_luz
+                    desenhar_halo_luz(surface, r_sup.centerx, r_sup.centery, 18, (255, 215, 0), alpha_max=45)
+                except Exception:
+                    pass
             pygame.draw.rect(surface, (10, 14, 24, 200), r_sup, border_radius=3)
             pygame.draw.rect(surface, cor_sup, r_sup, width=1, border_radius=3)
             self._texto(surface, txt_sup, self.fonte_pequena, cor_sup, center=r_sup.center, sombra=False)
@@ -1733,8 +1798,11 @@ class UI:
             txt_c = f"x{combo} {combo_rank or 'COMBO'}"
             w_c = self.fonte_pequena.size(txt_c)[0] + 10
             r_c = pygame.Rect(LARGURA - w_c - 8, 52 if tempo_speedrun else 38, w_c, 14)
+            em_pop = getattr(self, "_timer_pop_combo_hud", 0) > 0
+            if em_pop:
+                r_c = r_c.inflate(4, 2)
             pygame.draw.rect(surface, (10, 14, 24, 210), r_c, border_radius=3)
-            pygame.draw.rect(surface, (255, 215, 0), r_c, width=1, border_radius=3)
+            pygame.draw.rect(surface, (255, 255, 255) if em_pop else (255, 215, 0), r_c, width=1, border_radius=3)
             self._texto(surface, txt_c, self.fonte_pequena, (255, 215, 0), center=r_c.center, sombra=False)
 
         # -------------------------------------------------------------------------
@@ -1803,22 +1871,30 @@ class UI:
         - Modulos auxiliares: Combo Style Rank e Cronometro com bordas arredondadas.
         - Radar de borda para inimigos e fragmentos.
         """
-        surf_hud = pygame.Surface((LARGURA, 46), pygame.SRCALPHA)
+        surf_hud = getattr(self, "_surf_hud_barra", None)
+        if surf_hud is None:
+            surf_hud = pygame.Surface((LARGURA, 46), pygame.SRCALPHA)
+            self._surf_hud_barra = surf_hud
+        surf_hud.fill((0, 0, 0, 0))
         cor_placa_bg = (12, 16, 26, 225)
         cor_borda_metal = (55, 72, 100)
+        hit_flash = int(getattr(player, "hit_flash_timer", 0))
+        jx = (-2 if (hit_flash // 2) % 2 == 0 else 2) if hit_flash > 0 else 0
+        cor_borda_ilha = (255, 65, 65) if hit_flash > 0 else cor_borda_metal
+        cor_moldura_ret = (255, 65, 65) if hit_flash > 0 else (0, 210, 255)
 
         # -------------------------------------------------------------------------
         # ILHA 1: Perfil, Vida e Dash do McLovin (x=6, y=3, w=206, h=33, border_radius=6)
         # -------------------------------------------------------------------------
-        r_ilha_esq = pygame.Rect(6, 3, 206, 33)
+        r_ilha_esq = pygame.Rect(6 + jx, 3, 206, 33)
         pygame.draw.rect(surf_hud, cor_placa_bg, r_ilha_esq, border_radius=6)
-        pygame.draw.rect(surf_hud, cor_borda_metal, r_ilha_esq, width=1, border_radius=6)
+        pygame.draw.rect(surf_hud, cor_borda_ilha, r_ilha_esq, width=1, border_radius=6)
 
         # Retrato do McLovin emoldurado com raio concentrico (inner r=4 + padding 2 = outer r=6)
-        rx, ry, rw, rh = 10, 5, 24, 24
+        rx, ry, rw, rh = 10 + jx, 5, 24, 24
         pygame.draw.rect(surf_hud, (8, 12, 18), (rx, ry, rw, rh), border_radius=4)
         self._desenhar_retrato_mclovin(surf_hud, player, x=rx, y=ry)
-        pygame.draw.rect(surf_hud, (0, 210, 255), (rx, ry, rw, rh), width=1, border_radius=4)
+        pygame.draw.rect(surf_hud, cor_moldura_ret, (rx, ry, rw, rh), width=1, border_radius=4)
 
         # Dados numericos e nome
         vida = max(0, int(getattr(player, "vida", 0)))
@@ -1828,13 +1904,13 @@ class UI:
         prop_ghost = max(0.0, min(1.0, vida_ghost / vida_max))
         cor_vida = self.cor_verde if prop_vida > 0.5 else self.cor_amarelo if prop_vida > 0.25 else self.cor_vermelho
 
-        self._texto(surf_hud, "McLOVIN", self.fonte_pequena, AMARELO, topleft=(38, 4))
-        self._texto(surf_hud, f"HP {vida}/{vida_max}", self.fonte_pequena, (240, 245, 255), topright=(206, 4))
+        self._texto(surf_hud, "McLOVIN", self.fonte_pequena, AMARELO, topleft=(38 + jx, 4))
+        self._texto(surf_hud, f"HP {vida}/{vida_max}", self.fonte_pequena, (240, 245, 255), topright=(206 + jx, 4))
 
         # Calha da Barra de Vida com Ghost Bar de Decaimento Suave
-        r_calha = pygame.Rect(38, 16, 168, 7)
+        r_calha = pygame.Rect(38 + jx, 16, 168, 7)
         pygame.draw.rect(surf_hud, (18, 22, 32), r_calha, border_radius=3)
-        pygame.draw.rect(surf_hud, (42, 54, 76), r_calha, width=1, border_radius=3)
+        pygame.draw.rect(surf_hud, (255, 65, 65) if hit_flash > 0 else (42, 54, 76), r_calha, width=1, border_radius=3)
 
         # 1. Camada Fantasma (Ghost Bar - Ambar/Laranja de decaimento suave)
         w_ghost = round((r_calha.width - 2) * prop_ghost)
@@ -1848,7 +1924,7 @@ class UI:
             pygame.draw.line(surf_hud, (255, 255, 255, 120), (r_calha.x + 1, r_calha.y + 1), (r_calha.x + w_vida, r_calha.y + 1))
 
         # 3. Medidor de Dash / Esquiva Cyber-Glass
-        self._desenhar_gauge_dash(surf_hud, player, x=38, y=25, w=168, h=4)
+        self._desenhar_gauge_dash(surf_hud, player, x=38 + jx, y=25, w=168, h=4)
 
         # -------------------------------------------------------------------------
         # ILHA 2: Cartucho Dimensional e Universo (Centralizada, w=206, h=33, r=6)
@@ -1918,11 +1994,17 @@ class UI:
         if getattr(player, "fase_atual", 1) != 0 and energia_sup > 0.0:
             pronto = energia_sup >= 100.0
             txt_sup = "[SUPREMO: Q]" if pronto else f"[HYPE {int(energia_sup)}%]"
-            cor_sup = (255, 215, 0) if pronto else (0, 225, 255)
+            cor_sup = ((255, 255, 255) if (pygame.time.get_ticks() // 150) % 2 == 0 else (255, 215, 0)) if pronto else (0, 225, 255)
             tem_simbolo = pronto and getattr(self, "simbolo_hud_supremo", None) is not None
             tam_texto = self.fonte_pequena.size(txt_sup)[0]
             larg_total = tam_texto + (24 if tem_simbolo else 10)
             r_sup = pygame.Rect(cur_bx, pos_y_sub, max(78 if tem_simbolo else 66, larg_total), 14)
+            if pronto:
+                try:
+                    from efeitos import desenhar_halo_luz
+                    desenhar_halo_luz(surface, r_sup.centerx, r_sup.centery, 18, (255, 215, 0), alpha_max=45)
+                except Exception:
+                    pass
             pygame.draw.rect(surface, (12, 16, 26, 225), r_sup, border_radius=4)
             pygame.draw.rect(surface, cor_sup, r_sup, width=1, border_radius=4)
 
@@ -1973,6 +2055,9 @@ class UI:
             pct_combo = max(0.0, min(1.0, combo_timer / max(1, combo_max_timer)))
             w_c, h_c = 154, 28
             r_combo = pygame.Rect(LARGURA - w_c - 8, 36, w_c, h_c)
+            em_pop = getattr(self, "_timer_pop_combo_hud", 0) > 0
+            if em_pop:
+                r_combo = r_combo.inflate(4, 2)
             pygame.draw.rect(surface, (12, 14, 22, 230), r_combo, border_radius=6)
 
             if combo >= 15:
@@ -1998,7 +2083,7 @@ class UI:
             if combo_rank:
                 txt_rank = combo_rank
 
-            pygame.draw.rect(surface, cor_combo, r_combo, width=1, border_radius=6)
+            pygame.draw.rect(surface, (255, 255, 255) if em_pop else cor_combo, r_combo, width=1, border_radius=6)
             w_bar = round((w_c - 6) * pct_combo)
             if w_bar > 0:
                 pygame.draw.rect(surface, cor_combo, (r_combo.x + 3, r_combo.bottom - 4, w_bar, 2), border_radius=1)

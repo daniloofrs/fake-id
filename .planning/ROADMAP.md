@@ -26,3 +26,10 @@
   - [x] `03-01`: Wave 1 — Squash & Stretch Ofensivo 1-2-3, Sombra Reativa & Afterimages/Hit-Flash em Cache (`player.py`)
   - [x] `03-02`: Wave 2 — Contorno Semântico Reativo, Squash de Ataque & Cache de Escala (`enemy.py`)
 - **Status:** Completed
+
+### Phase 04: Reactive HUD, Menu Cursor Spring, Tactical Floor Scars & Zero-Alloc UI
+- **Goal:** Elevar o acabamento da interface e da arena com cursor interpolado em mola no menu, HUD reativo (tremor de dano, pulso de Supremo 100%, pop de combo), 3 tipos de marcas táticas no piso (`MarcaChao` em ring-buffer de 24) e eliminação de alocações `pygame.Surface` por frame em `ui.py` e `OndaChoque`.
+- **Plans:**
+  - [x] `04-01`: Wave 1 — Marcas Táticas de Batalha no Chão (`MarcaChao`), `OndaChoque` Zero-Alloc & Gatilhos de Combate (`efeitos.py`, `main.py`)
+  - [x] `04-02`: Wave 2 — Cursor Suave no Menu, HUD Reativo & Caches Zero-Alloc de UI (`ui.py`)
+- **Status:** Completed
