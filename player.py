@@ -72,6 +72,8 @@ class Player:
         self.combo_golpe_atual: int = 1
         self.timer_combo_golpe: int = 0
         self.golpe_pesado: bool = False
+        self.golpe_dash_strike: bool = False
+        self._ultimas_paredes: list[pygame.Rect] = []
         self.invulneravel_timer: int = 0
         self.hit_flash_timer: int = 0
         self.inimigos_atingidos: set[int] = set()
@@ -246,11 +248,15 @@ class Player:
         if abs(self.kb_vy) < 0.05:
             self.kb_vy = 0.0
 
-        # Disparo de golpe/ataque com Input Buffer (skill input-systems)
+        self._ultimas_paredes = paredes
+
+        # Disparo de golpe/ataque com Input Buffer (skill input-systems) + Dash-Strike
         quer_atacar = _tecla(pygame.K_SPACE) or _tecla(pygame.K_j) or gp_ataque
         if quer_atacar:
-            if self.cooldown_ataque == 0 and not self.atacando and self.dash_timer == 0:
-                self.iniciar_ataque()
+            if self.dash_timer > 0 and not self.atacando:
+                self.iniciar_ataque(dash_strike=True, obstaculos=paredes)
+            elif self.cooldown_ataque == 0 and not self.atacando and self.dash_timer <= 0:
+                self.iniciar_ataque(dash_strike=False, obstaculos=paredes)
             else:
                 self.buffer_ataque(8)
 
@@ -300,15 +306,22 @@ class Player:
         return True
 
     # ------------------------------------------------------------------ combate
-    def iniciar_ataque(self) -> None:
+    def iniciar_ataque(
+        self,
+        dash_strike: bool = False,
+        obstaculos: list[pygame.Rect] | None = None,
+    ) -> None:
         """
         Ativa o estado de ataque com a animação expressiva do Nano Banana:
         - Combo de socos fluido: golpe 1 -> 2 -> 3 (Finalizador Pesado / Wall Splat).
-        - Se possuir 'Faca do Michael Myers': ataque mais rápido (cooldown 10 frames).
-        - Senão: cooldown padrão 22 frames.
+        - Dash-Strike: atacar durante o Dash converte o impulso em investida expandida.
+        - Micro-lunge ofensivo respeitando colisões de parede.
         """
         self.atacando = True
         self.tempo_ataque = 10
+        self.golpe_dash_strike = bool(dash_strike)
+        if self.golpe_dash_strike:
+            self.dash_timer = min(self.dash_timer, 2)
 
         # Progressão de combo de golpes melee (1 -> 2 -> 3)
         if self.timer_combo_golpe > 0:
@@ -318,10 +331,19 @@ class Player:
         self.timer_combo_golpe = 35
 
         self.golpe_pesado = (
-            (self.combo_golpe_atual == 3)
+            self.golpe_dash_strike
+            or (self.combo_golpe_atual == 3)
             or (self.obter_tipo_arma() == "picareta")
             or ("Martelo de Thor" in self.itens)
         )
+
+        # Micro-lunge ofensivo seguro (sem atravessar obstáculos sólidos)
+        avanco = 4.5 if self.golpe_dash_strike else (3.5 if self.golpe_pesado else 2.0)
+        dx_dir, dy_dir = self.olhando_direcao
+        mag_dir = math.hypot(dx_dir, dy_dir)
+        if mag_dir > 0 and avanco > 0:
+            obs_lunge = obstaculos if obstaculos is not None else getattr(self, "_ultimas_paredes", [])
+            self._mover((dx_dir / mag_dir) * avanco, (dy_dir / mag_dir) * avanco, obs_lunge or [])
 
         if self.golpe_pesado:
             self.escala_x = 1.28  # Squash & stretch enérgico (skill game-feel)
@@ -370,6 +392,8 @@ class Player:
             tamanho = 56 if self.arma_equipada == "lamina" else 40
         else:
             tamanho = 56 if "Lâmina do Caos" in self.itens else 40
+        if getattr(self, "golpe_dash_strike", False):
+            tamanho = round(tamanho * 1.25)
         hitbox = pygame.Rect(0, 0, tamanho, tamanho)
 
         # Ancoragem com sobreposição: cobre a frente e a área de contato a queima-roupa
@@ -432,7 +456,7 @@ class Player:
         self.timer_rosto_anim = 35
         return True
 
-    def atualizar(self) -> None:
+    def atualizar(self, obstaculos: list[pygame.Rect] | None = None) -> None:
         """
         Atualiza temporizadores por passo lógico:
         - Se atacando: a hitbox acompanha o jogador; ao terminar, é esvaziada.
@@ -452,6 +476,7 @@ class Player:
             self.tempo_ataque -= 1
             if self.tempo_ataque <= 0:
                 self.atacando = False
+                self.golpe_dash_strike = False
                 self.hitbox_ataque = pygame.Rect(0, 0, 0, 0)
             else:
                 self._posicionar_hitbox()
@@ -491,8 +516,12 @@ class Player:
         # Input Buffering de ataque (janela de tolerância para combos fluidos)
         if hasattr(self, "buffer_ataque_timer") and self.buffer_ataque_timer > 0:
             self.buffer_ataque_timer -= 1
-            if not self.atacando and self.cooldown_ataque <= 0 and self.dash_timer <= 0:
-                self.iniciar_ataque()
+            obs_usar = obstaculos if obstaculos is not None else getattr(self, "_ultimas_paredes", None)
+            if not self.atacando and self.dash_timer > 0:
+                self.iniciar_ataque(dash_strike=True, obstaculos=obs_usar)
+                self.buffer_ataque_timer = 0
+            elif not self.atacando and self.cooldown_ataque <= 0 and self.dash_timer <= 0:
+                self.iniciar_ataque(dash_strike=False, obstaculos=obs_usar)
                 self.buffer_ataque_timer = 0
 
         # Input Buffering de esquiva / dash
@@ -680,6 +709,7 @@ class Player:
         self.atacando = False
         self.tempo_ataque = 0
         self.cooldown_ataque = 0
+        self.golpe_dash_strike = False
         self.invulneravel_timer = 0
         self.hit_flash_timer = 0
         self.hitbox_ataque = pygame.Rect(0, 0, 0, 0)
@@ -898,8 +928,14 @@ class Player:
 
         # 1. Desenho do arco de corte (Padrão Hallmark: arco reforçado no combo finalizador)
         eh_pesado = getattr(self, "golpe_pesado", False)
-        larg_arco = 3 if eh_pesado else 2
-        if tem_lamina:
+        eh_dash_strike = getattr(self, "golpe_dash_strike", False)
+        larg_arco = 3 if (eh_pesado or eh_dash_strike) else 2
+        if eh_dash_strike:
+            cor = (0, 240, 255) if progresso < 0.5 else (180, 255, 255)
+            pygame.draw.arc(surface, cor, area, angulo - abertura, angulo + abertura, larg_arco)
+            area_ext = area.inflate(8, 8)
+            pygame.draw.arc(surface, (255, 230, 90), area_ext, angulo - abertura * 0.8, angulo + abertura * 0.8, 1)
+        elif tem_lamina:
             cor = (255, 69, 0) if progresso < 0.5 else (255, 215, 0)
             pygame.draw.arc(surface, cor, area, angulo - abertura, angulo + abertura, larg_arco)
             area_ext = area.inflate(6 if eh_pesado else 4, 6 if eh_pesado else 4)

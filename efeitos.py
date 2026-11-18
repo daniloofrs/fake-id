@@ -599,6 +599,63 @@ class OndaChoque:
         surface.blit(surf_onda, rect)
 
 
+class ArcoCorte:
+    """Rastro vetorial de golpe (Smear Frame estilo Dead Cells / Hades), sem alocar Surface por frame."""
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        dir_x: float,
+        dir_y: float,
+        raio: float = 24.0,
+        cor: tuple[int, int, int] = (255, 235, 120),
+        espessura: int = 2,
+        duracao: int = 5,
+    ) -> None:
+        self.x = float(x)
+        self.y = float(y)
+        mag = math.hypot(dir_x, dir_y)
+        self.dir_x = (dir_x / mag) if mag > 1e-4 else 1.0
+        self.dir_y = (dir_y / mag) if mag > 1e-4 else 0.0
+        self.raio = float(raio)
+        self.cor = cor
+        self.espessura = max(1, int(espessura))
+        self.duracao = max(1, int(duracao))
+        self.timer = self.duracao
+        self.ativa = True
+
+    def atualizar(self) -> None:
+        if not self.ativa:
+            return
+        self.timer -= 1
+        if self.timer <= 0:
+            self.ativa = False
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativa or self.timer <= 0:
+            return
+        t = 1.0 - (self.timer / float(self.duracao))
+        ang_base = math.atan2(self.dir_y, self.dir_x)
+        abertura = 1.15 - 0.35 * t
+        r_ext = self.raio * (0.92 + 0.14 * t)
+        r_int = max(4.0, r_ext - 4.0)
+        ox = self.x + self.dir_x * 6.0
+        oy = self.y + self.dir_y * 6.0
+
+        pts_ext = []
+        pts_int = []
+        passos = 6
+        for i in range(passos + 1):
+            ang = ang_base - abertura + (2.0 * abertura * i / passos)
+            pts_ext.append((round(ox + math.cos(ang) * r_ext), round(oy + math.sin(ang) * r_ext)))
+            pts_int.append((round(ox + math.cos(ang) * r_int), round(oy + math.sin(ang) * r_int)))
+
+        cor_v = tuple(max(0, min(255, int(round(c)))) for c in self.cor[:3])
+        pygame.draw.lines(surface, cor_v, False, pts_ext, self.espessura)
+        if self.timer > self.duracao // 2:
+            pygame.draw.lines(surface, (255, 255, 255), False, pts_int, 1)
+
+
 class GerenciadorEfeitos:
     def __init__(self) -> None:
         self.particulas: list[Particula] = []
@@ -614,6 +671,7 @@ class GerenciadorEfeitos:
         self.clima = SistemaClima()
         self.portais_spawn: list[PortalSpawnInimigo] = []
         self.ondas_choque: list[OndaChoque] = []
+        self.arcos_corte: list[ArcoCorte] = []
         self.flash_ko_alpha: float = 0.0
         self.transicao = TransicaoRetro()
 
@@ -1041,6 +1099,19 @@ class GerenciadorEfeitos:
         """Invoca uma fenda dimensional 8-bit onde o inimigo materializa."""
         self.portais_spawn.append(PortalSpawnInimigo(x, y, duracao=duracao))
 
+    def criar_arco_corte(
+        self,
+        x: float,
+        y: float,
+        dir_x: float,
+        dir_y: float,
+        raio: float = 24.0,
+        cor: tuple[int, int, int] = (255, 235, 120),
+        espessura: int = 2,
+    ) -> None:
+        """Registra um arco de corte vetorial leve para o rastro de golpe do jogador."""
+        self.arcos_corte.append(ArcoCorte(x, y, dir_x, dir_y, raio=raio, cor=cor, espessura=espessura))
+
     def criar_drop(self, x: float, y: float, tipo: str) -> None:
         """Cria um drop de combate na posição indicada."""
         self.drops.append(ItemDrop(x, y, tipo))
@@ -1141,6 +1212,7 @@ class GerenciadorEfeitos:
     def limpar_boss_efeitos(self) -> None:
         """Limpa ondas de choque, flashes e detritos ao reiniciar ou transicionar."""
         self.ondas_choque.clear()
+        self.arcos_corte.clear()
         self.detritos.clear()
         self.flash_ko_alpha = 0.0
 
@@ -1162,6 +1234,10 @@ class GerenciadorEfeitos:
         for oc in self.ondas_choque:
             oc.atualizar()
         self.ondas_choque = [oc for oc in self.ondas_choque if oc.ativa]
+
+        for ac in self.arcos_corte:
+            ac.atualizar()
+        self.arcos_corte = [ac for ac in self.arcos_corte if ac.ativa]
 
         if self.flash_ko_alpha > 0:
             self.flash_ko_alpha = max(0.0, self.flash_ko_alpha - 10.0)
@@ -1194,6 +1270,8 @@ class GerenciadorEfeitos:
             d.desenhar(surface)
         for oc in self.ondas_choque:
             oc.desenhar(surface)
+        for ac in self.arcos_corte:
+            ac.desenhar(surface)
         for det in self.detritos:
             det.desenhar(surface)
         for p in self.particulas:

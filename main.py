@@ -2605,8 +2605,8 @@ class Jogo:
                             self.gerenciador_codec.avancar_ou_fechar()
                         if getattr(self, "dialogo_fase_ativo", False):
                             self._dispensar_dialogo_fase()
-                        elif self.player.cooldown_ataque == 0 and not self.player.atacando and self.player.dash_timer <= 0:
-                            self.player.iniciar_ataque()
+                        elif not self.player.atacando and (self.player.cooldown_ataque == 0 or self.player.dash_timer > 0):
+                            self.player.iniciar_ataque(dash_strike=(self.player.dash_timer > 0), obstaculos=self.paredes)
                         else:
                             self.player.buffer_ataque(8)
                     elif self.estado == ESTADO_SELECAO_FASES:
@@ -3946,8 +3946,24 @@ class Jogo:
                     if gp_atk:
                         self._dispensar_dialogo_fase()
                 else:
+                    estava_atacando = bool(self.player.atacando)
                     self.player.processar_input(teclas, self.paredes, input_gamepad=(gp_dx, gp_dy, gp_atk, gp_dash))
-                    self.player.atualizar()
+                    self.player.atualizar(self.paredes)
+                    if self.player.atacando and not estava_atacando:
+                        eh_ds = getattr(self.player, "golpe_dash_strike", False)
+                        eh_pesado_swing = getattr(self.player, "golpe_pesado", False)
+                        cor_arco = (0, 240, 255) if eh_ds else ((255, 200, 50) if eh_pesado_swing else (240, 245, 255))
+                        raio_arco = 30.0 if eh_ds else (28.0 if eh_pesado_swing else 22.0)
+                        dx_a, dy_a = self.player.olhando_direcao
+                        self.efeitos.criar_arco_corte(
+                            float(self.player.rect.centerx),
+                            float(self.player.rect.centery),
+                            dx_a,
+                            dy_a,
+                            raio=raio_arco,
+                            cor=cor_arco,
+                            espessura=3 if (eh_ds or eh_pesado_swing) else 2,
+                        )
 
             # Cronômetro de Speedrun Global
             self.tempo_speedrun_frames += 1
@@ -4115,6 +4131,15 @@ class Jogo:
                         # Incrementa Contador de Combo & Style Rank (com patente Nota 10 no 15x)
                         self._incrementar_combo()
                         self.player.ganhar_energia_supremo(10.0)
+                        if getattr(self.player, "golpe_dash_strike", False):
+                            self.player.ganhar_energia_supremo(8.0)
+                            self.efeitos.adicionar_numero_dano(
+                                inimigo.rect.centerx,
+                                max(18, inimigo.rect.top - 14),
+                                0,
+                                cor=(0, 240, 255),
+                                texto="DASH STRIKE!",
+                            )
 
                         # Dispara efeito visual temático da arma empunhada (Padrão Hallmark)
                         if eh_pesado:
@@ -4928,6 +4953,11 @@ class Jogo:
         # Partículas de estilhaços
         for p in self.particulas_props:
             p.desenhar(self.tela_virtual)
+
+        # Telemetria geométrica de ameaça no chão (Padrão Hades / TMNT)
+        for ini in self.inimigos:
+            if ini.ativo and hasattr(ini, "desenhar_telegrafo_chao"):
+                ini.desenhar_telegrafo_chao(self.tela_virtual)
 
         # Inimigos
         for ini in self.inimigos:

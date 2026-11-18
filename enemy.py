@@ -74,6 +74,8 @@ class Enemy:
         self.estado_ia: str = "normal"  # 'normal', 'telegrafando', 'dash'
         self.timer_ia: int = 0
         self.vetor_dash: tuple[float, float] = (0.0, 0.0)
+        self.alvo_mira_x: float = float(self.rect.centerx)
+        self.alvo_mira_y: float = float(self.rect.centery)
         self.novos_projeteis: list[Any] = []
         self._boss_alternar_ataque: bool = False
 
@@ -217,6 +219,16 @@ class Enemy:
             return True
 
         if self.estado_ia == "telegrafando":
+            self.alvo_mira_x = float(alvo_rect.centerx)
+            self.alvo_mira_y = float(alvo_rect.centery)
+            if self.timer_ia > 3 or self.vetor_dash == (0.0, 0.0):
+                dx_t = alvo_rect.centerx - self.pos_x
+                dy_t = alvo_rect.centery - self.pos_y
+                dist_t = math.hypot(dx_t, dy_t)
+                if dist_t > 0:
+                    self.vetor_dash = (dx_t / dist_t, dy_t / dist_t)
+                elif self.vetor_dash == (0.0, 0.0):
+                    self.vetor_dash = (1.0 if self.olhando_direita else -1.0, 0.0)
             self.timer_ia -= 1
             if self.timer_ia <= 0:
                 self.estado_ia = "dash"
@@ -437,11 +449,17 @@ class Enemy:
                 if self.cooldown_especial <= 0 and 70.0 < dist < 240.0:
                     self.estado_ia = "telegrafando"
                     self.timer_ia = 15  # Telegrafa por 15 frames (~0.25s)
+                    self.alvo_mira_x = float(alvo_rect.centerx)
+                    self.alvo_mira_y = float(alvo_rect.centery)
+                    self.vetor_dash = (dx / dist, dy / dist) if dist > 0 else (1.0 if self.olhando_direita else -1.0, 0.0)
                     return
 
         # 2. Comportamento: Shooter (Disparo com telegrafia de fairness - skill game-ai)
         if eh_shooter or eh_campeao_shooter:
             if self.estado_ia == "telegrafando_tiro":
+                if self.timer_ia > 3:
+                    self.alvo_mira_x = float(alvo_rect.centerx)
+                    self.alvo_mira_y = float(alvo_rect.centery)
                 self.timer_ia -= 1
                 if self.timer_ia <= 0:
                     self.estado_ia = "normal"
@@ -466,6 +484,8 @@ class Enemy:
                 if self.cooldown_especial <= 0 and dist < raio_alcance:
                     self.estado_ia = "telegrafando_tiro"
                     self.timer_ia = 14  # Telegrafa tiro por 14 frames
+                    self.alvo_mira_x = float(alvo_rect.centerx)
+                    self.alvo_mira_y = float(alvo_rect.centery)
                     return
 
         # 3. Shadow McLovin (Fase 2: Modo Fúria com Hadouken sombrio telegrafado e investida alternada)
@@ -474,6 +494,9 @@ class Enemy:
                 return
 
             elif self.estado_ia == "telegrafando_boss":
+                if self.timer_ia > 3:
+                    self.alvo_mira_x = float(alvo_rect.centerx)
+                    self.alvo_mira_y = float(alvo_rect.centery)
                 self.timer_ia -= 1
                 if self.timer_ia <= 0:
                     self.estado_ia = "normal"
@@ -490,9 +513,12 @@ class Enemy:
                 self.cooldown_especial -= 1
                 if self.cooldown_especial <= 0:
                     self._boss_alternar_ataque = not self._boss_alternar_ataque
+                    self.alvo_mira_x = float(alvo_rect.centerx)
+                    self.alvo_mira_y = float(alvo_rect.centery)
                     if 70.0 < dist < 240.0 and self._boss_alternar_ataque:
                         self.estado_ia = "telegrafando"
                         self.timer_ia = 15
+                        self.vetor_dash = (dx / dist, dy / dist) if dist > 0 else (1.0 if self.olhando_direita else -1.0, 0.0)
                     else:
                         self.estado_ia = "telegrafando_boss"
                         self.timer_ia = 16
@@ -612,6 +638,70 @@ class Enemy:
         Retorna True se o inimigo estiver ativo e seu rect colidir com o jogador.
         """
         return bool(self.ativo and self.rect.colliderect(player_rect))
+
+    def desenhar_telegrafo_chao(self, tela: pygame.Surface) -> None:
+        """
+        Projeta a geometria exata da ameaça no chão antes do golpe (padrão Hades / TMNT:SR).
+        Zero alocação de pygame.Surface por frame.
+        """
+        if not self.ativo or getattr(self, "dissipado", False) or getattr(self, "timer_materializando", 0) > 0:
+            return
+
+        cx, cy = self.rect.centerx, self.rect.centery + 4
+
+        # 1. Faixa direcional de investida (Rusher / Campeão / Chefe)
+        if self.estado_ia == "telegrafando":
+            vx, vy = self.vetor_dash
+            mag = math.hypot(vx, vy)
+            if mag < 1e-4:
+                vx = self.alvo_mira_x - self.pos_x
+                vy = self.alvo_mira_y - self.pos_y
+                mag = math.hypot(vx, vy)
+            nx, ny = (vx / mag, vy / mag) if mag > 1e-4 else (1.0 if self.olhando_direita else -1.0, 0.0)
+            px, py = -ny, nx
+
+            eh_elite = (self.tipo == "shadow_mclovin") or getattr(self, "eh_campeao_alfa", False)
+            comp = 72.0 if eh_elite else 54.0
+            hw = 7.0
+            sx, sy = float(cx), float(cy)
+            ex, ey = sx + nx * comp, sy + ny * comp
+
+            pts_ext = [
+                (round(sx + px * hw), round(sy + py * hw)),
+                (round(sx - px * hw), round(sy - py * hw)),
+                (round(ex - px * (hw * 0.55)), round(ey - py * (hw * 0.55))),
+                (round(ex + nx * 6.0), round(ey + ny * 6.0)),
+                (round(ex + px * (hw * 0.55)), round(ey + py * (hw * 0.55))),
+            ]
+            pygame.draw.polygon(tela, (95, 18, 28), pts_ext)
+            pygame.draw.polygon(tela, (215, 55, 65), pts_ext, 1)
+
+            prog = max(0.15, min(1.0, 1.0 - (self.timer_ia / 16.0)))
+            comp_in = comp * prog
+            ix, iy = sx + nx * comp_in, sy + ny * comp_in
+            pts_in = [
+                (round(sx + px * (hw * 0.55)), round(sy + py * (hw * 0.55))),
+                (round(sx - px * (hw * 0.55)), round(sy - py * (hw * 0.55))),
+                (round(ix - px * (hw * 0.35)), round(iy - py * (hw * 0.35))),
+                (round(ix + px * (hw * 0.35)), round(iy + py * (hw * 0.35))),
+            ]
+            pygame.draw.polygon(tela, (235, 65, 75), pts_in)
+
+        # 2. Zona circular de explosão do Creeper (espelha raio real de 62px)
+        elif self.tipo in ("creeper", "creeper_pixel") and self.timer_fusivel > 0:
+            raio_max = 62
+            prog = max(0.05, min(1.0, self.timer_fusivel / 55.0))
+            cor_anel = (255, 70, 60) if (self.timer_fusivel // 4) % 2 == 0 else (255, 185, 55)
+            pygame.draw.circle(tela, (215, 55, 50), (cx, cy), raio_max, 1)
+            raio_prog = max(2, int(raio_max * prog))
+            pygame.draw.circle(tela, cor_anel, (cx, cy), raio_prog, 1)
+
+        # 3. Linha de mira laser para projéteis telegrafados
+        elif self.estado_ia in ("telegrafando_tiro", "telegrafando_boss"):
+            tx, ty = round(self.alvo_mira_x), round(self.alvo_mira_y)
+            cor_mira = (255, 220, 110) if self.timer_ia <= 4 else ((215, 85, 255) if self.estado_ia == "telegrafando_boss" else (255, 90, 70))
+            pygame.draw.line(tela, cor_mira, (self.rect.centerx, self.rect.centery + 2), (tx, ty), 1)
+            pygame.draw.circle(tela, cor_mira, (tx, ty), 5, 1)
 
     def desenhar(self, surface: pygame.Surface) -> None:
         """
