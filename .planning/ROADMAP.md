@@ -19,3 +19,10 @@
   - [x] `02-01`: Wave 1 — Cache Zero-Alloc em Props/Anomalias, Paredes 2.5D, Ambient Occlusion, Y-Sorting Unificado & Silhueta de Oclusão
   - [x] `02-02`: Wave 2 — Halos Aditivos `BLEND_RGBA_ADD` Cacheados & Projéteis 2.5D com Sombra e Cauda Direcional
 - **Status:** Completed
+
+### Phase 03: Expressive Sprites, Squash & Stretch, Stylized Afterimages & Semantic Rim
+- **Goal:** Elevar a expressividade de combate dos sprites (`player.py` e `enemy.py`) com coreografia 1-2-3 e dash direcional, sombra de contato reativa, afterimages bicolores (Ciano Havaí / Ouro Perfeito) ancorados em `midbottom`, contorno semântico reativo de inimigos e cache integral zero-alloc pós-warmup.
+- **Plans:**
+  - [x] `03-01`: Wave 1 — Squash & Stretch Ofensivo 1-2-3, Sombra Reativa & Afterimages/Hit-Flash em Cache (`player.py`)
+  - [x] `03-02`: Wave 2 — Contorno Semântico Reativo, Squash de Ataque & Cache de Escala (`enemy.py`)
+- **Status:** Completed

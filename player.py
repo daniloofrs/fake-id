@@ -17,6 +17,21 @@ TAMANHO_HITBOX_ATAQUE = 28
 FORCA_KNOCKBACK = 6.0       # px por passo no instante do impacto
 ATRITO_KNOCKBACK = 0.78     # fator de decaimento por passo
 
+_CACHE_SOMBRA_PLAYER: dict[tuple[int, int], pygame.Surface] = {}
+
+
+def _obter_sombra_player(largura: int, altura: int) -> pygame.Surface:
+    """Retorna superfície de sombra de contato elíptica cacheada (zero-alloc pós-warmup)."""
+    chave = (max(6, int(largura)), max(2, int(altura)))
+    surf = _CACHE_SOMBRA_PLAYER.get(chave)
+    if surf is None:
+        if len(_CACHE_SOMBRA_PLAYER) >= 64:
+            _CACHE_SOMBRA_PLAYER.clear()
+        surf = pygame.Surface(chave, pygame.SRCALPHA)
+        pygame.draw.ellipse(surf, (0, 0, 0, 110), surf.get_rect())
+        _CACHE_SOMBRA_PLAYER[chave] = surf
+    return surf
+
 
 class Player:
     def __init__(self, x: float, y: float, sprite_path: str | None = SPRITE_PADRAO) -> None:
@@ -119,6 +134,8 @@ class Player:
         pygame.draw.ellipse(self._sombra, (0, 0, 0, 110), self._sombra.get_rect())
         self.ocluso_no_frame: bool = False
         self._cache_silhueta_oclusao: dict[tuple[int, int, int], pygame.Surface] = {}
+        self._cache_afterimage_dash: dict[tuple[int, tuple[int, int, int], int], pygame.Surface] = {}
+        self._cache_hit_flash: dict[tuple[int, int, int], pygame.Surface] = {}
         self.fase_atual: int = 1
         self._sprites_armas: dict[str, pygame.Surface] = {}
         self.timer_rosto_anim: int = 0
@@ -228,11 +245,13 @@ class Player:
             mov_x = self.dash_vx
             mov_y = self.dash_vy
             img_atual = self.animador.obter_quadro_atual() if self.animador else self.sprite
-            if img_atual:
+            if img_atual is not None:
+                cor_rastro = (255, 215, 0) if getattr(self, "perfect_dash_ativo", False) else (0, 235, 255)
                 self.sombras_dash.append({
-                    "surf": img_atual.copy(),
+                    "surf": img_atual,
                     "pos": (self.rect.centerx, self.rect.bottom + 1),
                     "alpha": 170.0,
+                    "cor": cor_rastro,
                 })
         else:
             fator_vel = 1.0
@@ -295,14 +314,22 @@ class Player:
         self.dash_cooldown = self.dash_cooldown_max
         self.dash_just_started = True
         self.invulneravel_timer = max(self.invulneravel_timer, 15)
-        self.escala_x = 1.05
-        self.escala_y = 0.95
+        if abs(dir_x) >= abs(dir_y):
+            self.escala_x = 1.24
+            self.escala_y = 0.80
+        else:
+            self.escala_x = 0.82
+            self.escala_y = 1.22
 
-        self.sombras_dash.append({
-            "pos": (self.rect.x, self.rect.y),
-            "surf": self.sprite.copy() if self.sprite else None,
-            "alpha": 180.0,
-        })
+        img_dash = self.animador.obter_quadro_atual() if self.animador else self.sprite
+        if img_dash is not None:
+            cor_rastro = (255, 215, 0) if getattr(self, "perfect_dash_ativo", False) else (0, 235, 255)
+            self.sombras_dash.append({
+                "pos": (self.rect.centerx, self.rect.bottom + 1),
+                "surf": img_dash,
+                "alpha": 180.0,
+                "cor": cor_rastro,
+            })
 
         try:
             from audio import get_audio
@@ -354,8 +381,11 @@ class Player:
         if self.golpe_pesado:
             self.escala_x = 1.28  # Squash & stretch enérgico (skill game-feel)
             self.escala_y = 0.78
+        elif self.combo_golpe_atual == 2:
+            self.escala_x = 0.90  # Snap vertical do uppercut no Hit 2
+            self.escala_y = 1.14
         else:
-            self.escala_x = 1.0  # Proporção esguia natural sem esticar horizontalmente
+            self.escala_x = 1.0  # Startup esguio natural no Hit 1
             self.escala_y = 1.0
 
         if self.obter_tipo_arma() == "faca":
@@ -460,6 +490,9 @@ class Player:
             return False
         self.inimigos_atingidos.add(chave)
         self.timer_rosto_anim = 35
+        if not self.golpe_pesado and self.combo_golpe_atual == 1:
+            self.escala_x = 1.14
+            self.escala_y = 0.90
         return True
 
     def atualizar(self, obstaculos: list[pygame.Rect] | None = None) -> None:
@@ -581,6 +614,8 @@ class Player:
         self.perfect_dash_timer = 120
         self.perfect_dash_ativo = True
         self.invulneravel_timer = max(self.invulneravel_timer, 20)
+        for s in self.sombras_dash:
+            s["cor"] = (255, 215, 0)
 
     def ganhar_energia_supremo(self, valor: float) -> float:
         """Acumula energia para a Habilidade Suprema (0 a 100). O Fake ID gera +50% de bônus."""
@@ -742,25 +777,65 @@ class Player:
         fator_fase = ESCALA_QUARTO_PROLOGO if getattr(self, "fase_atual", 1) == 0 else 1.0
         return (self.escala_x * fator_fase, self.escala_y * fator_fase)
 
+    def _obter_afterimage_dash(
+        self,
+        surf_ref: pygame.Surface,
+        cor: tuple[int, int, int],
+        alpha: float,
+    ) -> pygame.Surface:
+        """Gera e cacheia silhueta tingida com alfa quantizado para afterimages de dash (zero-alloc pós-warmup)."""
+        alpha_q = max(30, min(210, (int(round(alpha)) // 30) * 30))
+        cor_rgb = (int(cor[0]), int(cor[1]), int(cor[2]))
+        chave = (id(surf_ref), cor_rgb, alpha_q)
+        cache = self._cache_afterimage_dash
+        sil = cache.get(chave)
+        if sil is None:
+            if len(cache) >= 64:
+                cache.clear()
+            mask = pygame.mask.from_surface(surf_ref)
+            sil = mask.to_surface(setcolor=(*cor_rgb, alpha_q), unsetcolor=(0, 0, 0, 0))
+            cache[chave] = sil
+        return sil
+
+    def _obter_hit_flash_cache(self, img_base: pygame.Surface, w_dest: int, h_dest: int) -> pygame.Surface:
+        """Retorna sprite com flash vermelho de dano em cache (zero-alloc pós-warmup)."""
+        chave = (id(img_base), w_dest, h_dest)
+        cache = self._cache_hit_flash
+        surf_flash = cache.get(chave)
+        if surf_flash is None:
+            if len(cache) >= 32:
+                cache.clear()
+            base_escala = (
+                img_base
+                if (img_base.get_width() == w_dest and img_base.get_height() == h_dest)
+                else pygame.transform.scale(img_base, (w_dest, h_dest))
+            )
+            mask = pygame.mask.from_surface(base_escala)
+            overlay_vermelho = mask.to_surface(setcolor=(255, 45, 45, 195), unsetcolor=(0, 0, 0, 0))
+            surf_flash = base_escala.copy()
+            surf_flash.blit(overlay_vermelho, (0, 0))
+            cache[chave] = surf_flash
+        return surf_flash
+
     # ------------------------------------------------------------------ desenho
     def desenhar(self, surface: pygame.Surface) -> None:
         """
-        Desenha sombra, sprite (ou placeholder), sombras fantasma do dash,
+        Desenha sombra reativa, sprite (ou placeholder), afterimages bicolores do dash,
         efeito de piscar nos i-frames e o arco do golpe enquanto atacando.
         """
         fator_fase = ESCALA_QUARTO_PROLOGO if getattr(self, "fase_atual", 1) == 0 else 1.0
-        sombra = self._sombra
-        if abs(fator_fase - 1.0) > 0.02:
-            sw = max(4, round(self._sombra.get_width() * fator_fase))
-            sh = max(2, round(self._sombra.get_height() * fator_fase))
-            sombra = pygame.transform.scale(self._sombra, (sw, sh))
+        sw = max(8, round(24 * self.escala_x * fator_fase))
+        sh = max(3, round(8 * fator_fase))
+        sombra = _obter_sombra_player(sw, sh)
         surface.blit(sombra, sombra.get_rect(center=(self.rect.centerx, self.rect.bottom)))
 
-        # Desenha after-images translúcidas da esquiva
+        # Desenha afterimages translúcidos bicolores da esquiva (Ciano Havaí / Ouro Perfect Dash)
         for s in self.sombras_dash:
-            img_sombra = s["surf"].copy()
-            alpha_val = max(0, min(255, int(s["alpha"])))
-            img_sombra.set_alpha(alpha_val)
+            surf_ref = s.get("surf")
+            if surf_ref is None:
+                continue
+            cor_sombra = tuple(s.get("cor", (0, 235, 255)))[:3]
+            img_sombra = self._obter_afterimage_dash(surf_ref, cor_sombra, s.get("alpha", 150.0))
             surface.blit(img_sombra, img_sombra.get_rect(midbottom=s["pos"]))
 
         if self.rastro_teia is not None:
@@ -770,21 +845,22 @@ class Player:
         visivel = not (self.invulneravel_timer > 0 and (self.invulneravel_timer // 4) % 2 != 0)
         if visivel:
             if self.sprite is not None:
-                img = self.animador.obter_quadro_atual()
+                img_base = self.animador.obter_quadro_atual()
                 escala_vis_x, escala_vis_y = self.obter_escala_visual()
-                if abs(escala_vis_x - 1.0) > 0.02 or abs(escala_vis_y - 1.0) > 0.02:
-                    nw = max(2, round(img.get_width() * escala_vis_x))
-                    nh = max(2, round(img.get_height() * escala_vis_y))
-                    img = pygame.transform.scale(img, (nw, nh))
-
-                # Efeito clássico de dano estilo Minecraft: silhueta vermelha translúcida
-                if self.hit_flash_timer > 0:
-                    mask = pygame.mask.from_surface(img)
-                    overlay_vermelho = mask.to_surface(setcolor=(255, 45, 45, 195), unsetcolor=(0, 0, 0, 0))
-                    img_final = img.copy()
-                    img_final.blit(overlay_vermelho, (0, 0))
+                tem_escala = abs(escala_vis_x - 1.0) > 0.02 or abs(escala_vis_y - 1.0) > 0.02
+                if tem_escala:
+                    nw = max(2, round(img_base.get_width() * escala_vis_x))
+                    nh = max(2, round(img_base.get_height() * escala_vis_y))
                 else:
-                    img_final = img
+                    nw, nh = img_base.get_width(), img_base.get_height()
+
+                # Efeito clássico de dano estilo Minecraft: silhueta vermelha em cache
+                if self.hit_flash_timer > 0:
+                    img_final = self._obter_hit_flash_cache(img_base, nw, nh)
+                elif tem_escala:
+                    img_final = pygame.transform.scale(img_base, (nw, nh))
+                else:
+                    img_final = img_base
 
                 surface.blit(img_final, img_final.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1)))
             else:

@@ -8,13 +8,43 @@ from __future__ import annotations
 import math
 import pygame
 
-from efeitos import ProjetilInimigo
+from efeitos import ProjetilInimigo, desenhar_halo_luz
 from recursos import carregar_sprite, silhueta
 
 ALTURA_SPRITE = 42
 DISTANCIA_SEPARACAO = 22.0
 FORCA_SEPARACAO = 0.6
 FORCA_KNOCKBACK = 16.0
+
+_CACHE_SOMBRA_INIMIGO: dict[tuple[int, int], pygame.Surface] = {}
+_CACHE_ESCALA_INIMIGO: dict[tuple[int, int, int], pygame.Surface] = {}
+
+
+def _obter_sombra_inimigo(largura: int, altura: int) -> pygame.Surface:
+    """Retorna superfície de sombra de contato elíptica cacheada (zero-alloc pós-warmup)."""
+    chave = (max(8, int(largura)), max(2, int(altura)))
+    surf = _CACHE_SOMBRA_INIMIGO.get(chave)
+    if surf is None:
+        if len(_CACHE_SOMBRA_INIMIGO) >= 64:
+            _CACHE_SOMBRA_INIMIGO.clear()
+        surf = pygame.Surface(chave, pygame.SRCALPHA)
+        pygame.draw.ellipse(surf, (0, 0, 0, 110), surf.get_rect())
+        _CACHE_SOMBRA_INIMIGO[chave] = surf
+    return surf
+
+
+def _obter_escalado_inimigo(surf: pygame.Surface, nw: int, nh: int) -> pygame.Surface:
+    """Retorna sprite ou contorno redimensionado a partir de cache limitado a 128 entradas."""
+    if surf.get_width() == nw and surf.get_height() == nh:
+        return surf
+    chave = (id(surf), int(nw), int(nh))
+    escalado = _CACHE_ESCALA_INIMIGO.get(chave)
+    if escalado is None:
+        if len(_CACHE_ESCALA_INIMIGO) >= 128:
+            _CACHE_ESCALA_INIMIGO.clear()
+        escalado = pygame.transform.scale(surf, (nw, nh))
+        _CACHE_ESCALA_INIMIGO[chave] = escalado
+    return escalado
 
 
 class Enemy:
@@ -107,10 +137,26 @@ class Enemy:
         self.duracao_materializando: int = 22
 
     def disparar_animacao_ataque(self, duracao: int = 14) -> None:
-        '''Aciona o ciclo de ataque ativo do animador pelo tempo especificado.'''
+        '''Aciona o ciclo de ataque ativo do animador e squash ofensivo pelo tempo especificado.'''
         self.timer_ataque_anim = max(self.timer_ataque_anim, duracao)
+        self.escala_x = 1.18
+        self.escala_y = 0.85
         if self.animador:
             self.animador.definir_estado("attack")
+
+    def obter_cor_contorno(self) -> tuple[int, int, int]:
+        """Retorna a cor semântica do contorno do inimigo conforme seu estado tático."""
+        if (
+            getattr(self, "timer_enfraquecido", 0) > 0
+            or getattr(self, "stun_timer", 0) > 0
+            or getattr(self, "timer_confuso_fake_id", 0) > 0
+        ):
+            return (0, 235, 255)
+        if self.tipo == "shadow_mclovin" and self.vida <= self.vida_max * 0.5:
+            return (210, 45, 255)
+        if getattr(self, "eh_campeao_alfa", False):
+            return (255, 200, 35)
+        return (235, 35, 35)
 
     def obter_escala_campeao(self) -> float:
         """
@@ -725,13 +771,12 @@ class Enemy:
 
     def desenhar(self, surface: pygame.Surface) -> None:
         """
-        Renderiza sombra, sprite (ou placeholder), silhueta branca durante tempo_hit,
-        squash & stretch procedural e uma mini barra de vida quando ferido.
+        Renderiza sombra reativa, sprite (ou placeholder), silhueta cacheada,
+        contorno semântico reativo, squash & stretch e barra de vida quando ferido.
         """
         if not self.ativo:
             return
 
-        surface.blit(self._sombra, self._sombra.get_rect(center=(self.rect.centerx, self.rect.bottom)))
         t_mat = getattr(self, "timer_materializando", 0)
         escala_warp = 1.0
         if t_mat > 0:
@@ -746,41 +791,50 @@ class Enemy:
             cor_anel_c = (255, 215, 40) if pulso_c == 0 else (255, 120, 40)
             pygame.draw.ellipse(surface, cor_anel_c, (self.rect.centerx - 16, self.rect.bottom - 5, 32, 9), 1)
 
+        fator_campeao = self.obter_escala_campeao()
+        larg_sombra = max(10, min(44, round(24 * self.escala_x * fator_campeao * escala_warp)))
+        sombra = _obter_sombra_inimigo(larg_sombra, 8)
+        surface.blit(sombra, sombra.get_rect(center=(self.rect.centerx, self.rect.bottom)))
+
+        cor_contorno = self.obter_cor_contorno()
         if self.sprite is not None:
             img_base = self.animador.obter_quadro_atual()
-            fator_campeao = self.obter_escala_campeao()
             sx = self.escala_x * fator_campeao * escala_warp
             sy = self.escala_y * fator_campeao * escala_warp
             tem_escala = abs(sx - 1.0) > 0.02 or abs(sy - 1.0) > 0.02
             if tem_escala:
                 nw = max(2, round(img_base.get_width() * sx))
                 nh = max(2, round(img_base.get_height() * sy))
-                img = pygame.transform.scale(img_base, (nw, nh))
             else:
-                img = img_base
+                nw, nh = img_base.get_width(), img_base.get_height()
 
             if self.tempo_hit > 0:
-                img = silhueta(img, (255, 255, 255))
+                img_tint = silhueta(img_base, (255, 255, 255))
             elif self.estado_ia.startswith("telegrafando") and (self.timer_ia // 3) % 2 == 0:
-                img = silhueta(img, (255, 50, 50))  # Flash vermelho de telegrafia
+                img_tint = silhueta(img_base, (255, 50, 50))  # Flash vermelho de telegrafia
+            else:
+                img_tint = img_base
+
+            img = _obter_escalado_inimigo(img_tint, nw, nh) if tem_escala else img_tint
             destino = img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1))
 
-            # Borda / contorno vermelho tático para destacar o inimigo no terreno
-            borda_base = silhueta(img_base, (235, 35, 35))
-            borda_vermelha = pygame.transform.scale(borda_base, (nw, nh)) if tem_escala else borda_base
+            # Borda / contorno semântico tático em cache para leitura instantânea no combate
+            borda_base = silhueta(img_base, cor_contorno)
+            borda_final = _obter_escalado_inimigo(borda_base, nw, nh) if tem_escala else borda_base
             for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-                surface.blit(borda_vermelha, (destino.x + ox, destino.y + oy))
+                surface.blit(borda_final, (destino.x + ox, destino.y + oy))
 
             surface.blit(img, destino)
             topo = destino.top
         else:
-            # Borda vermelha ao redor do placeholder
-            pygame.draw.rect(surface, (235, 35, 35), self.rect.inflate(2, 2), 1)
+            # Borda semântica ao redor do placeholder
+            pygame.draw.rect(surface, cor_contorno, self.rect.inflate(2, 2), 1)
             self._desenhar_placeholder(surface)
             topo = self.rect.top
 
         # Barreira Dimensional ativa no Chefe
         if getattr(self, "escudo_boss_ativo", False):
+            desenhar_halo_luz(surface, self.rect.centerx, self.rect.centery, 30, (180, 65, 255), alpha_max=45)
             raio_escudo = 28 + (self._anim_timer % 6)
             pygame.draw.circle(surface, (160, 40, 230), self.rect.center, raio_escudo, 2)
             pygame.draw.circle(surface, (220, 110, 255), self.rect.center, raio_escudo - 3, 1)
@@ -824,6 +878,7 @@ class Enemy:
 
         # Aura de fúria no Shadow McLovin quando HP <= 50%
         if self.tipo == "shadow_mclovin" and self.vida <= self.vida_max * 0.5:
+            desenhar_halo_luz(surface, self.rect.centerx, self.rect.centery, 26, (210, 45, 255), alpha_max=50)
             raio_aura = 20 + (self._anim_timer % 6)
             pygame.draw.circle(surface, (150, 30, 200), self.rect.center, raio_aura, 1)
 
