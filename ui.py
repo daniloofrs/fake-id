@@ -240,6 +240,7 @@ class UI:
         self.simbolo_vitoria: pygame.Surface | None = None
         self.simbolo_hud_supremo: pygame.Surface | None = None
         self._overlay_surf: pygame.Surface = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+        self._surf_vinheta_critica: pygame.Surface | None = None
         self._cache_molduras: dict[tuple[int, int], pygame.Surface] = {}
         self._cache_sprites_museu: dict[str, pygame.Surface] = {}
         self._cache_walk_bestiario: dict[tuple[str, int], list[pygame.Surface]] = {}
@@ -5097,3 +5098,33 @@ class UI:
                 BRANCO,
                 center=bot_rect.center,
             )
+
+    def desenhar_vinheta_critica(
+        self,
+        surface: pygame.Surface,
+        player: Any,
+        tick: int = 0,
+    ) -> None:
+        """
+        Renderiza pulso periférico carmesim quando HP do jogador está crítico (<= 30%),
+        reutilizando uma única superfície cacheada (zero alocação de Surface por frame).
+        """
+        vida = int(getattr(player, "vida", 0))
+        vida_max = max(1, int(getattr(player, "vida_max", 1)))
+        if vida <= 0 or vida > vida_max * 0.30:
+            return
+
+        w, h = surface.get_size()
+        if self._surf_vinheta_critica is None or self._surf_vinheta_critica.get_size() != (w, h):
+            v_surf = pygame.Surface((w, h), pygame.SRCALPHA)
+            v_surf.fill((0, 0, 0, 0))
+            camadas = 6
+            for i in range(camadas):
+                esp = (camadas - i) * 3
+                alfa = max(12, 72 - i * 10)
+                pygame.draw.rect(v_surf, (205, 18, 32, alfa), (i * 2, i * 2, w - i * 4, h - i * 4), esp)
+            self._surf_vinheta_critica = v_surf
+
+        pulso = 0.55 + 0.45 * math.sin(tick * 0.16)
+        self._surf_vinheta_critica.set_alpha(max(80, min(255, int(255 * pulso))))
+        surface.blit(self._surf_vinheta_critica, (0, 0))

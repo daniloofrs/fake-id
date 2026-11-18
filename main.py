@@ -1008,24 +1008,35 @@ class Jogo:
         return ""
 
     def _incrementar_combo(self) -> None:
-        """Incrementa o contador de combo, atualiza o Style Rank e dispara celebração no marco 15x."""
+        """Incrementa o contador de combo, atualiza o Style Rank e dispara callouts nos marcos arcade."""
         self.combo_atual += 1
         self.combo_timer = self.combo_max_timer
         self.combo_rank = self.obter_rank_combo(self.combo_atual)
-        if self.combo_atual == 15:
-            self.audio.tocar("bonus")
+
+        marcos = {
+            5: ("5x RADICAL!", (0, 235, 255), 8),
+            10: ("10x SUPERBAD!", (255, 185, 40), 12),
+            15: ("NOTA 10 DO RAVEL!", (255, 215, 0), 16),
+            25: ("25x McLOVIN SUPREME!", (255, 80, 220), 20),
+        }
+        marco = marcos.get(self.combo_atual)
+        if marco is not None:
+            txt_m, cor_m, qtd_faiscas = marco
+            self.audio.tocar("combo_milestone")
+            if self.combo_atual == 15:
+                self.audio.tocar("bonus")
             self.efeitos.criar_faíscas_impacto(
                 self.player.rect.centerx,
                 self.player.rect.centery,
-                qtd=16,
-                cor_base=(255, 215, 0),
+                qtd=qtd_faiscas,
+                cor_base=cor_m,
             )
             self.efeitos.adicionar_numero_dano(
                 self.player.rect.centerx,
                 max(24, self.player.rect.top - 12),
                 0,
-                cor=(255, 215, 0),
-                texto="NOTA 10 DO RAVEL!",
+                cor=cor_m,
+                texto=txt_m,
             )
 
     def iniciar_attract_mode(self) -> None:
@@ -1474,7 +1485,7 @@ class Jogo:
         self.audio.tocar_bgm("fase_11", loop=True)
         self.estado = ESTADO_FASE
 
-    def _instanciar_inimigo(self, e: dict) -> Enemy | None:
+    def _instanciar_inimigo(self, e: dict, materializar: bool = False) -> Enemy | None:
         """Instancia um inimigo no campo com fenda dimensional e verifica status de chefe."""
         if (e.get("tipo") == "shadow_mclovin" or e.get("chefe", False)) and self.chefe in self.inimigos:
             return None
@@ -1491,8 +1502,11 @@ class Jogo:
             sprite_path=e.get("sprite"),
         )
         self._ajustar_posicao_fora_de_paredes(inimigo)
-        if e.get("tipo") == "shadow_mclovin" or e.get("chefe", False):
+        eh_chefe = (e.get("tipo") == "shadow_mclovin" or e.get("chefe", False))
+        if eh_chefe:
             self.chefe = inimigo
+        elif materializar and self.fase_atual > 0:
+            inimigo.timer_materializando = 22
         self.inimigos.append(inimigo)
         self.efeitos.criar_portal_spawn(inimigo.rect.centerx, inimigo.rect.centery)
         self.audio.tocar("fenda")
@@ -1522,7 +1536,7 @@ class Jogo:
         self.inimigos_pendentes_horda.clear()
         criados_horda: list[Enemy] = []
         for e in dados_horda:
-            ini_criado = self._instanciar_inimigo(e)
+            ini_criado = self._instanciar_inimigo(e, materializar=(numero_horda >= 2))
             if ini_criado is not None:
                 criados_horda.append(ini_criado)
 
@@ -1630,6 +1644,8 @@ class Jogo:
             )
             if dados.get("chefe", False) or dados["tipo"] == "shadow_mclovin":
                 self.chefe = inimigo
+            elif onda >= 2:
+                inimigo.timer_materializando = 22
             self._ajustar_posicao_fora_de_paredes(inimigo)
             novos_inimigos.append(inimigo)
             self.efeitos.criar_portal_spawn(inimigo.rect.centerx, inimigo.rect.centery)
@@ -4024,7 +4040,7 @@ class Jogo:
                 inimigos_vivos_horda = [ini for ini in self.inimigos if ini.ativo and not getattr(ini, "dissipado", False)]
                 if len(inimigos_vivos_horda) < 3 and len(self.inimigos_pendentes_horda) > 0:
                     e = self.inimigos_pendentes_horda.pop(0)
-                    self._instanciar_inimigo(e)
+                    self._instanciar_inimigo(e, materializar=True)
                     inimigos_vivos_horda = [ini for ini in self.inimigos if ini.ativo and not getattr(ini, "dissipado", False)]
 
                 # Verifica se a horda atual foi completamente derrotada (vivos e pendentes zerados)
@@ -5059,6 +5075,10 @@ class Jogo:
                 timer_max=220, fase=self.fase_atual,
                 tick=self.tick_contador,
             )
+
+        # Vinheta periférica de HP crítico pré-alocada
+        if hasattr(self.ui, "desenhar_vinheta_critica"):
+            self.ui.desenhar_vinheta_critica(self.tela_virtual, self.player, tick=self.tick_contador)
 
         # HUD superior
         pos_frag = (float(self.fragmento_rect.centerx), float(self.fragmento_rect.centery)) if (not self.fragmento_coletado and self.fragmento_rect.width > 0) else None

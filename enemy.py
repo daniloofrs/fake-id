@@ -102,6 +102,10 @@ class Enemy:
         self.timer_confuso_fake_id: int = 0
         self.evento_wall_splat: dict | None = None
 
+        # Janela segura de materialização dimensional no spawn de reforços
+        self.timer_materializando: int = 0
+        self.duracao_materializando: int = 22
+
     def disparar_animacao_ataque(self, duracao: int = 14) -> None:
         '''Aciona o ciclo de ataque ativo do animador pelo tempo especificado.'''
         self.timer_ataque_anim = max(self.timer_ataque_anim, duracao)
@@ -265,6 +269,20 @@ class Enemy:
         # Recuperação elástica de squash & stretch
         self.escala_x += (1.0 - self.escala_x) * 0.22
         self.escala_y += (1.0 - self.escala_y) * 0.22
+
+        if getattr(self, "timer_materializando", 0) > 0:
+            self.timer_materializando -= 1
+            if self.vida_ghost > self.vida:
+                self.vida_ghost = max(float(self.vida), self.vida_ghost - max(0.35, (self.vida_ghost - self.vida) * 0.12))
+            else:
+                self.vida_ghost = float(self.vida)
+            if self.tempo_hit > 0:
+                self.tempo_hit -= 1
+                self.animador.definir_estado("hurt")
+            else:
+                self.animador.definir_estado("idle")
+            self.animador.atualizar()
+            return
 
         # 0. Atualização de Knockback Pesado & Detecção de Wall Splat
         if self.voando_knockback:
@@ -635,8 +653,10 @@ class Enemy:
 
     def checar_colisao_jogador(self, player_rect: pygame.Rect) -> bool:
         """
-        Retorna True se o inimigo estiver ativo e seu rect colidir com o jogador.
+        Retorna True se o inimigo estiver ativo, já materializado e seu rect colidir com o jogador.
         """
+        if getattr(self, "timer_materializando", 0) > 0:
+            return False
         return bool(self.ativo and self.rect.colliderect(player_rect))
 
     def desenhar_telegrafo_chao(self, tela: pygame.Surface) -> None:
@@ -712,6 +732,15 @@ class Enemy:
             return
 
         surface.blit(self._sombra, self._sombra.get_rect(center=(self.rect.centerx, self.rect.bottom)))
+        t_mat = getattr(self, "timer_materializando", 0)
+        escala_warp = 1.0
+        if t_mat > 0:
+            dur_mat = max(1, getattr(self, "duracao_materializando", 22))
+            prog_mat = 1.0 - (t_mat / float(dur_mat))
+            escala_warp = 0.45 + 0.55 * prog_mat
+            cor_warp = (0, 235, 255) if (t_mat // 3) % 2 == 0 else (210, 75, 245)
+            raio_warp = max(6, int(18 * (1.0 - prog_mat * 0.45)))
+            pygame.draw.ellipse(surface, cor_warp, (self.rect.centerx - raio_warp, self.rect.bottom - 5, raio_warp * 2, 10), 1)
         if getattr(self, "eh_campeao_alfa", False):
             pulso_c = (self._anim_timer // 4) % 2
             cor_anel_c = (255, 215, 40) if pulso_c == 0 else (255, 120, 40)
@@ -720,8 +749,8 @@ class Enemy:
         if self.sprite is not None:
             img_base = self.animador.obter_quadro_atual()
             fator_campeao = self.obter_escala_campeao()
-            sx = self.escala_x * fator_campeao
-            sy = self.escala_y * fator_campeao
+            sx = self.escala_x * fator_campeao * escala_warp
+            sy = self.escala_y * fator_campeao * escala_warp
             tem_escala = abs(sx - 1.0) > 0.02 or abs(sy - 1.0) > 0.02
             if tem_escala:
                 nw = max(2, round(img_base.get_width() * sx))

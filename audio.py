@@ -870,6 +870,21 @@ class AudioManager:
         if s_splat:
             self.sons["wall_splat"] = s_splat
 
+        # 28. Combo Milestone (5x / 10x / 15x / 25x): Arpejo arcade ascendente de estilo
+        notas_cm = [(440.00, 0.045), (554.37, 0.050), (659.25, 0.085)]
+        amostras_cm = []
+        for f_cm, dur_cm in notas_cm:
+            n_cm = int(SAMPLE_RATE * dur_cm)
+            for s in range(n_cm):
+                t_s = s / SAMPLE_RATE
+                p_s = s / n_cm
+                onda = math.sin(2.0 * math.pi * f_cm * t_s) * 0.78 + math.sin(4.0 * math.pi * f_cm * t_s) * 0.22
+                env = math.exp(-5.5 * p_s)
+                amostras_cm.append(onda * env * 0.72)
+        s_cm = self._criar_som_buffer(amostras_cm, volume=1.0)
+        if s_cm:
+            self.sons["combo_milestone"] = s_cm
+
 
     def _sintetizar_trilha(self, chave: str) -> pygame.mixer.Sound | None:
         """Sintetiza uma trilha específica a partir do catálogo de partituras de ~28-30 segundos."""
