@@ -733,6 +733,7 @@ class Jogo:
         self._buffer_janela_escalada: pygame.Surface | None = None
         self._tamanho_buffer_escalado: tuple[int, int] = (0, 0)
         self._cache_halo_portal: dict[int, pygame.Surface] = {}
+        self._cache_portal_rot: dict[tuple[int, int], pygame.Surface] = {}
         self._cache_sombra_parede: dict[tuple[int, int, int], pygame.Surface] = {}
         self._surf_ao_arena: pygame.Surface | None = None
         self.relogio = pygame.time.Clock()
@@ -2852,7 +2853,7 @@ class Jogo:
                             if opcoes_habilitadas[self.menu_opcao]:
                                 break
                 elif self.estado == ESTADO_SOUND_TEST:
-                    total_itens_st = 20 if self.sound_test_aba == 0 else (16 if self.sound_test_aba == 1 else 1)
+                    total_itens_st = len(FAIXAS_SOUND_TEST) if self.sound_test_aba == 0 else (16 if self.sound_test_aba == 1 else 1)
                     if hy == 1 or (self.sound_test_aba == 1 and hx == -1):
                         self.sound_test_item = (self.sound_test_item - 1) % total_itens_st
                     elif hy == -1 or (self.sound_test_aba == 1 and hx == 1):
@@ -5124,12 +5125,20 @@ class Jogo:
 
                 sprite_portal = self._obter_sprite_portal_estranho()
                 if sprite_portal is not None:
-                    # Efeito de pulso de respiração cósmica
-                    pulso = 1.0 + 0.05 * math.sin(self.tick_contador * 0.16)
+                    # Cache quantizado de rotação/pulso do portal (passo 5° x 2 passos de escala)
+                    pulso_step = 1 if math.sin(self.tick_contador * 0.16) >= 0.0 else 0
+                    pulso = 1.04 if pulso_step else 0.98
                     w_p = max(8, int(sprite_portal.get_width() * pulso))
                     h_p = max(8, int(sprite_portal.get_height() * pulso))
-                    portal_scaled = pygame.transform.scale(sprite_portal, (w_p, h_p))
-                    portal_rot = pygame.transform.rotate(portal_scaled, self.rotacao_portal)
+                    rot_q = (int(self.rotacao_portal // 5) * 5) % 360
+                    chave_rot = (rot_q, pulso_step)
+                    portal_rot = self._cache_portal_rot.get(chave_rot)
+                    if portal_rot is None:
+                        if len(self._cache_portal_rot) >= 160:
+                            self._cache_portal_rot.clear()
+                        portal_scaled = pygame.transform.scale(sprite_portal, (w_p, h_p))
+                        portal_rot = pygame.transform.rotate(portal_scaled, float(rot_q))
+                        self._cache_portal_rot[chave_rot] = portal_rot
 
                     # Halo suave alaranjado de fundo com cache
                     halo_r = (w_p + 14) // 2
@@ -5414,11 +5423,17 @@ class Jogo:
             )
 
         elif self.estado == ESTADO_SELECAO_FASES:
+            ranks_salvos = {}
+            if isinstance(getattr(self, "dados_save", None), dict):
+                ranks_salvos.update(self.dados_save.get("ranks", {}) or {})
+            if getattr(self, "historico_ranks_run", None):
+                ranks_salvos.update(self.historico_ranks_run)
             self.ui.desenhar_selecao_fases(
                 self.tela_virtual,
                 self.maior_fase_desbloqueada,
                 self.fase_selecionada,
                 tick=self.tick_contador,
+                ranks_salvos=ranks_salvos,
             )
 
         elif self.estado == ESTADO_CONFIGURACOES:
@@ -5441,6 +5456,7 @@ class Jogo:
                 tema_menu=getattr(self, "tema_menu", "hollow_knight"),
                 estilo_hud=getattr(self, "estilo_hud", "minimalista"),
                 notificacoes_combate=getattr(self, "notificacoes_combate", "cinematica"),
+                tela_cheia=getattr(self, "tela_cheia", True),
             )
 
         elif self.estado == ESTADO_VIDEO_INTRO:

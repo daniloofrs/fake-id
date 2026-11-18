@@ -550,3 +550,14 @@ def carregar_simbolo_fake_id(tamanho: tuple[int, int] = (32, 32)) -> pygame.Surf
             return pygame.transform.smoothscale(img, tamanho)
         return img
     return None
+
+
+def carregar_fundo_safe_room(tamanho: tuple[int, int] = (640, 360)) -> pygame.Surface | None:
+    """Carrega o cenário 16-bit do Sanctum Sanctorum para a Safe Room Multiversal."""
+    return carregar_fundo(caminho_absoluto("assets/backgrounds/safe_room_sanctum.jpg"), tamanho=tamanho)
+
+
+def carregar_fundo_abertura(ato: int, tamanho: tuple[int, int] = (640, 360)) -> pygame.Surface | None:
+    """Carrega o key-art 16-bit correspondente ao ato (1 a 3) da abertura pré-menu."""
+    idx = max(1, min(3, int(ato)))
+    return carregar_fundo(caminho_absoluto(f"assets/backgrounds/abertura_ato_{idx}.jpg"), tamanho=tamanho)

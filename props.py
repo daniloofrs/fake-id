@@ -9,11 +9,58 @@ Implementa cenários vivos e reativos segundo os padrões Hallmark:
 
 from __future__ import annotations
 import math
+import os
 import random
 from typing import Any
 import pygame
 
 _CACHE_SOMBRA_ELIPSE: dict[tuple[int, int, int], pygame.Surface] = {}
+_CACHE_SPRITE_PROP: dict[tuple[str, int, int], pygame.Surface | None] = {}
+_CACHE_SPRITE_SNACK: dict[str, pygame.Surface | None] = {}
+
+
+def _obter_sprite_prop(tipo: str, tamanho: tuple[int, int] = (24, 24)) -> pygame.Surface | None:
+    """Carrega e cacheia o sprite pixel-art 24x24 do prop destrutível em modo zero-alloc."""
+    chave = (str(tipo), max(8, int(tamanho[0])), max(8, int(tamanho[1])))
+    if chave in _CACHE_SPRITE_PROP:
+        return _CACHE_SPRITE_PROP[chave]
+    surf: pygame.Surface | None = None
+    try:
+        import recursos
+        caminho = recursos.caminho_absoluto(f"assets/sprites/prop_{tipo}.png")
+        if os.path.isfile(caminho):
+            img = pygame.image.load(caminho)
+            if pygame.display.get_surface():
+                img = img.convert_alpha()
+            if img.get_size() != (chave[1], chave[2]):
+                img = pygame.transform.scale(img, (chave[1], chave[2]))
+            surf = img
+    except Exception:
+        surf = None
+    _CACHE_SPRITE_PROP[chave] = surf
+    return surf
+
+
+def _obter_sprite_snack(tipo: str) -> pygame.Surface | None:
+    """Carrega e cacheia o sprite pixel-art 16x16 do snack de cura em modo zero-alloc."""
+    chave = str(tipo)
+    if chave in _CACHE_SPRITE_SNACK:
+        return _CACHE_SPRITE_SNACK[chave]
+    surf: pygame.Surface | None = None
+    try:
+        import recursos
+        caminho = recursos.caminho_absoluto(f"assets/sprites/snack_{tipo}.png")
+        if os.path.isfile(caminho):
+            img = pygame.image.load(caminho)
+            if pygame.display.get_surface():
+                img = img.convert_alpha()
+            if img.get_size() != (16, 16):
+                img = pygame.transform.scale(img, (16, 16))
+            surf = img
+    except Exception:
+        surf = None
+    _CACHE_SPRITE_SNACK[chave] = surf
+    return surf
 
 
 def _obter_sombra_elipse(largura: int, altura: int, alpha: int) -> pygame.Surface:
@@ -254,8 +301,8 @@ class SnackCura:
         cy = round(self.y) + dy
         self.rect.center = (cx, cy)
 
-        # Auréola de brilho pulsante no chão (em cache) e halo aditivo de energia
-        raio_aureola = 9 + int(2 * math.sin(tick * 0.15))
+        # Sombra fixa no chão (cache único sem realocações) e halo aditivo de energia
+        raio_aureola = 9
         sombra = _obter_sombra_elipse(raio_aureola * 2, 8, 90)
         surface.blit(sombra, (cx - raio_aureola, round(self.y) + 8))
         try:
@@ -264,8 +311,11 @@ class SnackCura:
         except Exception:
             pass
 
-        # Desenho do ícone retrô do snack
-        if self.tipo == "pizza":
+        # Sprite pixel art dedicado do snack (com fallback vetorial por tipo)
+        sprite_snack = _obter_sprite_snack(self.tipo)
+        if sprite_snack is not None:
+            surface.blit(sprite_snack, (cx - sprite_snack.get_width() // 2, cy - sprite_snack.get_height() // 2))
+        elif self.tipo == "pizza":
             # Fatia triangular de pizza
             pts = [(cx - 6, cy + 5), (cx + 6, cy + 5), (cx, cy - 6)]
             pygame.draw.polygon(surface, (255, 205, 50), pts)
@@ -293,6 +343,26 @@ class SnackCura:
             pygame.draw.rect(surface, (255, 255, 255), (cx - 2, cy - 4, 2, 8))
             pygame.draw.rect(surface, (40, 40, 50), (cx - 4, cy - 5, 8, 10), 1)
             pygame.draw.rect(surface, (200, 200, 210), (cx - 2, cy - 7, 4, 2))
+
+        elif self.tipo == "racao":
+            pygame.draw.rect(surface, (94, 112, 64), (cx - 6, cy - 4, 12, 8))
+            pygame.draw.rect(surface, (228, 188, 52), (cx - 3, cy, 6, 2))
+            pygame.draw.rect(surface, (40, 45, 30), (cx - 6, cy - 4, 12, 8), 1)
+
+        elif self.tipo == "doce":
+            pygame.draw.ellipse(surface, (255, 130, 25), (cx - 4, cy - 3, 8, 6))
+            pygame.draw.polygon(surface, (255, 200, 50), [(cx - 7, cy - 3), (cx - 4, cy), (cx - 7, cy + 3)])
+            pygame.draw.polygon(surface, (255, 200, 50), [(cx + 7, cy - 3), (cx + 4, cy), (cx + 7, cy + 3)])
+
+        elif self.tipo == "cafe":
+            pygame.draw.rect(surface, (215, 215, 228), (cx - 4, cy - 3, 7, 8))
+            pygame.draw.rect(surface, (92, 52, 28), (cx - 3, cy - 3, 5, 2))
+            pygame.draw.rect(surface, (185, 185, 205), (cx + 3, cy - 1, 2, 4), 1)
+
+        elif self.tipo == "biscoito":
+            pygame.draw.circle(surface, (218, 168, 98), (cx, cy), 5)
+            pygame.draw.rect(surface, (72, 42, 24), (cx - 2, cy - 2, 2, 2))
+            pygame.draw.rect(surface, (72, 42, 24), (cx + 1, cy + 1, 2, 2))
 
         else:
             # Hambúrguer clássico retrô
@@ -393,6 +463,19 @@ class PropDestrutivel:
         sombra = _obter_sombra_elipse(r.width + 4, 8, 110)
         surface.blit(sombra, (r.x - 2, r.bottom - 4))
 
+        # Sprite pixel art dedicado do prop (com fallback vetorial por tipo)
+        sprite_prop = _obter_sprite_prop(self.tipo, (r.width, r.height))
+        if sprite_prop is not None:
+            surface.blit(sprite_prop, r.topleft)
+            if self.tipo in ("monitor_sonic", "abobora_slasher", "terminal_shield", "canister_jurassic"):
+                try:
+                    from efeitos import desenhar_halo_luz
+                    cor_halo = (255, 165, 45) if self.tipo == "abobora_slasher" else c_det[:3]
+                    desenhar_halo_luz(surface, r.centerx, r.centery, 16, cor_halo, alpha_max=45)
+                except Exception:
+                    pass
+            return
+
         if self.tipo == "caixote_tlou":
             # Caixote de suprimentos militar
             pygame.draw.rect(surface, c_base, r)
@@ -487,6 +570,22 @@ class PropDestrutivel:
             # Tábuas de madeira verticais
             pygame.draw.line(surface, c_borda, (r.left + 7, r.top), (r.left + 7, r.bottom), 1)
             pygame.draw.line(surface, c_borda, (r.right - 8, r.top), (r.right - 8, r.bottom), 1)
+
+        elif self.tipo == "sabao_fightclub":
+            pygame.draw.rect(surface, c_base, r)
+            pygame.draw.rect(surface, c_borda, r, 2)
+            pygame.draw.rect(surface, (248, 136, 186), (r.x + 5, r.y + 8, r.width - 10, 7), border_radius=2)
+
+        elif self.tipo == "bloco_toystory":
+            pygame.draw.rect(surface, c_base, r)
+            pygame.draw.rect(surface, (244, 234, 202), r.inflate(-6, -6))
+            pygame.draw.rect(surface, (52, 118, 212), r.inflate(-6, -6), 1)
+
+        elif self.tipo == "canister_jurassic":
+            pygame.draw.rect(surface, c_base, (r.x + 4, r.y, r.width - 8, r.height))
+            pygame.draw.rect(surface, (24, 196, 224), (r.x + 6, r.y + 5, r.width - 12, r.height - 12))
+            pygame.draw.rect(surface, c_det, (r.x + 5, r.bottom - 7, r.width - 10, 3))
+            pygame.draw.rect(surface, c_borda, (r.x + 4, r.y, r.width - 8, r.height), 1)
 
         else:
             # Prop tecnológico / bloco estilizado padrão

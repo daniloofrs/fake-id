@@ -40,3 +40,10 @@
   - [x] `05-01`: Wave 1 — Inicialização Automática em Tela Cheia & Máquina de Estados da Abertura Pré-Menu (`save.py`, `main.py`)
   - [x] `05-02`: Wave 2 — Renderizador Zero-Alloc da Abertura Pré-Menu (`ui.py`) & Suíte TDD Fase 05 (`tests/test_aaa_fullscreen_e_intro_pre_menu_fase05.py`)
 - **Status:** Completed
+
+### Phase 06: Gemini 16-Bit Art Pack, Stage Select Dossier, Sound Test 24-Track Sync & Final Zero-Alloc Polish
+- **Goal:** Substituir os últimos cenários e itens geométricos por artes 16-bit geradas com Gemini e sprites pixel-art (`assets/backgrounds/safe_room_sanctum.jpg`, `abertura_ato_1..3.jpg`, `assets/sprites/prop_*.png` e `snack_*.png`), adicionar Dossiê de Dimensões na Seleção de Fases, sincronizar as 24 faixas no Sound Test, exibir status real de Tela Cheia nas Configurações e eliminar as últimas alocações/escalas por frame em UI/portal.
+- **Plans:**
+  - [x] `06-01`: Wave 1 — Gemini 16-Bit Art Pack & Sprites Pixel-Art para 11 Props e 11 Snacks (`recursos.py`, `props.py`)
+  - [x] `06-02`: Wave 2 — Integração Visual na Safe Room/Abertura, Dossiê de Fases, Sound Test 24 Faixas & Zero-Alloc UI/Portal (`ui.py`, `main.py`, `tests/test_aaa_arte_gemini_dossier_e_zero_alloc_fase06.py`)
+- **Status:** Completed

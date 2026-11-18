@@ -1,8 +1,8 @@
 # GSD Execution State
 
-- **Active Phase:** `05-fullscreen-boot-and-pre-menu-intro`
+- **Active Phase:** `06-gemini-art-pack-ui-dossier-and-zero-alloc`
 - **Current Wave:** `Completed`
-- **Status:** `Phase 05 Complete & Verified`
+- **Status:** `Phase 06 Complete & Verified`
 - **Updated:** `2026-11-18`
 
 ## Wave Progress
@@ -15,5 +15,7 @@
 - [x] `03-02-PLAN.md` — Semantic Enemy Rim Outline, Attack Squash & Cached Champion Scaling (`52c95cd`)
 - [x] `04-01-PLAN.md` — Tactical Floor Scars (MarcaChao), Zero-Alloc OndaChoque & Combat Triggers (`b77c514`)
 - [x] `04-02-PLAN.md` — Spring Menu Cursor, Reactive HUD Micro-Animations & Zero-Alloc UI Caches (`b77c514`)
-- [x] `05-01-PLAN.md` — Automatic Fullscreen Boot & Pre-Menu Opening State Machine (`save.py`, `main.py`)
-- [x] `05-02-PLAN.md` — Zero-Alloc Pre-Menu Intro Renderer (`ui.py`) & Phase 05 TDD Verification (`410/410 OK`)
+- [x] `05-01-PLAN.md` — Automatic Fullscreen Boot & Pre-Menu Opening State Machine (`a9a7efc`)
+- [x] `05-02-PLAN.md` — Zero-Alloc Pre-Menu Intro Renderer (`ui.py`) & Phase 05 TDD Verification (`a9a7efc`, `410/410 OK`)
+- [x] `06-01-PLAN.md` — Gemini 16-Bit Art Pack (`safe_room_sanctum`, `abertura_ato_1..3`) & 22 Prop/Snack Pixel Sprites
+- [x] `06-02-PLAN.md` — Stage Select Dossier, Sound Test 24-Track Parity, Fullscreen Status & Zero-Alloc UI/Portal (`414/414 OK`)
