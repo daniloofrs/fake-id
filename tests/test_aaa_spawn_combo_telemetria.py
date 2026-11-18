@@ -96,6 +96,67 @@ class TestAAASpawnComboTelemetria(unittest.TestCase):
             ui.desenhar_vinheta_critica(surf, p, tick=25)
         self.assertIs(ui._surf_vinheta_critica, surf_ref)
 
+    def test_telemetria_campanha_e_cartao_vitoria_fase11(self) -> None:
+        from efeitos import ProjetilInimigo
+        from main import ESTADO_VITORIA
+
+        jogo = Jogo(escala=1)
+        self.assertEqual(
+            jogo.telemetria_campanha,
+            {"perfect_dashes": 0, "deflects": 0, "wall_splats": 0, "dash_strikes": 0, "combo_maximo": 0},
+        )
+        jogo.iniciar_fase(1)
+        jogo._dispensar_dialogo_fase()
+        jogo.timer_fala_fase = 0
+        jogo.congelar_combate_intro = 0
+
+        # 1. Combo máximo persiste mesmo se timer decair depois
+        for _ in range(7):
+            jogo._incrementar_combo()
+        self.assertEqual(jogo.telemetria_campanha["combo_maximo"], 7)
+
+        # 2. Deflect + Dash-Strike + Wall Splat + Perfect Dash
+        jogo.player.x = 320.0
+        jogo.player.y = 180.0
+        jogo.player.rect.center = (320, 180)
+        jogo.player.olhando_direcao = (1, 0)
+        jogo.player.iniciar_dash(1.0, 0.0)
+        jogo.player.iniciar_ataque(dash_strike=True, obstaculos=jogo.paredes)
+
+        ini_perto = Enemy(346, 180, vida=100, tipo="infectado")
+        ini_splat = Enemy(500, 180, vida=60, tipo="infectado")
+        ini_splat.evento_wall_splat = {"x": 500.0, "y": 180.0, "nx": -1.0, "ny": 0.0, "dano": 15}
+        jogo.inimigos = [ini_perto, ini_splat]
+        jogo.projeteis_inimigos = [ProjetilInimigo(346.0, 180.0, -3.0, 0.0, dano=12)]
+
+        orig_get_pressed = pygame.key.get_pressed
+        try:
+            pygame.key.get_pressed = lambda: defaultdict(bool)
+            jogo.atualizar()
+        finally:
+            pygame.key.get_pressed = orig_get_pressed
+
+        self.assertEqual(jogo.telemetria_campanha["perfect_dashes"], 1)
+        self.assertEqual(jogo.telemetria_campanha["deflects"], 1)
+        self.assertEqual(jogo.telemetria_campanha["dash_strikes"], 1)
+        self.assertEqual(jogo.telemetria_campanha["wall_splats"], 1)
+        self.assertGreaterEqual(jogo.telemetria_campanha["combo_maximo"], 9)
+
+        # 3. Renderização da vitória na Fase 11 com histórico e telemetria
+        jogo.fase_atual = 11
+        jogo.level_data = {"id": 11, "nome": "Street Fighter", "recompensa": {"atributos": {}, "itens": [], "mascotes": []}}
+        jogo.historico_ranks_run[1] = {"rank": "S", "tempo_segundos": 22.0, "pontos": 14000, "no_damage": True, "dano_sofrido": 0}
+        jogo.historico_ranks_run[11] = {"rank": "A", "tempo_segundos": 34.0, "pontos": 11500, "no_damage": False, "dano_sofrido": 15}
+        jogo.dados_rank_atual = jogo.historico_ranks_run[11]
+        jogo.estado = ESTADO_VITORIA
+        jogo.desenhar()
+        self.assertEqual(jogo.tela_virtual.get_size(), (LARGURA, ALTURA))
+
+        # 4. iniciar_nova_campanha zera a telemetria
+        jogo.iniciar_nova_campanha()
+        self.assertEqual(jogo.telemetria_campanha["perfect_dashes"], 0)
+        self.assertEqual(jogo.telemetria_campanha["combo_maximo"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

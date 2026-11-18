@@ -892,6 +892,8 @@ class Jogo:
         self.tempo_fase_decorrido: float = 0.0
         self.dados_rank_atual: dict | None = None
         self.historico_ranks_run: dict[int, dict] = {}
+        self.telemetria_campanha: dict[str, int] = {}
+        self._resetar_telemetria_campanha()
 
         # Configurações de Acessibilidade e Áudio Mixer
         self.config_aba: int = 0
@@ -1007,11 +1009,25 @@ class Jogo:
             return "NICE!"
         return ""
 
+    def _resetar_telemetria_campanha(self) -> None:
+        """Reinicia os contadores AAA globais da run para exibição ao zerar a Fase 11."""
+        self.telemetria_campanha = {
+            "perfect_dashes": 0,
+            "deflects": 0,
+            "wall_splats": 0,
+            "dash_strikes": 0,
+            "combo_maximo": 0,
+        }
+
     def _incrementar_combo(self) -> None:
         """Incrementa o contador de combo, atualiza o Style Rank e dispara callouts nos marcos arcade."""
         self.combo_atual += 1
         self.combo_timer = self.combo_max_timer
         self.combo_rank = self.obter_rank_combo(self.combo_atual)
+        self.telemetria_campanha["combo_maximo"] = max(
+            self.telemetria_campanha.get("combo_maximo", 0),
+            self.combo_atual,
+        )
 
         marcos = {
             5: ("5x RADICAL!", (0, 235, 255), 8),
@@ -1208,6 +1224,8 @@ class Jogo:
         self.maior_fase_desbloqueada = 1
         self.fases_concluidas.clear()
         self.mascotes_ativos.clear()
+        self.historico_ranks_run.clear()
+        self._resetar_telemetria_campanha()
         self.iniciar_video_intro()
 
     def iniciar_fase(self, numero_fase: int) -> None:
@@ -4004,6 +4022,7 @@ class Jogo:
                         break
                 if ameaca_proxima:
                     self.player.ativar_perfect_dash()
+                    self.telemetria_campanha["perfect_dashes"] = self.telemetria_campanha.get("perfect_dashes", 0) + 1
                     self.player.ganhar_energia_supremo(25.0)
                     self.efeitos.criar_brilho_perfect_dash(self.player.rect.centerx, self.player.rect.centery)
                     self.audio.tocar("perfect_dash")
@@ -4084,6 +4103,7 @@ class Jogo:
                         v_refletido = max(4.6, math.hypot(proj.vx, proj.vy) * 1.4)
                         proj.refletir(dir_x * v_refletido, dir_y * v_refletido, multiplicador_dano=2.5)
                         self.audio.tocar("deflect")
+                        self.telemetria_campanha["deflects"] = self.telemetria_campanha.get("deflects", 0) + 1
                         self.efeitos.aplicar_hitstop(3)
                         self.efeitos.criar_brilho_deflect(proj.x, proj.y)
                         self.efeitos.adicionar_numero_dano(round(proj.x), round(proj.y - 10), 0, cor=(0, 240, 255), texto="REFLECT!")
@@ -4148,6 +4168,7 @@ class Jogo:
                         self._incrementar_combo()
                         self.player.ganhar_energia_supremo(10.0)
                         if getattr(self.player, "golpe_dash_strike", False):
+                            self.telemetria_campanha["dash_strikes"] = self.telemetria_campanha.get("dash_strikes", 0) + 1
                             self.player.ganhar_energia_supremo(8.0)
                             self.efeitos.adicionar_numero_dano(
                                 inimigo.rect.centerx,
@@ -4370,6 +4391,7 @@ class Jogo:
                     if getattr(ini, "evento_wall_splat", None):
                         ev = ini.evento_wall_splat
                         ini.evento_wall_splat = None
+                        self.telemetria_campanha["wall_splats"] = self.telemetria_campanha.get("wall_splats", 0) + 1
                         self.audio.tocar("wall_splat")
                         self.efeitos.criar_poeira_wall_splat(ev["x"], ev["y"], ev["nx"], ev["ny"])
                         self.efeitos.screenshake.tremer(intensidade=3.5, duracao=8)
@@ -5309,6 +5331,8 @@ class Jogo:
                 recompensa_aplicada=self.recompensa_fase_aplicada,
                 dados_rank=self.dados_rank_atual,
                 tick=self.tick_contador,
+                telemetria_campanha=self.telemetria_campanha,
+                historico_ranks=self.historico_ranks_run,
             )
 
         elif self.estado == ESTADO_GAMEOVER:

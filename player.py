@@ -124,6 +124,10 @@ class Player:
     # ------------------------------------------------------------------ movimento
     def _mover(self, mx: float, my: float, paredes: list[pygame.Rect]) -> None:
         """Desloca resolvendo colisões separadamente em X e Y."""
+        if abs(self.x - self.rect.centerx) > 1.5:
+            self.x = float(self.rect.centerx)
+        if abs(self.y - self.rect.centery) > 1.5:
+            self.y = float(self.rect.centery)
         if mx != 0.0:
             self.x += mx
             self.rect.centerx = round(self.x)

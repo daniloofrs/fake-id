@@ -3111,6 +3111,8 @@ class UI:
         recompensa_aplicada: bool = True,
         dados_rank: dict | None = None,
         tick: int = 0,
+        telemetria_campanha: dict | None = None,
+        historico_ranks: dict | None = None,
     ) -> None:
         """
         Tela de Intermissão Arcade STAGE CLEAR (Neo-Retro 16-Bit):
@@ -3243,46 +3245,85 @@ class UI:
         if dados_rank and dados_rank.get("abate_completo"):
             self._texto(surface, "[ALL CLEAR: +1500pts]", self.fonte_pequena, (80, 240, 150), topleft=(r_stats.x + 150, r_stats.y + 30))
 
-        # 4.3 Card de Recompensa Canônica Permanente (Card Cyber-Glass 2)
+        # 4.3 Card de Recompensa Canônica Permanente ou Telemetria Final (Card Cyber-Glass 2)
         r_recompensa = pygame.Rect(cx_direita, y + 120, w_direita - 12, 78)
         pygame.draw.rect(surface, (12, 22, 28), r_recompensa, border_radius=6)
         pygame.draw.rect(surface, (30, 80, 70), r_recompensa, width=1, border_radius=6)
 
-        self._texto(surface, "RECOMPENSA CANÔNICA PERMANENTE:", self.fonte_pequena, AMARELO, topleft=(r_recompensa.x + 8, r_recompensa.y + 6))
+        if id_fase == 11 and telemetria_campanha is not None:
+            import rankings
+            res_global = rankings.calcular_rank_geral(historico_ranks) if historico_ranks else None
+            rank_global = res_global["rank_final"] if res_global else (str(dados_rank.get("rank", "A")) if dados_rank else "A")
+            cor_rg = (255, 215, 0) if rank_global == "S" else (VERDE if rank_global == "A" else AMARELO)
+            self._texto(surface, "RELATÓRIO MESTRE DA CAMPANHA:", self.fonte_pequena, AMARELO, topleft=(r_recompensa.x + 8, r_recompensa.y + 6))
+            self._texto(surface, f"RANK GLOBAL: [{rank_global}]", self.fonte_pequena, cor_rg, topright=(r_recompensa.right - 8, r_recompensa.y + 6))
 
-        if recompensa_aplicada:
-            partes_attr = []
-            for chave, valor in recompensa.get("atributos", {}).items():
-                if chave == "vida_max":
-                    partes_attr.append(f"+{valor} HP")
-                elif chave == "resistencia":
-                    partes_attr.append(f"+{round(valor * 100)}% Res")
-                elif chave == "ataque":
-                    partes_attr.append(f"+{valor} Atq")
-                elif chave == "vel":
-                    partes_attr.append(f"+{valor} Vel")
-            partes_esp = [str(i) for i in recompensa.get("itens", [])] + [str(m) for m in recompensa.get("mascotes", [])]
-
-            txt_attr = ", ".join(partes_attr)
-            txt_esp = ", ".join(partes_esp)
-
-            if txt_attr and txt_esp:
-                self._texto(surface, txt_attr, self.fonte_hud_bold, BRANCO, topleft=(r_recompensa.x + 8, r_recompensa.y + 24))
-                self._texto(surface, txt_esp, self.fonte_hud_bold, (0, 240, 255), topleft=(r_recompensa.x + 8, r_recompensa.y + 40))
-            elif txt_attr:
-                self._texto(surface, txt_attr, self.fonte_hud_bold, BRANCO, topleft=(r_recompensa.x + 8, r_recompensa.y + 28))
-            elif txt_esp:
-                self._texto(surface, txt_esp, self.fonte_hud_bold, (0, 240, 255), topleft=(r_recompensa.x + 8, r_recompensa.y + 28))
-            else:
-                self._texto(surface, "Desbloqueio multiversal conquistado!", self.fonte_hud_bold, BRANCO, topleft=(r_recompensa.x + 8, r_recompensa.y + 28))
-
-            # Notificação de Portal especial
-            if id_fase == 5:
-                self._texto(surface, "[PORTAL PARA A SALA SEGURA RETRO ABERTO]", self.fonte_pequena, (255, 215, 0), topleft=(r_recompensa.x + 8, r_recompensa.y + 58))
-            elif id_fase == 11:
-                self._texto(surface, "[PORTAL PARA A CENA FINAL DOS CRIADORES]", self.fonte_pequena, (255, 215, 0), topleft=(r_recompensa.x + 8, r_recompensa.y + 58))
+            combo_max = int(telemetria_campanha.get("combo_maximo", 0))
+            dash_strikes = int(telemetria_campanha.get("dash_strikes", 0))
+            perfect_dashes = int(telemetria_campanha.get("perfect_dashes", 0))
+            deflects = int(telemetria_campanha.get("deflects", 0))
+            wall_splats = int(telemetria_campanha.get("wall_splats", 0))
+            self._texto(
+                surface,
+                f"COMBO MÁX: {combo_max}x  •  DASH-STRIKES: {dash_strikes}",
+                self.fonte_pequena,
+                BRANCO,
+                topleft=(r_recompensa.x + 8, r_recompensa.y + 20),
+            )
+            self._texto(
+                surface,
+                f"PERFECT DASH: {perfect_dashes}  •  DEFLECT: {deflects}  •  SPLAT: {wall_splats}",
+                self.fonte_pequena,
+                CIANO,
+                topleft=(r_recompensa.x + 8, r_recompensa.y + 33),
+            )
+            if res_global:
+                t_tot = res_global.get("tempo_total_formatado", "--:--")
+                n_f = res_global.get("fases_concluidas", 0)
+                self._texto(
+                    surface,
+                    f"TEMPO RUN: {t_tot}  •  DIMENSÕES: {n_f}/11",
+                    self.fonte_pequena,
+                    (185, 220, 240),
+                    topleft=(r_recompensa.x + 8, r_recompensa.y + 46),
+                )
+            self._texto(surface, "[PORTAL PARA A CENA FINAL DOS CRIADORES]", self.fonte_pequena, (255, 215, 0), topleft=(r_recompensa.x + 8, r_recompensa.y + 60))
         else:
-            self._texto(surface, "Recompensa canônica já desbloqueada.", self.fonte_pequena, (150, 175, 170), topleft=(r_recompensa.x + 8, r_recompensa.y + 32))
+            self._texto(surface, "RECOMPENSA CANÔNICA PERMANENTE:", self.fonte_pequena, AMARELO, topleft=(r_recompensa.x + 8, r_recompensa.y + 6))
+
+            if recompensa_aplicada:
+                partes_attr = []
+                for chave, valor in recompensa.get("atributos", {}).items():
+                    if chave == "vida_max":
+                        partes_attr.append(f"+{valor} HP")
+                    elif chave == "resistencia":
+                        partes_attr.append(f"+{round(valor * 100)}% Res")
+                    elif chave == "ataque":
+                        partes_attr.append(f"+{valor} Atq")
+                    elif chave == "vel":
+                        partes_attr.append(f"+{valor} Vel")
+                partes_esp = [str(i) for i in recompensa.get("itens", [])] + [str(m) for m in recompensa.get("mascotes", [])]
+
+                txt_attr = ", ".join(partes_attr)
+                txt_esp = ", ".join(partes_esp)
+
+                if txt_attr and txt_esp:
+                    self._texto(surface, txt_attr, self.fonte_hud_bold, BRANCO, topleft=(r_recompensa.x + 8, r_recompensa.y + 24))
+                    self._texto(surface, txt_esp, self.fonte_hud_bold, (0, 240, 255), topleft=(r_recompensa.x + 8, r_recompensa.y + 40))
+                elif txt_attr:
+                    self._texto(surface, txt_attr, self.fonte_hud_bold, BRANCO, topleft=(r_recompensa.x + 8, r_recompensa.y + 28))
+                elif txt_esp:
+                    self._texto(surface, txt_esp, self.fonte_hud_bold, (0, 240, 255), topleft=(r_recompensa.x + 8, r_recompensa.y + 28))
+                else:
+                    self._texto(surface, "Desbloqueio multiversal conquistado!", self.fonte_hud_bold, BRANCO, topleft=(r_recompensa.x + 8, r_recompensa.y + 28))
+
+                # Notificação de Portal especial
+                if id_fase == 5:
+                    self._texto(surface, "[PORTAL PARA A SALA SEGURA RETRO ABERTO]", self.fonte_pequena, (255, 215, 0), topleft=(r_recompensa.x + 8, r_recompensa.y + 58))
+                elif id_fase == 11:
+                    self._texto(surface, "[PORTAL PARA A CENA FINAL DOS CRIADORES]", self.fonte_pequena, (255, 215, 0), topleft=(r_recompensa.x + 8, r_recompensa.y + 58))
+            else:
+                self._texto(surface, "Recompensa canônica já desbloqueada.", self.fonte_pequena, (150, 175, 170), topleft=(r_recompensa.x + 8, r_recompensa.y + 32))
 
         # 5. Botões de Ação no Rodapé (amplos, concêntricos e táteis)
         btn_proxima = pygame.Rect(x + 24, y + h - 34, 260, 22)
