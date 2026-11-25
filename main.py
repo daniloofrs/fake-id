@@ -872,6 +872,14 @@ class Jogo:
         self._cam_look_x: float = 0.0
         self._cam_look_y: float = 0.0
         self._alvos_aim_cache: list = []
+        self.portal_entrada_timer: int = 0
+        self.portal_entrada_pos: tuple[int, int] = (0, 0)
+        self.vitoria_anim_timer: int = 0
+        self.vitoria_anim_pendente: bool = False
+        self.forcar_anim_vitoria: bool = False
+        self._carimbada_snack_cooldown: int = 0
+        self.micro_zoom_timer: int = 0
+        self.micro_zoom_fator: float = 1.0
         self.pontos_total_campanha: int = 0
         self.gerenciador_codec: GerenciadorCodec = GerenciadorCodec()
         self.sistema_clima: SistemaClima = SistemaClima()
@@ -1045,6 +1053,7 @@ class Jogo:
     def _incrementar_combo(self) -> None:
         """Incrementa o contador de combo, atualiza o Style Rank e dispara callouts nos marcos arcade."""
         self.combo_atual += 1
+        self.player.combo_atual = self.combo_atual
         self.combo_timer = self.combo_max_timer
         self.combo_rank = self.obter_rank_combo(self.combo_atual)
         self.telemetria_campanha["combo_maximo"] = max(
@@ -1286,6 +1295,11 @@ class Jogo:
         self.efeitos.resetar_hitstop()
         self.slowmo_timer = 0
         self.slowmo_texto = ""
+        self.vitoria_anim_timer = 0
+        self.vitoria_anim_pendente = False
+        self._carimbada_snack_cooldown = 0
+        self.micro_zoom_timer = 0
+        self.micro_zoom_fator = 1.0
         self.attract_mode_ativo = False
         self.modo_maratona = False
         self.fase_atual = numero_fase
@@ -1323,8 +1337,10 @@ class Jogo:
         self.dados_rank_atual = None
         if numero_fase == 0:
             self.audio.tocar_bgm("menu", loop=True)
+            self.audio.parar_ambience()
         else:
             self.audio.tocar_bgm(f"fase_{numero_fase:02d}", loop=True)
+            self.audio.tocar_ambience(numero_fase)
         self.iluminacao_data = self.level_data.get("iluminacao")
         self.efeitos.afterimages.limpar()
         self.efeitos.clima.configurar_para_fase(numero_fase)
@@ -1451,6 +1467,8 @@ class Jogo:
         self.combo_atual = 0
         self.combo_timer = 0
         self.combo_rank = ""
+        self.player.combo_atual = 0
+        self.player.febre_havaiana_ativa = False
 
         # Inicializa objetos interativos da arena para TODAS as 11 dimensões (CCGS /team-level + /team-combat)
         self.objetos_arena = []
@@ -1470,6 +1488,11 @@ class Jogo:
         # Reseta o jogador para o spawn da fase, restaurando vida = vida_max (com bônus acumulados)
         spawn = self.level_data.get("spawn_jogador", (40, 90))
         self.player.reset_fase(spawn)
+        if self.level_data.get("portal_entrada"):
+            self.portal_entrada_timer = 36
+            self.portal_entrada_pos = (int(spawn[0]), int(spawn[1]))
+        else:
+            self.portal_entrada_timer = 0
         self._cam_look_x = 0.0
         self._cam_look_y = 0.0
         self.efeitos.iniciar_transicao(direcao="abrir", modo="iris", centro=self.player.rect.center)
@@ -1688,9 +1711,15 @@ class Jogo:
 
         # Nas Hordas 2 e 3 (Fases 1 a 11), ativa Evento Dinâmico de Arena + Cápsula do Sanctum (CCGS /team-level)
         if numero_horda in (2, 3) and 1 <= self.fase_atual <= 11:
-            ev_cfg = EVENTOS_ARENA_DIMENSAO.get(self.fase_atual, EVENTOS_ARENA_DIMENSAO[1])
-            self.evento_arena_ativo = dict(ev_cfg)
-            self.evento_arena_timer = 480
+            ev_fallback = EVENTOS_ARENA_DIMENSAO.get(self.fase_atual, EVENTOS_ARENA_DIMENSAO[1])
+            ev_climax = self.level_data.get("evento_climax") if isinstance(getattr(self, "level_data", None), dict) else None
+            if isinstance(ev_climax, dict) and ev_climax:
+                ev_cfg = dict(ev_fallback)
+                ev_cfg.update(ev_climax)
+            else:
+                ev_cfg = dict(ev_fallback)
+            self.evento_arena_ativo = ev_cfg
+            self.evento_arena_timer = max(480, int(ev_cfg.get("duracao", 480)))
             cx_cap, cy_cap = self._encontrar_posicao_livre(320.0, 185.0, 20, 20)
             # Remove cápsulas antigas inativas e adiciona uma nova Cápsula Mística do Sanctum
             self.objetos_arena = [o for o in self.objetos_arena if o.get("tipo") != "capsula_sanctum" or o.get("ativo")]
@@ -3876,6 +3905,29 @@ class Jogo:
         else:
             self.estado = ESTADO_VITORIA
 
+    def _concluir_transicao_vitoria_fase(self) -> None:
+        """Conclui a transição para ESTADO_VITORIA (ou portal/arcade) após o poser de vitória."""
+        self.vitoria_anim_timer = 0
+        self.vitoria_anim_pendente = False
+        pts_fase = self.dados_rank_atual.get("pontos", 0) if self.dados_rank_atual else 0
+        self.audio.parar_bgm()
+        self.audio.parar_ambience()
+        self.audio.tocar("som_vitoria")
+        if self.fase_atual == 0:
+            self.iniciar_transicao_portal(1)
+        elif self.speedrun_ativo and save.eh_novo_recorde_arcade(self.fase_atual, pts_fase):
+            self.arcade_iniciais = ["A", "A", "A"]
+            self.arcade_cursor_pos = 0
+            self.arcade_dados_pendentes = {
+                "fase": self.fase_atual,
+                "pontos": pts_fase,
+                "tempo": self.dados_rank_atual.get("tempo_formatado", "--:--") if self.dados_rank_atual else "--:--",
+                "rank": self.dados_rank_atual.get("rank", "C") if self.dados_rank_atual else "C",
+            }
+            self.estado = ESTADO_INICIAIS_ARCADE
+        else:
+            self.estado = ESTADO_VITORIA
+
     def _verificar_morte_inimigo(self, inimigo: Enemy) -> None:
         """Verifica se o inimigo morreu e aciona efeito de dissipação exatamente uma vez."""
         if (inimigo.vida <= 0 or not inimigo.ativo) and not getattr(inimigo, "dissipado", False):
@@ -3913,6 +3965,12 @@ class Jogo:
                     self.slowmo_timer = self.slowmo_max_timer
                     self.slowmo_cor = (0, 240, 255) if eh_ultima_horda else (255, 215, 40)
                     self.slowmo_texto = "DIMENSAO LIMPA!" if eh_ultima_horda else f"HORDA {self.horda_atual} FINALIZADA!"
+                    self.audio.tocar_kill_blow(
+                        "dimensao" if eh_ultima_horda else "horda",
+                        slowmo_timer=self.slowmo_max_timer / 60.0,
+                    )
+                    self.micro_zoom_timer = self.slowmo_max_timer
+                    self.micro_zoom_fator = 1.06
                     cx_f, cy_f = float(inimigo.rect.centerx), float(inimigo.rect.centery)
                     self.efeitos.criar_onda_choque(
                         cx_f,
@@ -4088,6 +4146,27 @@ class Jogo:
         if self.estado != ESTADO_FASE:
             return
 
+        self.audio.atualizar(self.ultimo_dt)
+
+        if getattr(self, "_carimbada_snack_cooldown", 0) > 0:
+            self._carimbada_snack_cooldown -= 1
+
+        if getattr(self, "portal_entrada_timer", 0) > 0:
+            self.portal_entrada_timer -= 1
+
+        if getattr(self, "micro_zoom_timer", 0) > 0:
+            self.micro_zoom_timer -= 1
+            if self.micro_zoom_timer <= 0:
+                self.micro_zoom_fator = 1.0
+
+        # Poser de Vitória (65f: freeze 8f + feixe ciano-dourado erguendo o RG)
+        if getattr(self, "vitoria_anim_timer", 0) > 0:
+            self.vitoria_anim_timer -= 1
+            self.efeitos.atualizar()
+            if self.vitoria_anim_timer <= 0 and getattr(self, "vitoria_anim_pendente", False):
+                self._concluir_transicao_vitoria_fase()
+            return
+
         # Gerenciamento do tempo máximo da demonstração automática (Attract Mode)
         if getattr(self, "attract_mode_ativo", False):
             self.attract_timer += 1
@@ -4257,6 +4336,7 @@ class Jogo:
                 if self.combo_timer <= 0:
                     self.combo_atual = 0
                     self.combo_rank = ""
+                    self.player.combo_atual = 0
 
             # Mecânica de Perfect Dash (esquiva tática em janela de risco)
             if getattr(self.player, "dash_just_started", False):
@@ -4343,21 +4423,37 @@ class Jogo:
                 if ini.ativo:
                     ini.separar(self.inimigos, self.paredes)
 
-            # Reflexão de projéteis inimigos no ar com ataque corpo a corpo (Melee Deflect)
+            # Reflexão de projéteis inimigos no ar com ataque corpo a corpo (Melee Deflect + Just-Frame)
             if self.player.atacando and self.projeteis_inimigos and not getattr(self, "dialogo_fase_ativo", False):
                 deflect_box = self.player.obter_deflect_box()
                 dir_x, dir_y = self.player.olhando_direcao
                 for proj in self.projeteis_inimigos:
                     if proj.ativo and not getattr(proj, "refletido", False) and deflect_box.colliderect(proj.rect):
-                        v_refletido = max(4.6, math.hypot(proj.vx, proj.vy) * 1.4)
-                        proj.refletir(dir_x * v_refletido, dir_y * v_refletido, multiplicador_dano=2.5)
-                        self.audio.tocar("deflect")
+                        just_frame = self.player.esta_em_just_frame_deflect()
+                        if just_frame:
+                            spd_orig = max(3.5, math.hypot(proj.vx, proj.vy))
+                            proj.refletir(dir_x * spd_orig, dir_y * spd_orig, multiplicador_dano=4.0)
+                            proj.vx = dir_x * spd_orig * 2.0
+                            proj.vy = dir_y * spd_orig * 2.0
+                            proj.perfuracoes = 1
+                            proj._alvos_perfurados = set()
+                            self.player.registrar_just_frame_deflect()
+                            self.audio.tocar("deflect")
+                            self.efeitos.aplicar_hitstop(5)
+                            self.efeitos.criar_brilho_deflect(proj.x, proj.y)
+                            self.efeitos.adicionar_numero_dano(round(proj.x), round(proj.y - 10), 0, cor=(255, 240, 80), texto="JUST DEFLECT!")
+                            self.player.ganhar_energia_supremo(30.0)
+                            self.disparar_rumble(0.6, 0.8, 120)
+                        else:
+                            v_refletido = max(4.6, math.hypot(proj.vx, proj.vy) * 1.4)
+                            proj.refletir(dir_x * v_refletido, dir_y * v_refletido, multiplicador_dano=2.5)
+                            self.audio.tocar("deflect")
+                            self.efeitos.aplicar_hitstop(3)
+                            self.efeitos.criar_brilho_deflect(proj.x, proj.y)
+                            self.efeitos.adicionar_numero_dano(round(proj.x), round(proj.y - 10), 0, cor=(0, 240, 255), texto="REFLECT!")
+                            self.player.ganhar_energia_supremo(20.0)
+                            self.disparar_rumble(0.4, 0.6, 90)
                         self.telemetria_campanha["deflects"] = self.telemetria_campanha.get("deflects", 0) + 1
-                        self.efeitos.aplicar_hitstop(3)
-                        self.efeitos.criar_brilho_deflect(proj.x, proj.y)
-                        self.efeitos.adicionar_numero_dano(round(proj.x), round(proj.y - 10), 0, cor=(0, 240, 255), texto="REFLECT!")
-                        self.player.ganhar_energia_supremo(20.0)
-                        self.disparar_rumble(0.4, 0.6, 90)
                         self._incrementar_combo()
 
             # Atualização de combate de cada inimigo
@@ -4400,24 +4496,63 @@ class Jogo:
                         self._dispensar_dialogo_fase()
                     if self.player.registrar_acerto(inimigo):
                         eh_pesado = getattr(self.player, "golpe_pesado", False) or ("Martelo de Thor" in self.player.itens)
+                        eh_dash_strike = getattr(self.player, "golpe_dash_strike", False)
                         eh_fatal = inimigo.vida <= self.player.ataque
                         self.efeitos.aplicar_hitstop(5 if eh_fatal else (4 if eh_pesado else 2))
                         kx = float(inimigo.rect.centerx - self.player.rect.centerx)
                         ky = float(inimigo.rect.centery - self.player.rect.centery)
                         if kx == 0 and ky == 0:
                             kx, ky = self.player.olhando_direcao
-                        eh_pesado = getattr(self.player, "golpe_pesado", False) or ("Martelo de Thor" in self.player.itens)
-                        inimigo.tomar_dano(self.player.ataque, (kx, ky), self.paredes, golpe_pesado=eh_pesado)
+                        carimbada_ocorreu = inimigo.tomar_dano(
+                            self.player.ataque,
+                            (kx, ky),
+                            self.paredes,
+                            golpe_pesado=eh_pesado,
+                            dash_strike=eh_dash_strike,
+                        )
+                        if carimbada_ocorreu:
+                            self.efeitos.aplicar_hitstop(6)
+                            self.efeitos.criar_onda_choque(
+                                float(inimigo.rect.centerx),
+                                float(inimigo.rect.centery),
+                                raio_max=38.0,
+                                velocidade=3.2,
+                                largura_anel=2,
+                                cor=(255, 215, 40),
+                            )
+                            self.player.ganhar_energia_supremo(15.0)
+                            self.efeitos.adicionar_numero_dano(
+                                inimigo.rect.centerx,
+                                max(18, inimigo.rect.top - 16),
+                                0,
+                                cor=(255, 215, 40),
+                                texto="CARIMBADA CIVICA!",
+                            )
+                            if (
+                                self.player.vida < self.player.vida_max * 0.40
+                                and getattr(self, "_carimbada_snack_cooldown", 0) <= 0
+                            ):
+                                self.snacks_cura.append(
+                                    props.SnackCura(
+                                        float(inimigo.rect.centerx),
+                                        float(inimigo.rect.centery),
+                                        "Lanche Cívico",
+                                        15,
+                                        (255, 200, 80),
+                                        tipo="burger",
+                                    )
+                                )
+                                self._carimbada_snack_cooldown = 480
                         self.efeitos.adicionar_trauma(0.42 if eh_pesado else 0.16)
                         if eh_pesado:
                             self.efeitos.registrar_marca_chao(inimigo.rect.centerx, inimigo.rect.bottom, tipo="rachadura", nx=kx, ny=ky, raio=12)
-                            if inimigo.vida > 0:
+                            if inimigo.vida > 0 and not carimbada_ocorreu:
                                 self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top - 8, 0, cor=(255, 200, 50), texto="SMASH!")
 
                         # Incrementa Contador de Combo & Style Rank (com patente Nota 10 no 15x)
                         self._incrementar_combo()
                         self.player.ganhar_energia_supremo(10.0)
-                        if getattr(self.player, "golpe_dash_strike", False):
+                        if eh_dash_strike:
                             self.telemetria_campanha["dash_strikes"] = self.telemetria_campanha.get("dash_strikes", 0) + 1
                             self.player.ganhar_energia_supremo(8.0)
                             self.efeitos.adicionar_numero_dano(
@@ -4442,14 +4577,21 @@ class Jogo:
                             self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, 0, cor=(180, 80, 255), texto="BLOQUEADO!")
                         else:
                             eh_vulneravel = getattr(inimigo, "timer_enfraquecido", 0) > 0
-                            self.audio.tocar("critico" if eh_vulneravel else "impacto")
+                            if eh_vulneravel:
+                                self.audio.tocar("critico")
+                            else:
+                                self.audio.tocar_impacto_arma(self.player.obter_tipo_arma())
                             if inimigo.tipo == "shadow_mclovin":
                                 self.disparar_rumble(0.7, 0.9, 180)
-                            dano_causado = round(self.player.ataque * 1.5) if eh_vulneravel else self.player.ataque
+                            ev_car = getattr(inimigo, "evento_carimbada_civica", None)
+                            if carimbada_ocorreu and isinstance(ev_car, dict):
+                                dano_causado = int(ev_car.get("dano", self.player.ataque))
+                            else:
+                                dano_causado = round(self.player.ataque * 1.5) if eh_vulneravel else self.player.ataque
                             cor_faísca = (255, 235, 60) if eh_vulneravel else ((255, 120, 30) if "Lâmina do Caos" in self.player.itens else (255, 220, 80))
                             self.efeitos.criar_faíscas_impacto(inimigo.rect.centerx, inimigo.rect.centery, qtd=8 if eh_vulneravel else 5, cor_base=cor_faísca)
-                            cor_dano = (255, 230, 40) if eh_vulneravel else ((255, 110, 30) if ("Lâmina do Caos" in self.player.itens or self.player.ataque >= 25) else (255, 235, 100))
-                            self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, dano_causado, cor=cor_dano, critico=(eh_vulneravel or eh_pesado))
+                            cor_dano = (255, 230, 40) if (eh_vulneravel or carimbada_ocorreu) else ((255, 110, 30) if ("Lâmina do Caos" in self.player.itens or self.player.ataque >= 25) else (255, 235, 100))
+                            self.efeitos.adicionar_numero_dano(inimigo.rect.centerx, inimigo.rect.top, dano_causado, cor=cor_dano, critico=(eh_vulneravel or eh_pesado or carimbada_ocorreu))
                             self._verificar_morte_inimigo(inimigo)
 
                 # 2. Inimigo persegue o jogador e causa dano por contato (desacelerado durante Slow-Motion Finisher)
@@ -4495,6 +4637,9 @@ class Jogo:
                             self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
                         elif dano_sofrido > 0:
                             self.dano_sofrido_fase_atual += dano_sofrido
+                            self.combo_atual = 0
+                            self.combo_timer = 0
+                            self.combo_rank = ""
                             self.audio.tocar("dano_jogador")
                             self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
                             self.disparar_rumble(0.6, 0.8, 180)
@@ -4604,16 +4749,27 @@ class Jogo:
                         continue
                     if getattr(proj, "refletido", False):
                         # Projétil refletido pelo golpe melee do jogador atinge os inimigos
+                        alvos_perf = getattr(proj, "_alvos_perfurados", None)
                         for ini in self.inimigos:
                             if ini.ativo and proj.rect.colliderect(ini.rect):
-                                proj.ativo = False
+                                if alvos_perf is not None and id(ini) in alvos_perf:
+                                    continue
+                                if getattr(proj, "perfuracoes", 0) > 0:
+                                    proj.perfuracoes -= 1
+                                    if alvos_perf is None:
+                                        proj._alvos_perfurados = {id(ini)}
+                                    else:
+                                        alvos_perf.add(id(ini))
+                                else:
+                                    proj.ativo = False
                                 ini.tomar_dano(proj.dano, (proj.vx, proj.vy), self.paredes, golpe_pesado=True)
                                 self.audio.tocar("critico")
                                 self.efeitos.criar_faíscas_impacto(ini.rect.centerx, ini.rect.centery, qtd=10, cor_base=(0, 240, 255))
                                 self.efeitos.adicionar_numero_dano(ini.rect.centerx, ini.rect.top, proj.dano, cor=(0, 240, 255))
                                 self.efeitos.screenshake.tremer(intensidade=2.5, duracao=6)
                                 self._verificar_morte_inimigo(ini)
-                                break
+                                if not proj.ativo:
+                                    break
                     elif proj.rect.colliderect(self.player.rect):
                         proj.ativo = False
                         kx = float(self.player.rect.centerx - proj.x)
@@ -4630,6 +4786,9 @@ class Jogo:
                             self.efeitos.screenshake.tremer(intensidade=1.5, duracao=4)
                         elif dano_sofrido > 0:
                             self.dano_sofrido_fase_atual += dano_sofrido
+                            self.combo_atual = 0
+                            self.combo_timer = 0
+                            self.combo_rank = ""
                             self.audio.tocar("dano_jogador")
                             self.efeitos.screenshake.tremer(intensidade=2.2, duracao=5)
                             self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top, dano_sofrido, cor=(255, 70, 70))
@@ -4652,10 +4811,34 @@ class Jogo:
                         self.efeitos.aplicar_hitstop(3)
                         self._verificar_morte_inimigo(ini)
 
-                    # Efeito Boliche: Inimigo arremessado colide contra outros inimigos
+                    # Efeito Boliche / Dominó em Cadeia: Inimigo arremessado colide contra outros inimigos e props
                     if ini.ativo and getattr(ini, "voando_knockback", False):
                         spd_kb = math.hypot(ini.vx_kb, ini.vy_kb)
-                        if spd_kb >= 2.2:
+                        if spd_kb >= 4.0:
+                            for prop in self.props_destrutiveis:
+                                if not prop.destruido and ini.rect.colliderect(prop.rect):
+                                    while not prop.destruido:
+                                        parts, snack = prop.acertar()
+                                        self.particulas_props.extend(parts)
+                                        if snack:
+                                            self.snacks_cura.append(snack)
+                                    self.audio.tocar("impacto_parede")
+                                    self.efeitos.screenshake.tremer(intensidade=1.8, duracao=5)
+                                    self.pontos_total_campanha += 150
+                            for outro in self.inimigos:
+                                if outro is not ini and outro.ativo and not getattr(outro, "voando_knockback", False) and ini.rect.colliderect(outro.rect):
+                                    dano_boliche = 12
+                                    vx_dom, vy_dom = ini.vx_kb * 0.6, ini.vy_kb * 0.6
+                                    outro.tomar_dano(dano_boliche, (0.0, 0.0), self.paredes)
+                                    outro.aplicar_knockback_pesado(vx_dom, vy_dom)
+                                    self.audio.tocar("impacto")
+                                    self.efeitos.criar_faíscas_impacto(outro.rect.centerx, outro.rect.centery, qtd=8, cor_base=(255, 200, 80))
+                                    self.efeitos.adicionar_numero_dano(outro.rect.centerx, outro.rect.top, dano_boliche, cor=(255, 210, 60), texto="DOMINO!")
+                                    ini.vx_kb *= 0.65
+                                    ini.vy_kb *= 0.65
+                                    self._verificar_morte_inimigo(outro)
+                                    break
+                        elif spd_kb >= 2.2:
                             for outro in self.inimigos:
                                 if outro is not ini and outro.ativo and ini.rect.colliderect(outro.rect):
                                     dano_boliche = 10
@@ -4901,28 +5084,17 @@ class Jogo:
                             ranks=self.historico_ranks_run,
                         )
 
-                    pts_fase = self.dados_rank_atual.get("pontos", 0) if self.dados_rank_atual else 0
-                    self.audio.parar_bgm()
-                    self.audio.tocar("som_vitoria")
-                    if self.fase_atual == 0:
-                        self.iniciar_transicao_portal(1)
-                    elif self.speedrun_ativo and save.eh_novo_recorde_arcade(self.fase_atual, pts_fase):
-                        self.arcade_iniciais = ["A", "A", "A"]
-                        self.arcade_cursor_pos = 0
-                        self.arcade_dados_pendentes = {
-                            "fase": self.fase_atual,
-                            "pontos": pts_fase,
-                            "tempo": self.dados_rank_atual.get("tempo_formatado", "--:--") if self.dados_rank_atual else "--:--",
-                            "rank": self.dados_rank_atual.get("rank", "C") if self.dados_rank_atual else "C",
-                        }
-                        self.estado = ESTADO_INICIAIS_ARCADE
-                    else:
-                        self.estado = ESTADO_VITORIA
+                    self.vitoria_anim_timer = 65
+                    self.vitoria_anim_pendente = True
+                    self.efeitos.aplicar_hitstop(8)
+                    if os.environ.get("SDL_VIDEODRIVER") == "dummy" and not getattr(self, "forcar_anim_vitoria", False):
+                        self._concluir_transicao_vitoria_fase()
 
         # 8. Condição de derrota (Game Over)
         if self.player.vida <= 0:
             self.efeitos.resetar_hitstop()
             self.audio.parar_bgm()
+            self.audio.parar_ambience()
             if self.modo_maratona:
                 self.modo_maratona = False
                 self.audio.tocar("som_derrota")
@@ -5241,6 +5413,18 @@ class Jogo:
             pygame.draw.circle(self.tela_virtual, (255, 255, 255), pt, 3)
             pygame.draw.circle(self.tela_virtual, (150, 200, 255), pt, 5, 1)
 
+        # Portal giratório de entrada da dimensão (primeiros 36 frames da fase)
+        if getattr(self, "portal_entrada_timer", 0) > 0:
+            px_ent, py_ent = getattr(self, "portal_entrada_pos", self.player.rect.center)
+            raio_ent = max(6, int(20 * (self.portal_entrada_timer / 36.0)))
+            ang_ent = (36 - self.portal_entrada_timer) * 14.0
+            pygame.draw.circle(self.tela_virtual, (0, 230, 255), (px_ent, py_ent), raio_ent, 2)
+            pygame.draw.circle(self.tela_virtual, (255, 215, 40), (px_ent, py_ent), max(2, raio_ent - 5), 1)
+            rad_e = math.radians(ang_ent)
+            ex1 = int(px_ent + math.cos(rad_e) * raio_ent)
+            ey1 = int(py_ent + math.sin(rad_e) * raio_ent)
+            pygame.draw.circle(self.tela_virtual, (255, 255, 255), (ex1, ey1), 2)
+
         # Portal Místico do Doutor Estranho (surge apenas após derrotar todos os 15 inimigos)
         if not self.fragmento_coletado and self.fragmento_rect.width > 0:
             if not self.fragmento_bloqueado:
@@ -5533,6 +5717,17 @@ class Jogo:
         if hasattr(self, "gerenciador_codec"):
             self.gerenciador_codec.desenhar(self.tela_virtual, self.ui)
 
+        # Poser de Vitória (65f): feixe ciano-dourado erguendo o RG
+        if getattr(self, "vitoria_anim_timer", 0) > 0:
+            progresso_v = 1.0 - (self.vitoria_anim_timer / 65.0)
+            px_v, py_v = self.player.rect.centerx, self.player.rect.top
+            larg_feixe = max(6, int(22 * (1.0 - progresso_v * 0.4)))
+            rect_feixe = pygame.Rect(px_v - larg_feixe // 2, 0, larg_feixe, self.player.rect.bottom)
+            pygame.draw.rect(self.tela_virtual, (0, 230, 255), rect_feixe, 1)
+            rg_y = round(py_v - 8 - progresso_v * 18)
+            pygame.draw.rect(self.tela_virtual, (255, 215, 40), (px_v - 6, rg_y, 12, 8))
+            pygame.draw.rect(self.tela_virtual, (0, 230, 255), (px_v - 6, rg_y, 12, 8), 1)
+
     def desenhar(self) -> None:
         if self.estado == ESTADO_ABERTURA:
             self.ui.desenhar_abertura_pre_menu(
@@ -5781,7 +5976,16 @@ class Jogo:
             self._buffer_janela_escalada = pygame.Surface((scaled_w, scaled_h))
             self._tamanho_buffer_escalado = (scaled_w, scaled_h)
 
-        pygame.transform.scale(self.tela_virtual, (scaled_w, scaled_h), self._buffer_janela_escalada)
+        zoom_atual = getattr(self, "micro_zoom_fator", 1.0) if getattr(self, "micro_zoom_timer", 0) > 0 else 1.0
+        if zoom_atual > 1.01:
+            zw = max(160, int(LARGURA_LOGICA / zoom_atual))
+            zh = max(90, int(ALTURA_LOGICA / zoom_atual))
+            zx = (LARGURA_LOGICA - zw) // 2
+            zy = (ALTURA_LOGICA - zh) // 2
+            sub_zoom = self.tela_virtual.subsurface(pygame.Rect(zx, zy, zw, zh))
+            pygame.transform.scale(sub_zoom, (scaled_w, scaled_h), self._buffer_janela_escalada)
+        else:
+            pygame.transform.scale(self.tela_virtual, (scaled_w, scaled_h), self._buffer_janela_escalada)
 
         # Efeito Retrô CRT Opcional pós-escala (Scanlines & Arcade Phosphor em 1920x1080, mantendo 640x360 limpo)
         if getattr(self, "filtro_crt", "desligado") != "desligado":
