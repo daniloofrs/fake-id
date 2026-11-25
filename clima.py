@@ -32,6 +32,21 @@ class ParticulaClima:
         self.ativa: bool = False
 
 
+_GRADING_POR_DIMENSAO: dict[int, tuple[int, int, int, int]] = {
+    1: (120, 160, 80, 18),   # The Last of Us: verde-oliva fúngico
+    2: (180, 95, 45, 16),    # God of War: âmbar/fogo nórdico
+    3: (80, 150, 140, 14),   # Minecraft: ciano-esverdeado mineral
+    4: (25, 35, 75, 24),     # FNAF: azul noturno sombrio
+    5: (60, 175, 230, 12),   # Sonic: azul-céu vibrante
+    6: (110, 65, 185, 16),   # Vingadores: violeta cósmico
+    7: (35, 50, 105, 26),    # Slasher: azul-frio lunar
+    8: (155, 120, 75, 18),   # Clube da Luta: sépia industrial
+    9: (235, 195, 95, 12),   # Toy Story: dourado quente
+    10: (65, 130, 85, 18),   # Jurassic Park: verde-selva úmido
+    11: (140, 55, 180, 18),  # Street Fighter / Multiverso: magenta arcano
+}
+
+
 class SistemaClima:
     """
     Controlador do clima atmosférico e iluminação por dimensão.
@@ -46,10 +61,23 @@ class SistemaClima:
         self.flicker_timer: int = 0
         self.relampago_timer: int = 0
         self.surf_overlay: pygame.Surface = pygame.Surface((LARGURA_LOGICA, ALTURA_LOGICA), pygame.SRCALPHA)
+        self._cache_grading: dict[int, pygame.Surface] = {}
+        self.surf_grading: pygame.Surface = self.obter_surf_grading(self.dimensao_atual)
+
+    def obter_surf_grading(self, fase: int) -> pygame.Surface:
+        """Retorna superfície 640x360 de color grading pré-gerada e cacheada por dimensão."""
+        dim = max(1, min(11, int(fase)))
+        surf = self._cache_grading.get(dim)
+        if surf is None:
+            surf = pygame.Surface((LARGURA_LOGICA, ALTURA_LOGICA), pygame.SRCALPHA)
+            surf.fill(_GRADING_POR_DIMENSAO.get(dim, (0, 0, 0, 0)))
+            self._cache_grading[dim] = surf
+        return surf
 
     def iniciar_dimensao(self, dimensao_id: int) -> None:
         """Reinicia o sistema e popula o pool de acordo com a dimensão ativa."""
         self.dimensao_atual = max(1, min(11, dimensao_id))
+        self.surf_grading = self.obter_surf_grading(self.dimensao_atual)
         self.flicker_timer = 0
         self.relampago_timer = 0
         self.tick_interno = 0
@@ -261,3 +289,6 @@ class SistemaClima:
             # Relâmpago distante de Slasher: flash azul-elétrico suave
             self.surf_overlay.fill((160, 190, 255, 80))
             surface.blit(self.surf_overlay, (0, 0))
+
+        # 3. Color grading temático cacheado por dimensão (zero-alloc)
+        surface.blit(self.surf_grading, (0, 0))

@@ -14,21 +14,25 @@ class Animacao:
     """Representa uma sequência de quadros com controle de taxa de quadros e repetição."""
     def __init__(self, quadros: list[pygame.Surface], ticks_por_quadro: int = 8, loop: bool = True) -> None:
         self.quadros = quadros if quadros else [pygame.Surface((16, 22), pygame.SRCALPHA)]
+        self.quadros_esq: list[pygame.Surface] = [
+            pygame.transform.flip(q, True, False) for q in self.quadros
+        ]
         self.ticks_por_quadro = max(1, ticks_por_quadro)
         self.loop = loop
 
-    def obter_quadro(self, timer: int) -> pygame.Surface:
-        if not self.quadros:
+    def obter_quadro(self, timer: int, olhando_direita: bool = True) -> pygame.Surface:
+        lista = self.quadros if olhando_direita else self.quadros_esq
+        if not lista:
             return pygame.Surface((16, 22), pygame.SRCALPHA)
-        total_ticks = len(self.quadros) * self.ticks_por_quadro
+        total_ticks = len(lista) * self.ticks_por_quadro
         if total_ticks == 0:
-            return self.quadros[0]
+            return lista[0]
 
         if self.loop:
-            idx = (timer // self.ticks_por_quadro) % len(self.quadros)
+            idx = (timer // self.ticks_por_quadro) % len(lista)
         else:
-            idx = min(len(self.quadros) - 1, timer // self.ticks_por_quadro)
-        return self.quadros[idx]
+            idx = min(len(lista) - 1, timer // self.ticks_por_quadro)
+        return lista[idx]
 
 
 class AnimadorSprite:
@@ -60,10 +64,7 @@ class AnimadorSprite:
         if anim is None:
             return pygame.Surface((16, 22), pygame.SRCALPHA)
 
-        quadro = anim.obter_quadro(self.timer)
-        if not self.olhando_direita:
-            return pygame.transform.flip(quadro, True, False)
-        return quadro
+        return anim.obter_quadro(self.timer, olhando_direita=self.olhando_direita)
 
 
 def gerar_frames_caminhada(sprite_base: pygame.Surface) -> list[pygame.Surface]:

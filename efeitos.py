@@ -769,6 +769,55 @@ class ArcoCorte:
             pygame.draw.lines(surface, (255, 255, 255), False, pts_int, 1)
 
 
+class PoeiraFrenagem:
+    """Partícula vetorial de poeira de frenagem/desaceleração (zero alocação de Surface)."""
+    __slots__ = ("x", "y", "vx", "vy", "cor", "raio", "tempo_vida", "vida_max", "ativa")
+
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        vx: float,
+        vy: float,
+        cor: tuple[int, int, int] = (190, 185, 175),
+        raio: float = 2.5,
+        tempo_vida: int = 16,
+    ) -> None:
+        self.x = float(x)
+        self.y = float(y)
+        self.vx = float(vx)
+        self.vy = float(vy)
+        self.cor = tuple(max(0, min(255, int(round(c)))) for c in cor[:3])
+        self.raio = max(1.0, float(raio))
+        self.tempo_vida = max(1, int(tempo_vida))
+        self.vida_max = self.tempo_vida
+        self.ativa = True
+
+    def atualizar(self) -> None:
+        if not self.ativa:
+            return
+        self.x += self.vx
+        self.y += self.vy
+        self.vx *= 0.88
+        self.vy *= 0.88
+        self.tempo_vida -= 1
+        if self.tempo_vida <= 0:
+            self.ativa = False
+
+    def desenhar(self, surface: pygame.Surface) -> None:
+        if not self.ativa or self.tempo_vida <= 0:
+            return
+        progresso = self.tempo_vida / float(self.vida_max)
+        raio_atual = max(1, int(round(self.raio * (0.4 + 0.6 * progresso))))
+        fator_cor = 0.45 + 0.55 * progresso
+        cor_atual = (
+            max(0, min(255, int(round(self.cor[0] * fator_cor)))),
+            max(0, min(255, int(round(self.cor[1] * fator_cor)))),
+            max(0, min(255, int(round(self.cor[2] * fator_cor)))),
+        )
+        pygame.draw.circle(surface, cor_atual, (round(self.x), round(self.y)), raio_atual)
+
+
 class GerenciadorEfeitos:
     def __init__(self) -> None:
         self.particulas: list[Particula] = []
@@ -786,6 +835,7 @@ class GerenciadorEfeitos:
         self.portais_spawn: list[PortalSpawnInimigo] = []
         self.ondas_choque: list[OndaChoque] = []
         self.arcos_corte: list[ArcoCorte] = []
+        self.poeira_frenagem: list[PoeiraFrenagem] = []
         self.flash_ko_alpha: float = 0.0
         self.transicao = TransicaoRetro()
 
@@ -793,7 +843,7 @@ class GerenciadorEfeitos:
         self,
         direcao: str = "abrir",
         modo: str = "iris",
-        centro: tuple[int, int] = (320, 180),
+        centro: tuple[int, int] | None = None,
         velocidade: float = 0.055,
     ) -> None:
         """Inicia transição retrô (íris ou fade) entre telas ou fases."""
@@ -1037,6 +1087,41 @@ class GerenciadorEfeitos:
                     tamanho=1,
                     tempo_vida=8,
                     gravidade=-0.01,
+                )
+            )
+
+    def criar_poeira_frenagem(
+        self,
+        x: float,
+        y: float,
+        dir_x: float = 0.0,
+        dir_y: float = 0.0,
+        qtd: int = 4,
+        cor: tuple[int, int, int] = (190, 185, 175),
+    ) -> None:
+        """Gera partículas vetoriais zero-alloc de poeira ao frear ou mudar de direção."""
+        mag = math.hypot(dir_x, dir_y)
+        nx = (dir_x / mag) if mag > 1e-4 else 0.0
+        ny = (dir_y / mag) if mag > 1e-4 else 0.0
+        for _ in range(max(1, qtd)):
+            if mag > 1e-4:
+                espalhamento = random.uniform(-0.55, 0.55)
+                vx = nx * random.uniform(0.5, 1.3) + (-ny * espalhamento)
+                vy = ny * random.uniform(0.3, 0.9) + (nx * espalhamento) - 0.15
+            else:
+                ang = random.uniform(0, 2 * math.pi)
+                vel = random.uniform(0.4, 1.1)
+                vx = math.cos(ang) * vel
+                vy = math.sin(ang) * vel - 0.15
+            self.poeira_frenagem.append(
+                PoeiraFrenagem(
+                    x + random.uniform(-3.0, 3.0),
+                    y + random.uniform(-1.5, 1.5),
+                    vx,
+                    vy,
+                    cor=cor,
+                    raio=random.uniform(2.0, 3.2),
+                    tempo_vida=random.randint(12, 18),
                 )
             )
 
@@ -1369,6 +1454,10 @@ class GerenciadorEfeitos:
             ac.atualizar()
         self.arcos_corte = [ac for ac in self.arcos_corte if ac.ativa]
 
+        for pf in self.poeira_frenagem:
+            pf.atualizar()
+        self.poeira_frenagem = [pf for pf in self.poeira_frenagem if pf.ativa]
+
         if self.flash_ko_alpha > 0:
             self.flash_ko_alpha = max(0.0, self.flash_ko_alpha - 10.0)
 
@@ -1410,6 +1499,8 @@ class GerenciadorEfeitos:
             ac.desenhar(surface)
         for det in self.detritos:
             det.desenhar(surface)
+        for pf in self.poeira_frenagem:
+            pf.desenhar(surface)
         for p in self.particulas:
             p.desenhar(surface)
         for nd in self.numeros_dano:
@@ -1812,6 +1903,7 @@ class SistemaClima:
         self.tipo_atual: str = "nenhum"
         self.particulas: list[ParticulaClima] = []
         self.relampago_timer: int = 0
+        self._surf_relampago: pygame.Surface = pygame.Surface((640, 360), pygame.SRCALPHA)
 
     @property
     def tipo_clima(self) -> str:
@@ -1858,9 +1950,11 @@ class SistemaClima:
         for p in self.particulas:
             p.desenhar(surface)
         if self.relampago_timer > 0:
-            flash = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
-            flash.fill((255, 255, 255, 60))
-            surface.blit(flash, (0, 0))
+            tam = surface.get_size()
+            if self._surf_relampago.get_size() != tam:
+                self._surf_relampago = pygame.Surface(tam, pygame.SRCALPHA)
+            self._surf_relampago.fill((255, 255, 255, 60))
+            surface.blit(self._surf_relampago, (0, 0))
 
 
 class TransicaoRetro:
@@ -1876,18 +1970,19 @@ class TransicaoRetro:
         self.progresso: float = 1.0
         self.velocidade: float = 0.05
         self.centro: tuple[int, int] = (320, 180)
+        self._surf_mascara: pygame.Surface = pygame.Surface((640, 360), pygame.SRCALPHA)
 
     def iniciar(
         self,
         direcao: str = "abrir",
         modo: str = "iris",
-        centro: tuple[int, int] = (320, 180),
+        centro: tuple[int, int] | None = None,
         velocidade: float = 0.055,
     ) -> None:
         self.ativa = True
         self.direcao = direcao
         self.modo = modo
-        self.centro = centro
+        self.centro = (int(centro[0]), int(centro[1])) if centro is not None else (320, 180)
         self.velocidade = max(0.01, velocidade)
         self.progresso = 0.0
 
@@ -1904,23 +1999,25 @@ class TransicaoRetro:
         if not self.ativa:
             return
         w, h = surface.get_size()
+        if self._surf_mascara.get_size() != (w, h):
+            self._surf_mascara = pygame.Surface((w, h), pygame.SRCALPHA)
+
         if self.modo == "iris":
-            raio_max = math.hypot(max(self.centro[0], w - self.centro[0]), max(self.centro[1], h - self.centro[1]))
+            cx, cy = self.centro
+            raio_max = math.hypot(max(cx, w - cx), max(cy, h - cy))
             if self.direcao == "abrir":
                 raio = raio_max * min(1.0, max(0.0, self.progresso))
             else:
                 raio = raio_max * (1.0 - min(1.0, max(0.0, self.progresso)))
 
-            mascara = pygame.Surface((w, h), pygame.SRCALPHA)
-            mascara.fill((0, 0, 0, 255))
+            self._surf_mascara.fill((0, 0, 0, 255))
             if raio > 0:
-                pygame.draw.circle(mascara, (0, 0, 0, 0), self.centro, round(raio))
-            surface.blit(mascara, (0, 0))
+                pygame.draw.circle(self._surf_mascara, (0, 0, 0, 0), (cx, cy), round(raio))
+            surface.blit(self._surf_mascara, (0, 0))
         elif self.modo == "fade":
             alpha = int(255 * (1.0 - self.progresso if self.direcao == "abrir" else self.progresso))
             if alpha > 0:
-                overlay = pygame.Surface((w, h), pygame.SRCALPHA)
-                overlay.fill((0, 0, 0, min(255, max(0, alpha))))
-                surface.blit(overlay, (0, 0))
+                self._surf_mascara.fill((0, 0, 0, min(255, max(0, alpha))))
+                surface.blit(self._surf_mascara, (0, 0))
 
 
