@@ -78,4 +78,12 @@ LEVEL_DATA = {
         {"tipo": "cerca_eletrica", "x": 228, "y": 36, "largura": 18, "altura": 44, "dano": 8, "efeito": "choque", "cor": (100, 200, 255)},
         {"tipo": "cerca_eletrica", "x": 228, "y": 103, "largura": 18, "altura": 44, "dano": 8, "efeito": "choque", "cor": (100, 200, 255)},
     ],
+    "portal_entrada": True,
+    "evento_climax": {
+        "tipo": "tempestade_tropical",
+        "intensidade": 3,
+        "cor": (110, 190, 240),
+        "duracao": 180,
+        "dano": 8,
+    },
 }

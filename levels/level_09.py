@@ -93,4 +93,12 @@ LEVEL_DATA = {
     "hazards": [
         {"tipo": "blocos", "x": 165, "y": 95, "largura": 16, "altura": 16, "dano": 8, "efeito": "dano_imediato", "cor": (240, 180, 40)}
     ],
+    "portal_entrada": True,
+    "evento_climax": {
+        "tipo": "chuva_brinquedos",
+        "intensidade": 2,
+        "cor": (255, 200, 60),
+        "duracao": 180,
+        "dano": 6,
+    },
 }

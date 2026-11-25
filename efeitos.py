@@ -10,6 +10,8 @@ import random
 from typing import Any
 import pygame
 
+MAX_PEGADAS = 48
+
 # Caches de renderização a 60 FPS
 _CACHE_DETRITOS_SURF: dict[tuple[str, tuple[int, int, int], int], pygame.Surface] = {}
 _SOMBRA_DROP_CACHE: pygame.Surface | None = None
@@ -556,7 +558,31 @@ class Pegada:
         y: float,
         tipo: str = "poeira",
         lado: int = 1,
+        cor: tuple[int, int, int] | None = None,
+        formato: str | None = None,
     ) -> None:
+        self.x: float = 0.0
+        self.y: float = 0.0
+        self.tipo: str = tipo
+        self.formato: str = "retangulo"
+        self.cor: tuple[int, int, int] = (80, 80, 75)
+        self.largura: int = 2
+        self.altura: int = 1
+        self.tempo_vida: int = 25
+        self.vida_max: int = 25
+        self.ativa: bool = True
+        self.configurar(x, y, cor=cor, formato=formato, tipo=tipo, lado=lado)
+
+    def configurar(
+        self,
+        x: float,
+        y: float,
+        cor: tuple[int, int, int] | None = None,
+        formato: str | None = None,
+        tipo: str = "poeira",
+        lado: int = 1,
+    ) -> None:
+        """Reinicializa o slot de pegada in-place para uso em ring-buffer zero-alloc."""
         self.x = float(x + lado * 2)
         self.y = float(y)
         self.tipo = tipo
@@ -593,6 +619,13 @@ class Pegada:
             self.altura = 1
             self.tempo_vida = 25
 
+        if cor is not None:
+            self.cor = (
+                max(0, min(255, int(cor[0]))),
+                max(0, min(255, int(cor[1]))),
+                max(0, min(255, int(cor[2]))),
+            )
+        self.formato = formato if formato is not None else "retangulo"
         self.vida_max = self.tempo_vida
 
     def atualizar(self) -> None:
@@ -605,8 +638,19 @@ class Pegada:
     def desenhar(self, surface: pygame.Surface) -> None:
         if not self.ativa:
             return
-        rect = pygame.Rect(int(self.x), int(self.y), self.largura, self.altura)
-        pygame.draw.rect(surface, self.cor, rect)
+        px = int(self.x)
+        py = int(self.y)
+        fmt = self.formato
+        if fmt in ("circular", "pata", "redonda"):
+            pygame.draw.circle(surface, self.cor, (px, py), max(1, self.largura // 2))
+        elif fmt in ("garra", "dino"):
+            pygame.draw.line(surface, self.cor, (px, py), (px + 2, py + 1))
+            pygame.draw.line(surface, self.cor, (px, py + 2), (px + 2, py + 2))
+        elif fmt in ("bloco", "quadrada"):
+            tam = max(2, self.largura)
+            pygame.draw.rect(surface, self.cor, (px, py, tam, tam))
+        else:
+            pygame.draw.rect(surface, self.cor, (px, py, self.largura, self.altura))
 
 
 class MarcaChao:
@@ -824,7 +868,10 @@ class GerenciadorEfeitos:
         self.detritos: list[DetritoFisico] = []
         self.numeros_dano: list[NumeroDano] = []
         self.drops: list[ItemDrop] = []
-        self.pegadas: list[Pegada] = []
+        self._pegadas_pool: list[Pegada] = [Pegada(0, 0) for _ in range(MAX_PEGADAS)]
+        for _p in self._pegadas_pool:
+            _p.ativa = False
+        self._pegadas_cursor: int = 0
         self.marcas_chao: list[MarcaChao] = []
         self.lado_passo: int = 1
         self.screenshake = GerenciadorScreenshake()
@@ -1319,17 +1366,30 @@ class GerenciadorEfeitos:
         """Limpa todos os drops ativos ao reiniciar ou trocar de dimensão."""
         self.drops.clear()
 
-    def adicionar_pegada(self, x: float, y: float, tipo: str = "poeira") -> None:
-        """Adiciona uma marca de pegada alternando pé esquerdo e direito."""
+    @property
+    def pegadas(self) -> list[Pegada]:
+        """Retorna as pegadas atualmente ativas no ring-buffer fixo."""
+        return [p for p in self._pegadas_pool if p.ativa]
+
+    def adicionar_pegada(
+        self,
+        x: float,
+        y: float,
+        cor: tuple[int, int, int] | None = None,
+        formato: str | None = None,
+        tipo: str = "poeira",
+    ) -> None:
+        """Adiciona uma marca de pegada no ring-buffer fixo alternando pé esquerdo e direito."""
         self.lado_passo = -self.lado_passo
-        p = Pegada(x, y, tipo=tipo, lado=self.lado_passo)
-        self.pegadas.append(p)
-        if len(self.pegadas) > 35:
-            self.pegadas.pop(0)
+        slot = self._pegadas_pool[self._pegadas_cursor]
+        slot.configurar(x, y, cor=cor, formato=formato, tipo=tipo, lado=self.lado_passo)
+        self._pegadas_cursor = (self._pegadas_cursor + 1) % MAX_PEGADAS
 
     def limpar_pegadas(self) -> None:
         """Descarta marcas de passos e batalha no piso na transição de fases."""
-        self.pegadas.clear()
+        for peg in self._pegadas_pool:
+            peg.ativa = False
+        self._pegadas_cursor = 0
         self.marcas_chao.clear()
 
     def registrar_marca_chao(
@@ -1465,9 +1525,9 @@ class GerenciadorEfeitos:
             d.atualizar()
         self.drops = [d for d in self.drops if d.ativo]
 
-        for peg in self.pegadas:
-            peg.atualizar()
-        self.pegadas = [peg for peg in self.pegadas if peg.ativa]
+        for peg in self._pegadas_pool:
+            if peg.ativa:
+                peg.atualizar()
 
         for mc in self.marcas_chao:
             mc.atualizar()
@@ -1483,8 +1543,9 @@ class GerenciadorEfeitos:
         """Desenha marcas táticas de combate e terreno no chão (abaixo dos personagens)."""
         for mc in self.marcas_chao:
             mc.desenhar(surface)
-        for peg in self.pegadas:
-            peg.desenhar(surface)
+        for peg in self._pegadas_pool:
+            if peg.ativa:
+                peg.desenhar(surface)
 
     def desenhar(self, surface: pygame.Surface, fonte: pygame.font.Font) -> None:
         self.clima.desenhar(surface)

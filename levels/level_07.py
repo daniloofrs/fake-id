@@ -84,5 +84,13 @@ LEVEL_DATA = {
             {"pos": (239, 72), "raio": 26},
         ],
     },
+    "portal_entrada": True,
+    "evento_climax": {
+        "tipo": "tempestade_relampago",
+        "intensidade": 3,
+        "cor": (220, 230, 255),
+        "duracao": 180,
+        "dano": 7,
+    },
 }
 

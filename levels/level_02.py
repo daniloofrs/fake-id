@@ -73,4 +73,12 @@ LEVEL_DATA = {
     "hazards": [
         {"tipo": "fogo", "x": 160, "y": 70, "largura": 20, "altura": 20, "dano": 10, "efeito": "dano_imediato", "cor": (220, 70, 20)}
     ],
+    "portal_entrada": True,
+    "evento_climax": {
+        "tipo": "nevasca_runica",
+        "intensidade": 2,
+        "cor": (200, 225, 255),
+        "duracao": 180,
+        "dano": 5,
+    },
 }

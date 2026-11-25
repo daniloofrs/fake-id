@@ -73,4 +73,12 @@ LEVEL_DATA = {
     "hazards": [
         {"tipo": "fogo", "x": 160, "y": 140, "largura": 24, "altura": 14, "dano": 12, "efeito": "dano_imediato", "cor": (140, 30, 200)}
     ],
+    "portal_entrada": True,
+    "evento_climax": {
+        "tipo": "distorcao_multiversal",
+        "intensidade": 4,
+        "cor": (255, 120, 220),
+        "duracao": 240,
+        "dano": 10,
+    },
 }

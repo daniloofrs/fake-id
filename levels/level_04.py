@@ -79,4 +79,12 @@ LEVEL_DATA = {
             {"pos": (160, 90), "raio": 28},
         ],
     },
+    "portal_entrada": True,
+    "evento_climax": {
+        "tipo": "apagao_estatico",
+        "intensidade": 2,
+        "cor": (180, 180, 220),
+        "duracao": 180,
+        "dano": 5,
+    },
 }

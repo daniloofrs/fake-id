@@ -73,4 +73,12 @@ LEVEL_DATA = {
     "hazards": [
         {"tipo": "vapor", "x": 145, "y": 75, "largura": 18, "altura": 14, "dano": 8, "efeito": "dano_continuo", "cor": (180, 180, 200)}
     ],
+    "portal_entrada": True,
+    "evento_climax": {
+        "tipo": "fumaca_subterranea",
+        "intensidade": 2,
+        "cor": (170, 165, 160),
+        "duracao": 180,
+        "dano": 6,
+    },
 }

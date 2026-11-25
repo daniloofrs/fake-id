@@ -73,4 +73,12 @@ LEVEL_DATA = {
     "hazards": [
         {"tipo": "espinhos", "x": 150, "y": 75, "largura": 20, "altura": 14, "dano": 10, "efeito": "dano_imediato", "cor": (180, 190, 205)}
     ],
+    "portal_entrada": True,
+    "evento_climax": {
+        "tipo": "rajada_supersonica",
+        "intensidade": 3,
+        "cor": (80, 180, 255),
+        "duracao": 180,
+        "dano": 5,
+    },
 }

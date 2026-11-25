@@ -78,4 +78,12 @@ LEVEL_DATA = {
     "hazards": [
         {"tipo": "energia_cosmica", "x": 150, "y": 70, "largura": 22, "altura": 14, "dano": 10, "efeito": "dano_imediato", "cor": (160, 60, 240)}
     ],
+    "portal_entrada": True,
+    "evento_climax": {
+        "tipo": "bombardeio_chitauri",
+        "intensidade": 3,
+        "cor": (180, 80, 255),
+        "duracao": 180,
+        "dano": 8,
+    },
 }
