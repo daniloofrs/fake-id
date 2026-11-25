@@ -244,23 +244,23 @@ class Player:
                 self._tentar_corner_slide(colidiu_y, "y", paredes)
 
     def _atualizar_rampa_velocidade(self, alvo_x: float, alvo_y: float) -> tuple[float, float]:
-        """Atualiza micro-rampa de aceleração (3f), frenagem (4f) e pivot snap com flag de poeira."""
+        """Resposta imediata (1f) na aceleração com pivot snap + frenagem suave (4f) e poeira."""
         rx, ry = self._vel_ramp_x, self._vel_ramp_y
         if alvo_x != 0.0 or alvo_y != 0.0:
             mag_atual = math.hypot(rx, ry)
             if mag_atual > 0.0 and (rx * alvo_x + ry * alvo_y) < -0.1:
                 if mag_atual >= 0.45:
                     self.evento_poeira_frenagem = True
-                rx, ry = 0.0, 0.0
-            passo = 1.0 / FRAMES_ACELERACAO
-        else:
-            passo = 1.0 / FRAMES_FRENAGEM
+            self._vel_ramp_x = alvo_x
+            self._vel_ramp_y = alvo_y
+            return (alvo_x, alvo_y)
 
-        diff_x = alvo_x - rx
-        diff_y = alvo_y - ry
+        passo = 1.0 / FRAMES_FRENAGEM
+        diff_x = -rx
+        diff_y = -ry
         dist = math.hypot(diff_x, diff_y)
         if dist <= passo + 1e-6 or dist == 0.0:
-            rx, ry = alvo_x, alvo_y
+            rx, ry = 0.0, 0.0
         else:
             escala = passo / dist
             rx += diff_x * escala

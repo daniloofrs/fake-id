@@ -2560,7 +2560,7 @@ class Jogo:
                     if evento.key == pygame.K_SPACE:
                         fala_atual = FALAS_CENA_FINAL[min(self.indice_fala_final, len(FALAS_CENA_FINAL) - 1)]
                         texto_fala = fala_atual.get("texto", "")
-                        if self.typewriter_chars < len(texto_fala):
+                        if 0 < self.typewriter_chars < len(texto_fala):
                             self.typewriter_chars = len(texto_fala)
                         else:
                             self.indice_fala_final += 1
@@ -2828,7 +2828,7 @@ class Jogo:
                     elif self.estado == ESTADO_CENA_FINAL:
                         fala_atual = FALAS_CENA_FINAL[min(self.indice_fala_final, len(FALAS_CENA_FINAL) - 1)]
                         texto_fala = fala_atual.get("texto", "")
-                        if self.typewriter_chars < len(texto_fala):
+                        if 0 < self.typewriter_chars < len(texto_fala):
                             self.typewriter_chars = len(texto_fala)
                         else:
                             self.indice_fala_final += 1

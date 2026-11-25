@@ -66,22 +66,17 @@ class TestS1Player(unittest.TestCase):
 
     def test_micro_rampa_aceleracao_3f_frenagem_4f_e_pivot_snap(self) -> None:
         p = Player(100, 100)
-        # Aceleração: frame 1 já move, frame 3 atinge 100%
+        # Aceleração imediata (1 frame = 100% para resposta snappy sem input lag)
         p.processar_input({pygame.K_d: True}, [])
         self.assertGreater(p.x, 100.0)
-        self.assertAlmostEqual(p._vel_ramp_x, 1.0 / 3.0, places=4)
-        p.processar_input({pygame.K_d: True}, [])
-        self.assertAlmostEqual(p._vel_ramp_x, 2.0 / 3.0, places=4)
-        p.processar_input({pygame.K_d: True}, [])
         self.assertAlmostEqual(p._vel_ramp_x, 1.0, places=4)
 
         # Pivot snap instantâneo + evento_poeira_frenagem
         p.processar_input({pygame.K_a: True}, [])
         self.assertTrue(p.evento_poeira_frenagem)
-        self.assertLess(p._vel_ramp_x, 0.0)
+        self.assertAlmostEqual(p._vel_ramp_x, -1.0, places=4)
 
-        # Completa rampa para esquerda e testa frenagem em 4 frames
-        p.processar_input({pygame.K_a: True}, [])
+        # Sem inversão, flag de poeira permanece False e frenagem leva 4 frames
         p.processar_input({pygame.K_a: True}, [])
         self.assertAlmostEqual(p._vel_ramp_x, -1.0, places=4)
         self.assertFalse(p.evento_poeira_frenagem)

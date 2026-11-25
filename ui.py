@@ -8,6 +8,7 @@ quando a tela é ampliada em escala inteira (6x em Full HD).
 from __future__ import annotations
 
 import math
+import os
 import random
 from typing import Any
 import pygame
