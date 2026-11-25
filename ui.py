@@ -210,6 +210,9 @@ class UI:
         self.fonte_grande = _fonte("segoeui,trebuchetms,verdana,arial", 18, True)
         self.fonte_titulo = _fonte("segoeui,trebuchetms,verdana,arial", 24, True)
 
+        # Modo de entrada ativo para auto-glifo ("kb", "xbox", "ps")
+        self.dispositivo_input: str = "kb"
+
         # Paleta de acessibilidade para daltônicos
         self.modo_daltonico: str = "padrao"
         self.cor_verde: tuple[int, int, int] = VERDE
@@ -261,6 +264,9 @@ class UI:
         self._surf_hud_barra: pygame.Surface = pygame.Surface((LARGURA, 46), pygame.SRCALPHA)
         self._cache_sombras_ui: dict[tuple[int, int, int, int], pygame.Surface] = {}
         self._cache_retrato_mclovin: dict[str, pygame.Surface] = {}
+        self._retrato_mclovin_panico_24: pygame.Surface | None = None
+        self._retrato_mclovin_panico_src: pygame.Surface | None = None
+        self._cache_carimbo_gameover: dict[tuple[str, str], pygame.Surface] = {}
         self._surf_selo_hawai: pygame.Surface | None = None
         self._cache_sheen_card: dict[int, pygame.Surface] = {}
         self._cache_molduras: dict[tuple[int, int], pygame.Surface] = {}
@@ -295,9 +301,17 @@ class UI:
             self.retrato_mclovin = _carregar_imagem("assets/Personagens/McLovin_Portrait.png", alpha=True)
             if self.retrato_mclovin and self.retrato_mclovin.get_size() != (30, 30):
                 self.retrato_mclovin = pygame.transform.scale(self.retrato_mclovin, (30, 30))
-            self.retrato_mclovin_panico = _carregar_imagem("assets/Personagens/McLovin_Portrait_Panico.png", alpha=True)
-            if self.retrato_mclovin_panico and self.retrato_mclovin_panico.get_size() not in ((30, 30), (64, 64)):
-                self.retrato_mclovin_panico = pygame.transform.smoothscale(self.retrato_mclovin_panico, (64, 64))
+            caminho_panico = (
+                "assets/ui/McLovin_Portrait_Panico.png"
+                if os.path.exists("assets/ui/McLovin_Portrait_Panico.png")
+                else "assets/Personagens/McLovin_Portrait_Panico.png"
+            )
+            self.retrato_mclovin_panico = _carregar_imagem(caminho_panico, alpha=True)
+            if self.retrato_mclovin_panico:
+                if self.retrato_mclovin_panico.get_size() not in ((30, 30), (64, 64)):
+                    self.retrato_mclovin_panico = pygame.transform.smoothscale(self.retrato_mclovin_panico, (64, 64))
+                self._retrato_mclovin_panico_src = self.retrato_mclovin_panico
+                self._retrato_mclovin_panico_24 = pygame.transform.smoothscale(self.retrato_mclovin_panico, (24, 24))
             self.retrato_shadow_mclovin = _carregar_imagem("assets/Personagens/Shadow_McLovin_Portrait.png", alpha=True)
             if self.retrato_shadow_mclovin and self.retrato_shadow_mclovin.get_size() not in ((30, 30), (64, 64)):
                 self.retrato_shadow_mclovin = pygame.transform.smoothscale(self.retrato_shadow_mclovin, (64, 64))
@@ -1439,7 +1453,20 @@ class UI:
         vida_max = max(1, int(getattr(player, "vida_max", 100)))
         proporcao = vida / vida_max
         em_acerto = getattr(player, "timer_rosto_anim", 0) > 0
-        chave_r = "smirk" if em_acerto else ("ok" if proporcao >= 0.70 else ("tenso" if proporcao >= 0.30 else "panico"))
+        if proporcao <= 0.30:
+            retrato_panico = getattr(self, "retrato_mclovin_panico", None)
+            if retrato_panico is not None:
+                if getattr(self, "_retrato_mclovin_panico_src", None) is not retrato_panico or getattr(self, "_retrato_mclovin_panico_24", None) is None:
+                    self._retrato_mclovin_panico_src = retrato_panico
+                    self._retrato_mclovin_panico_24 = (
+                        retrato_panico
+                        if retrato_panico.get_size() == (24, 24)
+                        else pygame.transform.smoothscale(retrato_panico, (24, 24))
+                    )
+                surface.blit(self._retrato_mclovin_panico_24, (x, y))
+                pygame.draw.rect(surface, (255, 65, 65), (x, y, 24, 24), 1)
+                return
+        chave_r = "panico" if proporcao <= 0.30 else ("smirk" if em_acerto else ("ok" if proporcao >= 0.70 else "tenso"))
         cache_r = getattr(self, "_cache_retrato_mclovin", None)
         if cache_r is None:
             cache_r = {}
@@ -1765,7 +1792,7 @@ class UI:
         energia_sup = float(getattr(player, "energia_supremo", 0.0))
         if getattr(player, "fase_atual", 1) != 0 and energia_sup > 0.0:
             pronto_sup = energia_sup >= 100.0
-            txt_sup = "[Q: OK]" if pronto_sup else f"[{int(energia_sup)}%]"
+            txt_sup = f"[{self.rotulo_acao('supremo')}: OK]" if pronto_sup else f"[{int(energia_sup)}%]"
             cor_sup = ((255, 255, 255) if (pygame.time.get_ticks() // 150) % 2 == 0 else (255, 215, 0)) if pronto_sup else (0, 225, 255)
             w_sup = self.fonte_pequena.size(txt_sup)[0] + 4
             r_sup = pygame.Rect(cur_x, pos_y_sub, w_sup, 12)
@@ -3601,6 +3628,65 @@ class UI:
 
         self._texto(surface, "[ENTER / ESPAÇO] Continuar", self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
 
+    _FRASES_GAMEOVER_DIMENSAO: dict[int, tuple[str, str]] = {
+        1: ("Esporos não aceitam identidade falsa do Havaí.", "Spores don't accept fake Hawaii IDs."),
+        2: ("Nem o Kratos tankou essa sem RG válido.", "Even Kratos couldn't tank that without valid ID."),
+        3: ("Creeper pediu documento e explodiu na fila.", "Creeper asked for ID and blew up in line."),
+        4: ("O segurança Freddy barrou você na portaria.", "Bouncer Freddy stopped you at the door."),
+        5: ("Rápido demais para o Sonic, lento demais para o bar.", "Too fast for Sonic, too young for the bar."),
+        6: ("Wakanda verificou o CEP de Honolulu: deu ruim.", "Wakanda checked the Honolulu ZIP: denied."),
+        7: ("Jason não caiu no papo de 25 anos.", "Jason didn't buy the 25-year-old story."),
+        8: ("Primeira regra do porão: sem menor de 21.", "First rule of the basement: nobody under 21."),
+        9: ("Até os soldadinhos de plástico pediram CPF.", "Even the plastic soldiers asked for a passport."),
+        10: ("Velociraptor farejou a falsificação a 100 metros.", "Velociraptor smelled the fake ID from 100 yards."),
+        11: ("Shadow McLovin confiscou sua carteira no Hadouken.", "Shadow McLovin confiscated your ID mid-Hadouken."),
+    }
+
+    def _obter_carimbo_gameover(self, idioma: str = "pt") -> pygame.Surface:
+        """Retorna surface pré-renderizada e rotacionada do carimbo vermelho de Game Over."""
+        chave = ("en" if idioma == "en" else "pt", "stamp")
+        cache = getattr(self, "_cache_carimbo_gameover", None)
+        if cache is None:
+            cache = {}
+            self._cache_carimbo_gameover = cache
+        surf_cached = cache.get(chave)
+        if surf_cached is not None:
+            return surf_cached
+
+        texto = "CONFISCATED ID — UNDER 21" if idioma == "en" else "IDENTIDADE CONFISCADA — MENOR DE 21"
+        tw, th = self.fonte_pequena.size(texto)
+        pad_x, pad_y = 8, 5
+        bw, bh = tw + pad_x * 2, th + pad_y * 2
+        base = pygame.Surface((bw, bh), pygame.SRCALPHA)
+        pygame.draw.rect(base, (90, 10, 18, 195), (0, 0, bw, bh), border_radius=3)
+        pygame.draw.rect(base, (235, 45, 55, 240), (0, 0, bw, bh), width=2, border_radius=3)
+        pygame.draw.rect(base, (255, 130, 130, 210), (3, 3, bw - 6, bh - 6), width=1, border_radius=2)
+        self._texto(base, texto, self.fonte_pequena, (255, 110, 115), center=(bw // 2, bh // 2), sombra=False)
+        rot = pygame.transform.rotate(base, -8)
+        cache[chave] = rot
+        return rot
+
+    def desenhar_gameover(
+        self,
+        surface: pygame.Surface,
+        fase_id: int = 1,
+        fase_nome: str = "",
+        inimigos_derrotados: int = 0,
+        tick: int = 0,
+        idioma: str = "pt",
+        frase_comica: str | None = None,
+    ) -> None:
+        """Alias compatível para desenhar_game_over."""
+        self.desenhar_game_over(
+            surface,
+            fase_id=fase_id,
+            fase_nome=fase_nome,
+            inimigos_derrotados=inimigos_derrotados,
+            tick=tick,
+            idioma=idioma,
+            frase_comica=frase_comica,
+        )
+
     def desenhar_game_over(
         self,
         surface: pygame.Surface,
@@ -3608,8 +3694,10 @@ class UI:
         fase_nome: str = "",
         inimigos_derrotados: int = 0,
         tick: int = 0,
+        idioma: str = "pt",
+        frase_comica: str | None = None,
     ) -> None:
-        """Tela de Game Over refinada com arte 8-bit do McLovin derrotado e detalhes da run."""
+        """Tela de Game Over refinada com carimbo animado, frase cômica e recomeço rápido."""
         # 1. Overlay dramático com vinheta carmesim
         self._overlay(surface, (36, 4, 8, 205))
 
@@ -3617,8 +3705,8 @@ class UI:
         for sy in range(0, ALTURA, 4):
             pygame.draw.line(surface, (0, 0, 0), (0, sy), (LARGURA, sy), 1)
 
-        # 2. Painel central com borda dupla (380x200 centralizado para 640x360)
-        w, h = 380, 200
+        # 2. Painel central com borda dupla (400x214 centralizado para 640x360)
+        w, h = 400, 214
         x = (LARGURA - w) // 2
         y = (ALTURA - h) // 2
         painel = pygame.Rect(x, y, w, h)
@@ -3653,30 +3741,59 @@ class UI:
             self._texto(surface, "R.I.P.", self.fonte_hud_bold, (230, 230, 230), center=(lapide.centerx, lapide.y + 14))
             self._texto(surface, "McLOVIN", self.fonte_hud, AMARELO, center=(lapide.centerx, lapide.y + 30))
 
+        # Carimbo vermelho animado ("IDENTIDADE CONFISCADA — MENOR DE 21")
+        carimbo = self._obter_carimbo_gameover(idioma)
+        if tick < 10:
+            escala_c = max(1.0, 1.45 - 0.045 * tick)
+            cw = max(1, round(carimbo.get_width() * escala_c))
+            ch = max(1, round(carimbo.get_height() * escala_c))
+            carimbo_draw = pygame.transform.smoothscale(carimbo, (cw, ch))
+        else:
+            carimbo_draw = carimbo
+        carimbo_rect = carimbo_draw.get_rect(center=(x + w - 98, y + 58))
+        surface.blit(carimbo_draw, carimbo_rect.topleft)
+
         # 4. Dados e mensagem da run com respiro vertical
-        y_info = y + 96
+        y_info = y + 94
         txt_dim = f"DIMENSÃO {fase_id:02d}: {fase_nome.upper()}" if fase_nome else f"DIMENSÃO {fase_id:02d}"
         self._texto(surface, txt_dim, self.fonte_hud_bold, (240, 210, 110), center=(LARGURA // 2, y_info))
 
-        txt_stats = f"Inimigos Eliminados: {inimigos_derrotados}  |  Fragmentos Dimensionalmente Salvos"
+        txt_stats = (
+            f"Enemies Defeated: {inimigos_derrotados}  |  Fragments Saved"
+            if idioma == "en"
+            else f"Inimigos Eliminados: {inimigos_derrotados}  |  Fragmentos Dimensionalmente Salvos"
+        )
         self._texto(surface, txt_stats, self.fonte_pequena, (200, 210, 230), center=(LARGURA // 2, y_info + 16))
 
-        self._texto(surface, idiomas.t("game_over_atributos"), self.fonte_pequena, (180, 150, 160), center=(LARGURA // 2, y_info + 32))
+        if frase_comica is None:
+            par_frases = self._FRASES_GAMEOVER_DIMENSAO.get(
+                fase_id,
+                ("Identidade falsa rejeitada pelo multiverso.", "Fake ID rejected by the multiverse."),
+            )
+            frase_ctx = par_frases[1] if idioma == "en" else par_frases[0]
+        else:
+            frase_ctx = frase_comica
+        self._texto(surface, f'"{frase_ctx}"', self.fonte_pequena, (255, 190, 120), center=(LARGURA // 2, y_info + 32))
 
-        # 5. Botões de ação destacados
-        btn_reiniciar = pygame.Rect(x + 20, y + h - 28, 170, 20)
-        btn_menu = pygame.Rect(x + 215, y + h - 28, 145, 20)
+        self._texto(surface, idiomas.t("game_over_atributos"), self.fonte_pequena, (180, 150, 160), center=(LARGURA // 2, y_info + 48))
 
-        # Botão Reiniciar com iluminação pulsante
+        # 5. Botões de ação destacados com auto-glifo
+        btn_reiniciar = pygame.Rect(x + 18, y + h - 28, 212, 20)
+        btn_menu = pygame.Rect(x + 244, y + h - 28, 138, 20)
+
+        # Botão Reiniciar com iluminação pulsante e dica instant retry
         b_pulso = 180 + int(70 * math.sin(tick * 0.18))
         pygame.draw.rect(surface, (45, 18, 25), btn_reiniciar)
         pygame.draw.rect(surface, (b_pulso, 40, 50), btn_reiniciar, 1)
-        self._texto(surface, "[ENTER/R] REINICIAR", self.fonte_hud_bold, (255, 230, 120), center=btn_reiniciar.center)
+        rot_retry = self.rotulo_acao("reiniciar")
+        txt_retry = f"[{rot_retry}] QUICK RETRY" if idioma == "en" else f"[{rot_retry}] RECOMEÇAR RÁPIDO"
+        self._texto(surface, txt_retry, self.fonte_hud_bold, (255, 230, 120), center=btn_reiniciar.center)
 
         # Botão Menu
         pygame.draw.rect(surface, (20, 22, 30), btn_menu)
         pygame.draw.rect(surface, (60, 70, 90), btn_menu, 1)
-        self._texto(surface, "[ESC] MENU", self.fonte_hud_bold, (180, 190, 210), center=btn_menu.center)
+        rot_menu = self.rotulo_acao("voltar")
+        self._texto(surface, f"[{rot_menu}] MENU", self.fonte_hud_bold, (180, 190, 210), center=btn_menu.center)
 
     def desenhar_pausa(
         self,
@@ -3814,12 +3931,58 @@ class UI:
             center=(modal_rect.centerx, modal_rect.bottom - 18),
         )
 
+    _MAPA_GLIFOS_INPUT: dict[str, dict[str, str]] = {
+        "kb": {
+            "atacar": "J",
+            "dash": "ESPAÇO",
+            "supremo": "Q",
+            "arma": "TAB",
+            "fake_id": "E",
+            "teia": "F",
+            "pausa": "ESC",
+            "reiniciar": "R",
+            "confirmar": "ENTER",
+            "voltar": "ESC",
+        },
+        "xbox": {
+            "atacar": "X",
+            "dash": "RT",
+            "supremo": "Y",
+            "arma": "RB",
+            "fake_id": "LB",
+            "teia": "B",
+            "pausa": "Start",
+            "reiniciar": "A",
+            "confirmar": "A",
+            "voltar": "B",
+        },
+        "ps": {
+            "atacar": "Quad",
+            "dash": "R2",
+            "supremo": "Tri",
+            "arma": "R1",
+            "fake_id": "L1",
+            "teia": "O",
+            "pausa": "Options",
+            "reiniciar": "X",
+            "confirmar": "X",
+            "voltar": "O",
+        },
+    }
+
+    def rotulo_acao(self, acao: str) -> str:
+        """Retorna o rótulo de botão/tecla para uma ação conforme self.dispositivo_input ('kb', 'xbox', 'ps')."""
+        disp = str(getattr(self, "dispositivo_input", "kb") or "kb").strip().lower()
+        mapa = self._MAPA_GLIFOS_INPUT.get(disp, self._MAPA_GLIFOS_INPUT["kb"])
+        chave = str(acao or "").strip().lower()
+        return mapa.get(chave, chave.upper())
+
     def _obter_rotulo_fake_id(self, player: Any) -> tuple[str, bool]:
         """Retorna o rótulo formatado da habilidade Fake-ID e flag indicando se está pronta ([E: ...] ou [F: ...])."""
         cd_fake_id = getattr(player, "cooldown_fake_id", 0)
         pronto_fake_id = cd_fake_id <= 0
         itens = getattr(player, "itens", []) or []
-        tecla = "F" if "Teia do Homem-Aranha" in itens else "E"
+        tecla = self.rotulo_acao("teia" if "Teia do Homem-Aranha" in itens else "fake_id")
         status = "OK" if pronto_fake_id else f"{math.ceil(cd_fake_id / 60)}s"
         return f"[{tecla}: {status}]", pronto_fake_id
 
@@ -3843,7 +4006,7 @@ class UI:
         energia_sup = float(getattr(player, "energia_supremo", 0.0))
         if getattr(player, "fase_atual", 1) != 0 and energia_sup > 0.0:
             pronto_sup = energia_sup >= 100.0
-            txt_sup = "[Q: OK]" if pronto_sup else f"[{int(energia_sup)}%]"
+            txt_sup = f"[{self.rotulo_acao('supremo')}: OK]" if pronto_sup else f"[{int(energia_sup)}%]"
             w_sup = self.fonte_pequena.size(txt_sup)[0] + 4 + 3
 
         return w_slot + 3 + w_fid + w_sup
