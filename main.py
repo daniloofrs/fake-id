@@ -77,6 +77,52 @@ ESTADO_CREDITOS = "creditos"
 ESTADO_SAFE_ROOM = "safe_room"
 ESTADO_VIDEO_INTRO = "video_intro"
 ESTADO_TRANSICAO_PORTAL = "transicao_portal"
+ESTADO_DOJO = "dojo"
+
+_MAPA_ALIAS_TECLAS: dict[str, int] = {
+    "space": pygame.K_SPACE,
+    "espaco": pygame.K_SPACE,
+    "lshift": pygame.K_LSHIFT,
+    "rshift": pygame.K_RSHIFT,
+    "shift": pygame.K_LSHIFT,
+    "return": pygame.K_RETURN,
+    "enter": pygame.K_RETURN,
+    "escape": pygame.K_ESCAPE,
+    "esc": pygame.K_ESCAPE,
+    "tab": pygame.K_TAB,
+}
+
+
+class _TeclasMapeadasProxy:
+    """Proxy zero-alloc que mapeia keybinds configurados mantendo os atalhos padrão ativos."""
+
+    def __init__(self) -> None:
+        self._base = None
+        self._extras: dict[int, tuple[int, ...]] = {}
+
+    def configurar(self, base, extras: dict[int, tuple[int, ...]]) -> _TeclasMapeadasProxy:
+        self._base = base
+        self._extras = extras
+        return self
+
+    def __getitem__(self, key: int) -> bool:
+        base = self._base
+        if base is None:
+            return False
+        try:
+            if base[key]:
+                return True
+        except (KeyError, IndexError, TypeError):
+            pass
+        alt_keys = self._extras.get(key)
+        if alt_keys:
+            for ak in alt_keys:
+                try:
+                    if base[ak]:
+                        return True
+                except (KeyError, IndexError, TypeError):
+                    pass
+        return False
 
 MAPA_NOMES_ARMAS: dict[str, str] = {
     "fake_id": "FAKE ID",
@@ -759,6 +805,42 @@ class Jogo:
         self.ui.estilo_hud = self.estilo_hud
         self.notificacoes_combate: str = str(self.configuracoes.get("notificacoes_combate", "cinematica"))
         self.ui.notificacoes_combate = self.notificacoes_combate
+        kb_padrao = dict(getattr(save, "KEYBINDS_PADRAO", {}))
+        kb_cfg = self.configuracoes.get("keybinds", {})
+        self.keybinds: dict[str, str] = {**kb_padrao, **(kb_cfg if isinstance(kb_cfg, dict) else {})}
+        ex_padrao = dict(getattr(save, "EXTRAS_MCLOVIN_PADRAO", {}))
+        ex_cfg = self.configuracoes.get("extras_mclovin", {})
+        self.extras_mclovin: dict[str, bool] = {
+            k: bool(ex_cfg.get(k, v)) if isinstance(ex_cfg, dict) else bool(v)
+            for k, v in ex_padrao.items()
+        }
+        self._teclas_proxy = _TeclasMapeadasProxy()
+        self.acao_aguardando_tecla: str | None = None
+        self.modal_slots_ativo: bool = False
+        self.slot_selecionado: int = max(0, save.obter_slot_ativo() - 1)
+        self.slots_resumo_cache: list[dict] = []
+        self.modal_extras_ativo: bool = False
+        self.extra_selecionado: int = 0
+
+        # Onboarding diegético, Dojo "Boneco Havaiano", desafio_estilo e Sala Segura 5.5
+        self.prompts_diegeticos_usos: dict[str, int] = {}
+        self.prompt_diegetico_ativo: str = ""
+        self.prompt_diegetico_timer: int = 0
+        self.dojo_origem: str = ESTADO_MENU
+        self.dojo_boneco_rect: pygame.Rect = pygame.Rect(420, 166, 24, 32)
+        self.dojo_ultimo_hit: float = 0.0
+        self.dojo_dps: float = 0.0
+        self.dojo_combo: int = 0
+        self.dojo_combo_timer: int = 0
+        self.dojo_dano_janela: list[tuple[int, float]] = []
+        self.dojo_mascote_idx: int = 0
+        self.usou_dash_fase: bool = False
+        self.usou_supremo_fase: bool = False
+        self.max_combo_fase: int = 0
+        self.desafio_estilo_cumprido: bool = False
+        self.safe_room_cafes_tomados: int = 0
+        self.safe_room_cafeinado: bool = False
+        self.safe_room_rg_inspecionado: bool = False
 
         # Navegação no Menu Inicial, Seleção de Fases e Configurações
         self.dados_save: dict | None = save.carregar_progresso()
@@ -1053,6 +1135,7 @@ class Jogo:
     def _incrementar_combo(self) -> None:
         """Incrementa o contador de combo, atualiza o Style Rank e dispara callouts nos marcos arcade."""
         self.combo_atual += 1
+        self.max_combo_fase = max(getattr(self, "max_combo_fase", 0), self.combo_atual)
         self.player.combo_atual = self.combo_atual
         self.combo_timer = self.combo_max_timer
         self.combo_rank = self.obter_rank_combo(self.combo_atual)
@@ -1335,6 +1418,18 @@ class Jogo:
         self.tempo_fase_inicio = pygame.time.get_ticks()
         self.tempo_fase_decorrido = 0.0
         self.dados_rank_atual = None
+        self.usou_dash_fase = False
+        self.usou_supremo_fase = False
+        self.max_combo_fase = 0
+        self.desafio_estilo_cumprido = False
+        self.prompt_diegetico_ativo = ""
+        self.prompt_diegetico_timer = 0
+        if numero_fase == 2 and "Lâmina do Caos" in self.player.itens:
+            self._disparar_prompt_diegetico("arma", "[TAB] Trocar Arma")
+        elif numero_fase == 6 and "Teia do Homem-Aranha" in self.player.itens:
+            self._disparar_prompt_diegetico("teia", "[E] Teia do Aranha")
+        elif numero_fase >= 1:
+            self._disparar_prompt_diegetico("fake_id", "[F] Fake ID")
         if numero_fase == 0:
             self.audio.tocar_bgm("menu", loop=True)
             self.audio.parar_ambience()
@@ -1854,15 +1949,22 @@ class Jogo:
     def _executar_acao_safe_room(self) -> None:
         """Executa a opção selecionada na Safe Room Multiversal (Padrão Hallmark)."""
         if self.safe_room_opcao == 0:
-            # 1. Café Expresso Cósmico (+15 HP)
-            if self.player.vida < self.player.vida_max:
+            # 1. Café Expresso Cósmico (+15 HP e Modo Cafeinado no 2º gole)
+            self.safe_room_cafes_tomados = getattr(self, "safe_room_cafes_tomados", 0) + 1
+            if self.safe_room_cafes_tomados >= 2 and not getattr(self, "safe_room_cafeinado", False):
+                self.safe_room_cafeinado = True
+                self.player.vel = min(4.0, round(float(self.player.vel) + 0.15, 2))
+                self.audio.tocar("levelup")
+                self.safe_room_msg = "* MODO CAFEINADO ATIVADO! VELOCIDADE +15%! *"
+                self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top - 10, 0, cor=(255, 215, 40), texto="CAFEINADO!")
+            elif self.player.vida < self.player.vida_max:
                 cura = min(15, self.player.vida_max - self.player.vida)
                 self.player.vida += cura
                 self.audio.tocar("item")
                 self.safe_room_msg = f"* VOCÊ TOMOU UM GOLE DE CAFÉ EXPRESSO (+{cura} HP) *"
                 self.efeitos.adicionar_numero_dano(self.player.rect.centerx, self.player.rect.top - 10, 0, cor=(80, 255, 140), texto=f"+{cura} HP")
             else:
-                self.safe_room_msg = "* SUA SAÚDE JÁ ESTÁ NO MÁXIMO! *"
+                self.safe_room_msg = "* SUA SAÚDE JÁ ESTÁ NO MÁXIMO! (TOME OUTRO GOLE?) *"
                 self.audio.tocar("bonus")
 
         elif self.safe_room_opcao == 1:
@@ -1923,6 +2025,8 @@ class Jogo:
             "tema_menu": getattr(self, "tema_menu", "hollow_knight"),
             "estilo_hud": getattr(self, "estilo_hud", "minimalista"),
             "notificacoes_combate": getattr(self, "notificacoes_combate", "cinematica"),
+            "keybinds": dict(getattr(self, "keybinds", getattr(save, "KEYBINDS_PADRAO", {}))),
+            "extras_mclovin": dict(getattr(self, "extras_mclovin", getattr(save, "EXTRAS_MCLOVIN_PADRAO", {}))),
         }
 
     def continuar_campanha(self) -> bool:
@@ -1988,6 +2092,11 @@ class Jogo:
         if "notificacoes_combate" in cfg and cfg["notificacoes_combate"] in ("cinematica", "foco_combate"):
             self.notificacoes_combate = str(cfg["notificacoes_combate"])
             self.ui.notificacoes_combate = self.notificacoes_combate
+        if "keybinds" in cfg and isinstance(cfg["keybinds"], dict):
+            self.keybinds = {**getattr(save, "KEYBINDS_PADRAO", {}), **cfg["keybinds"]}
+        if "extras_mclovin" in cfg and isinstance(cfg["extras_mclovin"], dict):
+            ex_pad = getattr(save, "EXTRAS_MCLOVIN_PADRAO", {})
+            self.extras_mclovin = {k: bool(cfg["extras_mclovin"].get(k, v)) for k, v in ex_pad.items()}
         if "tela_cheia" in cfg and bool(cfg["tela_cheia"]) != self.tela_cheia:
             if os.environ.get("SDL_VIDEODRIVER") != "dummy":
                 self.alternar_tela_cheia()
@@ -2140,6 +2249,24 @@ class Jogo:
                 self.estado = ESTADO_MENU
                 return
 
+        elif self.config_aba == 3:
+            # Aba 3: Controles (6 ações + Restaurar Padrão + Voltar)
+            acoes_controles = ("atacar", "dash", "supremo", "arma", "fake_id", "teia")
+            if 0 <= self.config_opcao < len(acoes_controles):
+                self.acao_aguardando_tecla = acoes_controles[self.config_opcao]
+                self.audio.tocar("menu_selecionar")
+                return
+            elif self.config_opcao == 6:
+                self.keybinds = dict(getattr(save, "KEYBINDS_PADRAO", {}))
+                self.acao_aguardando_tecla = None
+                self.audio.tocar("bonus")
+            elif self.config_opcao == 7:
+                self.acao_aguardando_tecla = None
+                self.atualizar_status_save()
+                self.audio.tocar_bgm("menu", loop=True)
+                self.estado = ESTADO_MENU
+                return
+
         self.configuracoes = self.obter_configuracoes()
         save.salvar_configuracoes(self.configuracoes)
         if self.tem_save:
@@ -2164,6 +2291,251 @@ class Jogo:
             self.janela = pygame.display.set_mode(
                 (self.largura_janela, self.altura_janela), pygame.RESIZABLE
             )
+
+    def _nome_tecla_para_codigo(self, nome: str) -> int | None:
+        """Converte nome de tecla salvo em keybinds para constante pygame.K_*."""
+        if not nome:
+            return None
+        chave = str(nome).strip().lower()
+        if chave in _MAPA_ALIAS_TECLAS:
+            return _MAPA_ALIAS_TECLAS[chave]
+        try:
+            return pygame.key.key_code(chave)
+        except Exception:
+            return None
+
+    def _tecla_bate_acao(self, key_code: int, acao: str, padroes: tuple[int, ...] = ()) -> bool:
+        """Verifica se a tecla pressionada corresponde ao keybind configurado ou aos atalhos padrão."""
+        if key_code in padroes:
+            return True
+        kb = getattr(self, "keybinds", None)
+        if isinstance(kb, dict):
+            cod = self._nome_tecla_para_codigo(kb.get(acao, ""))
+            if cod is not None and key_code == cod:
+                return True
+        return False
+
+    def _obter_teclas_mapeadas(self, teclas):
+        """Retorna proxy zero-alloc que injeta os keybinds configurados sobre as teclas padrão."""
+        kb = getattr(self, "keybinds", None)
+        if not isinstance(kb, dict) or not hasattr(self, "_teclas_proxy"):
+            return teclas
+        extras: dict[int, tuple[int, ...]] = {}
+        mapa_acoes = (
+            ("mover_cima", pygame.K_w),
+            ("mover_baixo", pygame.K_s),
+            ("mover_esquerda", pygame.K_a),
+            ("mover_direita", pygame.K_d),
+            ("atacar", pygame.K_SPACE),
+            ("dash", pygame.K_LSHIFT),
+        )
+        for acao, k_padrao in mapa_acoes:
+            cod = self._nome_tecla_para_codigo(kb.get(acao, ""))
+            if cod is not None and cod != k_padrao:
+                extras[k_padrao] = (cod,)
+        if not extras:
+            return teclas
+        return self._teclas_proxy.configurar(teclas, extras)
+
+    def _disparar_prompt_diegetico(self, chave: str, texto: str, duracao: int = 240) -> None:
+        """Exibe prompt diegético acima do McLovin se ainda não atingiu 2 execuções."""
+        usos = getattr(self, "prompts_diegeticos_usos", {})
+        if usos.get(chave, 0) >= 2:
+            return
+        self.prompt_diegetico_ativo = texto
+        self.prompt_diegetico_chave = chave
+        self.prompt_diegetico_timer = duracao
+
+    def _registrar_uso_prompt_diegetico(self, chave: str) -> None:
+        """Registra execução da habilidade e oculta o prompt após 2 usos."""
+        usos = getattr(self, "prompts_diegeticos_usos", None)
+        if usos is None:
+            return
+        usos[chave] = usos.get(chave, 0) + 1
+        if usos[chave] >= 2 and getattr(self, "prompt_diegetico_chave", "") == chave:
+            self.prompt_diegetico_ativo = ""
+            self.prompt_diegetico_timer = 0
+
+    def abrir_modal_slots_save(self) -> None:
+        """Abre o modal '3 Carteiras de Identidade' atualizando o resumo dos 3 slots."""
+        self.slots_resumo_cache = save.listar_resumo_slots()
+        self.slot_selecionado = max(0, min(2, save.obter_slot_ativo() - 1))
+        self.modal_slots_ativo = True
+        self.modal_extras_ativo = False
+        self.audio.tocar("menu_selecionar")
+
+    def abrir_modal_extras(self) -> None:
+        """Abre o modal 'Extras do McLovin'."""
+        self.extra_selecionado = 0
+        self.modal_extras_ativo = True
+        self.modal_slots_ativo = False
+        self.audio.tocar("menu_selecionar")
+
+    def abrir_dojo(self, origem_estado: str = ESTADO_MENU) -> None:
+        """Abre a arena de treino Dojo 'Boneco Havaiano' preservando armas e mascotes desbloqueados."""
+        self.dojo_origem = origem_estado
+        self.estado = ESTADO_DOJO
+        self.player.rect.center = (180, 180)
+        self.player.pos_x = float(self.player.rect.centerx)
+        self.player.pos_y = float(self.player.rect.centery)
+        self.dojo_boneco_rect = pygame.Rect(420, 166, 24, 32)
+        self.dojo_ultimo_hit = 0.0
+        self.dojo_dps = 0.0
+        self.dojo_combo = 0
+        self.dojo_combo_timer = 0
+        self.dojo_dano_janela = []
+        self.projeteis_mascotes.clear()
+        self.sincronizar_mascotes()
+        self.audio.tocar("menu_selecionar")
+
+    def _avaliar_desafio_estilo(self) -> tuple[bool, dict | None]:
+        """Valida o desafio_estilo declarativo da fase atual."""
+        desafio = self.level_data.get("desafio_estilo") if isinstance(getattr(self, "level_data", None), dict) else None
+        if not isinstance(desafio, dict):
+            return False, None
+        tipo = str(desafio.get("tipo", "")).strip().lower()
+        meta = desafio.get("meta", 0)
+        cumprido = False
+        if tipo == "combo_minimo":
+            cumprido = max(getattr(self, "max_combo_fase", 0), getattr(self, "combo_atual", 0)) >= int(meta)
+        elif tipo == "sem_dash":
+            cumprido = not getattr(self, "usou_dash_fase", False)
+        elif tipo == "sem_uso_supremo":
+            cumprido = not getattr(self, "usou_supremo_fase", False)
+        elif tipo == "tempo_alvo":
+            cumprido = float(getattr(self, "tempo_fase_decorrido", 999.0)) <= float(meta)
+        return cumprido, desafio
+
+    def _desenhar_cameos_fundo(self, surface: pygame.Surface) -> None:
+        """Renderiza cameos_fundo declarativos da fase atual sem colisão."""
+        cameos = self.level_data.get("cameos_fundo", []) if isinstance(getattr(self, "level_data", None), dict) else []
+        for cam in cameos:
+            if not isinstance(cam, dict):
+                continue
+            cx = int(cam.get("x", 0))
+            cy = int(cam.get("y", 0))
+            cw = max(6, int(cam.get("largura", 12)))
+            ch = max(6, int(cam.get("altura", 12)))
+            cor = cam.get("cor", (140, 150, 160))
+            forma = str(cam.get("forma", "placa")).lower()
+            rect = pygame.Rect(cx, cy, cw, ch)
+            if forma in ("totem", "estandarte"):
+                pygame.draw.rect(surface, cor, rect)
+                pygame.draw.rect(surface, (20, 22, 30), rect, 1)
+                pygame.draw.line(surface, (235, 220, 140), (cx + 2, cy + 3), (cx + cw - 3, cy + 3), 1)
+            elif forma == "tocha":
+                pygame.draw.rect(surface, (70, 50, 35), (cx + cw // 2 - 1, cy + 4, 3, ch - 4))
+                pygame.draw.circle(surface, cor, (cx + cw // 2, cy + 3), max(2, cw // 3))
+            elif forma == "runa":
+                pygame.draw.rect(surface, (24, 24, 34), rect)
+                pygame.draw.rect(surface, cor, rect, 1)
+                pygame.draw.line(surface, cor, (cx + 2, cy + 2), (cx + cw - 3, cy + ch - 3), 1)
+                pygame.draw.line(surface, cor, (cx + cw - 3, cy + 2), (cx + 2, cy + ch - 3), 1)
+            else:
+                pygame.draw.rect(surface, cor, rect)
+                pygame.draw.rect(surface, (18, 22, 32), rect, 1)
+
+    def _atualizar_dojo(self) -> None:
+        """Atualiza lógica da arena de treino Dojo 'Boneco Havaiano'."""
+        teclas = self._obter_teclas_mapeadas(pygame.key.get_pressed())
+        arena_dojo = [
+            pygame.Rect(0, 0, LARGURA_LOGICA, 32),
+            pygame.Rect(0, ALTURA_LOGICA - 16, LARGURA_LOGICA, 16),
+            pygame.Rect(0, 0, 16, ALTURA_LOGICA),
+            pygame.Rect(LARGURA_LOGICA - 16, 0, 16, ALTURA_LOGICA),
+        ]
+        self.player.processar_input(teclas, arena_dojo)
+        self.player.atualizar(arena_dojo)
+        self.efeitos.atualizar()
+
+        if self.dojo_combo_timer > 0:
+            self.dojo_combo_timer -= 1
+            if self.dojo_combo_timer <= 0:
+                self.dojo_combo = 0
+
+        boneco = self.dojo_boneco_rect
+        if not self.player.atacando:
+            self._dojo_hit_registrado_golpe = False
+        elif self.player.hitbox_ataque.colliderect(boneco) and not getattr(self, "_dojo_hit_registrado_golpe", False):
+            self._dojo_hit_registrado_golpe = True
+            dano = float(self.player.ataque)
+            self.dojo_ultimo_hit = dano
+            self.dojo_combo += 1
+            self.dojo_combo_timer = 150
+            self.dojo_dano_janela.append((self.tick_contador, dano))
+            self.audio.tocar("impacto")
+            self.efeitos.criar_faíscas_impacto(boneco.centerx, boneco.centery, qtd=6, cor_base=(255, 215, 60))
+            self.efeitos.adicionar_numero_dano(boneco.centerx, boneco.top - 8, int(dano), cor=(255, 220, 80))
+
+        # Atualiza mascotes no Dojo
+        total_masc = len(self.mascotes_ativos)
+        for idx_m, mascote in enumerate(self.mascotes_ativos):
+            novos_projs = mascote.atualizar(
+                float(self.player.rect.centerx),
+                float(self.player.rect.centery),
+                idx_m,
+                total_masc,
+                [],
+                self.player,
+                arena_dojo,
+            )
+            if novos_projs:
+                self.projeteis_mascotes.extend(novos_projs)
+
+        for proj in self.projeteis_mascotes[:]:
+            proj.atualizar()
+            if proj.rect.colliderect(boneco):
+                dano_p = float(getattr(proj, "dano", 8))
+                self.dojo_ultimo_hit = dano_p
+                self.dojo_combo += 1
+                self.dojo_combo_timer = 150
+                self.dojo_dano_janela.append((self.tick_contador, dano_p))
+                self.efeitos.adicionar_numero_dano(boneco.centerx, boneco.top - 6, int(dano_p), cor=(0, 235, 255))
+                self.projeteis_mascotes.remove(proj)
+            elif not proj.ativo:
+                self.projeteis_mascotes.remove(proj)
+
+        # Calcula DPS numa janela de 180 frames (3s)
+        limite_tick = self.tick_contador - 180
+        self.dojo_dano_janela = [(t, d) for (t, d) in self.dojo_dano_janela if t >= limite_tick]
+        total_dano_3s = sum(d for _, d in self.dojo_dano_janela)
+        self.dojo_dps = total_dano_3s / 3.0
+
+    def _desenhar_dojo(self) -> None:
+        """Renderiza a arena Dojo 'Boneco Havaiano' com HUD de DPS/Combo."""
+        self.tela_virtual.fill((22, 26, 36))
+        pygame.draw.rect(self.tela_virtual, (34, 40, 56), (16, 32, LARGURA_LOGICA - 32, ALTURA_LOGICA - 48))
+        pygame.draw.rect(self.tela_virtual, (0, 200, 240), (16, 32, LARGURA_LOGICA - 32, ALTURA_LOGICA - 48), 1)
+        # Boneco Havaiano (tiki + colar floral)
+        b = self.dojo_boneco_rect
+        pygame.draw.ellipse(self.tela_virtual, (12, 14, 20), (b.x - 2, b.bottom - 4, b.width + 4, 8))
+        pygame.draw.rect(self.tela_virtual, (165, 115, 65), (b.x + 4, b.y + 10, b.width - 8, b.height - 10))
+        pygame.draw.circle(self.tela_virtual, (215, 165, 105), (b.centerx, b.y + 8), 8)
+        pygame.draw.line(self.tela_virtual, (255, 90, 140), (b.x + 3, b.y + 15), (b.right - 3, b.y + 15), 2)
+        for mascote in self.mascotes_ativos:
+            mascote.desenhar(self.tela_virtual)
+        for proj in self.projeteis_mascotes:
+            proj.desenhar(self.tela_virtual)
+        self.player.desenhar(self.tela_virtual)
+        self.efeitos.desenhar(self.tela_virtual, self.ui.fonte_hud)
+        arma_id = getattr(self.player, "arma_equipada", "fake_id")
+        arma_nome = MAPA_NOMES_ARMAS.get(arma_id, str(arma_id).upper())
+        self.ui.desenhar_hud_dojo(
+            self.tela_virtual,
+            self.dojo_ultimo_hit,
+            self.dojo_dps,
+            self.dojo_combo,
+            arma_nome,
+            tick=self.tick_contador,
+            idioma=self.idioma,
+        )
+        self.ui._texto(
+            self.tela_virtual,
+            "[TAB] Arma   [M] Mascote   [ESC] Voltar",
+            self.ui.fonte_pequena,
+            (170, 190, 215),
+            center=(LARGURA_LOGICA // 2, ALTURA_LOGICA - 8),
+        )
 
     def _ativar_easter_egg_desenvolvedor(self) -> None:
         """
@@ -2332,6 +2704,54 @@ class Jogo:
                         self.avancar_abertura_pre_menu()
 
                 elif self.estado == ESTADO_MENU:
+                    if getattr(self, "modal_slots_ativo", False):
+                        if evento.key == pygame.K_ESCAPE:
+                            self.modal_slots_ativo = False
+                            self.audio.tocar("menu_selecionar")
+                        elif evento.key in (pygame.K_LEFT, pygame.K_a):
+                            self.slot_selecionado = (self.slot_selecionado - 1) % 3
+                            self.audio.tocar("menu_navegar")
+                        elif evento.key in (pygame.K_RIGHT, pygame.K_d):
+                            self.slot_selecionado = (self.slot_selecionado + 1) % 3
+                            self.audio.tocar("menu_navegar")
+                        elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                            save.definir_slot_ativo(self.slot_selecionado + 1)
+                            self.atualizar_status_save()
+                            self.modal_slots_ativo = False
+                            self.audio.tocar("som_vitoria")
+                        elif evento.key in (pygame.K_DELETE, pygame.K_BACKSPACE):
+                            save.apagar_save(slot=self.slot_selecionado + 1)
+                            self.slots_resumo_cache = save.listar_resumo_slots()
+                            self.atualizar_status_save()
+                            self.audio.tocar("impacto")
+                        continue
+                    if getattr(self, "modal_extras_ativo", False):
+                        chaves_extras = ("cabecao", "turbo", "espelho", "honolulu")
+                        if evento.key == pygame.K_ESCAPE:
+                            self.modal_extras_ativo = False
+                            self.audio.tocar("menu_selecionar")
+                        elif evento.key in (pygame.K_UP, pygame.K_w):
+                            self.extra_selecionado = (self.extra_selecionado - 1) % 4
+                            self.audio.tocar("menu_navegar")
+                        elif evento.key in (pygame.K_DOWN, pygame.K_s):
+                            self.extra_selecionado = (self.extra_selecionado + 1) % 4
+                            self.audio.tocar("menu_navegar")
+                        elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                            chave_ex = chaves_extras[self.extra_selecionado]
+                            self.extras_mclovin[chave_ex] = not self.extras_mclovin.get(chave_ex, False)
+                            self.configuracoes = self.obter_configuracoes()
+                            save.salvar_configuracoes(self.configuracoes)
+                            self.audio.tocar("bonus")
+                        continue
+                    if evento.key in (pygame.K_TAB, pygame.K_F2):
+                        self.abrir_modal_slots_save()
+                        continue
+                    if evento.key == pygame.K_x:
+                        self.abrir_modal_extras()
+                        continue
+                    if evento.key == pygame.K_d:
+                        self.abrir_dojo(ESTADO_MENU)
+                        continue
                     opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True, True, True]
                     if evento.key in (pygame.K_UP, pygame.K_w):
                         for _ in range(9):
@@ -2444,28 +2864,40 @@ class Jogo:
                             self.iniciar_fase_selecionada(self.fase_selecionada)
 
                 elif self.estado == ESTADO_CONFIGURACOES:
-                    limite_opcoes = 10 if self.config_aba == 0 else 4
+                    if getattr(self, "acao_aguardando_tecla", None) is not None:
+                        if evento.key == pygame.K_ESCAPE:
+                            self.acao_aguardando_tecla = None
+                            self.audio.tocar("menu_selecionar")
+                        else:
+                            nome_tecla = pygame.key.name(evento.key).lower()
+                            self.keybinds[self.acao_aguardando_tecla] = nome_tecla
+                            self.acao_aguardando_tecla = None
+                            self.configuracoes = self.obter_configuracoes()
+                            save.salvar_configuracoes(self.configuracoes)
+                            self.audio.tocar("bonus")
+                        continue
+                    limite_opcoes = 10 if self.config_aba == 0 else (8 if self.config_aba == 3 else 4)
                     if evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
                     elif evento.key == pygame.K_q:
-                        self.config_aba = (self.config_aba - 1) % 3
+                        self.config_aba = (self.config_aba - 1) % 4
                         self.config_opcao = 0
                     elif evento.key == pygame.K_e:
-                        self.config_aba = (self.config_aba + 1) % 3
+                        self.config_aba = (self.config_aba + 1) % 4
                         self.config_opcao = 0
                     elif evento.key in (pygame.K_LEFT, pygame.K_a):
                         if self.config_aba == 1 and self.config_opcao in (0, 1, 2):
                             self._executar_acao_configuracoes(direcao=-1)
                         else:
-                            self.config_aba = (self.config_aba - 1) % 3
+                            self.config_aba = (self.config_aba - 1) % 4
                             self.config_opcao = 0
                     elif evento.key in (pygame.K_RIGHT, pygame.K_d):
                         if self.config_aba == 1 and self.config_opcao in (0, 1, 2):
                             self._executar_acao_configuracoes(direcao=1)
                         else:
-                            self.config_aba = (self.config_aba + 1) % 3
+                            self.config_aba = (self.config_aba + 1) % 4
                             self.config_opcao = 0
                     elif evento.key in (pygame.K_UP, pygame.K_w):
                         self.config_opcao = (self.config_opcao - 1) % limite_opcoes
@@ -2487,15 +2919,21 @@ class Jogo:
                     if self.fase_atual == 0 and evento.key == pygame.K_ESCAPE:
                         self.audio.tocar("menu_selecionar")
                         self.iniciar_transicao_portal(1)
-                    elif evento.key in (pygame.K_ESCAPE, pygame.K_p):
+                    elif evento.key in (pygame.K_1, pygame.K_KP1, pygame.K_2, pygame.K_KP2):
+                        if getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo and getattr(self.gerenciador_codec, "opcoes_ativas", None):
+                            tecla_op = "1" if evento.key in (pygame.K_1, pygame.K_KP1) else "2"
+                            if self.gerenciador_codec.escolher_opcao(tecla_op):
+                                self.audio.tocar("menu_selecionar")
+                    elif self._tecla_bate_acao(evento.key, "pausar", (pygame.K_ESCAPE, pygame.K_p)):
                         self.pausa_opcao_selecionada = 0
                         self.audio.tocar("menu_selecionar")
                         self.estado = ESTADO_PAUSA
                     elif evento.key == pygame.K_c:
                         if hasattr(self, "gerenciador_codec"):
                             self.gerenciador_codec.disparar_chamada_manual()
-                    elif evento.key == pygame.K_TAB:
+                    elif self._tecla_bate_acao(evento.key, "arma", (pygame.K_TAB,)):
                         nova_arma = self.player.alternar_arma()
+                        self._registrar_uso_prompt_diegetico("arma")
                         self.audio.tocar("menu_navegar")
                         self.efeitos.adicionar_numero_dano(
                             self.player.rect.centerx,
@@ -2504,22 +2942,23 @@ class Jogo:
                             cor=(0, 235, 255),
                             texto=f"[{MAPA_NOMES_ARMAS.get(nova_arma, nova_arma.upper())}]",
                         )
-                    elif evento.key == pygame.K_q:
+                    elif self._tecla_bate_acao(evento.key, "supremo", (pygame.K_q,)):
                         self.executar_supremo_jogador()
                     elif evento.key == pygame.K_r:
                         self.reiniciar_fase_rapido(pular_codec=True)
-                    elif evento.key == pygame.K_f:
+                    elif self._tecla_bate_acao(evento.key, "fake_id", (pygame.K_f,)):
                         self.executar_habilidade_fake_id()
-                    elif evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_z, pygame.K_j, pygame.K_e, pygame.K_ESCAPE):
+                    elif self._tecla_bate_acao(evento.key, "teia", (pygame.K_e,)) or self._tecla_bate_acao(evento.key, "atacar", (pygame.K_SPACE, pygame.K_RETURN, pygame.K_z, pygame.K_j)):
                         if getattr(self, "congelar_combate_intro", 0) > 0:
                             self.pular_intro_campeao()
                         elif getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo:
                             self.gerenciador_codec.avancar_ou_fechar()
                         if getattr(self, "dialogo_fase_ativo", False):
                             self._dispensar_dialogo_fase()
-                        if evento.key == pygame.K_e:
+                        if self._tecla_bate_acao(evento.key, "teia", (pygame.K_e,)):
                             if "Teia do Homem-Aranha" in self.player.itens:
                                 self.player.usar_teia(self.pontos_teia, self.paredes)
+                                self._registrar_uso_prompt_diegetico("teia")
                                 self.conquistas.desbloquear("heroi_do_bairro")
                             else:
                                 self.executar_habilidade_fake_id()
@@ -2580,10 +3019,37 @@ class Jogo:
                         self.audio.tocar("menu_navegar")
                     elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
                         self._executar_acao_safe_room()
+                    elif evento.key == pygame.K_i:
+                        self.safe_room_rg_inspecionado = True
+                        self.safe_room_msg = "* RG DO HAVAÍ: 'McLOVIN - NASC. 03/06/1981 - DOADOR DE ÓRGÃOS' *"
+                        self.audio.tocar("bonus")
+                    elif evento.key == pygame.K_d:
+                        self.abrir_dojo(ESTADO_SAFE_ROOM)
                     elif evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
+
+                elif self.estado == ESTADO_DOJO:
+                    if evento.key == pygame.K_ESCAPE:
+                        self.estado = getattr(self, "dojo_origem", ESTADO_MENU)
+                        self.audio.tocar("menu_selecionar")
+                    elif self._tecla_bate_acao(evento.key, "arma", (pygame.K_TAB,)):
+                        nova_arma = self.player.alternar_arma()
+                        self.audio.tocar("menu_navegar")
+                        self.efeitos.adicionar_numero_dano(
+                            self.player.rect.centerx,
+                            self.player.rect.top - 10,
+                            0,
+                            cor=(0, 235, 255),
+                            texto=f"[{MAPA_NOMES_ARMAS.get(nova_arma, nova_arma.upper())}]",
+                        )
+                    elif evento.key == pygame.K_m:
+                        if self.player.mascotes:
+                            self.dojo_mascote_idx = (self.dojo_mascote_idx + 1) % len(self.player.mascotes)
+                            m_sel = self.player.mascotes[self.dojo_mascote_idx]
+                            self.mascotes_ativos = [Mascote(m_sel, self.player.rect.centerx - 16, self.player.rect.centery - 10)]
+                            self.audio.tocar("bonus")
 
                 elif self.estado == ESTADO_CENA_FINAL:
                     if evento.key == pygame.K_SPACE:
@@ -2917,9 +3383,9 @@ class Jogo:
                         self.codice_item = 0
                     elif self.estado == ESTADO_CONFIGURACOES:
                         if btn == 4:
-                            self.config_aba = (self.config_aba - 1) % 3
+                            self.config_aba = (self.config_aba - 1) % 4
                         else:
-                            self.config_aba = (self.config_aba + 1) % 3
+                            self.config_aba = (self.config_aba + 1) % 4
                         self.config_opcao = 0
                     elif self.estado == ESTADO_SOUND_TEST:
                         self.sound_test_aba = (self.sound_test_aba + 1) % 3
@@ -3014,7 +3480,7 @@ class Jogo:
                     elif hx == 1 and self.fase_selecionada <= 5:
                         self.fase_selecionada += 6
                 elif self.estado == ESTADO_CONFIGURACOES:
-                    limite_opcoes = 10 if self.config_aba == 0 else 4
+                    limite_opcoes = 10 if self.config_aba == 0 else (8 if self.config_aba == 3 else 4)
                     if hy == 1:
                         self.config_opcao = (self.config_opcao - 1) % limite_opcoes
                     elif hy == -1:
@@ -3023,13 +3489,13 @@ class Jogo:
                         if self.config_aba == 1 and self.config_opcao in (0, 1, 2):
                             self._executar_acao_configuracoes(direcao=-1)
                         else:
-                            self.config_aba = (self.config_aba - 1) % 3
+                            self.config_aba = (self.config_aba - 1) % 4
                             self.config_opcao = 0
                     elif hx == 1:
                         if self.config_aba == 1 and self.config_opcao in (0, 1, 2):
                             self._executar_acao_configuracoes(direcao=1)
                         else:
-                            self.config_aba = (self.config_aba + 1) % 3
+                            self.config_aba = (self.config_aba + 1) % 4
                             self.config_opcao = 0
                 elif self.estado == ESTADO_PAUSA:
                     if hy == 1:
@@ -3094,6 +3560,7 @@ class Jogo:
         if not self.player.ativar_habilidade_fake_id():
             return False
 
+        self._registrar_uso_prompt_diegetico("fake_id")
         self.audio.tocar("levelup")
         self.efeitos.screenshake.tremer(intensidade=3.0, duracao=10)
         self.disparar_rumble(0.6, 0.7, 180)
@@ -3147,6 +3614,8 @@ class Jogo:
         if not self.player.ativar_supremo():
             return False
 
+        self.usou_supremo_fase = True
+        self._registrar_uso_prompt_diegetico("supremo")
         self.audio.tocar("explosao")
         self.efeitos.screenshake.tremer(intensidade=5.0, duracao=12)
         self.efeitos.aplicar_hitstop(4)
@@ -3876,6 +4345,11 @@ class Jogo:
             ini_derrotados,
             len(self.inimigos),
         )
+        cumprido_11, desafio_11 = self._avaliar_desafio_estilo()
+        self.desafio_estilo_cumprido = cumprido_11
+        if cumprido_11 and isinstance(self.dados_rank_atual, dict) and isinstance(desafio_11, dict):
+            self.dados_rank_atual["pontos"] = int(self.dados_rank_atual.get("pontos", 0)) + int(desafio_11.get("bonus_pts", 0))
+            self.dados_rank_atual["desafio_estilo_cumprido"] = True
         self.historico_ranks_run[11] = self.dados_rank_atual
         if self.fase_atual not in self.fases_concluidas:
             self.fases_concluidas.add(self.fase_atual)
@@ -3892,7 +4366,8 @@ class Jogo:
             save.registrar_rank_fase(11, self.dados_rank_atual)
 
         pts_fase11 = self.dados_rank_atual.get("pontos", 0) if self.dados_rank_atual else 0
-        if self.speedrun_ativo and save.eh_novo_recorde_arcade(11, pts_fase11):
+        turbo_ativo = bool(getattr(self, "extras_mclovin", {}).get("turbo", False))
+        if self.speedrun_ativo and not turbo_ativo and save.eh_novo_recorde_arcade(11, pts_fase11):
             self.arcade_iniciais = ["A", "A", "A"]
             self.arcade_cursor_pos = 0
             self.arcade_dados_pendentes = {
@@ -3913,9 +4388,10 @@ class Jogo:
         self.audio.parar_bgm()
         self.audio.parar_ambience()
         self.audio.tocar("som_vitoria")
+        turbo_ativo = bool(getattr(self, "extras_mclovin", {}).get("turbo", False))
         if self.fase_atual == 0:
             self.iniciar_transicao_portal(1)
-        elif self.speedrun_ativo and save.eh_novo_recorde_arcade(self.fase_atual, pts_fase):
+        elif self.speedrun_ativo and not turbo_ativo and save.eh_novo_recorde_arcade(self.fase_atual, pts_fase):
             self.arcade_iniciais = ["A", "A", "A"]
             self.arcade_cursor_pos = 0
             self.arcade_dados_pendentes = {
@@ -4143,6 +4619,10 @@ class Jogo:
                 self.typewriter_chars += 2
             return
 
+        if self.estado == ESTADO_DOJO:
+            self._atualizar_dojo()
+            return
+
         if self.estado != ESTADO_FASE:
             return
 
@@ -4294,8 +4774,17 @@ class Jogo:
                         self._dispensar_dialogo_fase()
                 else:
                     estava_atacando = bool(self.player.atacando)
-                    self.player.processar_input(teclas, self.paredes, input_gamepad=(gp_dx, gp_dy, gp_atk, gp_dash))
+                    teclas_map = self._obter_teclas_mapeadas(teclas)
+                    vel_orig = self.player.vel
+                    if getattr(self, "extras_mclovin", {}).get("turbo", False):
+                        self.player.vel = vel_orig * 1.35
+                    self.player.processar_input(teclas_map, self.paredes, input_gamepad=(gp_dx, gp_dy, gp_atk, gp_dash))
+                    self.player.vel = vel_orig
                     self.player.atualizar(self.paredes)
+                    if getattr(self, "prompt_diegetico_timer", 0) > 0:
+                        self.prompt_diegetico_timer -= 1
+                        if self.prompt_diegetico_timer <= 0:
+                            self.prompt_diegetico_ativo = ""
                     if getattr(self.player, "evento_poeira_frenagem", False):
                         dx_f, dy_f = self.player.olhando_direcao
                         self.efeitos.criar_poeira_frenagem(
@@ -4341,6 +4830,7 @@ class Jogo:
             # Mecânica de Perfect Dash (esquiva tática em janela de risco)
             if getattr(self.player, "dash_just_started", False):
                 self.player.dash_just_started = False
+                self.usou_dash_fase = True
                 ameaca_proxima = False
                 for ini in self.inimigos:
                     if not ini.ativo:
@@ -5048,6 +5538,11 @@ class Jogo:
                         ini_derrotados,
                         self.total_inimigos_fase,
                     )
+                    cumprido_est, desafio_est = self._avaliar_desafio_estilo()
+                    self.desafio_estilo_cumprido = cumprido_est
+                    if cumprido_est and isinstance(self.dados_rank_atual, dict) and isinstance(desafio_est, dict):
+                        self.dados_rank_atual["pontos"] = int(self.dados_rank_atual.get("pontos", 0)) + int(desafio_est.get("bonus_pts", 0))
+                        self.dados_rank_atual["desafio_estilo_cumprido"] = True
                     self.historico_ranks_run[self.fase_atual] = self.dados_rank_atual
 
                     # Aplica a recompensa da dimensão no jogador para a continuidade da campanha
@@ -5172,8 +5667,9 @@ class Jogo:
         else:
             self.tela_virtual.fill(self.level_data.get("background_color", (30, 35, 30)))
 
-        # Marcas de passos e Ambient Occlusion periférico da arena
+        # Marcas de passos, cameos_fundo sem colisão e Ambient Occlusion periférico da arena
         self.efeitos.desenhar_pegadas(self.tela_virtual)
+        self._desenhar_cameos_fundo(self.tela_virtual)
         if self.fase_atual != 0:
             self.tela_virtual.blit(self._obter_ambient_occlusion_arena(), (0, 0))
 
@@ -5577,6 +6073,8 @@ class Jogo:
         # Clima dinâmico e atmosfera viva da dimensão
         if hasattr(self, "sistema_clima"):
             self.sistema_clima.desenhar(self.tela_virtual)
+            if getattr(self, "clima_dinamico", True) and 1 <= self.fase_atual <= 11:
+                self.tela_virtual.blit(self.sistema_clima.obter_surf_grading(self.fase_atual), (0, 0))
 
         # Efeito de Fenda Dimensional (transição cósmica)
         self.fenda.desenhar(self.tela_virtual)
@@ -5717,6 +6215,17 @@ class Jogo:
         if hasattr(self, "gerenciador_codec"):
             self.gerenciador_codec.desenhar(self.tela_virtual, self.ui)
 
+        # Onboarding Diegético (desaparece após 2 execuções)
+        if getattr(self, "prompt_diegetico_ativo", "") and getattr(self, "prompt_diegetico_timer", 0) > 0:
+            alpha_p = min(255, self.prompt_diegetico_timer * 8)
+            self.ui.desenhar_prompt_diegetico(
+                self.tela_virtual,
+                self.player.rect.centerx,
+                self.player.rect.top,
+                self.prompt_diegetico_ativo,
+                alpha=alpha_p,
+            )
+
         # Poser de Vitória (65f): feixe ciano-dourado erguendo o RG
         if getattr(self, "vitoria_anim_timer", 0) > 0:
             progresso_v = 1.0 - (self.vitoria_anim_timer / 65.0)
@@ -5748,6 +6257,31 @@ class Jogo:
                 tem_save=self.tem_save,
                 dados_save=self.dados_save,
             )
+            slot_lbl = save.obter_slot_ativo()
+            self.ui._texto(
+                self.tela_virtual,
+                f"[TAB] Carteiras (Slot {slot_lbl})   [X] Extras   [D] Dojo",
+                self.ui.fonte_pequena,
+                (170, 200, 225),
+                topright=(LARGURA_LOGICA - 10, 8),
+            )
+            if getattr(self, "modal_slots_ativo", False):
+                self.ui.desenhar_slots_save(
+                    self.tela_virtual,
+                    self.slots_resumo_cache,
+                    slot_selecionado=self.slot_selecionado,
+                    tick=self.tick_contador,
+                    idioma=self.idioma,
+                )
+            elif getattr(self, "modal_extras_ativo", False):
+                self.ui.desenhar_extras_mclovin(
+                    self.tela_virtual,
+                    self.extras_mclovin,
+                    selecionado=self.extra_selecionado,
+                    desbloqueado=True,
+                    tick=self.tick_contador,
+                    idioma=self.idioma,
+                )
 
         elif self.estado == ESTADO_SELECAO_FASES:
             ranks_salvos = {}
@@ -5784,6 +6318,8 @@ class Jogo:
                 estilo_hud=getattr(self, "estilo_hud", "minimalista"),
                 notificacoes_combate=getattr(self, "notificacoes_combate", "cinematica"),
                 tela_cheia=getattr(self, "tela_cheia", True),
+                mapeamento_controles=getattr(self, "keybinds", None),
+                acao_aguardando_tecla=getattr(self, "acao_aguardando_tecla", None),
             )
 
         elif self.estado == ESTADO_VIDEO_INTRO:
@@ -5866,6 +6402,21 @@ class Jogo:
                 telemetria_campanha=self.telemetria_campanha,
                 historico_ranks=self.historico_ranks_run,
             )
+            if getattr(self, "desafio_estilo_cumprido", False):
+                des = self.level_data.get("desafio_estilo", {})
+                bonus_des = int(des.get("bonus_pts", 0)) if isinstance(des, dict) else 0
+                pygame.draw.rect(self.tela_virtual, (20, 40, 26), (LARGURA_LOGICA - 196, 10, 186, 18))
+                pygame.draw.rect(self.tela_virtual, (255, 215, 40), (LARGURA_LOGICA - 196, 10, 186, 18), 1)
+                self.ui._texto(
+                    self.tela_virtual,
+                    f"ESTILO CUMPRIDO! +{bonus_des} PTS",
+                    self.ui.fonte_pequena,
+                    (255, 230, 90),
+                    center=(LARGURA_LOGICA - 103, 19),
+                )
+
+        elif self.estado == ESTADO_DOJO:
+            self._desenhar_dojo()
 
         elif self.estado == ESTADO_GAMEOVER:
             self.desenhar_cenario_e_entidades()
