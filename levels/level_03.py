@@ -85,4 +85,15 @@ LEVEL_DATA = {
         "duracao": 180,
         "dano": 6,
     },
+    "cameos_fundo": [
+        {"id": "tocha_redstone", "x": 16, "y": 20, "largura": 8, "altura": 12, "cor": (230, 50, 40), "forma": "tocha", "rotulo": "REDSTONE", "colisao": False},
+        {"id": "placa_herobrine", "x": 286, "y": 20, "largura": 14, "altura": 10, "cor": (150, 120, 80), "forma": "placa", "rotulo": "SEM TSSSS", "colisao": False},
+    ],
+    "desafio_estilo": {
+        "tipo": "combo_minimo",
+        "meta": 10,
+        "bonus_pts": 550,
+        "titulo_pt": "Combo Cúbico (10+)",
+        "titulo_en": "Cubic Combo (10+)",
+    },
 }

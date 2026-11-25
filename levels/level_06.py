@@ -86,4 +86,15 @@ LEVEL_DATA = {
         "duracao": 180,
         "dano": 8,
     },
+    "cameos_fundo": [
+        {"id": "estandarte_wakanda", "x": 18, "y": 20, "largura": 10, "altura": 16, "cor": (130, 80, 210), "forma": "estandarte", "rotulo": "WAKANDA", "colisao": False},
+        {"id": "escudo_marcado", "x": 288, "y": 150, "largura": 12, "altura": 12, "cor": (200, 50, 60), "forma": "reliquia", "rotulo": "VIBRANIUM", "colisao": False},
+    ],
+    "desafio_estilo": {
+        "tipo": "combo_minimo",
+        "meta": 12,
+        "bonus_pts": 650,
+        "titulo_pt": "Combo Vingador (12+)",
+        "titulo_en": "Avenger Combo (12+)",
+    },
 }

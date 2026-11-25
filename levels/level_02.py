@@ -81,4 +81,14 @@ LEVEL_DATA = {
         "duracao": 180,
         "dano": 5,
     },
+    "cameos_fundo": [
+        {"id": "runa_espartana", "x": 20, "y": 22, "largura": 12, "altura": 12, "cor": (190, 60, 50), "forma": "runa", "rotulo": "OMEGA", "colisao": False},
+        {"id": "barco_midgard", "x": 284, "y": 148, "largura": 16, "altura": 10, "cor": (110, 80, 55), "forma": "reliquia", "rotulo": "BOI!", "colisao": False},
+    ],
+    "desafio_estilo": {
+        "tipo": "sem_dash",
+        "bonus_pts": 550,
+        "titulo_pt": "Fúria Espartana (Sem Dash)",
+        "titulo_en": "Spartan Fury (No Dash)",
+    },
 }

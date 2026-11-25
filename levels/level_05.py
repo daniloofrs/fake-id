@@ -81,4 +81,15 @@ LEVEL_DATA = {
         "duracao": 180,
         "dano": 5,
     },
+    "cameos_fundo": [
+        {"id": "star_post", "x": 20, "y": 22, "largura": 10, "altura": 14, "cor": (60, 160, 255), "forma": "totem", "rotulo": "CHECKPOINT", "colisao": False},
+        {"id": "anel_gigante_fundo", "x": 288, "y": 22, "largura": 12, "altura": 12, "cor": (255, 215, 0), "forma": "anel", "rotulo": "GREEN HILL", "colisao": False},
+    ],
+    "desafio_estilo": {
+        "tipo": "tempo_alvo",
+        "meta": 45,
+        "bonus_pts": 650,
+        "titulo_pt": "Velocidade Sônica (<45s)",
+        "titulo_en": "Sonic Speed (<45s)",
+    },
 }

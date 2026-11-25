@@ -87,4 +87,14 @@ LEVEL_DATA = {
         "duracao": 180,
         "dano": 5,
     },
+    "cameos_fundo": [
+        {"id": "poster_celebrate", "x": 22, "y": 20, "largura": 12, "altura": 14, "cor": (180, 130, 70), "forma": "cartaz", "rotulo": "CELEBRATE!", "colisao": False},
+        {"id": "cam_01a", "x": 292, "y": 20, "largura": 10, "altura": 8, "cor": (120, 130, 145), "forma": "camera", "rotulo": "CAM 01A", "colisao": False},
+    ],
+    "desafio_estilo": {
+        "tipo": "sem_uso_supremo",
+        "bonus_pts": 600,
+        "titulo_pt": "Turno Silencioso (Sem Supremo)",
+        "titulo_en": "Quiet Shift (No Ultimate)",
+    },
 }

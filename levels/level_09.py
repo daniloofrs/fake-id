@@ -101,4 +101,14 @@ LEVEL_DATA = {
         "duracao": 180,
         "dano": 6,
     },
+    "cameos_fundo": [
+        {"id": "poster_pizza_planet", "x": 18, "y": 20, "largura": 14, "altura": 12, "cor": (240, 80, 60), "forma": "cartaz", "rotulo": "PIZZA PLT", "colisao": False},
+        {"id": "cubo_andy_abc", "x": 290, "y": 150, "largura": 12, "altura": 12, "cor": (245, 205, 65), "forma": "bloco", "rotulo": "ANDY", "colisao": False},
+    ],
+    "desafio_estilo": {
+        "tipo": "sem_uso_supremo",
+        "bonus_pts": 750,
+        "titulo_pt": "Brinquedo Clássico (Sem Supremo)",
+        "titulo_en": "Classic Toy (No Ultimate)",
+    },
 }

@@ -8,10 +8,24 @@ from __future__ import annotations
 import math
 import random
 import pygame
+import idiomas
 
 # Frequências e canais de rádio temáticos
 FREQ_ESTRANHO = "140.85 MHz"
 FREQ_CRIADORES = "141.12 MHz"
+TEMPO_ESCOLHA_PADRAO = 300  # 5 segundos @ 60 FPS
+
+
+def _texto_loc(dados: dict, campo: str = "texto", idioma: str | None = None) -> str:
+    """Retorna o campo textual localizado ('pt' ou 'en') com fallback para PT-BR."""
+    lang = (idioma or idiomas.obter_idioma_atual()).lower()
+    if lang == "en":
+        valor_en = dados.get(f"{campo}_en")
+        if isinstance(valor_en, str) and valor_en.strip():
+            return valor_en
+    valor = dados.get(campo, "")
+    return valor if isinstance(valor, str) else str(valor)
+
 
 # Diálogos canônicos em dupla para as 11 dimensões (Ato 1: Dr. Estranho, Ato 2: McLovin)
 CONVERSAS_DIMENSOES: dict[int, list[dict]] = {
@@ -19,59 +33,141 @@ CONVERSAS_DIMENSOES: dict[int, list[dict]] = {
         {
             "emissor": "dr_estranho",
             "nome": "DOUTOR ESTRANHO",
+            "nome_en": "DOCTOR STRANGE",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (0, 220, 255),
             "cor_badge": (180, 35, 45),
             "texto": "Cuidado, garoto. Detecto esporos fúngicos altamente infecciosos. Mantenha distância dos infectados e destrua caixotes por suprimentos.",
+            "texto_en": "Watch out, kid. I detect highly infectious fungal spores. Keep your distance from the infected and smash crates for supplies.",
             "duracao": 260,
         },
         {
             "emissor": "mclovin",
             "nome": "McLOVIN: 25 ANOS",
+            "nome_en": "McLOVIN: 25 YRS",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (241, 196, 15),
             "cor_badge": (20, 30, 50),
             "texto": "Esporos?! Doutor, essa porcaria cheira pior que o armário do Evan na formatura! Cadê a festa e as garotas?!",
-            "duracao": 250,
+            "texto_en": "Spores?! Doc, this stuff smells worse than Evan's locker on prom night! Where's the party and the girls?!",
+            "duracao": 300,
+            "tempo_escolha_frames": TEMPO_ESCOLHA_PADRAO,
+            "opcoes": [
+                {
+                    "tecla": "1",
+                    "label": "Mostrar RG do Havaí",
+                    "label_en": "Show Hawaii ID",
+                    "resposta": {
+                        "emissor": "dr_estranho",
+                        "nome": "DOUTOR ESTRANHO",
+                        "nome_en": "DOCTOR STRANGE",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (0, 220, 255),
+                        "cor_badge": (180, 35, 45),
+                        "texto": "Um plástico laminado do Havaí não vai convencer fungos zumbis, Fogell! Use os punhos!",
+                        "texto_en": "A laminated Hawaii ID won't convince zombie fungi, Fogell! Use your fists!",
+                        "duracao": 200,
+                    },
+                },
+                {
+                    "tecla": "2",
+                    "label": "Tossir disfarçado",
+                    "label_en": "Fake cough",
+                    "resposta": {
+                        "emissor": "mclovin",
+                        "nome": "McLOVIN: 25 ANOS",
+                        "nome_en": "McLOVIN: 25 YRS",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (241, 196, 15),
+                        "cor_badge": (20, 30, 50),
+                        "texto": "Cof, cof... beleza, acho que eles não caíram no meu disfarce de infectado descolado!",
+                        "texto_en": "Cough, cough... okay, I don't think they bought my cool-infected disguise!",
+                        "duracao": 200,
+                    },
+                },
+            ],
         },
     ],
     2: [
         {
             "emissor": "dr_estranho",
             "nome": "DOUTOR ESTRANHO",
+            "nome_en": "DOCTOR STRANGE",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (0, 220, 255),
             "cor_badge": (180, 35, 45),
             "texto": "Entramos no reino nórdico de Midgard. Guerreiros Draugr guardam as ruínas. O Kratos não terá piedade se nos encontrar aqui.",
+            "texto_en": "We entered the Norse realm of Midgard. Draugr warriors guard the ruins. Kratos will show no mercy if he finds us here.",
             "duracao": 260,
         },
         {
             "emissor": "mclovin",
             "nome": "McLOVIN EM PÂNICO!",
+            "nome_en": "McLOVIN IN PANIC!",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (255, 60, 60),
             "cor_badge": (50, 15, 20),
             "texto": "Nórdico gigante com machado duplo?! Cara, eu só queria comprar cerveja com meu RG do Havaí, não lutar com um deus!",
-            "duracao": 250,
+            "texto_en": "Giant Norseman with a double axe?! Dude, I just wanted to buy beer with my Hawaii ID, not fight a god!",
+            "duracao": 300,
+            "tempo_escolha_frames": TEMPO_ESCOLHA_PADRAO,
+            "opcoes": [
+                {
+                    "tecla": "1",
+                    "label": "Fingir ser grego",
+                    "label_en": "Pretend to be Greek",
+                    "resposta": {
+                        "emissor": "dr_estranho",
+                        "nome": "DOUTOR ESTRANHO",
+                        "nome_en": "DOCTOR STRANGE",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (0, 220, 255),
+                        "cor_badge": (180, 35, 45),
+                        "texto": "Péssima ideia. O último grego por aqui derrubou o Olimpo inteiro. Apenas desvie dos machados!",
+                        "texto_en": "Terrible idea. The last Greek guy around here toppled all of Olympus. Just dodge the axes!",
+                        "duracao": 200,
+                    },
+                },
+                {
+                    "tecla": "2",
+                    "label": "Pedir a Lâmina",
+                    "label_en": "Ask for the Blade",
+                    "resposta": {
+                        "emissor": "mclovin",
+                        "nome": "McLOVIN: 25 ANOS",
+                        "nome_en": "McLOVIN: 25 YRS",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (241, 196, 15),
+                        "cor_badge": (20, 30, 50),
+                        "texto": "Se eu pegar a Lâmina do Caos no fim da fase, nunca mais pego fila na balada!",
+                        "texto_en": "If I grab the Blade of Chaos at the end of this stage, I'll never wait in a club line again!",
+                        "duracao": 200,
+                    },
+                },
+            ],
         },
     ],
     3: [
         {
             "emissor": "dr_estranho",
             "nome": "DOUTOR ESTRANHO",
+            "nome_en": "DOCTOR STRANGE",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (0, 220, 255),
             "cor_badge": (180, 35, 45),
             "texto": "Uma dimensão cúbica instável de matéria prismática. Cuidado com criaturas verdes que assobiam antes de detonar.",
+            "texto_en": "An unstable cubic dimension of prismatic matter. Watch out for green creatures that hiss before detonating.",
             "duracao": 260,
         },
         {
             "emissor": "mclovin",
             "nome": "McLOVIN: 25 ANOS",
+            "nome_en": "McLOVIN: 25 YRS",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (241, 196, 15),
             "cor_badge": (20, 30, 50),
             "texto": "Por que minha mão é um bloco de pixels?! Se um bicho verde desse explodir minha identidade falsa eu fico maluco!",
+            "texto_en": "Why is my hand a block of pixels?! If one of those green things blows up my fake ID I'll lose it!",
             "duracao": 250,
         },
     ],
@@ -79,39 +175,82 @@ CONVERSAS_DIMENSOES: dict[int, list[dict]] = {
         {
             "emissor": "dr_estranho",
             "nome": "DOUTOR ESTRANHO",
+            "nome_en": "DOCTOR STRANGE",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (0, 220, 255),
             "cor_badge": (180, 35, 45),
             "texto": "Um estabelecimento abandonado impregnado de energias anômalas. Esses autômatos mecânicos reagem ao menor ruído no escuro.",
+            "texto_en": "An abandoned pizzeria steeped in anomalous energy. These mechanical automatons react to the slightest noise in the dark.",
             "duracao": 260,
         },
         {
             "emissor": "mclovin",
             "nome": "McLOVIN EM PÂNICO!",
+            "nome_en": "McLOVIN IN PANIC!",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (255, 60, 60),
             "cor_badge": (50, 15, 20),
             "texto": "Eu só queria uma fatia de pizza e duas cervejas geladas... Quem diabos colocou dentes de ferro nesses ursos de pelúcia?!",
-            "duracao": 250,
+            "texto_en": "I just wanted a slice of pizza and two cold beers... Who on earth put iron teeth on these teddy bears?!",
+            "duracao": 300,
+            "tempo_escolha_frames": TEMPO_ESCOLHA_PADRAO,
+            "opcoes": [
+                {
+                    "tecla": "1",
+                    "label": "Pedir pizza de calabresa",
+                    "label_en": "Order pepperoni pizza",
+                    "resposta": {
+                        "emissor": "mclovin",
+                        "nome": "McLOVIN EM PÂNICO!",
+                        "nome_en": "McLOVIN IN PANIC!",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (255, 60, 60),
+                        "cor_badge": (50, 15, 20),
+                        "texto": "Alô, balcão?! Não tem entregador, só um urso robô querendo morder meu colete!",
+                        "texto_en": "Hello, counter?! There's no delivery guy, just a robot bear trying to bite my vest!",
+                        "duracao": 200,
+                    },
+                },
+                {
+                    "tecla": "2",
+                    "label": "Checar câmeras",
+                    "label_en": "Check cameras",
+                    "resposta": {
+                        "emissor": "dr_estranho",
+                        "nome": "DOUTOR ESTRANHO",
+                        "nome_en": "DOCTOR STRANGE",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (0, 220, 255),
+                        "cor_badge": (180, 35, 45),
+                        "texto": "Energia da câmera em 12%. Economize bateria e use a lanterna para localizar os animatrônicos!",
+                        "texto_en": "Camera power at 12%. Save battery and use your flashlight to track the animatronics!",
+                        "duracao": 200,
+                    },
+                },
+            ],
         },
     ],
     5: [
         {
             "emissor": "dr_estranho",
             "nome": "DOUTOR ESTRANHO",
+            "nome_en": "DOCTOR STRANGE",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (0, 220, 255),
             "cor_badge": (180, 35, 45),
             "texto": "As linhas temporais estão aceleradas nesta colina verdejante. A velocidade dos Badniks supera qualquer reflexo humano comum.",
+            "texto_en": "Timelines are accelerated on this green hill. The Badniks' speed surpasses any ordinary human reflex.",
             "duracao": 260,
         },
         {
             "emissor": "mclovin",
             "nome": "McLOVIN: 25 ANOS",
+            "nome_en": "McLOVIN: 25 YRS",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (241, 196, 15),
             "cor_badge": (20, 30, 50),
             "texto": "Caramba, minhas pernas tão girando feito ventilador! Tô correndo mais rápido do que quando a viatura bateu na festa!",
+            "texto_en": "Whoa, my legs are spinning like a fan! I'm running faster than when the cop car crashed the party!",
             "duracao": 250,
         },
     ],
@@ -119,39 +258,82 @@ CONVERSAS_DIMENSOES: dict[int, list[dict]] = {
         {
             "emissor": "dr_estranho",
             "nome": "DOUTOR ESTRANHO",
+            "nome_en": "DOCTOR STRANGE",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (0, 220, 255),
             "cor_badge": (180, 35, 45),
             "texto": "Invasão Chitauri no espaço aéreo de Wakanda. Utilize a teia e o escudo místico para conter o avanço das tropas alienígenas.",
+            "texto_en": "Chitauri invasion in Wakanda's airspace. Use the web and mystic shield to hold back the alien troops.",
             "duracao": 260,
         },
         {
             "emissor": "mclovin",
             "nome": "McLOVIN: 25 ANOS",
+            "nome_en": "McLOVIN: 25 YRS",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (241, 196, 15),
             "cor_badge": (20, 30, 50),
             "texto": "Alienígenas espaciais invadindo a cidade?! Se o Homem-Aranha não aparecer pra me tirar daqui, eu mesmo uso essa teia!",
-            "duracao": 250,
+            "texto_en": "Space aliens invading the city?! If Spider-Man doesn't show up to get me out, I'll swing on that web myself!",
+            "duracao": 300,
+            "tempo_escolha_frames": TEMPO_ESCOLHA_PADRAO,
+            "opcoes": [
+                {
+                    "tecla": "1",
+                    "label": "Gritar 'Wakanda Forever!'",
+                    "label_en": "Yell 'Wakanda Forever!'",
+                    "resposta": {
+                        "emissor": "dr_estranho",
+                        "nome": "DOUTOR ESTRANHO",
+                        "nome_en": "DOCTOR STRANGE",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (0, 220, 255),
+                        "cor_badge": (180, 35, 45),
+                        "texto": "Excelente espírito guerreiro, Fogell. Agora canalize esse entusiasmo no golpe supremo!",
+                        "texto_en": "Great warrior spirit, Fogell. Now channel that enthusiasm into your ultimate strike!",
+                        "duracao": 200,
+                    },
+                },
+                {
+                    "tecla": "2",
+                    "label": "Pedir carona ao Miranha",
+                    "label_en": "Hitch a ride with Spidey",
+                    "resposta": {
+                        "emissor": "mclovin",
+                        "nome": "McLOVIN: 25 ANOS",
+                        "nome_en": "McLOVIN: 25 YRS",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (241, 196, 15),
+                        "cor_badge": (20, 30, 50),
+                        "texto": "O garoto-aranha disse que só me dá carona se eu não contar a identidade secreta dele. Justo!",
+                        "texto_en": "The spider-kid said he'll only give me a lift if I keep his secret identity. Fair deal!",
+                        "duracao": 200,
+                    },
+                },
+            ],
         },
     ],
     7: [
         {
             "emissor": "dr_estranho",
             "nome": "DOUTOR ESTRANHO",
+            "nome_en": "DOCTOR STRANGE",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (0, 220, 255),
             "cor_badge": (180, 35, 45),
             "texto": "Uma aura de puro terror psicológico. Um assassino mascarado de passos lentos persegue qualquer intruso neste acampamento.",
+            "texto_en": "An aura of pure psychological dread. A slow-walking masked killer stalks any intruder at this camp.",
             "duracao": 260,
         },
         {
             "emissor": "mclovin",
             "nome": "McLOVIN EM PÂNICO!",
+            "nome_en": "McLOVIN IN PANIC!",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (255, 60, 60),
             "cor_badge": (50, 15, 20),
             "texto": "Máscara branca sem expressão e uma faca de cozinha gigante?! Por que todo assassino slasher escolhe justamente a minha noite?!",
+            "texto_en": "Blank white mask and a giant kitchen knife?! Why does every slasher killer pick my night out?!",
             "duracao": 250,
         },
     ],
@@ -159,39 +341,82 @@ CONVERSAS_DIMENSOES: dict[int, list[dict]] = {
         {
             "emissor": "dr_estranho",
             "nome": "DOUTOR ESTRANHO",
+            "nome_en": "DOCTOR STRANGE",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (0, 220, 255),
             "cor_badge": (180, 35, 45),
             "texto": "Um submundo de combate clandestino. A brutalidade física aqui dita as leis da realidade. Mantenha sua guarda erguida.",
+            "texto_en": "An underground fighting circuit. Physical brutality dictates reality here. Keep your guard up.",
             "duracao": 260,
         },
         {
             "emissor": "mclovin",
             "nome": "McLOVIN: 25 ANOS",
+            "nome_en": "McLOVIN: 25 YRS",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (241, 196, 15),
             "cor_badge": (20, 30, 50),
             "texto": "A primeira regra é não falar do clube... A segunda regra é... cara, esses brutamontes sem camisa vão quebrar meus dentes!",
-            "duracao": 250,
+            "texto_en": "First rule is you don't talk about the club... Second rule is... dude, these shirtless brutes are gonna knock my teeth out!",
+            "duracao": 300,
+            "tempo_escolha_frames": TEMPO_ESCOLHA_PADRAO,
+            "opcoes": [
+                {
+                    "tecla": "1",
+                    "label": "Citar a Regra #1",
+                    "label_en": "Quote Rule #1",
+                    "resposta": {
+                        "emissor": "mclovin",
+                        "nome": "McLOVIN: 25 ANOS",
+                        "nome_en": "McLOVIN: 25 YRS",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (241, 196, 15),
+                        "cor_badge": (20, 30, 50),
+                        "texto": "Beleza, eu acabei de falar do clube em voz alta! Agora todo mundo tá olhando pra mim!",
+                        "texto_en": "Great, I just talked about the club out loud! Now everyone is staring at me!",
+                        "duracao": 200,
+                    },
+                },
+                {
+                    "tecla": "2",
+                    "label": "Oferecer sabonete",
+                    "label_en": "Offer soap bar",
+                    "resposta": {
+                        "emissor": "dr_estranho",
+                        "nome": "DOUTOR ESTRANHO",
+                        "nome_en": "DOCTOR STRANGE",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (0, 220, 255),
+                        "cor_badge": (180, 35, 45),
+                        "texto": "Sabão artesanal não amacia socos de peso-pesado, Fogell. Esquive e contra-ataque!",
+                        "texto_en": "Artisan soap won't soften heavyweight punches, Fogell. Dodge and counterattack!",
+                        "duracao": 200,
+                    },
+                },
+            ],
         },
     ],
     9: [
         {
             "emissor": "dr_estranho",
             "nome": "DOUTOR ESTRANHO",
+            "nome_en": "DOCTOR STRANGE",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (0, 220, 255),
             "cor_badge": (180, 35, 45),
             "texto": "Nossa escala física foi reduzida dimensionalmente. Soldados de infantaria plástica patrulham o perímetro do quarto.",
+            "texto_en": "Our physical scale has been dimensionally shrunk. Plastic infantry soldiers patrol the bedroom perimeter.",
             "duracao": 260,
         },
         {
             "emissor": "mclovin",
             "nome": "McLOVIN: 25 ANOS",
+            "nome_en": "McLOVIN: 25 YRS",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (241, 196, 15),
             "cor_badge": (20, 30, 50),
             "texto": "Eu virei um boneco de plástico articulado?! Espero de verdade que esse tal de Andy não resolva me jogar no lixo!",
+            "texto_en": "I turned into an articulated plastic action figure?! I really hope this Andy kid doesn't toss me in the trash!",
             "duracao": 250,
         },
     ],
@@ -199,40 +424,118 @@ CONVERSAS_DIMENSOES: dict[int, list[dict]] = {
         {
             "emissor": "dr_estranho",
             "nome": "DOUTOR ESTRANHO",
+            "nome_en": "DOCTOR STRANGE",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (0, 220, 255),
             "cor_badge": (180, 35, 45),
             "texto": "Fenda pré-histórica rompida! Répteis carnívoros velozes e vorazes sentem o cheiro de presas frescas na chuva tropical.",
+            "texto_en": "Prehistoric rift breached! Fast, ravenous carnivorous reptiles smell fresh prey in the tropical rain.",
             "duracao": 260,
         },
         {
             "emissor": "mclovin",
             "nome": "McLOVIN EM PÂNICO!",
+            "nome_en": "McLOVIN IN PANIC!",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (255, 60, 60),
             "cor_badge": (50, 15, 20),
             "texto": "MEU DEUS, DINOSSAUROS DE VERDADE?! Doutor, se um velociraptor mastigar meu RG falso eu nunca mais volto pro ensino médio!",
-            "duracao": 250,
+            "texto_en": "OH GOD, REAL DINOSAURS?! Doc, if a velociraptor chews up my fake ID I'm never making it back to high school!",
+            "duracao": 300,
+            "tempo_escolha_frames": TEMPO_ESCOLHA_PADRAO,
+            "opcoes": [
+                {
+                    "tecla": "1",
+                    "label": "Ficar imóvel (T-Rex)",
+                    "label_en": "Stand still (T-Rex)",
+                    "resposta": {
+                        "emissor": "dr_estranho",
+                        "nome": "DOUTOR ESTRANHO",
+                        "nome_en": "DOCTOR STRANGE",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (0, 220, 255),
+                        "cor_badge": (180, 35, 45),
+                        "texto": "Isso só funciona em filmes com T-Rex, não com raptors espertos! Mexa-se agora!",
+                        "texto_en": "That only works in movies with a T-Rex, not clever raptors! Move now!",
+                        "duracao": 200,
+                    },
+                },
+                {
+                    "tecla": "2",
+                    "label": "Adotar Mini Dino",
+                    "label_en": "Adopt Mini Dino",
+                    "resposta": {
+                        "emissor": "mclovin",
+                        "nome": "McLOVIN: 25 ANOS",
+                        "nome_en": "McLOVIN: 25 YRS",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (241, 196, 15),
+                        "cor_badge": (20, 30, 50),
+                        "texto": "Fechado! Vou batizar o filhote de Rex-Havaiano depois que a gente sair dessa!",
+                        "texto_en": "Deal! I'm naming the baby dino Hawaiian-Rex once we get out of here!",
+                        "duracao": 200,
+                    },
+                },
+            ],
         },
     ],
     11: [
         {
             "emissor": "dr_estranho",
             "nome": "DOUTOR ESTRANHO",
+            "nome_en": "DOCTOR STRANGE",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (0, 220, 255),
             "cor_badge": (180, 35, 45),
             "texto": "O núcleo da fenda final. Sua própria sombra multiversal absorveu a energia das 11 relíquias. Feche este portal agora!",
+            "texto_en": "The core of the final rift. Your own multiversal shadow absorbed the energy of all 11 relics. Close this portal now!",
             "duracao": 260,
         },
         {
             "emissor": "mclovin",
             "nome": "McLOVIN: 25 ANOS",
+            "nome_en": "McLOVIN: 25 YRS",
             "freq": FREQ_ESTRANHO,
             "cor_borda": (241, 196, 15),
             "cor_badge": (20, 30, 50),
             "texto": "Um clone sombrio com a minha própria identidade?! Ele pode ter Hadouken cósmico, mas o verdadeiro McLovin de 25 anos sou eu!",
-            "duracao": 250,
+            "texto_en": "A shadow clone with my own ID?! He may have cosmic Hadoukens, but I'm the one true 25-year-old McLovin!",
+            "duracao": 300,
+            "tempo_escolha_frames": TEMPO_ESCOLHA_PADRAO,
+            "opcoes": [
+                {
+                    "tecla": "1",
+                    "label": "Rasgar o RG dele",
+                    "label_en": "Rip his Fake ID",
+                    "resposta": {
+                        "emissor": "mclovin",
+                        "nome": "McLOVIN: 25 ANOS",
+                        "nome_en": "McLOVIN: 25 YRS",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (241, 196, 15),
+                        "cor_badge": (20, 30, 50),
+                        "texto": "Só cabe UM doador de órgãos do Havaí nesse multiverso! Prepara o golpe supremo!",
+                        "texto_en": "There's only room for ONE Hawaii organ donor in this multiverse! Ready the ultimate!",
+                        "duracao": 200,
+                    },
+                },
+                {
+                    "tecla": "2",
+                    "label": "Desafiar pro x1",
+                    "label_en": "Challenge to 1v1",
+                    "resposta": {
+                        "emissor": "dr_estranho",
+                        "nome": "DOUTOR ESTRANHO",
+                        "nome_en": "DOCTOR STRANGE",
+                        "freq": FREQ_ESTRANHO,
+                        "cor_borda": (0, 220, 255),
+                        "cor_badge": (180, 35, 45),
+                        "texto": "Duelo honrado, Fogell! Quebre o escudo astral dele e finalize com a Autoridade Havaiana!",
+                        "texto_en": "Honorable duel, Fogell! Shatter his astral shield and finish with Hawaiian Authority!",
+                        "duracao": 200,
+                    },
+                },
+            ],
         },
     ],
 }
@@ -246,6 +549,7 @@ CURIOSIDADES_MANUAIS: list[dict] = [
         "cor_borda": (255, 160, 80),
         "cor_badge": (25, 60, 40),
         "texto": "Dica de código: o terceiro golpe do combo é pesado e tem hitstop! Use para atordoar grupos de inimigos.",
+        "texto_en": "Code tip: the third combo hit is heavy with hitstop! Use it to stun enemy groups.",
         "duracao": 240,
     },
     {
@@ -255,6 +559,7 @@ CURIOSIDADES_MANUAIS: list[dict] = [
         "cor_borda": (70, 150, 255),
         "cor_badge": (20, 40, 80),
         "texto": "Curiosidade: Cada dimensão tem 3 caixotes temáticos escondidos. Quebre todos para snacks de cura e pontos!",
+        "texto_en": "Trivia: Each dimension hides 3 themed crates. Smash them all for healing snacks and points!",
         "duracao": 240,
     },
     {
@@ -264,15 +569,18 @@ CURIOSIDADES_MANUAIS: list[dict] = [
         "cor_borda": (80, 220, 120),
         "cor_badge": (25, 55, 35),
         "texto": "Curiosidade: Se você estiver sofrendo muito dano, o Assist Mode nas Opções reduz até 50% do impacto!",
+        "texto_en": "Trivia: Taking too much damage? Assist Mode in Options cuts incoming damage by up to 50%!",
         "duracao": 240,
     },
     {
         "emissor": "dr_estranho",
         "nome": "DOUTOR ESTRANHO",
+        "nome_en": "DOCTOR STRANGE",
         "freq": FREQ_ESTRANHO,
         "cor_borda": (0, 220, 255),
         "cor_badge": (180, 35, 45),
         "texto": "Foque no objetivo, McLovin. Derrote as três hordas dimensionais para o Fragmento do Selo se materializar.",
+        "texto_en": "Stay on target, McLovin. Defeat all three dimensional hordes so the Seal Fragment materializes.",
         "duracao": 240,
     },
 ]
@@ -624,6 +932,8 @@ class GerenciadorCodec:
         self._cache_retratos_30: dict[int, pygame.Surface] = {}
         self.ultimo_alerta_hp: int = -9999
         self.barks_disparados: set[str] = set()
+        self.opcoes_ativas: list[dict] = []
+        self.timer_escolha: int = 0
 
     def resetar_barks(self) -> None:
         """Limpa o registro de barks únicos de combate ao iniciar uma nova fase."""
@@ -672,6 +982,7 @@ class GerenciadorCodec:
             "cor_borda": (255, 160, 80),
             "cor_badge": (25, 60, 40),
             "texto": "Alerta de emergência! Sua vida está crítica! Destrua caixotes ou urnas no cenário para achar comida e curar!",
+            "texto_en": "Emergency alert! Your HP is critical! Smash crates or urns in the arena to find food and heal!",
             "duracao": 260,
         }
         self.adicionar_mensagem_urgente(msg)
@@ -696,13 +1007,46 @@ class GerenciadorCodec:
             self.mensagem_atual = None
             self.ativo = False
             self.timer_fala = 0
+            self.opcoes_ativas = []
+            self.timer_escolha = 0
             return
 
         self.mensagem_atual = self.fila_mensagens.pop(0)
         self.timer_max = self.mensagem_atual.get("duracao", 240)
+        opcoes = self.mensagem_atual.get("opcoes") or []
+        self.opcoes_ativas = [dict(op) for op in opcoes]
+        if self.opcoes_ativas:
+            self.timer_escolha = int(self.mensagem_atual.get("tempo_escolha_frames", TEMPO_ESCOLHA_PADRAO))
+            self.timer_max = max(self.timer_max, self.timer_escolha)
+        else:
+            self.timer_escolha = 0
         self.timer_fala = self.timer_max
         self.caracteres_revelados = 0.0
         self.ativo = True
+
+    def escolher_opcao(self, indice_ou_tecla: int | str) -> bool:
+        """Seleciona uma escolha rápida [1]/[2] ativa e dispara sua resposta cômica."""
+        if not self.ativo or not self.opcoes_ativas:
+            return False
+
+        chave = str(indice_ou_tecla).strip()
+        opcao_escolhida = None
+        for idx, op in enumerate(self.opcoes_ativas, start=1):
+            if str(op.get("tecla", idx)) == chave:
+                opcao_escolhida = op
+                break
+
+        if opcao_escolhida is None:
+            return False
+
+        self.opcoes_ativas = []
+        self.timer_escolha = 0
+        resposta = opcao_escolhida.get("resposta")
+        if isinstance(resposta, dict):
+            self.adicionar_mensagem_urgente(dict(resposta))
+        else:
+            self._tocar_proxima_mensagem()
+        return True
 
     def avancar_ou_fechar(self) -> None:
         """
@@ -713,7 +1057,7 @@ class GerenciadorCodec:
         if not self.ativo or not self.mensagem_atual:
             return
 
-        texto_total = len(self.mensagem_atual.get("texto", ""))
+        texto_total = len(_texto_loc(self.mensagem_atual, "texto"))
         if self.caracteres_revelados < texto_total - 2:
             self.caracteres_revelados = float(texto_total)
         else:
@@ -725,9 +1069,14 @@ class GerenciadorCodec:
         if not self.ativo or not self.mensagem_atual:
             return
 
-        texto_total = len(self.mensagem_atual.get("texto", ""))
+        texto_total = len(_texto_loc(self.mensagem_atual, "texto"))
         if self.caracteres_revelados < texto_total:
             self.caracteres_revelados = min(float(texto_total), self.caracteres_revelados + self.velocidade_typewriter * dt)
+
+        if self.opcoes_ativas and self.timer_escolha > 0:
+            self.timer_escolha -= 1
+            if self.timer_escolha <= 0:
+                self.opcoes_ativas = []
 
         self.timer_fala -= 1
         if self.timer_fala <= 0:
@@ -761,7 +1110,7 @@ class GerenciadorCodec:
         caixa = self.obter_rect()
         cor_borda = self.mensagem_atual.get("cor_borda", (0, 220, 255))
         cor_badge = self.mensagem_atual.get("cor_badge", (20, 30, 50))
-        nome_locutor = self.mensagem_atual.get("nome", "COMUNICADOR")
+        nome_locutor = _texto_loc(self.mensagem_atual, "nome") or "COMUNICADOR"
         freq_str = self.mensagem_atual.get("freq", FREQ_ESTRANHO)
         emissor = self.mensagem_atual.get("emissor", "dr_estranho")
 
@@ -784,7 +1133,7 @@ class GerenciadorCodec:
         if emissor == "dr_estranho":
             retrato_surf = getattr(ui_contexto, "retrato_dr_estranho", None)
         elif emissor == "mclovin":
-            retrato_surf = getattr(ui_contexto, "retrato_mclovin_panico", None) if "PÂNICO" in nome_locutor else getattr(ui_contexto, "retrato_mclovin", None)
+            retrato_surf = getattr(ui_contexto, "retrato_mclovin_panico", None) if ("PÂNICO" in nome_locutor or "PANIC" in nome_locutor) else getattr(ui_contexto, "retrato_mclovin", None)
         elif emissor == "danilo":
             retrato_surf = getattr(ui_contexto, "retrato_danilo", None)
         elif emissor == "gabriel":
@@ -826,7 +1175,7 @@ class GerenciadorCodec:
         ui_contexto._texto(surface, f"{freq_str} {barras_sinal}", ui_contexto.fonte_pequena, (120, 210, 255), midright=(caixa.right - 6, freq_rect.centery), sombra=False)
 
         # Texto revelado com efeito typewriter
-        texto_completo = self.mensagem_atual.get("texto", "")
+        texto_completo = _texto_loc(self.mensagem_atual, "texto")
         num_chars = int(self.caracteres_revelados)
         texto_visivel = texto_completo[:num_chars]
 
@@ -842,6 +1191,15 @@ class GerenciadorCodec:
             antialias=True,
         )
 
-        # Prompt de avanço [ESPAÇO] discreto no rodapé direito sem colidir com o texto
-        if (self.tick_interno // 20) % 2 == 0:
-            ui_contexto._texto(surface, ">> [ESPAÇO]", ui_contexto.fonte_pequena, (241, 196, 15), bottomright=(caixa.right - 4, caixa.bottom - 1), sombra=False)
+        # Escolhas rápidas [1]/[2] (5s) ou prompt de avanço [ESPAÇO]
+        if self.opcoes_ativas:
+            segs = max(1, (self.timer_escolha + 59) // 60)
+            op_labels = [
+                f"[{op.get('tecla', idx)}] {_texto_loc(op, 'label')}"
+                for idx, op in enumerate(self.opcoes_ativas[:2], start=1)
+            ]
+            barra_op = f"{'  '.join(op_labels)} ({segs}s)"
+            ui_contexto._texto(surface, barra_op, ui_contexto.fonte_pequena, (255, 215, 60), bottomright=(caixa.right - 4, caixa.bottom - 1), sombra=False)
+        elif (self.tick_interno // 20) % 2 == 0:
+            prompt_avanco = ">> [SPACE]" if idiomas.obter_idioma_atual() == "en" else ">> [ESPAÇO]"
+            ui_contexto._texto(surface, prompt_avanco, ui_contexto.fonte_pequena, (241, 196, 15), bottomright=(caixa.right - 4, caixa.bottom - 1), sombra=False)

@@ -81,4 +81,15 @@ LEVEL_DATA = {
         "duracao": 240,
         "dano": 10,
     },
+    "cameos_fundo": [
+        {"id": "faixa_suzaku", "x": 18, "y": 20, "largura": 16, "altura": 10, "cor": (220, 60, 80), "forma": "estandarte", "rotulo": "ROUND 1", "colisao": False},
+        {"id": "estandarte_fake_id", "x": 286, "y": 20, "largura": 14, "altura": 12, "cor": (255, 215, 0), "forma": "cartaz", "rotulo": "FAKE ID", "colisao": False},
+    ],
+    "desafio_estilo": {
+        "tipo": "combo_minimo",
+        "meta": 15,
+        "bonus_pts": 1000,
+        "titulo_pt": "Mestre do Multiverso (Combo 15+)",
+        "titulo_en": "Multiverse Master (Combo 15+)",
+    },
 }

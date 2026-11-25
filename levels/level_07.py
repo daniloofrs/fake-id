@@ -92,5 +92,15 @@ LEVEL_DATA = {
         "duracao": 180,
         "dano": 7,
     },
+    "cameos_fundo": [
+        {"id": "placa_crystal_lake", "x": 20, "y": 20, "largura": 16, "altura": 10, "cor": (130, 95, 65), "forma": "placa", "rotulo": "CRYSTAL LK", "colisao": False},
+        {"id": "abobora_80s", "x": 288, "y": 150, "largura": 10, "altura": 10, "cor": (245, 130, 30), "forma": "lanterna", "rotulo": "31 OUT", "colisao": False},
+    ],
+    "desafio_estilo": {
+        "tipo": "sem_dash",
+        "bonus_pts": 700,
+        "titulo_pt": "Sobrevivente Frio (Sem Dash)",
+        "titulo_en": "Cold Survivor (No Dash)",
+    },
 }
 

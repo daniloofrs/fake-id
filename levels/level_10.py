@@ -86,4 +86,15 @@ LEVEL_DATA = {
         "duracao": 180,
         "dano": 8,
     },
+    "cameos_fundo": [
+        {"id": "placa_10000v", "x": 18, "y": 20, "largura": 14, "altura": 10, "cor": (245, 205, 45), "forma": "placa", "rotulo": "10.000 V", "colisao": False},
+        {"id": "pegada_trex", "x": 286, "y": 148, "largura": 14, "altura": 12, "cor": (85, 100, 75), "forma": "marca", "rotulo": "T-REX", "colisao": False},
+    ],
+    "desafio_estilo": {
+        "tipo": "tempo_alvo",
+        "meta": 50,
+        "bonus_pts": 800,
+        "titulo_pt": "Fuga Jurássica (<50s)",
+        "titulo_en": "Jurassic Escape (<50s)",
+    },
 }

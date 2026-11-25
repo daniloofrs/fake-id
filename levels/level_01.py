@@ -82,4 +82,15 @@ LEVEL_DATA = {
         "duracao": 180,
         "dano": 4,
     },
+    "cameos_fundo": [
+        {"id": "placa_fedra", "x": 18, "y": 20, "largura": 14, "altura": 10, "cor": (140, 150, 120), "forma": "placa", "rotulo": "ZONA Q-01", "colisao": False},
+        {"id": "cartaz_hawaii", "x": 286, "y": 22, "largura": 12, "altura": 14, "cor": (220, 195, 110), "forma": "cartaz", "rotulo": "ALOHA 25", "colisao": False},
+    ],
+    "desafio_estilo": {
+        "tipo": "combo_minimo",
+        "meta": 8,
+        "bonus_pts": 500,
+        "titulo_pt": "Combo Sobrevivente (8+)",
+        "titulo_en": "Survivor Combo (8+)",
+    },
 }

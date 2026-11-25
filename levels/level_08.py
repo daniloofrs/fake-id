@@ -81,4 +81,15 @@ LEVEL_DATA = {
         "duracao": 180,
         "dano": 6,
     },
+    "cameos_fundo": [
+        {"id": "cartaz_paper_st", "x": 20, "y": 20, "largura": 12, "altura": 12, "cor": (235, 140, 165), "forma": "cartaz", "rotulo": "PAPER ST.", "colisao": False},
+        {"id": "pichacao_regra1", "x": 282, "y": 20, "largura": 18, "altura": 10, "cor": (195, 195, 205), "forma": "placa", "rotulo": "REGRA #1", "colisao": False},
+    ],
+    "desafio_estilo": {
+        "tipo": "combo_minimo",
+        "meta": 12,
+        "bonus_pts": 700,
+        "titulo_pt": "Punhos do Subsolo (Combo 12+)",
+        "titulo_en": "Basement Fists (Combo 12+)",
+    },
 }
