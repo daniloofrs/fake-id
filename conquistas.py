@@ -3,20 +3,46 @@ conquistas.py — Sistema de Conquistas 8-Bit e Notificações Toast Retrô.
 Projeto: McLovin: Multiverso 8-Bit.
 """
 
-from dataclasses import dataclass
 import pygame
+import idiomas
 
 LARGURA_LOGICA = 640
 ALTURA_LOGICA = 360
 
 
-@dataclass
 class Conquista:
-    id: str
-    titulo: str
-    descricao: str
-    grau: str  # "bronze", "prata", "ouro"
-    icone: str  # simbolo ASCII ou identificador visual
+    def __init__(self, id: str, titulo: str, descricao: str, grau: str, icone: str) -> None:
+        self.id = id
+        self._titulo = titulo
+        self._descricao = descricao
+        self.grau = grau  # "bronze", "prata", "ouro"
+        self.icone = icone  # simbolo ASCII ou identificador visual
+
+    @property
+    def titulo(self) -> str:
+        chave = f"conq_{self.id}_titulo"
+        trad = idiomas.t(chave)
+        return self._titulo if trad == chave else trad
+
+    @titulo.setter
+    def titulo(self, valor: str) -> None:
+        self._titulo = valor
+
+    @property
+    def descricao(self) -> str:
+        chave = f"conq_{self.id}_desc"
+        trad = idiomas.t(chave)
+        return self._descricao if trad == chave else trad
+
+    @descricao.setter
+    def descricao(self, valor: str) -> None:
+        self._descricao = valor
+
+    def obter_titulo(self) -> str:
+        return self.titulo
+
+    def obter_descricao(self) -> str:
+        return self.descricao
 
 
 # Catálogo canônico de conquistas do McLovin
@@ -169,15 +195,15 @@ class GerenciadorConquistas:
         if c.grau == "ouro":
             cor_borda = (255, 215, 0)
             cor_tag = (255, 230, 80)
-            tag = "★ OURO"
+            tag = f"★ {idiomas.t('conq_grau_ouro')}"
         elif c.grau == "prata":
             cor_borda = (200, 210, 225)
             cor_tag = (220, 230, 245)
-            tag = "◆ PRATA"
+            tag = f"◆ {idiomas.t('conq_grau_prata')}"
         else:
             cor_borda = (205, 127, 50)
             cor_tag = (230, 160, 90)
-            tag = "● BRONZE"
+            tag = f"● {idiomas.t('conq_grau_bronze')}"
 
         # Caixa com efeito holográfico arcade
         caixa = pygame.Rect(x, y, largura_toast, altura_toast)
@@ -186,14 +212,14 @@ class GerenciadorConquistas:
         pygame.draw.rect(surface, (40, 50, 75), caixa.inflate(-2, -2), 1)
 
         # Cabeçalho do Toast
-        txt_cab = f"CONQUISTA DESBLOQUEADA!  [{tag}]"
+        txt_cab = f"{idiomas.t('conq_toast_titulo')}  [{tag}]"
         sombra = fonte.render(txt_cab, False, (0, 0, 0))
         surface.blit(sombra, (x + 7, y + 4))
         texto_h = fonte.render(txt_cab, False, cor_tag)
         surface.blit(texto_h, (x + 6, y + 3))
 
         # Título da conquista
-        txt_tit = c.titulo
+        txt_tit = c.obter_titulo()
         sombra_t = fonte_bold.render(txt_tit, False, (0, 0, 0))
         surface.blit(sombra_t, (x + 7, y + 15))
         texto_t = fonte_bold.render(txt_tit, False, (255, 255, 255))

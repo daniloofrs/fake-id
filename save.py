@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import shutil
 from typing import Any
 
 # Resolução de caminho absoluto ancorado à raiz do projeto
@@ -24,6 +25,27 @@ except ImportError:
 
 
 NOME_ARQUIVO_SAVE = "save.json"
+SLOTS_DISPONIVEIS = (1, 2, 3)
+_slot_ativo = 1
+
+KEYBINDS_PADRAO: dict[str, str] = {
+    "mover_cima": "w",
+    "mover_baixo": "s",
+    "mover_esquerda": "a",
+    "mover_direita": "d",
+    "atacar": "space",
+    "dash": "lshift",
+    "teia": "e",
+    "supremo": "q",
+    "pausar": "escape",
+}
+
+EXTRAS_MCLOVIN_PADRAO: dict[str, bool] = {
+    "cabecao": False,
+    "turbo": False,
+    "espelho": False,
+    "honolulu": False,
+}
 
 CONFIGURACOES_PADRAO: dict[str, Any] = {
     "screenshake": True,
@@ -41,6 +63,8 @@ CONFIGURACOES_PADRAO: dict[str, Any] = {
     "tema_menu": "hollow_knight",
     "estilo_hud": "minimalista",
     "notificacoes_combate": "cinematica",
+    "keybinds": dict(KEYBINDS_PADRAO),
+    "extras_mclovin": dict(EXTRAS_MCLOVIN_PADRAO),
 }
 
 # Recompensas canônicas de fallback (conforme README.md e levels/SCHEMA.md)
@@ -59,16 +83,101 @@ RECOMPENSAS_CANONICAS: dict[int, dict] = {
 }
 
 
-def caminho_save() -> str:
-    """
-    Retorna o caminho do arquivo de save.
-    Utiliza a variável de ambiente FAKEID_SAVE_PATH se definida (para isolamento em testes),
-    caso contrário retorna o caminho absoluto padrão de save.json.
-    """
+def _validar_slot(slot: int | None) -> int:
+    """Valida e normaliza o número do slot (1..3), usando _slot_ativo quando None."""
+    if slot is None:
+        return _slot_ativo
+    try:
+        s = int(slot)
+    except (TypeError, ValueError):
+        return _slot_ativo
+    return max(1, min(3, s))
+
+
+def definir_slot_ativo(slot: int) -> int:
+    """Define o slot ativo global (1, 2 ou 3) e retorna o valor aplicado."""
+    global _slot_ativo
+    _slot_ativo = _validar_slot(slot)
+    return _slot_ativo
+
+
+def obter_slot_ativo() -> int:
+    """Retorna o slot ativo atual (1, 2 ou 3)."""
+    return _slot_ativo
+
+
+def _diretorio_saves() -> str:
+    """Retorna o diretório base para resolução de arquivos de slot."""
     caminho_env = os.environ.get("FAKEID_SAVE_PATH")
     if caminho_env:
+        return os.path.dirname(os.path.abspath(caminho_env))
+    return os.path.dirname(caminho_absoluto(NOME_ARQUIVO_SAVE))
+
+
+def _caminho_slot_direto(slot: int, diretorio: str | None = None) -> str:
+    """Retorna o caminho de save_slot_{slot}.json sem disparar migração."""
+    s = max(1, min(3, int(slot)))
+    nome = f"save_slot_{s}.json"
+    if diretorio is not None:
+        return os.path.join(diretorio, nome)
+    caminho_env = os.environ.get("FAKEID_SAVE_PATH")
+    if caminho_env:
+        return os.path.join(os.path.dirname(os.path.abspath(caminho_env)), nome)
+    return caminho_absoluto(nome)
+
+
+def migrar_save_legado(diretorio: str | None = None) -> bool:
+    """
+    Migra save.json legado para save_slot_1.json de forma não-destrutiva
+    apenas quando nenhum dos 3 slots existir ainda.
+    Retorna True se uma migração foi realizada.
+    """
+    if diretorio is not None:
+        caminho_legado = os.path.join(diretorio, NOME_ARQUIVO_SAVE)
+    else:
+        caminho_env = os.environ.get("FAKEID_SAVE_PATH")
+        if caminho_env:
+            caminho_legado = os.path.join(os.path.dirname(os.path.abspath(caminho_env)), NOME_ARQUIVO_SAVE)
+        else:
+            caminho_legado = caminho_absoluto(NOME_ARQUIVO_SAVE)
+
+    if not os.path.isfile(caminho_legado):
+        return False
+
+    caminhos_slots = [_caminho_slot_direto(s, diretorio=diretorio) for s in SLOTS_DISPONIVEIS]
+    if any(os.path.exists(p) for p in caminhos_slots):
+        return False
+
+    destino = caminhos_slots[0]
+    destino_tmp = destino + ".tmp"
+    try:
+        shutil.copy2(caminho_legado, destino_tmp)
+        os.replace(destino_tmp, destino)
+        return True
+    except Exception:
+        if os.path.exists(destino_tmp):
+            try:
+                os.remove(destino_tmp)
+            except OSError:
+                pass
+        return False
+
+
+def caminho_save(slot: int | None = None, caminho_arquivo: str | None = None) -> str:
+    """
+    Retorna o caminho do arquivo de save.
+    - Se caminho_arquivo for informado explicitamente, retorna-o diretamente.
+    - Se FAKEID_SAVE_PATH estiver definido e slot for None, preserva 100% o comportamento legado.
+    - Caso contrário, resolve save_slot_{slot}.json (com migração não-destrutiva de save.json).
+    """
+    if caminho_arquivo:
+        return caminho_arquivo
+    caminho_env = os.environ.get("FAKEID_SAVE_PATH")
+    if caminho_env and slot is None:
         return caminho_env
-    return caminho_absoluto(NOME_ARQUIVO_SAVE)
+    migrar_save_legado()
+    s = _validar_slot(slot)
+    return _caminho_slot_direto(s)
 
 
 def _obter_recompensa_fase(fase: int) -> dict:
@@ -88,12 +197,33 @@ def _obter_recompensa_fase(fase: int) -> dict:
     return RECOMPENSAS_CANONICAS.get(fase, {})
 
 
-def existe_save() -> bool:
+def _sanitizar_keybinds(raw: Any) -> dict[str, str]:
+    """Sanitiza dicionário de keybinds garantindo todas as ações padrão."""
+    res = dict(KEYBINDS_PADRAO)
+    if isinstance(raw, dict):
+        for acao, padrao in KEYBINDS_PADRAO.items():
+            val = raw.get(acao)
+            if isinstance(val, str) and val.strip():
+                res[acao] = val.strip().lower()
+    return res
+
+
+def _sanitizar_extras_mclovin(raw: Any) -> dict[str, bool]:
+    """Sanitiza dicionário de extras do McLovin garantindo flags booleanas."""
+    res = dict(EXTRAS_MCLOVIN_PADRAO)
+    if isinstance(raw, dict):
+        for chave in EXTRAS_MCLOVIN_PADRAO:
+            if chave in raw:
+                res[chave] = bool(raw[chave])
+    return res
+
+
+def existe_save(slot: int | None = None, caminho_arquivo: str | None = None) -> bool:
     """
     Retorna True se o arquivo existir e contiver JSON válido com a chave 'fase_atual'.
     Retorna False para arquivos inexistentes, vazios ou corrompidos.
     """
-    caminho = caminho_save()
+    caminho = caminho_save(slot=slot, caminho_arquivo=caminho_arquivo)
     if not os.path.isfile(caminho):
         return False
     try:
@@ -104,13 +234,13 @@ def existe_save() -> bool:
         return False
 
 
-def carregar_progresso() -> dict | None:
+def carregar_progresso(slot: int | None = None, caminho_arquivo: str | None = None) -> dict | None:
     """
     Lê e valida o arquivo de save de forma segura.
     Retorna o dicionário com os dados estruturados e sanitizados,
     ou None em caso de ausência, erro de I/O ou corrupção do arquivo.
     """
-    caminho = caminho_save()
+    caminho = caminho_save(slot=slot, caminho_arquivo=caminho_arquivo)
     if not os.path.isfile(caminho):
         return None
 
@@ -193,6 +323,10 @@ def carregar_progresso() -> dict | None:
             configuracoes["estilo_hud"] = str(cfg_raw["estilo_hud"]) if cfg_raw["estilo_hud"] in ("minimalista", "classico") else "minimalista"
         if "notificacoes_combate" in cfg_raw:
             configuracoes["notificacoes_combate"] = str(cfg_raw["notificacoes_combate"]) if cfg_raw["notificacoes_combate"] in ("cinematica", "foco_combate") else "cinematica"
+        if "keybinds" in cfg_raw:
+            configuracoes["keybinds"] = _sanitizar_keybinds(cfg_raw["keybinds"])
+        if "extras_mclovin" in cfg_raw:
+            configuracoes["extras_mclovin"] = _sanitizar_extras_mclovin(cfg_raw["extras_mclovin"])
 
         conquistas_raw = dados.get("conquistas", [])
         if isinstance(conquistas_raw, (list, set, tuple)):
@@ -228,6 +362,8 @@ def salvar_progresso(
     conquistas: list[str] | set[str] | None = None,
     ranks: dict | None = None,
     arcade: dict | None = None,
+    slot: int | None = None,
+    caminho_arquivo: str | None = None,
 ) -> bool:
     """
     Serializa o progresso do jogo usando gravação atômica (.tmp + os.replace).
@@ -265,12 +401,18 @@ def salvar_progresso(
 
     if configuracoes is None:
         cfg_final = dict(CONFIGURACOES_PADRAO)
+        cfg_final["keybinds"] = dict(KEYBINDS_PADRAO)
+        cfg_final["extras_mclovin"] = dict(EXTRAS_MCLOVIN_PADRAO)
     else:
         cfg_final = dict(configuracoes)
+        if "keybinds" in cfg_final:
+            cfg_final["keybinds"] = _sanitizar_keybinds(cfg_final["keybinds"])
+        if "extras_mclovin" in cfg_final:
+            cfg_final["extras_mclovin"] = _sanitizar_extras_mclovin(cfg_final["extras_mclovin"])
 
     save_anterior = None
     if conquistas is None or ranks is None or arcade is None:
-        save_anterior = carregar_progresso()
+        save_anterior = carregar_progresso(slot=slot, caminho_arquivo=caminho_arquivo)
 
     # Preserva conquistas existentes se não foram fornecidas explicitamente
     if conquistas is None:
@@ -309,7 +451,7 @@ def salvar_progresso(
         "arcade": arcade_final,
     }
 
-    caminho = caminho_save()
+    caminho = caminho_save(slot=slot, caminho_arquivo=caminho_arquivo)
     caminho_tmp = caminho + ".tmp"
     diretorio = os.path.dirname(caminho)
     if diretorio:
@@ -334,13 +476,13 @@ def salvar_progresso(
         return False
 
 
-def apagar_save() -> bool:
+def apagar_save(slot: int | None = None, caminho_arquivo: str | None = None) -> bool:
     """
-    Remove save.json e eventuais resquícios de .tmp de forma segura.
+    Remove o arquivo de save alvo e eventuais resquícios de .tmp de forma segura.
     Retorna True se o arquivo não existe mais no disco.
     """
     sucesso = True
-    caminho = caminho_save()
+    caminho = caminho_save(slot=slot, caminho_arquivo=caminho_arquivo)
     caminho_tmp = caminho + ".tmp"
     for p in (caminho, caminho_tmp):
         if os.path.exists(p):
@@ -349,6 +491,78 @@ def apagar_save() -> bool:
             except OSError:
                 sucesso = False
     return sucesso
+
+
+def _calcular_rank_medio(ranks: dict) -> str:
+    """Calcula a letra de rank médio (S/A/B/C/D) a partir do dicionário de ranks por fase."""
+    if not isinstance(ranks, dict) or not ranks:
+        return "-"
+    pesos = {"S": 5, "A": 4, "B": 3, "C": 2, "D": 1}
+    letras = ["", "D", "C", "B", "A", "S"]
+    valores = []
+    for info in ranks.values():
+        if isinstance(info, dict):
+            r = str(info.get("rank", "")).upper()
+            if r in pesos:
+                valores.append(pesos[r])
+    if not valores:
+        return "-"
+    media = round(sum(valores) / len(valores))
+    media = max(1, min(5, media))
+    return letras[media]
+
+
+def _calcular_tempo_total(ranks: dict) -> float:
+    """Soma os tempos registrados por fase em ranks."""
+    if not isinstance(ranks, dict):
+        return 0.0
+    total = 0.0
+    for info in ranks.values():
+        if isinstance(info, dict):
+            val = info.get("tempo_segundos", info.get("tempo", 0.0))
+            if isinstance(val, (int, float)):
+                total += float(val)
+    return round(total, 2)
+
+
+def listar_resumo_slots() -> list[dict]:
+    """
+    Retorna uma lista com o resumo dos 3 slots de save:
+    slot, existe, percentual, tempo_total, rank_medio, mascotes, fase_atual, fragmentos.
+    Executa migração não-destrutiva de save.json legado para o Slot 1 se aplicável.
+    """
+    migrar_save_legado()
+    resumos: list[dict] = []
+    for s in SLOTS_DISPONIVEIS:
+        dados = carregar_progresso(slot=s)
+        if not dados:
+            resumos.append({
+                "slot": s,
+                "existe": False,
+                "percentual": 0,
+                "tempo_total": 0.0,
+                "rank_medio": "-",
+                "mascotes": [],
+                "fase_atual": 1,
+                "fragmentos": 0,
+            })
+            continue
+
+        fases_conc = dados.get("fases_concluidas", [])
+        percentual = max(0, min(100, int(round((len(fases_conc) / 11.0) * 100))))
+        ranks = dados.get("ranks", {})
+        player_data = dados.get("player", {})
+        resumos.append({
+            "slot": s,
+            "existe": True,
+            "percentual": percentual,
+            "tempo_total": _calcular_tempo_total(ranks),
+            "rank_medio": _calcular_rank_medio(ranks),
+            "mascotes": list(player_data.get("mascotes", [])),
+            "fase_atual": int(dados.get("fase_atual", 1)),
+            "fragmentos": int(player_data.get("fragmentos", 0)),
+        })
+    return resumos
 
 
 def reconstruir_atributos_para_fase(fase_desejada: int) -> dict:
@@ -523,14 +737,23 @@ def registrar_recorde_arcade(
     )
 
 
-def carregar_configuracoes() -> dict:
+def carregar_configuracoes(slot: int | None = None) -> dict:
     """
     Carrega as configurações salvas pelo usuário, completando com CONFIGURACOES_PADRAO.
     """
-    prog = carregar_progresso()
+    prog = carregar_progresso(slot=slot)
     cfg = dict(CONFIGURACOES_PADRAO)
+    cfg["keybinds"] = dict(KEYBINDS_PADRAO)
+    cfg["extras_mclovin"] = dict(EXTRAS_MCLOVIN_PADRAO)
     if prog and isinstance(prog.get("configuracoes"), dict):
-        cfg.update(prog["configuracoes"])
+        cfg_salva = dict(prog["configuracoes"])
+        kb = cfg_salva.pop("keybinds", None)
+        ex = cfg_salva.pop("extras_mclovin", None)
+        cfg.update(cfg_salva)
+        if kb is not None:
+            cfg["keybinds"] = _sanitizar_keybinds(kb)
+        if ex is not None:
+            cfg["extras_mclovin"] = _sanitizar_extras_mclovin(ex)
     if cfg.get("tema_menu") not in ("hollow_knight", "cyber_glass"):
         cfg["tema_menu"] = "hollow_knight"
     if cfg.get("estilo_hud") not in ("minimalista", "classico"):
@@ -540,13 +763,22 @@ def carregar_configuracoes() -> dict:
     return cfg
 
 
-def salvar_configuracoes(configuracoes: dict) -> bool:
+def salvar_configuracoes(configuracoes: dict, slot: int | None = None) -> bool:
     """
     Grava o dicionário de configurações atômico preservando o save existente ou criando um novo.
     """
-    prog = carregar_progresso()
+    prog = carregar_progresso(slot=slot)
     cfg_para_salvar = dict(CONFIGURACOES_PADRAO)
-    cfg_para_salvar.update(configuracoes)
+    cfg_para_salvar["keybinds"] = dict(KEYBINDS_PADRAO)
+    cfg_para_salvar["extras_mclovin"] = dict(EXTRAS_MCLOVIN_PADRAO)
+    cfg_in = dict(configuracoes)
+    kb = cfg_in.pop("keybinds", None)
+    ex = cfg_in.pop("extras_mclovin", None)
+    cfg_para_salvar.update(cfg_in)
+    if kb is not None:
+        cfg_para_salvar["keybinds"] = _sanitizar_keybinds(kb)
+    if ex is not None:
+        cfg_para_salvar["extras_mclovin"] = _sanitizar_extras_mclovin(ex)
     if cfg_para_salvar.get("tema_menu") not in ("hollow_knight", "cyber_glass"):
         cfg_para_salvar["tema_menu"] = "hollow_knight"
     if cfg_para_salvar.get("estilo_hud") not in ("minimalista", "classico"):
@@ -563,6 +795,7 @@ def salvar_configuracoes(configuracoes: dict) -> bool:
             conquistas=prog.get("conquistas", []),
             ranks=prog.get("ranks", {}),
             arcade=prog.get("arcade", {}),
+            slot=slot,
         )
     return salvar_progresso(
         fase_atual=1,
@@ -572,6 +805,7 @@ def salvar_configuracoes(configuracoes: dict) -> bool:
         conquistas=[],
         ranks={},
         arcade={},
+        slot=slot,
     )
 
 
