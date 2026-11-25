@@ -30,7 +30,7 @@ if sys.platform == "win32":
         except Exception:
             pass
 
-from player import Player
+from player import Player, aplicar_deadzone_radial
 from enemy import Enemy
 from ui import UI, FALAS_MCLOVIN_FASES
 from mascote import Mascote, ProjetilMascote
@@ -868,6 +868,10 @@ class Jogo:
         self.safe_room_jukebox_idx: int = 0
         self._idx_fala_estranho: int = 0
         self._buffer_scanlines_crt: pygame.Surface | None = None
+        self._cena_mundo: pygame.Surface = pygame.Surface((LARGURA_LOGICA, ALTURA_LOGICA))
+        self._cam_look_x: float = 0.0
+        self._cam_look_y: float = 0.0
+        self._alvos_aim_cache: list = []
         self.pontos_total_campanha: int = 0
         self.gerenciador_codec: GerenciadorCodec = GerenciadorCodec()
         self.sistema_clima: SistemaClima = SistemaClima()
@@ -1466,7 +1470,9 @@ class Jogo:
         # Reseta o jogador para o spawn da fase, restaurando vida = vida_max (com bônus acumulados)
         spawn = self.level_data.get("spawn_jogador", (40, 90))
         self.player.reset_fase(spawn)
-        self.efeitos.iniciar_transicao(direcao="abrir", modo="iris", centro=spawn)
+        self._cam_look_x = 0.0
+        self._cam_look_y = 0.0
+        self.efeitos.iniciar_transicao(direcao="abrir", modo="iris", centro=self.player.rect.center)
         self.estado = ESTADO_FASE
 
     def disparar_rumble(self, fraca: float = 0.5, forte: float = 0.5, duracao_ms: int = 150) -> None:
@@ -1498,6 +1504,78 @@ class Jogo:
             self.iniciar_maratona()
         else:
             self.iniciar_fase(self.fase_atual)
+
+    def reiniciar_fase_rapido(self, pular_codec: bool = True) -> None:
+        """Reinício instantâneo (<0.25s) da fase atual, opcionalmente pulando CardFase e Codec inicial."""
+        self.reiniciar_fase_apos_morte()
+        if pular_codec:
+            if getattr(self, "card_fase", None) is not None:
+                self.card_fase.timer = 0
+            if hasattr(self, "gerenciador_codec") and self.gerenciador_codec is not None:
+                self.gerenciador_codec.ativo = False
+                if hasattr(self.gerenciador_codec, "fila_mensagens"):
+                    self.gerenciador_codec.fila_mensagens.clear()
+                if hasattr(self.gerenciador_codec, "mensagem_atual"):
+                    self.gerenciador_codec.mensagem_atual = None
+            self.dialogo_fase_ativo = False
+            self.timer_fala_fase = 0
+
+    def _obter_alvos_aim_vivos(self) -> list:
+        """Retorna lista reutilizável (zero-alloc) com inimigos e chefes vivos para aim-assist."""
+        cache = getattr(self, "_alvos_aim_cache", None)
+        if cache is None:
+            cache = []
+            self._alvos_aim_cache = cache
+        cache.clear()
+        for ini in getattr(self, "inimigos", ()):
+            if getattr(ini, "ativo", False) and getattr(ini, "vida", 0) > 0:
+                cache.append(ini)
+        chefe = getattr(self, "chefe", None)
+        if chefe is not None and getattr(chefe, "ativo", False) and getattr(chefe, "vida", 0) > 0:
+            cache.append(chefe)
+        campeao = getattr(self, "campeao_horda", None)
+        if campeao is not None and getattr(campeao, "ativo", False) and getattr(campeao, "vida", 0) > 0:
+            cache.append(campeao)
+        return cache
+
+    @staticmethod
+    def _detectar_dispositivo_joystick(nome_joy: str) -> str:
+        """Classifica nome do joystick em 'ps' (PlayStation) ou 'xbox'."""
+        nome_l = str(nome_joy or "").lower()
+        if any(tok in nome_l for tok in ("ps4", "ps5", "dualsense", "dualshock", "playstation", "sony", "wireless controller")):
+            return "ps"
+        return "xbox"
+
+    def _atualizar_dispositivo_por_evento_joy(self, evento: pygame.event.Event) -> None:
+        """Atualiza self.ui.dispositivo_input ('xbox' ou 'ps') com base no joystick do evento."""
+        if not hasattr(self, "ui"):
+            return
+        inst_id = getattr(evento, "instance_id", None)
+        nome_joy = ""
+        for joy in getattr(self, "joysticks", ()):
+            try:
+                if inst_id is None or joy.get_instance_id() == inst_id:
+                    nome_joy = joy.get_name()
+                    break
+            except Exception:
+                continue
+        if not nome_joy and getattr(self, "joysticks", None):
+            try:
+                nome_joy = self.joysticks[0].get_name()
+            except Exception:
+                nome_joy = ""
+        self.ui.dispositivo_input = self._detectar_dispositivo_joystick(nome_joy)
+
+    def calcular_offset_camera(self) -> tuple[int, int]:
+        """Calcula o offset de câmera no mundo (look-ahead <= 3px + screenshake) sem afetar o HUD."""
+        if self.estado != ESTADO_FASE:
+            return (0, 0)
+        lx = max(-3, min(3, round(getattr(self, "_cam_look_x", 0.0))))
+        ly = max(-3, min(3, round(getattr(self, "_cam_look_y", 0.0))))
+        usar_shake = getattr(self, "screenshake_habilitado", True)
+        sh_x = int(self.efeitos.screenshake.offset_x) if usar_shake else 0
+        sh_y = int(self.efeitos.screenshake.offset_y) if usar_shake else 0
+        return (lx + sh_x, ly + sh_y)
 
     def _dispensar_dialogo_fase(self) -> None:
         """Dispensa o diálogo inicial da dimensão e inicia o combate contra as criaturas."""
@@ -2139,6 +2217,8 @@ class Jogo:
 
             elif evento.type == pygame.KEYDOWN:
                 self.menu_idle_timer = 0
+                if hasattr(self, "ui"):
+                    self.ui.dispositivo_input = "kb"
                 mod = getattr(evento, "mod", 0)
                 if evento.key == pygame.K_F11 or (evento.key == pygame.K_RETURN and (mod & pygame.KMOD_ALT)):
                     self.alternar_tela_cheia()
@@ -2397,6 +2477,8 @@ class Jogo:
                         )
                     elif evento.key == pygame.K_q:
                         self.executar_supremo_jogador()
+                    elif evento.key == pygame.K_r:
+                        self.reiniciar_fase_rapido(pular_codec=True)
                     elif evento.key == pygame.K_f:
                         self.executar_habilidade_fake_id()
                     elif evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_z, pygame.K_j, pygame.K_e, pygame.K_ESCAPE):
@@ -2428,7 +2510,9 @@ class Jogo:
                         self.estado = ESTADO_FASE
 
                 elif self.estado == ESTADO_GAMEOVER:
-                    if evento.key in (pygame.K_r, pygame.K_RETURN, pygame.K_SPACE):
+                    if evento.key == pygame.K_r:
+                        self.reiniciar_fase_rapido(pular_codec=True)
+                    elif evento.key in (pygame.K_RETURN, pygame.K_SPACE):
                         self.reiniciar_fase_apos_morte()
                     elif evento.key == pygame.K_ESCAPE:
                         self.modo_maratona = False
@@ -2624,6 +2708,7 @@ class Jogo:
                 self.joysticks = [j for j in self.joysticks if j.get_instance_id() != evento.instance_id]
 
             elif evento.type == pygame.JOYBUTTONDOWN:
+                self._atualizar_dispositivo_por_evento_joy(evento)
                 btn = evento.button
                 # Botão Sul (0: A / X) - Ação principal / Confirmar
                 if btn == 0:
@@ -2706,7 +2791,11 @@ class Jogo:
                         if getattr(self, "dialogo_fase_ativo", False):
                             self._dispensar_dialogo_fase()
                         elif not self.player.atacando and (self.player.cooldown_ataque == 0 or self.player.dash_timer > 0):
-                            self.player.iniciar_ataque(dash_strike=(self.player.dash_timer > 0), obstaculos=self.paredes)
+                            self.player.iniciar_ataque(
+                                dash_strike=(self.player.dash_timer > 0),
+                                obstaculos=self.paredes,
+                                alvos_aim=self._obter_alvos_aim_vivos(),
+                            )
                         else:
                             self.player.buffer_ataque(8)
                     elif self.estado == ESTADO_SELECAO_FASES:
@@ -2839,6 +2928,7 @@ class Jogo:
 
             # D-Pad (Hat) do Gamepad para navegação de menus
             elif evento.type == pygame.JOYHATMOTION:
+                self._atualizar_dispositivo_por_evento_joy(evento)
                 hx, hy = evento.value
                 if self.estado == ESTADO_MENU:
                     opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True, True, True]
@@ -4069,10 +4159,9 @@ class Jogo:
                 try:
                     ax = joy.get_axis(0)
                     ay = joy.get_axis(1)
-                    if abs(ax) > 0.25:
-                        gp_dx += ax
-                    if abs(ay) > 0.25:
-                        gp_dy += ay
+                    dz_x, dz_y = aplicar_deadzone_radial(ax, ay)
+                    gp_dx += dz_x
+                    gp_dy += dz_y
                     if joy.get_numhats() > 0:
                         hx, hy = joy.get_hat(0)
                         gp_dx += float(hx)
@@ -4128,7 +4217,22 @@ class Jogo:
                     estava_atacando = bool(self.player.atacando)
                     self.player.processar_input(teclas, self.paredes, input_gamepad=(gp_dx, gp_dy, gp_atk, gp_dash))
                     self.player.atualizar(self.paredes)
+                    if getattr(self.player, "evento_poeira_frenagem", False):
+                        dx_f, dy_f = self.player.olhando_direcao
+                        self.efeitos.criar_poeira_frenagem(
+                            float(self.player.rect.centerx),
+                            float(self.player.rect.bottom - 1),
+                            -float(dx_f),
+                            -float(dy_f),
+                        )
+                        self.player.evento_poeira_frenagem = False
                     if self.player.atacando and not estava_atacando:
+                        if getattr(self.player, "_direcao_aim_ataque", None) is None and hasattr(self.player, "_buscar_direcao_aim_assist"):
+                            dir_aim = self.player._buscar_direcao_aim_assist(self._obter_alvos_aim_vivos())
+                            if dir_aim is not None:
+                                self.player._direcao_aim_ataque = dir_aim
+                                if hasattr(self.player, "_posicionar_hitbox"):
+                                    self.player._posicionar_hitbox()
                         eh_ds = getattr(self.player, "golpe_dash_strike", False)
                         eh_pesado_swing = getattr(self.player, "golpe_pesado", False)
                         cor_arco = (0, 240, 255) if eh_ds else ((255, 200, 50) if eh_pesado_swing else (240, 245, 255))
@@ -4844,8 +4948,18 @@ class Jogo:
                     self.audio.tocar("som_derrota")
                 self.estado = ESTADO_GAMEOVER
 
-        # 9. Atualização de efeitos visuais e screenshake
+        # 9. Atualização de efeitos visuais, screenshake e look-ahead da câmera (<= 3px)
         self.efeitos.atualizar()
+        v_mov = getattr(self.player, "vetor_movimento", (0.0, 0.0))
+        if v_mov[0] != 0.0 or v_mov[1] != 0.0:
+            alvo_lx = max(-3.0, min(3.0, float(v_mov[0]) * 3.0))
+            alvo_ly = max(-3.0, min(3.0, float(v_mov[1]) * 3.0))
+        else:
+            dx_olho, dy_olho = getattr(self.player, "olhando_direcao", (0, 0))
+            alvo_lx = max(-3.0, min(3.0, float(dx_olho) * 2.0))
+            alvo_ly = max(-3.0, min(3.0, float(dy_olho) * 2.0))
+        self._cam_look_x = max(-3.0, min(3.0, getattr(self, "_cam_look_x", 0.0) + (alvo_lx - getattr(self, "_cam_look_x", 0.0)) * 0.15))
+        self._cam_look_y = max(-3.0, min(3.0, getattr(self, "_cam_look_y", 0.0) + (alvo_ly - getattr(self, "_cam_look_y", 0.0)) * 0.15))
         if self.player.andando:
             self.efeitos.criar_poeira_passos(self.player.rect.centerx, self.player.rect.bottom - 1)
             self.passo_timer += 1
@@ -4870,6 +4984,16 @@ class Jogo:
             self.conquistas.som_pendente = False
 
     def desenhar_cenario_e_entidades(self) -> None:
+        cam_x, cam_y = self.calcular_offset_camera()
+        usar_cena_mundo = (cam_x != 0 or cam_y != 0)
+        tela_orig = self.tela_virtual
+        if usar_cena_mundo:
+            cena = getattr(self, "_cena_mundo", None)
+            if cena is None or cena.get_size() != (LARGURA_LOGICA, ALTURA_LOGICA):
+                cena = pygame.Surface((LARGURA_LOGICA, ALTURA_LOGICA))
+                self._cena_mundo = cena
+            self.tela_virtual = cena
+
         # Fundo (imagem ou cor)
         if self.fundo_imagem:
             self.tela_virtual.blit(self.fundo_imagem, (0, 0))
@@ -5273,6 +5397,14 @@ class Jogo:
         # Efeito de Fenda Dimensional (transição cósmica)
         self.fenda.desenhar(self.tela_virtual)
 
+        if usar_cena_mundo:
+            self.tela_virtual = tela_orig
+            if self.fundo_imagem:
+                self.tela_virtual.blit(self.fundo_imagem, (0, 0))
+            else:
+                self.tela_virtual.fill(self.level_data.get("background_color", (30, 35, 30)))
+            self.tela_virtual.blit(self._cena_mundo, (cam_x, cam_y))
+
         # Card retrô de anúncio da dimensão
         if self.card_fase and self.card_fase.ativo:
             self.card_fase.desenhar(self.tela_virtual, self.ui.fonte_hud, self.ui.fonte_hud_bold)
@@ -5649,25 +5781,22 @@ class Jogo:
             self._buffer_janela_escalada = pygame.Surface((scaled_w, scaled_h))
             self._tamanho_buffer_escalado = (scaled_w, scaled_h)
 
-        # Efeito Retrô CRT Opcional (Scanlines & Arcade Phosphor)
-        if getattr(self, "filtro_crt", "desligado") != "desligado":
-            if getattr(self, "_buffer_scanlines_crt", None) is None or self._buffer_scanlines_crt.get_size() != (LARGURA_LOGICA, ALTURA_LOGICA):
-                self._buffer_scanlines_crt = pygame.Surface((LARGURA_LOGICA, ALTURA_LOGICA), pygame.SRCALPHA)
-                alfa_scan = 38 if self.filtro_crt == "suave" else 65
-                for sy in range(0, ALTURA_LOGICA, 2):
-                    pygame.draw.line(self._buffer_scanlines_crt, (0, 0, 0, alfa_scan), (0, sy), (LARGURA_LOGICA, sy), 1)
-                if self.filtro_crt == "arcade":
-                    pygame.draw.rect(self._buffer_scanlines_crt, (0, 0, 0, 28), (0, 0, LARGURA_LOGICA, ALTURA_LOGICA), 2)
-            self.tela_virtual.blit(self._buffer_scanlines_crt, (0, 0))
-
         pygame.transform.scale(self.tela_virtual, (scaled_w, scaled_h), self._buffer_janela_escalada)
 
-        usar_shake = self.estado == ESTADO_FASE and getattr(self, "screenshake_habilitado", True)
-        sh_x = self.efeitos.screenshake.offset_x * fator if usar_shake else 0
-        sh_y = self.efeitos.screenshake.offset_y * fator if usar_shake else 0
+        # Efeito Retrô CRT Opcional pós-escala (Scanlines & Arcade Phosphor em 1920x1080, mantendo 640x360 limpo)
+        if getattr(self, "filtro_crt", "desligado") != "desligado":
+            if getattr(self, "_buffer_scanlines_crt", None) is None or self._buffer_scanlines_crt.get_size() != (scaled_w, scaled_h):
+                self._buffer_scanlines_crt = pygame.Surface((scaled_w, scaled_h), pygame.SRCALPHA)
+                alfa_scan = 38 if self.filtro_crt == "suave" else 65
+                passo_scan = max(2, fator)
+                for sy in range(0, scaled_h, passo_scan):
+                    pygame.draw.line(self._buffer_scanlines_crt, (0, 0, 0, alfa_scan), (0, sy), (scaled_w, sy), 1)
+                if self.filtro_crt == "arcade":
+                    pygame.draw.rect(self._buffer_scanlines_crt, (0, 0, 0, 28), (0, 0, scaled_w, scaled_h), max(2, fator))
+            self._buffer_janela_escalada.blit(self._buffer_scanlines_crt, (0, 0))
 
-        pos_x = (win_w - scaled_w) // 2 + sh_x
-        pos_y = (win_h - scaled_h) // 2 + sh_y
+        pos_x = (win_w - scaled_w) // 2
+        pos_y = (win_h - scaled_h) // 2
         self.janela.fill((0, 0, 0))
         self.janela.blit(self._buffer_janela_escalada, (pos_x, pos_y))
         pygame.display.flip()
