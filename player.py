@@ -16,8 +16,31 @@ ESCALA_QUARTO_PROLOGO = 1.85 # Fator de proporção visual indoor para o Quarto 
 TAMANHO_HITBOX_ATAQUE = 28
 FORCA_KNOCKBACK = 6.0       # px por passo no instante do impacto
 ATRITO_KNOCKBACK = 0.78     # fator de decaimento por passo
+CORNER_SLIDE_MAX_OVERLAP = 8
+CORNER_SLIDE_NUDGE = 2.2
+DEADZONE_RADIAL_PADRAO = 0.22
+FRAMES_ACELERACAO = 3
+FRAMES_FRENAGEM = 4
+AIM_ASSIST_ANGULO_GRAUS = 22.0
+AIM_ASSIST_ALCANCE = 64.0
+LEAN_ANGULO_GRAUS = 5
 
 _CACHE_SOMBRA_PLAYER: dict[tuple[int, int], pygame.Surface] = {}
+
+
+def aplicar_deadzone_radial(
+    ax: float,
+    ay: float,
+    zona_morta: float = DEADZONE_RADIAL_PADRAO,
+) -> tuple[float, float]:
+    """Aplica deadzone radial ao vetor analógico e reescala suavemente de [zona_morta, 1] para [0, 1]."""
+    mag = math.hypot(ax, ay)
+    if mag < zona_morta or mag <= 0.0 or zona_morta >= 1.0:
+        return (0.0, 0.0)
+    mag_clamped = min(1.0, mag)
+    nova_mag = (mag_clamped - zona_morta) / (1.0 - zona_morta)
+    escala = nova_mag / mag
+    return (ax * escala, ay * escala)
 
 
 def _obter_sombra_player(largura: int, altura: int) -> pygame.Surface:
@@ -108,6 +131,10 @@ class Player:
         self.dash_just_started: bool = False
         self.buffer_dash_timer: int = 0
         self.vetor_movimento: tuple[float, float] = (0.0, 0.0)
+        self._vel_ramp_x: float = 0.0
+        self._vel_ramp_y: float = 0.0
+        self.evento_poeira_frenagem: bool = False
+        self._direcao_aim_ataque: tuple[float, float] | None = None
 
         # Troca Tática de Armas e Habilidade Suprema ("Autoridade Havaiana")
         self.arma_equipada: str | None = None
@@ -136,13 +163,52 @@ class Player:
         self._cache_silhueta_oclusao: dict[tuple[int, int, int], pygame.Surface] = {}
         self._cache_afterimage_dash: dict[tuple[int, tuple[int, int, int], int], pygame.Surface] = {}
         self._cache_hit_flash: dict[tuple[int, int, int], pygame.Surface] = {}
+        self._cache_lean_sprite: dict[tuple[int, int, int, int], pygame.Surface] = {}
         self.fase_atual: int = 1
         self._sprites_armas: dict[str, pygame.Surface] = {}
         self.timer_rosto_anim: int = 0
 
     # ------------------------------------------------------------------ movimento
+    def _tentar_corner_slide(
+        self,
+        parede: pygame.Rect,
+        eixo: str,
+        paredes: list[pygame.Rect],
+    ) -> None:
+        """Aplica corner nudge quando há sobreposição rasa (<= 8 px) e espaço adjacente livre."""
+        if eixo == "x":
+            overlap_a = self.rect.bottom - parede.top
+            overlap_b = parede.bottom - self.rect.top
+            if 0 < overlap_a <= CORNER_SLIDE_MAX_OVERLAP and overlap_a <= overlap_b:
+                nudge = -CORNER_SLIDE_NUDGE
+            elif 0 < overlap_b <= CORNER_SLIDE_MAX_OVERLAP:
+                nudge = CORNER_SLIDE_NUDGE
+            else:
+                return
+            novo_y = self.y + nudge
+            teste = self.rect.copy()
+            teste.centery = round(novo_y)
+            if not any(teste.colliderect(p) for p in paredes):
+                self.y = novo_y
+                self.rect.centery = teste.centery
+        else:
+            overlap_a = self.rect.right - parede.left
+            overlap_b = parede.right - self.rect.left
+            if 0 < overlap_a <= CORNER_SLIDE_MAX_OVERLAP and overlap_a <= overlap_b:
+                nudge = -CORNER_SLIDE_NUDGE
+            elif 0 < overlap_b <= CORNER_SLIDE_MAX_OVERLAP:
+                nudge = CORNER_SLIDE_NUDGE
+            else:
+                return
+            novo_x = self.x + nudge
+            teste = self.rect.copy()
+            teste.centerx = round(novo_x)
+            if not any(teste.colliderect(p) for p in paredes):
+                self.x = novo_x
+                self.rect.centerx = teste.centerx
+
     def _mover(self, mx: float, my: float, paredes: list[pygame.Rect]) -> None:
-        """Desloca resolvendo colisões separadamente em X e Y."""
+        """Desloca resolvendo colisões separadamente em X e Y, com corner-sliding em quinas rasas."""
         if abs(self.x - self.rect.centerx) > 1.5:
             self.x = float(self.rect.centerx)
         if abs(self.y - self.rect.centery) > 1.5:
@@ -150,6 +216,7 @@ class Player:
         if mx != 0.0:
             self.x += mx
             self.rect.centerx = round(self.x)
+            colidiu_x = None
             for parede in paredes:
                 if self.rect.colliderect(parede):
                     if mx > 0:
@@ -157,10 +224,14 @@ class Player:
                     else:
                         self.rect.left = parede.right
                     self.x = float(self.rect.centerx)
+                    colidiu_x = parede
+            if colidiu_x is not None and (my == 0.0 or self.dash_timer > 0):
+                self._tentar_corner_slide(colidiu_x, "x", paredes)
 
         if my != 0.0:
             self.y += my
             self.rect.centery = round(self.y)
+            colidiu_y = None
             for parede in paredes:
                 if self.rect.colliderect(parede):
                     if my > 0:
@@ -168,6 +239,36 @@ class Player:
                     else:
                         self.rect.top = parede.bottom
                     self.y = float(self.rect.centery)
+                    colidiu_y = parede
+            if colidiu_y is not None and (mx == 0.0 or self.dash_timer > 0):
+                self._tentar_corner_slide(colidiu_y, "y", paredes)
+
+    def _atualizar_rampa_velocidade(self, alvo_x: float, alvo_y: float) -> tuple[float, float]:
+        """Atualiza micro-rampa de aceleração (3f), frenagem (4f) e pivot snap com flag de poeira."""
+        rx, ry = self._vel_ramp_x, self._vel_ramp_y
+        if alvo_x != 0.0 or alvo_y != 0.0:
+            mag_atual = math.hypot(rx, ry)
+            if mag_atual > 0.0 and (rx * alvo_x + ry * alvo_y) < -0.1:
+                if mag_atual >= 0.45:
+                    self.evento_poeira_frenagem = True
+                rx, ry = 0.0, 0.0
+            passo = 1.0 / FRAMES_ACELERACAO
+        else:
+            passo = 1.0 / FRAMES_FRENAGEM
+
+        diff_x = alvo_x - rx
+        diff_y = alvo_y - ry
+        dist = math.hypot(diff_x, diff_y)
+        if dist <= passo + 1e-6 or dist == 0.0:
+            rx, ry = alvo_x, alvo_y
+        else:
+            escala = passo / dist
+            rx += diff_x * escala
+            ry += diff_y * escala
+
+        self._vel_ramp_x = rx
+        self._vel_ramp_y = ry
+        return (rx, ry)
 
     def processar_input(
         self,
@@ -198,6 +299,8 @@ class Player:
         if _tecla(pygame.K_d) or _tecla(pygame.K_RIGHT):
             dx += 1.0
 
+        self.evento_poeira_frenagem = False
+
         gp_ataque = False
         gp_dash = False
         if input_gamepad is not None:
@@ -206,6 +309,7 @@ class Player:
                 gp_dash = gp_dsh
             else:
                 gp_dx, gp_dy, gp_atk = input_gamepad[:3]
+            gp_dx, gp_dy = aplicar_deadzone_radial(gp_dx, gp_dy, DEADZONE_RADIAL_PADRAO)
             dx += gp_dx
             dy += gp_dy
             gp_ataque = gp_atk
@@ -222,8 +326,10 @@ class Player:
                 self.olhando_direita = dx > 0
 
         if dx != 0.0 and dy != 0.0:
-            dx *= 0.7071
-            dy *= 0.7071
+            mag_in = math.hypot(dx, dy)
+            if mag_in > 1.0:
+                dx /= mag_in
+                dy /= mag_in
 
         # Resincroniza ponto flutuante se rect foi alterado externamente
         if abs(self.x - self.rect.centerx) > 1.5:
@@ -232,6 +338,7 @@ class Player:
             self.y = float(self.rect.centery)
 
         self.vetor_movimento = (dx, dy)
+        ramp_dx, ramp_dy = self._atualizar_rampa_velocidade(dx, dy)
 
         # Acionamento da Esquiva / Dash com Input Buffer
         quer_dash = _tecla(pygame.K_LSHIFT) or _tecla(pygame.K_RSHIFT) or _tecla(pygame.K_k) or gp_dash
@@ -260,8 +367,8 @@ class Player:
             if getattr(self, "perfect_dash_timer", 0) > 0:
                 fator_vel += 0.15
             vel_atual = self.vel * 2.0 * fator_vel
-            mov_x = dx * vel_atual + self.kb_vx
-            mov_y = dy * vel_atual + self.kb_vy
+            mov_x = ramp_dx * vel_atual + self.kb_vx
+            mov_y = ramp_dy * vel_atual + self.kb_vy
 
         self._mover(mov_x, mov_y, paredes)
 
@@ -339,16 +446,63 @@ class Player:
         return True
 
     # ------------------------------------------------------------------ combate
+    def _buscar_direcao_aim_assist(
+        self,
+        alvos_aim: list | tuple | None,
+    ) -> tuple[float, float] | None:
+        """Retorna direção unitária ao alvo mais próximo no cone frontal (±22°, alcance 64 px)."""
+        if not alvos_aim:
+            return None
+        fx, fy = self.olhando_direcao
+        mag_f = math.hypot(fx, fy)
+        if mag_f <= 0.0:
+            fnx, fny = 1.0, 0.0
+        else:
+            fnx, fny = fx / mag_f, fy / mag_f
+
+        cos_limite = math.cos(math.radians(AIM_ASSIST_ANGULO_GRAUS))
+        melhor_dist = AIM_ASSIST_ALCANCE + 1e-6
+        melhor_dir: tuple[float, float] | None = None
+        cx, cy = float(self.rect.centerx), float(self.rect.centery)
+
+        for alvo in alvos_aim:
+            if hasattr(alvo, "vivo") and not alvo.vivo:
+                continue
+            if hasattr(alvo, "vida") and alvo.vida <= 0:
+                continue
+            if isinstance(alvo, pygame.Rect):
+                tx, ty = float(alvo.centerx), float(alvo.centery)
+            elif hasattr(alvo, "rect"):
+                tx, ty = float(alvo.rect.centerx), float(alvo.rect.centery)
+            elif isinstance(alvo, (tuple, list)) and len(alvo) >= 2:
+                tx, ty = float(alvo[0]), float(alvo[1])
+            elif hasattr(alvo, "x") and hasattr(alvo, "y"):
+                tx, ty = float(alvo.x), float(alvo.y)
+            else:
+                continue
+
+            vx, vy = tx - cx, ty - cy
+            dist = math.hypot(vx, vy)
+            if dist <= 0.0 or dist > AIM_ASSIST_ALCANCE:
+                continue
+            ux, uy = vx / dist, vy / dist
+            if (fnx * ux + fny * uy) >= cos_limite and dist < melhor_dist:
+                melhor_dist = dist
+                melhor_dir = (ux, uy)
+
+        return melhor_dir
+
     def iniciar_ataque(
         self,
         dash_strike: bool = False,
         obstaculos: list[pygame.Rect] | None = None,
+        alvos_aim: list | tuple | None = None,
     ) -> None:
         """
         Ativa o estado de ataque com a animação expressiva do Nano Banana:
         - Combo de socos fluido: golpe 1 -> 2 -> 3 (Finalizador Pesado / Wall Splat).
         - Dash-Strike: atacar durante o Dash converte o impulso em investida expandida.
-        - Micro-lunge ofensivo respeitando colisões de parede.
+        - Micro-lunge ofensivo respeitando colisões de parede e aim-assist cônico opcional.
         """
         self.atacando = True
         self.tempo_ataque = 10
@@ -370,13 +524,18 @@ class Player:
             or ("Martelo de Thor" in self.itens)
         )
 
-        # Micro-lunge ofensivo seguro (sem atravessar obstáculos sólidos)
+        # Micro-lunge ofensivo seguro (com aim-assist cônico ±22°, 64 px quando alvos_aim é informado)
+        self._direcao_aim_ataque = self._buscar_direcao_aim_assist(alvos_aim)
         avanco = 4.5 if self.golpe_dash_strike else (3.5 if self.golpe_pesado else 2.0)
-        dx_dir, dy_dir = self.olhando_direcao
-        mag_dir = math.hypot(dx_dir, dy_dir)
-        if mag_dir > 0 and avanco > 0:
+        if self._direcao_aim_ataque is not None:
+            ux, uy = self._direcao_aim_ataque
+        else:
+            dx_dir, dy_dir = self.olhando_direcao
+            mag_dir = math.hypot(dx_dir, dy_dir)
+            ux, uy = (dx_dir / mag_dir, dy_dir / mag_dir) if mag_dir > 0 else (0.0, 0.0)
+        if (ux != 0.0 or uy != 0.0) and avanco > 0:
             obs_lunge = obstaculos if obstaculos is not None else getattr(self, "_ultimas_paredes", [])
-            self._mover((dx_dir / mag_dir) * avanco, (dy_dir / mag_dir) * avanco, obs_lunge or [])
+            self._mover(ux * avanco, uy * avanco, obs_lunge or [])
 
         if self.golpe_pesado:
             self.escala_x = 1.28  # Squash & stretch enérgico (skill game-feel)
@@ -422,7 +581,8 @@ class Player:
         return box
 
     def _posicionar_hitbox(self) -> None:
-        dir_x, dir_y = self.olhando_direcao
+        aim_dir = getattr(self, "_direcao_aim_ataque", None)
+        dir_x, dir_y = aim_dir if aim_dir is not None else self.olhando_direcao
         # Área de ataque ampliada para 640x360: base 40x40 px (com Lâmina do Caos 56x56 px)
         if self.arma_equipada is not None:
             tamanho = 56 if self.arma_equipada == "lamina" else 40
@@ -516,6 +676,7 @@ class Player:
             if self.tempo_ataque <= 0:
                 self.atacando = False
                 self.golpe_dash_strike = False
+                self._direcao_aim_ataque = None
                 self.hitbox_ataque = pygame.Rect(0, 0, 0, 0)
             else:
                 self._posicionar_hitbox()
@@ -765,6 +926,10 @@ class Player:
         self.dash_just_started = False
         self.buffer_dash_timer = 0
         self.vetor_movimento = (0.0, 0.0)
+        self._vel_ramp_x = 0.0
+        self._vel_ramp_y = 0.0
+        self.evento_poeira_frenagem = False
+        self._direcao_aim_ataque = None
         self.sombras_dash.clear()
         self.supremo_timer = 0
         self.cooldown_fake_id = 0
@@ -817,6 +982,42 @@ class Player:
             cache[chave] = surf_flash
         return surf_flash
 
+    def _obter_angulo_lean(self) -> int:
+        """Retorna ângulo discreto de inclinação (-5°/+5°/0°) conforme velocidade horizontal."""
+        vx = self._vel_ramp_x
+        if abs(vx) < 0.15 and self.dash_timer > 0:
+            vx = self.dash_vx
+        if vx > 0.15:
+            return -LEAN_ANGULO_GRAUS
+        if vx < -0.15:
+            return LEAN_ANGULO_GRAUS
+        return 0
+
+    def _obter_sprite_lean_cache(
+        self,
+        img_base: pygame.Surface,
+        w_dest: int,
+        h_dest: int,
+        angulo: int,
+    ) -> pygame.Surface:
+        """Retorna sprite escalado e inclinado (-5°/0°/+5°) em cache (zero-alloc pós-warmup)."""
+        if angulo == 0 and img_base.get_width() == w_dest and img_base.get_height() == h_dest:
+            return img_base
+        chave = (id(img_base), w_dest, h_dest, angulo)
+        cache = self._cache_lean_sprite
+        surf = cache.get(chave)
+        if surf is None:
+            if len(cache) >= 128:
+                cache.clear()
+            base = (
+                img_base
+                if (img_base.get_width() == w_dest and img_base.get_height() == h_dest)
+                else pygame.transform.scale(img_base, (w_dest, h_dest))
+            )
+            surf = pygame.transform.rotate(base, angulo) if angulo != 0 else base
+            cache[chave] = surf
+        return surf
+
     # ------------------------------------------------------------------ desenho
     def desenhar(self, surface: pygame.Surface) -> None:
         """
@@ -855,12 +1056,11 @@ class Player:
                     nw, nh = img_base.get_width(), img_base.get_height()
 
                 # Efeito clássico de dano estilo Minecraft: silhueta vermelha em cache
+                angulo_lean = self._obter_angulo_lean()
                 if self.hit_flash_timer > 0:
                     img_final = self._obter_hit_flash_cache(img_base, nw, nh)
-                elif tem_escala:
-                    img_final = pygame.transform.scale(img_base, (nw, nh))
                 else:
-                    img_final = img_base
+                    img_final = self._obter_sprite_lean_cache(img_base, nw, nh, angulo_lean)
 
                 surface.blit(img_final, img_final.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1)))
             else:
