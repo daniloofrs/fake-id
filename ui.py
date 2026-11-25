@@ -263,6 +263,8 @@ class UI:
         self._ultimo_combo_hud: int = 0
         self._timer_pop_combo_hud: int = 0
         self._surf_hud_barra: pygame.Surface = pygame.Surface((LARGURA, 46), pygame.SRCALPHA)
+        self._surf_prompt_diegetico: pygame.Surface = pygame.Surface((220, 24), pygame.SRCALPHA)
+        self._surf_hud_dojo: pygame.Surface = pygame.Surface((188, 76), pygame.SRCALPHA)
         self._cache_sombras_ui: dict[tuple[int, int, int, int], pygame.Surface] = {}
         self._cache_retrato_mclovin: dict[str, pygame.Surface] = {}
         self._retrato_mclovin_panico_24: pygame.Surface | None = None
@@ -948,6 +950,39 @@ class UI:
         return sp
 
     # ------------------------------------------------------------------ utilitários
+    def _t_seguro(
+        self,
+        chave: str,
+        fallback_pt: str,
+        fallback_en: str | None = None,
+        idioma: str | None = None,
+        **kwargs: Any,
+    ) -> str:
+        """Consulta segura ao módulo idiomas com fallback garantido para PT/EN."""
+        lang = (idioma or idiomas.obter_idioma_atual() or "pt").strip().lower()
+        if lang not in ("pt", "en"):
+            lang = "pt"
+        texto = None
+        try:
+            mapa = getattr(idiomas, "TEXTOS", {})
+            if isinstance(mapa, dict):
+                texto = mapa.get(lang, {}).get(chave)
+            if texto is None and idioma is None:
+                cand = idiomas.t(chave, **kwargs)
+                if cand != chave:
+                    return cand
+        except Exception:
+            texto = None
+
+        if texto is None:
+            texto = fallback_en if (lang == "en" and fallback_en is not None) else fallback_pt
+        if kwargs:
+            try:
+                return texto.format(**kwargs)
+            except Exception:
+                return texto
+        return texto
+
     def _texto(
         self,
         surface: pygame.Surface,
@@ -2676,19 +2711,28 @@ class UI:
         estilo_hud: str | None = None,
         notificacoes_combate: str | None = None,
         tela_cheia: bool = True,
+        mapeamento_controles: dict[str, str] | None = None,
+        acao_aguardando_tecla: str | None = None,
     ) -> None:
-        """Tela de configurações com suporte a abas, áudio e acessibilidade."""
+        """Tela de configurações com suporte a 4 abas (Jogo, Áudio, Acessibilidade e Controles)."""
         surface.fill((12, 14, 22))
         pygame.draw.rect(surface, (45, 65, 100), (4, 4, LARGURA - 8, ALTURA - 8), 1)
 
         # Cabeçalho Superior
-        self._texto(surface, "CONFIGURAÇÕES" if idioma == "pt" else "SETTINGS",
-                    self.fonte_grande, AMARELO, center=(LARGURA // 2, 24))
+        titulo_cfg = self._t_seguro("cfg_titulo", "CONFIGURAÇÕES", "SETTINGS", idioma=idioma)
+        self._texto(surface, titulo_cfg, self.fonte_grande, AMARELO, center=(LARGURA // 2, 24))
 
-        # Abas
-        abas = ["JOGO", "ÁUDIO", "ACESSIBILIDADE"] if idioma == "pt" else ["GAMEPLAY", "AUDIO", "ACCESSIBILITY"]
-        pos_x_abas = [44, 214, 384]
-        larguras_abas = [150, 150, 212]
+        # 4 Abas
+        abas = (
+            [
+                self._t_seguro("cfg_aba_jogo", "JOGO", "GAMEPLAY", idioma=idioma),
+                self._t_seguro("cfg_aba_audio", "ÁUDIO", "AUDIO", idioma=idioma),
+                self._t_seguro("cfg_aba_acess", "ACESSIBILIDADE", "ACCESSIBILITY", idioma=idioma),
+                self._t_seguro("cfg_aba_controles", "CONTROLES", "CONTROLS", idioma=idioma),
+            ]
+        )
+        pos_x_abas = [28, 156, 284, 478]
+        larguras_abas = [120, 120, 186, 134]
         y_aba = 50
 
         for i, nome_aba in enumerate(abas):
@@ -2704,12 +2748,20 @@ class UI:
                 cor_txt_aba = (130, 140, 160)
             self._texto(surface, nome_aba, self.fonte_hud_bold, cor_txt_aba, center=r_aba.center)
 
+        txt_ligado = self._t_seguro("cfg_ligado", "LIGADO", "ON", idioma=idioma)
+        txt_desligado = self._t_seguro("cfg_desligado", "DESLIGADO", "OFF", idioma=idioma)
+        txt_voltar = self._t_seguro("cfg_voltar", "VOLTAR", "BACK", idioma=idioma)
+
         # Montagem dos itens conforme a aba ativa
         if aba_config == 0:
             # Aba JOGO
-            txt_crt = ("OFF" if filtro_crt == "desligado" else "SMOOTH" if filtro_crt == "suave" else "ARCADE TUBE") if idioma == "en" else \
-                      ("DESLIGADO" if filtro_crt == "desligado" else "SUAVE" if filtro_crt == "suave" else "ARCADE TUBÃO")
-            txt_clima = ("ON" if clima_ativo else "OFF") if idioma == "en" else ("LIGADO" if clima_ativo else "DESLIGADO")
+            if filtro_crt == "desligado":
+                txt_crt = self._t_seguro("cfg_crt_desligado", "DESLIGADO", "OFF", idioma=idioma)
+            elif filtro_crt == "suave":
+                txt_crt = self._t_seguro("cfg_crt_suave", "SUAVE", "SMOOTH", idioma=idioma)
+            else:
+                txt_crt = self._t_seguro("cfg_crt_arcade", "ARCADE TUBÃO", "ARCADE TUBE", idioma=idioma)
+            txt_clima = txt_ligado if clima_ativo else txt_desligado
             tema_atual = tema_menu if tema_menu is not None else getattr(self, "tema_menu", "hollow_knight")
             txt_tema = "HOLLOW KNIGHT" if tema_atual == "hollow_knight" else "CYBER-GLASS"
             hud_atual = estilo_hud if estilo_hud is not None else getattr(self, "estilo_hud", "minimalista")
@@ -2719,40 +2771,67 @@ class UI:
             txt_notif = ("CINEMATIC" if notif_atual == "cinematica" else "COMBAT FOCUS") if idioma == "en" else \
                         ("CINEMÁTICA" if notif_atual == "cinematica" else "FOCO EM COMBATE")
             itens = [
-                ("SCREENSHAKE" if idioma == "en" else "TREMOR DE TELA",
-                 ("ON" if screenshake_ativo else "OFF") if idioma == "en" else ("LIGADO" if screenshake_ativo else "DESLIGADO")),
-                ("GAMEPAD RUMBLE" if idioma == "en" else "VIBRAÇÃO GAMEPAD",
-                 ("ON" if vibracao_ativa else "OFF") if idioma == "en" else ("LIGADO" if vibracao_ativa else "DESLIGADO")),
-                ("SPEEDRUN TIMER" if idioma == "en" else "CRONÔMETRO SPEEDRUN",
-                 ("ON" if speedrun_ativo else "OFF") if idioma == "en" else ("LIGADO" if speedrun_ativo else "DESLIGADO")),
-                ("RETRO CRT FILTER" if idioma == "en" else "FILTRO RETRÔ CRT", txt_crt),
-                ("DYNAMIC WEATHER" if idioma == "en" else "CLIMA DINÂMICO", txt_clima),
+                (self._t_seguro("cfg_screenshake", "TREMOR DE TELA", "SCREENSHAKE", idioma=idioma),
+                 txt_ligado if screenshake_ativo else txt_desligado),
+                (self._t_seguro("cfg_vibracao", "VIBRAÇÃO GAMEPAD", "GAMEPAD RUMBLE", idioma=idioma),
+                 txt_ligado if vibracao_ativa else txt_desligado),
+                (self._t_seguro("cfg_speedrun", "CRONÔMETRO SPEEDRUN", "SPEEDRUN TIMER", idioma=idioma),
+                 txt_ligado if speedrun_ativo else txt_desligado),
+                (self._t_seguro("cfg_crt", "FILTRO RETRÔ CRT", "RETRO CRT FILTER", idioma=idioma), txt_crt),
+                (self._t_seguro("cfg_clima", "CLIMA DINÂMICO", "DYNAMIC WEATHER", idioma=idioma), txt_clima),
                 ("MENU THEME" if idioma == "en" else "TEMA DO MENU", txt_tema),
                 ("HUD STYLE" if idioma == "en" else "ESTILO DO HUD", txt_hud),
                 ("COMBAT ALERTS" if idioma == "en" else "NOTIFICAÇÕES DE COMBATE", txt_notif),
-                ("FULLSCREEN" if idioma == "en" else "TELA CHEIA",
-                 ("ON (F11)" if tela_cheia else "OFF (F11)") if idioma == "en" else ("LIGADO (F11)" if tela_cheia else "DESLIGADO (F11)")),
-                ("BACK" if idioma == "en" else "VOLTAR", ""),
+                (self._t_seguro("cfg_tela_cheia", "TELA CHEIA", "FULLSCREEN", idioma=idioma),
+                 f"{txt_ligado} (F11)" if tela_cheia else f"{txt_desligado} (F11)"),
+                (txt_voltar, ""),
             ]
         elif aba_config == 1:
             # Aba ÁUDIO
             itens = [
-                ("MASTER VOLUME" if idioma == "en" else "VOLUME GERAL", f"{round(volume_geral * 100)}%"),
-                ("MUSIC VOLUME" if idioma == "en" else "VOLUME MÚSICA", f"{round(volume_bgm * 100)}%"),
-                ("SFX VOLUME" if idioma == "en" else "VOLUME EFEITOS", f"{round(volume_sfx * 100)}%"),
-                ("BACK" if idioma == "en" else "VOLTAR", ""),
+                (self._t_seguro("cfg_vol_geral", "VOLUME GERAL", "MASTER VOLUME", idioma=idioma), f"{round(volume_geral * 100)}%"),
+                (self._t_seguro("cfg_vol_bgm", "VOLUME MÚSICA", "MUSIC VOLUME", idioma=idioma), f"{round(volume_bgm * 100)}%"),
+                (self._t_seguro("cfg_vol_sfx", "VOLUME EFEITOS", "SFX VOLUME", idioma=idioma), f"{round(volume_sfx * 100)}%"),
+                (txt_voltar, ""),
             ]
-        else:
+        elif aba_config == 2:
             # Aba ACESSIBILIDADE
             txt_idioma = "PORTUGUÊS" if idioma == "pt" else "ENGLISH"
-            txt_assist = ("OFF" if assist_mode == "desligado" else "-25% DMG" if assist_mode == "leve" else "-50% DMG") if idioma == "en" else \
-                         ("DESLIGADO" if assist_mode == "desligado" else "-25% DANO" if assist_mode == "leve" else "-50% DANO")
+            if assist_mode == "desligado":
+                txt_assist = self._t_seguro("cfg_assist_desligado", "DESLIGADO", "OFF", idioma=idioma)
+            elif assist_mode == "leve":
+                txt_assist = self._t_seguro("cfg_assist_leve", "-25% DANO", "-25% DAMAGE", idioma=idioma)
+            else:
+                txt_assist = self._t_seguro("cfg_assist_max", "-50% DANO", "-50% DAMAGE", idioma=idioma)
             itens = [
-                ("LANGUAGE" if idioma == "en" else "IDIOMA (LANGUAGE)", txt_idioma),
-                ("COLORBLIND" if idioma == "en" else "MODO DALTÔNICO", modo_daltonico.upper()),
-                ("ASSIST MODE" if idioma == "en" else "ASSISTÊNCIA", txt_assist),
-                ("BACK" if idioma == "en" else "VOLTAR", ""),
+                (self._t_seguro("cfg_idioma", "IDIOMA / LANGUAGE", "LANGUAGE / IDIOMA", idioma=idioma), txt_idioma),
+                (self._t_seguro("cfg_daltonico", "PALETA DALTONISMO", "COLORBLIND MODE", idioma=idioma), modo_daltonico.upper()),
+                (self._t_seguro("cfg_assist", "ASSIST MODE", "ASSIST MODE", idioma=idioma), txt_assist),
+                (txt_voltar, ""),
             ]
+        else:
+            # Aba CONTROLES (aba_config == 3)
+            mapa_ctrl = mapeamento_controles if isinstance(mapeamento_controles, dict) else {}
+            acoes_controles = [
+                ("atacar", "ATACAR", "ATTACK"),
+                ("dash", "ESQUIVA (DASH)", "DASH"),
+                ("supremo", "GOLPE SUPREMO", "ULTIMATE"),
+                ("arma", "TROCAR ARMA", "SWITCH WEAPON"),
+                ("fake_id", "FAKE ID (ESPECIAL)", "FAKE ID (SPECIAL)"),
+                ("teia", "TEIA DO ARANHA", "SPIDER WEB"),
+            ]
+            itens = []
+            for acao_id, rot_pt, rot_en in acoes_controles:
+                label = rot_en if idioma == "en" else rot_pt
+                if acao_aguardando_tecla == acao_id:
+                    val_tecla = "[PRESS KEY...]" if idioma == "en" else "[PRESSIONE TECLA...]"
+                else:
+                    raw = mapa_ctrl.get(acao_id)
+                    val_str = str(raw).strip() if raw else self.rotulo_acao(acao_id)
+                    val_tecla = f"[{val_str.upper()}]"
+                itens.append((label, val_tecla))
+            itens.append(("RESET DEFAULTS" if idioma == "en" else "RESTAURAR PADRÃO", ""))
+            itens.append((txt_voltar, ""))
 
         y_base = 74 if aba_config == 0 else 84
         espaco_itens = 22 if aba_config == 0 else 28
@@ -2765,11 +2844,30 @@ class UI:
                 self._texto(surface, "►", self.fonte_hud_bold, CIANO, midright=(54, y))
             self._texto(surface, titulo, self.fonte_hud_bold, cor, midleft=(64, y))
             if val:
-                cor_val = VERDE if val in ("LIGADO", "ON", "100%", "75%") else (220, 100, 100) if val in ("DESLIGADO", "OFF", "0%") else CIANO
+                if "PRESS" in val or "PRESSIONE" in val:
+                    cor_val = AMARELO if (tick // 10) % 2 == 0 else BRANCO
+                elif val in (txt_ligado, "LIGADO", "ON", "100%", "75%"):
+                    cor_val = VERDE
+                elif val in (txt_desligado, "DESLIGADO", "OFF", "0%"):
+                    cor_val = (220, 100, 100)
+                else:
+                    cor_val = CIANO
                 self._texto(surface, val, self.fonte_hud_bold, cor_val, midright=(576, y))
 
         # Rodapé
-        rodape_str = "Q/E: Abas   W/S: Mover   ESPAÇO: Alternar   ESC: Voltar" if idioma == "pt" else "Q/E: Tabs   W/S: Move   SPACE: Toggle   ESC: Back"
+        if aba_config == 3:
+            rodape_str = (
+                "Q/E: Tabs   W/S: Move   ENTER: Rebind   ESC: Back"
+                if idioma == "en"
+                else "Q/E: Abas   W/S: Mover   ENTER: Remapear   ESC: Voltar"
+            )
+        else:
+            rodape_str = self._t_seguro(
+                "cfg_rodape",
+                "Q/E: Abas   W/S: Mover   ESPAÇO: Alternar   ESC: Voltar",
+                "Q/E: Tabs   W/S: Move   SPACE: Toggle   ESC: Back",
+                idioma=idioma,
+            )
         self._texto(surface, rodape_str, self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
 
     def desenhar_codice(
@@ -3592,7 +3690,13 @@ class UI:
         surface.fill((10, 14, 24))
         pygame.draw.rect(surface, (45, 65, 100), (4, 4, LARGURA - 8, ALTURA - 8), 1)
 
-        self._texto(surface, "SCORECARD MULTIVERSAL", self.fonte_grande, AMARELO, center=(LARGURA // 2, 16))
+        self._texto(
+            surface,
+            self._t_seguro("scorecard_titulo", "SCORECARD MULTIVERSAL", "MULTIVERSE SCORECARD"),
+            self.fonte_grande,
+            AMARELO,
+            center=(LARGURA // 2, 16),
+        )
 
         # Duas colunas amplas para as 11 fases (640x360)
         y_ini = 54
@@ -3624,10 +3728,19 @@ class UI:
         tt = rank_geral.get("tempo_total_formatado", "00:00.00")
         pt = rank_geral.get("pontos_total", 0)
 
-        self._texto(surface, f"RANK FINAL: {rf}", self.fonte_grande, cor_rf, midleft=(painel_rank.x + 16, painel_rank.centery))
-        self._texto(surface, f"TEMPO TOTAL: {tt}   |   PTS: {pt}", self.fonte_hud_bold, BRANCO, midright=(painel_rank.right - 16, painel_rank.centery))
+        lbl_rf = self._t_seguro("scorecard_rank_final", "RANK FINAL", "FINAL RANK")
+        lbl_tt = self._t_seguro("scorecard_tempo_total", "TEMPO", "TIME")
+        lbl_pts = self._t_seguro("scorecard_pontos", "PTS", "PTS")
+        self._texto(surface, f"{lbl_rf}: {rf}", self.fonte_grande, cor_rf, midleft=(painel_rank.x + 16, painel_rank.centery))
+        self._texto(surface, f"{lbl_tt}: {tt}   |   {lbl_pts}: {pt}", self.fonte_hud_bold, BRANCO, midright=(painel_rank.right - 16, painel_rank.centery))
 
-        self._texto(surface, "[ENTER / ESPAÇO] Continuar", self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
+        self._texto(
+            surface,
+            self._t_seguro("scorecard_continuar", "[ENTER / ESPAÇO] Continuar", "[ENTER / SPACE] Continue"),
+            self.fonte_hud_bold,
+            (130, 150, 180),
+            center=(LARGURA // 2, 334),
+        )
 
     _FRASES_GAMEOVER_DIMENSAO: dict[int, tuple[str, str]] = {
         1: ("Esporos não aceitam identidade falsa do Havaí.", "Spores don't accept fake Hawaii IDs."),
@@ -5796,3 +5909,365 @@ class UI:
         if alfa_fade > 0 and getattr(self, "_surf_fade_abertura", None) is not None:
             self._surf_fade_abertura.set_alpha(max(0, min(255, alfa_fade)))
             surface.blit(self._surf_fade_abertura, (0, 0))
+
+    # ------------------------------------------------------------------ Sprint 3: Save Slots, Extras, Dojo & Diegetic Prompts
+    @staticmethod
+    def _formatar_tempo_slot(tempo_val: Any) -> str:
+        """Formata segundos ou string já formatada para HH:MM:SS / MM:SS."""
+        if isinstance(tempo_val, str) and tempo_val.strip():
+            return tempo_val.strip()
+        try:
+            total_seg = max(0, int(float(tempo_val or 0)))
+        except (TypeError, ValueError):
+            total_seg = 0
+        horas = total_seg // 3600
+        minutos = (total_seg % 3600) // 60
+        segundos = total_seg % 60
+        if horas > 0:
+            return f"{horas:02d}:{minutos:02d}:{segundos:02d}"
+        return f"{minutos:02d}:{segundos:02d}"
+
+    def desenhar_slots_save(
+        self,
+        surface: pygame.Surface,
+        slots_info: list[dict[str, Any] | None] | tuple[dict[str, Any] | None, ...] | None,
+        slot_selecionado: int = 0,
+        tick: int = 0,
+        idioma: str | None = None,
+    ) -> None:
+        """Modal '3 Carteiras de Identidade' (Save Slots) com %, tempo total, rank médio e mascotes."""
+        lang = (idioma or idiomas.obter_idioma_atual() or "pt").strip().lower()
+        self._overlay(surface, (6, 10, 20, 225))
+        pygame.draw.rect(surface, (36, 54, 88), (6, 6, LARGURA - 12, ALTURA - 12), 1, border_radius=6)
+
+        titulo = self._t_seguro("slots_titulo", "3 CARTEIRAS DE IDENTIDADE", "3 FAKE ID SAVE SLOTS", idioma=lang)
+        subtitulo = self._t_seguro(
+            "slots_subtitulo",
+            "SELECIONE UMA IDENTIDADE DO HAVAÍ",
+            "SELECT A HAWAII DRIVER'S LICENSE",
+            idioma=lang,
+        )
+        self._texto(surface, titulo, self.fonte_grande, AMARELO, center=(LARGURA // 2, 24))
+        self._texto(surface, subtitulo, self.fonte_pequena, CIANO, center=(LARGURA // 2, 44))
+
+        lista_slots = list(slots_info) if slots_info is not None else []
+        while len(lista_slots) < 3:
+            lista_slots.append(None)
+
+        largura_card = 184
+        altura_card = 216
+        gap = 16
+        x_inicial = (LARGURA - (largura_card * 3 + gap * 2)) // 2
+        y_base = 70
+
+        for idx in range(3):
+            dados = lista_slots[idx] if isinstance(lista_slots[idx], dict) else {}
+            selecionado = (idx == slot_selecionado)
+            x = x_inicial + idx * (largura_card + gap)
+            y = y_base - (4 if selecionado else 0)
+            card = pygame.Rect(x, y, largura_card, altura_card)
+
+            sombra = self._obter_sombra_arredondada(card.width, card.height, 110 if selecionado else 60, 7)
+            surface.blit(sombra, (card.x + 2, card.y + 4))
+
+            ocupado = bool(
+                dados.get("ocupado")
+                or dados.get("existe")
+                or dados.get("tem_save")
+                or (dados.get("progresso_pct", 0) or 0) > 0
+                or (dados.get("fase_atual", 0) or 0) > 0
+            )
+
+            cor_fundo = (16, 26, 46) if selecionado else (12, 18, 32)
+            cor_borda = AMARELO if selecionado else (42, 62, 96)
+            pygame.draw.rect(surface, cor_fundo, card, border_radius=7)
+            pygame.draw.rect(surface, cor_borda, card, 2 if selecionado else 1, border_radius=7)
+
+            # Faixa estilo Carteira do Havaí
+            faixa = pygame.Rect(card.x + 2, card.y + 2, card.width - 4, 24)
+            pygame.draw.rect(surface, (24, 58, 98) if selecionado else (18, 32, 56), faixa, border_top_left_radius=6, border_top_right_radius=6)
+            pygame.draw.line(surface, CIANO if selecionado else (50, 75, 115), (card.x + 4, faixa.bottom), (card.right - 4, faixa.bottom), 1)
+
+            self._texto(surface, f"FAKE ID #{idx + 1}", self.fonte_hud_bold, AMARELO if selecionado else BRANCO, midleft=(card.x + 10, faixa.centery))
+
+            if ocupado:
+                pct_val = dados.get("progresso_pct", dados.get("porcentagem", dados.get("pct", 0)))
+                try:
+                    pct_num = max(0.0, min(100.0, float(pct_val or 0)))
+                except (TypeError, ValueError):
+                    pct_num = 0.0
+                self._texto(surface, f"{pct_num:.0f}%", self.fonte_hud_bold, VERDE, midright=(card.right - 10, faixa.centery))
+
+                # Barra de progresso do save
+                barra_bg = pygame.Rect(card.x + 12, faixa.bottom + 12, card.width - 24, 6)
+                pygame.draw.rect(surface, (22, 32, 52), barra_bg, border_radius=3)
+                fill_w = int((barra_bg.width * pct_num) / 100.0)
+                if fill_w > 0:
+                    pygame.draw.rect(surface, CIANO, (barra_bg.x, barra_bg.y, fill_w, barra_bg.height), border_radius=3)
+
+                tempo_str = self._formatar_tempo_slot(dados.get("tempo_total", dados.get("tempo", 0)))
+                rank_medio = str(dados.get("rank_medio", dados.get("rank", "-")) or "-").upper()
+                cor_rank = AMARELO if rank_medio == "S" else VERDE if rank_medio == "A" else CIANO if rank_medio == "B" else BRANCO
+
+                mascotes_raw = dados.get("mascotes", [])
+                if isinstance(mascotes_raw, (list, tuple, set)):
+                    mascotes_lista = [str(m) for m in mascotes_raw if m]
+                    mascotes_txt = ", ".join(mascotes_lista[:2]) + (f" +{len(mascotes_lista) - 2}" if len(mascotes_lista) > 2 else "")
+                    if not mascotes_txt:
+                        mascotes_txt = "0/4"
+                else:
+                    mascotes_txt = str(mascotes_raw or "0/4")
+
+                lbl_tempo = "TIME" if lang == "en" else "TEMPO"
+                lbl_rank = "AVG RANK" if lang == "en" else "RANK MÉDIO"
+                lbl_masc = "MASCOTS" if lang == "en" else "MASCOTES"
+
+                y_info = barra_bg.bottom + 20
+                self._texto(surface, lbl_tempo, self.fonte_pequena, CINZA, topleft=(card.x + 12, y_info))
+                self._texto(surface, tempo_str, self.fonte_hud_bold, BRANCO, topright=(card.right - 12, y_info - 1))
+
+                y_info += 28
+                self._texto(surface, lbl_rank, self.fonte_pequena, CINZA, topleft=(card.x + 12, y_info))
+                self._texto(surface, rank_medio, self.fonte_media, cor_rank, topright=(card.right - 12, y_info - 3))
+
+                y_info += 30
+                self._texto(surface, lbl_masc, self.fonte_pequena, CINZA, topleft=(card.x + 12, y_info))
+                self._texto(surface, mascotes_txt, self.fonte_pequena, AMARELO, topleft=(card.x + 12, y_info + 15))
+
+                acao_txt = "[ENTER] CONTINUE" if lang == "en" else "[ENTER] CARREGAR"
+                self._texto(surface, acao_txt, self.fonte_pequena, CIANO if selecionado else CINZA, center=(card.centerx, card.bottom - 16))
+            else:
+                vazio_lbl = "EMPTY" if lang == "en" else "VAZIO"
+                self._texto(surface, vazio_lbl, self.fonte_pequena, CINZA, midright=(card.right - 10, faixa.centery))
+                msg_vazio = "EMPTY FAKE ID" if lang == "en" else "CARTEIRA EM BRANCO"
+                self._texto(surface, msg_vazio, self.fonte_hud_bold, (145, 160, 185), center=(card.centerx, card.centery - 8))
+                novo_lbl = "[ENTER] NEW GAME" if lang == "en" else "[ENTER] NOVA CAMPANHA"
+                self._texto(surface, novo_lbl, self.fonte_pequena, AMARELO if selecionado else CINZA, center=(card.centerx, card.centery + 18))
+
+        rodape = (
+            "[A/D] Select   [ENTER] Load   [DEL] Erase   [ESC] Back"
+            if lang == "en"
+            else "[A/D] Selecionar   [ENTER] Carregar   [DEL] Apagar   [ESC] Voltar"
+        )
+        self._texto(surface, rodape, self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
+
+    def desenhar_extras_mclovin(
+        self,
+        surface: pygame.Surface,
+        extras: dict[str, bool] | list[Any] | None,
+        selecionado: int = 0,
+        desbloqueado: bool | dict[str, bool] | set[str] | list[str] = True,
+        tick: int = 0,
+        idioma: str | None = None,
+    ) -> None:
+        """Painel 'Extras do McLovin': Cabeção, Turbo 1.35x (trava Hall da Fama), Espelho e Festa em Honolulu."""
+        lang = (idioma or idiomas.obter_idioma_atual() or "pt").strip().lower()
+        self._overlay(surface, (8, 10, 22, 228))
+        pygame.draw.rect(surface, (45, 65, 100), (6, 6, LARGURA - 12, ALTURA - 12), 1, border_radius=6)
+
+        titulo = "McLOVIN'S EXTRAS" if lang == "en" else "EXTRAS DO McLOVIN"
+        self._texto(surface, titulo, self.fonte_grande, AMARELO, center=(LARGURA // 2, 24))
+
+        # Normaliza estado de ativação dos 4 extras
+        estado_extras: dict[str, bool] = {}
+        if isinstance(extras, dict):
+            for k, v in extras.items():
+                estado_extras[str(k).strip().lower()] = bool(v)
+        elif isinstance(extras, (list, tuple, set)):
+            for item in extras:
+                if isinstance(item, dict):
+                    chave = str(item.get("id") or item.get("nome") or "").strip().lower()
+                    if chave:
+                        estado_extras[chave] = bool(item.get("ativo", False))
+                else:
+                    estado_extras[str(item).strip().lower()] = True
+
+        definicoes = [
+            (
+                ("cabecao", "cabeção", "big_head"),
+                "BIG HEAD" if lang == "en" else "Cabeção",
+                "Enlarges McLovin's head in all dimensions." if lang == "en" else "Deixa a cabeça do McLovin gigante nas fases.",
+                False,
+            ),
+            (
+                ("turbo", "turbo_135", "turbo 1.35x"),
+                "Turbo 1.35x",
+                "1.35x game speed." if lang == "en" else "Velocidade de jogo acelerada em 1.35x.",
+                True,
+            ),
+            (
+                ("espelho", "mirror"),
+                "MIRROR MODE" if lang == "en" else "Espelho",
+                "Mirrors the arena horizontally." if lang == "en" else "Inverte horizontalmente toda a arena.",
+                False,
+            ),
+            (
+                ("honolulu", "festa_honolulu", "festa em honolulu", "festa"),
+                "HONOLULU PARTY" if lang == "en" else "Festa em Honolulu",
+                "Confetti and neon party glow." if lang == "en" else "Confetes festivos e clima neon de formatura.",
+                False,
+            ),
+        ]
+
+        y_ini = 64
+        row_h = 52
+        row_gap = 8
+
+        for idx, (aliases, nome, desc, trava_hall) in enumerate(definicoes):
+            y = y_ini + idx * (row_h + row_gap)
+            rect = pygame.Rect(48, y, LARGURA - 96, row_h)
+            sel = (idx == selecionado)
+
+            if isinstance(desbloqueado, bool):
+                item_desbloq = desbloqueado
+            elif isinstance(desbloqueado, dict):
+                item_desbloq = any(bool(desbloqueado.get(a, False)) for a in aliases)
+            elif isinstance(desbloqueado, (set, list, tuple)):
+                norm_set = {str(x).strip().lower() for x in desbloqueado}
+                item_desbloq = any(a in norm_set for a in aliases)
+            else:
+                item_desbloq = bool(desbloqueado)
+
+            ativo = any(estado_extras.get(a, False) for a in aliases)
+
+            sombra = self._obter_sombra_arredondada(rect.width, rect.height, 80 if sel else 40, 6)
+            surface.blit(sombra, (rect.x + 2, rect.y + 3))
+
+            cor_bg = (20, 34, 60) if sel else (13, 20, 34)
+            cor_bd = AMARELO if sel else (38, 56, 86)
+            pygame.draw.rect(surface, cor_bg, rect, border_radius=6)
+            pygame.draw.rect(surface, cor_bd, rect, 2 if sel else 1, border_radius=6)
+
+            if sel:
+                self._texto(surface, "►", self.fonte_hud_bold, CIANO, midleft=(rect.x + 10, rect.centery))
+
+            x_txt = rect.x + 28
+            self._texto(surface, nome, self.fonte_hud_bold, BRANCO if item_desbloq else CINZA, topleft=(x_txt, rect.y + 8))
+            self._texto(surface, desc, self.fonte_pequena, (165, 180, 205) if item_desbloq else (100, 110, 125), topleft=(x_txt, rect.y + 27))
+
+            if trava_hall:
+                aviso_txt = "LOCKS HALL OF FAME" if lang == "en" else "TRAVA HALL DA FAMA"
+                badge_w = self.fonte_pequena.size(aviso_txt)[0] + 12
+                badge_r = pygame.Rect(rect.right - badge_w - 86, rect.y + 7, badge_w, 16)
+                pygame.draw.rect(surface, (65, 22, 22), badge_r, border_radius=4)
+                pygame.draw.rect(surface, VERMELHO, badge_r, 1, border_radius=4)
+                self._texto(surface, aviso_txt, self.fonte_pequena, (255, 165, 150), center=badge_r.center, sombra=False)
+
+            if not item_desbloq:
+                pill_txt = "LOCKED" if lang == "en" else "BLOQUEADO"
+                cor_pill = (160, 110, 110)
+            elif ativo:
+                pill_txt = "ON" if lang == "en" else "LIGADO"
+                cor_pill = VERDE
+            else:
+                pill_txt = "OFF" if lang == "en" else "DESLIGADO"
+                cor_pill = (140, 150, 170)
+
+            pill_r = pygame.Rect(rect.right - 78, rect.centery - 10, 66, 20)
+            pygame.draw.rect(surface, (10, 16, 28), pill_r, border_radius=4)
+            pygame.draw.rect(surface, cor_pill, pill_r, 1, border_radius=4)
+            self._texto(surface, pill_txt, self.fonte_pequena, cor_pill, center=pill_r.center, sombra=False)
+
+        if desbloqueado is False:
+            aviso_lock = (
+                "BEAT THE CAMPAIGN ONCE TO UNLOCK EXTRAS"
+                if lang == "en"
+                else "ZERE A CAMPANHA PARA DESBLOQUEAR OS EXTRAS"
+            )
+            self._texto(surface, aviso_lock, self.fonte_pequena, AMARELO, center=(LARGURA // 2, 308))
+
+        rodape = (
+            "W/S: Select   SPACE/ENTER: Toggle   ESC: Back"
+            if lang == "en"
+            else "W/S: Selecionar   ESPAÇO/ENTER: Alternar   ESC: Voltar"
+        )
+        self._texto(surface, rodape, self.fonte_hud_bold, (130, 150, 180), center=(LARGURA // 2, 334))
+
+    def desenhar_prompt_diegetico(
+        self,
+        surface: pygame.Surface,
+        x: int | float,
+        y: int | float,
+        texto: str,
+        alpha: int = 255,
+    ) -> None:
+        """Renderiza prompt diegético 14px acima do McLovin com alpha suave e zero-alloc pós-warmup."""
+        alpha_clamped = max(0, min(255, int(alpha)))
+        if alpha_clamped <= 0 or not texto:
+            return
+
+        txt_str = str(texto)
+        tw, th = self.fonte_pequena.size(txt_str)
+        pw = max(24, tw + 14)
+        ph = max(16, th + 6)
+
+        buf = getattr(self, "_surf_prompt_diegetico", None)
+        if buf is None or buf.get_width() < pw or buf.get_height() < ph:
+            buf = pygame.Surface((max(pw, 220), max(ph, 24)), pygame.SRCALPHA)
+            self._surf_prompt_diegetico = buf
+
+        sub_rect = pygame.Rect(0, 0, pw, ph)
+        buf.fill((0, 0, 0, 0))
+        pygame.draw.rect(buf, (10, 16, 30, 220), sub_rect, border_radius=5)
+        pygame.draw.rect(buf, (0, 230, 255, 255), sub_rect, 1, border_radius=5)
+        self._texto(buf, txt_str, self.fonte_pequena, BRANCO, center=sub_rect.center, sombra=True)
+
+        buf.set_alpha(alpha_clamped)
+        dest_x = int(round(x)) - pw // 2
+        dest_y = int(round(y)) - 14 - ph // 2
+        surface.blit(buf, (dest_x, dest_y), area=sub_rect)
+
+    def desenhar_hud_dojo(
+        self,
+        surface: pygame.Surface,
+        ultimo_hit: int | float,
+        dps: float,
+        combo: int,
+        arma_atual: str,
+        tick: int = 0,
+        idioma: str | None = None,
+    ) -> None:
+        """HUD compacto da arena de treino (Dojo 'Boneco Havaiano') com zero-alloc pós-warmup."""
+        lang = (idioma or idiomas.obter_idioma_atual() or "pt").strip().lower()
+        buf = getattr(self, "_surf_hud_dojo", None)
+        if buf is None:
+            buf = pygame.Surface((188, 76), pygame.SRCALPHA)
+            self._surf_hud_dojo = buf
+
+        buf.fill((0, 0, 0, 0))
+        w, h = buf.get_size()
+        painel = pygame.Rect(0, 0, w, h)
+        pygame.draw.rect(buf, (10, 16, 28, 218), painel, border_radius=6)
+        pygame.draw.rect(buf, (0, 210, 240, 230), painel, 1, border_radius=6)
+
+        cabecalho = "DOJO • HAWAIIAN DUMMY" if lang == "en" else "DOJO • BONECO HAVAIANO"
+        self._texto(buf, cabecalho, self.fonte_pequena, AMARELO, center=(w // 2, 11), sombra=False)
+        pygame.draw.line(buf, (38, 62, 98), (8, 20), (w - 8, 20), 1)
+
+        lbl_hit = "LAST HIT:" if lang == "en" else "ÚLTIMO HIT:"
+        lbl_dps = "DPS:"
+        lbl_combo = "COMBO:"
+        lbl_arma = "WEAPON:" if lang == "en" else "ARMA:"
+
+        try:
+            hit_val = f"{float(ultimo_hit):.0f}"
+        except (TypeError, ValueError):
+            hit_val = str(ultimo_hit)
+        try:
+            dps_val = f"{float(dps):.1f}"
+        except (TypeError, ValueError):
+            dps_val = str(dps)
+
+        self._texto(buf, lbl_hit, self.fonte_pequena, CINZA, topleft=(8, 24), sombra=False)
+        self._texto(buf, hit_val, self.fonte_pequena, BRANCO, topright=(92, 24), sombra=False)
+
+        self._texto(buf, lbl_dps, self.fonte_pequena, CINZA, topleft=(100, 24), sombra=False)
+        self._texto(buf, dps_val, self.fonte_pequena, CIANO, topright=(w - 8, 24), sombra=False)
+
+        self._texto(buf, lbl_combo, self.fonte_pequena, CINZA, topleft=(8, 40), sombra=False)
+        self._texto(buf, f"{int(combo)}x", self.fonte_pequena, VERDE if int(combo) > 0 else BRANCO, topright=(92, 40), sombra=False)
+
+        self._texto(buf, lbl_arma, self.fonte_pequena, CINZA, topleft=(8, 56), sombra=False)
+        self._texto(buf, str(arma_atual or "-"), self.fonte_pequena, AMARELO, topright=(w - 8, 56), sombra=False)
+
+        surface.blit(buf, (LARGURA - w - 8, 8))
