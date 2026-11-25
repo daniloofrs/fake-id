@@ -141,6 +141,14 @@ class Player:
         self.energia_supremo: float = 0.0
         self.supremo_timer: int = 0
 
+        # Sprint 2: Quick-Swap Cancel, Just-Frame Deflect e Febre Havaiana
+        self.duracao_ataque: int = 10
+        self.quick_swap_ativo: bool = False
+        self.quick_swap_cd: int = 0
+        self._golpe_quick_swap: bool = False
+        self.combo_atual: int = 0
+        self._febre_havaiana_forcar: bool = False
+
         # Habilidade Ativa de Assinatura ('I AM MCLOVIN!')
         self.cooldown_fake_id: int = 0
         self.cooldown_fake_id_max: int = 900  # 15s a 60 FPS
@@ -366,6 +374,8 @@ class Player:
                 fator_vel += 0.30
             if getattr(self, "perfect_dash_timer", 0) > 0:
                 fator_vel += 0.15
+            if self.febre_havaiana_ativa:
+                fator_vel += 0.12
             vel_atual = self.vel * 2.0 * fator_vel
             mov_x = ramp_dx * vel_atual + self.kb_vx
             mov_y = ramp_dy * vel_atual + self.kb_vy
@@ -505,10 +515,18 @@ class Player:
         - Micro-lunge ofensivo respeitando colisões de parede e aim-assist cônico opcional.
         """
         self.atacando = True
-        self.tempo_ataque = 10
+        self.duracao_ataque = 10
+        self.tempo_ataque = self.duracao_ataque
         self.golpe_dash_strike = bool(dash_strike)
         if self.golpe_dash_strike:
             self.dash_timer = min(self.dash_timer, 2)
+
+        usando_quick_swap = getattr(self, "quick_swap_ativo", False)
+        if usando_quick_swap:
+            self.quick_swap_ativo = False
+            self._golpe_quick_swap = True
+        else:
+            self._golpe_quick_swap = False
 
         # Progressão de combo de golpes melee (1 -> 2 -> 3)
         if self.timer_combo_golpe > 0:
@@ -527,6 +545,8 @@ class Player:
         # Micro-lunge ofensivo seguro (com aim-assist cônico ±22°, 64 px quando alvos_aim é informado)
         self._direcao_aim_ataque = self._buscar_direcao_aim_assist(alvos_aim)
         avanco = 4.5 if self.golpe_dash_strike else (3.5 if self.golpe_pesado else 2.0)
+        if usando_quick_swap:
+            avanco *= 1.20
         if self._direcao_aim_ataque is not None:
             ux, uy = self._direcao_aim_ataque
         else:
@@ -551,6 +571,10 @@ class Player:
             self.cooldown_ataque = 8
         else:
             self.cooldown_ataque = 22
+        if self.febre_havaiana_ativa:
+            self.cooldown_ataque = max(2, self.cooldown_ataque - 2)
+        if usando_quick_swap:
+            self.cooldown_ataque = max(2, round(self.cooldown_ataque * 0.80))
 
         self.inimigos_atingidos.clear()
         self._posicionar_hitbox()
@@ -580,6 +604,14 @@ class Player:
         )
         return box
 
+    def esta_em_just_frame_deflect(self) -> bool:
+        """Retorna True nos primeiros 3 frames do ataque (janela de Just-Frame Deflect)."""
+        return bool(self.atacando and self.tempo_ataque >= getattr(self, "duracao_ataque", 10) - 2)
+
+    def registrar_just_frame_deflect(self) -> None:
+        """Recompensa um Just-Frame Deflect zerando o cooldown_ataque."""
+        self.cooldown_ataque = 0
+
     def _posicionar_hitbox(self) -> None:
         aim_dir = getattr(self, "_direcao_aim_ataque", None)
         dir_x, dir_y = aim_dir if aim_dir is not None else self.olhando_direcao
@@ -590,6 +622,8 @@ class Player:
             tamanho = 56 if "Lâmina do Caos" in self.itens else 40
         if getattr(self, "golpe_dash_strike", False):
             tamanho = round(tamanho * 1.25)
+        if getattr(self, "_golpe_quick_swap", False):
+            tamanho = round(tamanho * 1.20)
         hitbox = pygame.Rect(0, 0, tamanho, tamanho)
 
         # Ancoragem com sobreposição: cobre a frente e a área de contato a queima-roupa
@@ -649,6 +683,7 @@ class Player:
         if chave in self.inimigos_atingidos:
             return False
         self.inimigos_atingidos.add(chave)
+        self.combo_atual = getattr(self, "combo_atual", 0) + 1
         self.timer_rosto_anim = 35
         if not self.golpe_pesado and self.combo_golpe_atual == 1:
             self.escala_x = 1.14
@@ -676,6 +711,7 @@ class Player:
             if self.tempo_ataque <= 0:
                 self.atacando = False
                 self.golpe_dash_strike = False
+                self._golpe_quick_swap = False
                 self._direcao_aim_ataque = None
                 self.hitbox_ataque = pygame.Rect(0, 0, 0, 0)
             else:
@@ -683,6 +719,9 @@ class Player:
 
         if self.cooldown_ataque > 0:
             self.cooldown_ataque -= 1
+
+        if getattr(self, "quick_swap_cd", 0) > 0:
+            self.quick_swap_cd -= 1
 
         if self.invulneravel_timer > 0:
             self.invulneravel_timer -= 1
@@ -778,11 +817,24 @@ class Player:
         for s in self.sombras_dash:
             s["cor"] = (255, 215, 0)
 
+    @property
+    def febre_havaiana_ativa(self) -> bool:
+        """Retorna True quando o combo atual atinge 10+ acertos (estado 'Febre Havaiana')."""
+        return bool(getattr(self, "_febre_havaiana_forcar", False) or getattr(self, "combo_atual", 0) >= 10)
+
+    @febre_havaiana_ativa.setter
+    def febre_havaiana_ativa(self, valor: bool) -> None:
+        self._febre_havaiana_forcar = bool(valor)
+        if not valor:
+            self.combo_atual = 0
+
     def ganhar_energia_supremo(self, valor: float) -> float:
         """Acumula energia para a Habilidade Suprema (0 a 100). O Fake ID gera +50% de bônus."""
         if valor <= 0.0:
             return self.energia_supremo
         mult = 1.5 if self.obter_tipo_arma() == "fake_id" else 1.0
+        if self.febre_havaiana_ativa:
+            mult *= 1.15
         self.energia_supremo = min(100.0, round(self.energia_supremo + float(valor) * mult, 4))
         return self.energia_supremo
 
@@ -856,6 +908,8 @@ class Player:
 
         dano_final = max(1, round(dano_base * (1.0 - min(self.resistencia, 0.60))))
         self.vida = max(0, self.vida - dano_final)
+        self.combo_atual = 0
+        self._febre_havaiana_forcar = False
         self.invulneravel_timer = 55
         self.hit_flash_timer = 12  # Flash vermelho estilo Minecraft
         self.escala_x = 0.80  # Squash no impacto
@@ -934,6 +988,11 @@ class Player:
         self.supremo_timer = 0
         self.cooldown_fake_id = 0
         self.timer_anim_fake_id = 0
+        self.quick_swap_ativo = False
+        self.quick_swap_cd = 0
+        self._golpe_quick_swap = False
+        self.combo_atual = 0
+        self._febre_havaiana_forcar = False
         if self.arma_equipada is not None and self.arma_equipada not in self.obter_armas_disponiveis():
             self.arma_equipada = None
 
@@ -1133,7 +1192,12 @@ class Player:
         return armas
 
     def alternar_arma(self) -> str:
-        """Alterna ciclicamente entre as armas desbloqueadas e retorna a nova arma ativa."""
+        """
+        Alterna ciclicamente entre as armas desbloqueadas e retorna a nova arma ativa.
+        Quick-Swap Cancel: se acionado no fim do ataque (0 < tempo_ataque <= 4) ou durante
+        cooldown_ataque > 0 (respeitando quick_swap_cd de 35 frames), zera cooldown_ataque,
+        preserva timer_combo_golpe e ativa bônus de +20% velocidade/alcance no próximo golpe.
+        """
         disponiveis = self.obter_armas_disponiveis()
         atual = self.obter_tipo_arma()
         if atual in disponiveis:
@@ -1141,6 +1205,17 @@ class Player:
         else:
             idx = 0
         self.arma_equipada = disponiveis[idx]
+
+        em_janela_cancel = (0 < self.tempo_ataque <= 4) or (self.cooldown_ataque > 0)
+        if em_janela_cancel and getattr(self, "quick_swap_cd", 0) <= 0:
+            self.quick_swap_ativo = True
+            self.quick_swap_cd = 35
+            self.cooldown_ataque = 0
+            if self.atacando:
+                self.atacando = False
+                self.tempo_ataque = 0
+                self.hitbox_ataque = pygame.Rect(0, 0, 0, 0)
+
         return self.arma_equipada
 
     def obter_tipo_arma(self) -> str:

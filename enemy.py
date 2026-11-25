@@ -130,6 +130,7 @@ class Enemy:
         self.vy_kb: float = 0.0
         self.stun_timer: int = 0
         self.timer_confuso_fake_id: int = 0
+        self.evento_carimbada_civica: dict | None = None
         self.evento_wall_splat: dict | None = None
 
         # Janela segura de materialização dimensional no spawn de reforços
@@ -655,17 +656,49 @@ class Enemy:
         if empurrao_x or empurrao_y:
             self._mover_e_colidir(empurrao_x, empurrao_y, paredes)
 
+    def aplicar_carimbada_civica(
+        self,
+        qtd: int,
+        golpe_pesado: bool = False,
+        dash_strike: bool = False,
+    ) -> tuple[int, bool]:
+        """
+        Carimbada Cívica: ao atingir inimigo atordoado (stun_timer > 0) ou confuso
+        (timer_confuso_fake_id > 0) com golpe pesado/dash-strike ou com HP <= 35%:
+        - Comuns: 1.8x de dano (execução instantânea se HP <= 35%).
+        - Campeões Alfa / Boss: +25% de dano.
+        Retorna (dano_ajustado, ocorreu_carimbada).
+        """
+        em_estado_vulneravel = (
+            getattr(self, "stun_timer", 0) > 0
+            or getattr(self, "timer_confuso_fake_id", 0) > 0
+        )
+        hp_baixo = self.vida <= self.vida_max * 0.35
+        if not (em_estado_vulneravel and (golpe_pesado or dash_strike or hp_baixo)):
+            return qtd, False
+
+        eh_campeao_ou_boss = (self.tipo == "shadow_mclovin") or getattr(self, "eh_campeao_alfa", False)
+        if eh_campeao_ou_boss:
+            dano_final = round(qtd * 1.25)
+        elif hp_baixo:
+            dano_final = max(round(qtd * 1.8), self.vida)
+        else:
+            dano_final = round(qtd * 1.8)
+        return dano_final, True
+
     def tomar_dano(
         self,
         qtd: int,
         knockback_vetor: tuple[float, float] = (0.0, 0.0),
         paredes: list[pygame.Rect] | None = None,
         golpe_pesado: bool = False,
-    ) -> None:
+        dash_strike: bool = False,
+    ) -> bool:
         """
         Aplica dano ao inimigo, ativa o flash/atordoamento e aplica deslocamento de
         knockback com verificação de colisão com paredes.
         Se golpe_pesado for True, arremessa o inimigo em alta velocidade com física de Wall Splat.
+        Retorna True caso a Carimbada Cívica tenha sido ativada no golpe.
         """
         if paredes is None:
             paredes = []
@@ -675,16 +708,32 @@ class Enemy:
             self.tempo_hit = 3
             self.escala_x = 1.15
             self.escala_y = 0.90
-            return
+            self.evento_carimbada_civica = None
+            return False
 
         if getattr(self, "timer_enfraquecido", 0) > 0:
             # Estado enfraquecido: dano crítico amplificado (+50%)
             qtd = round(qtd * 1.5)
 
+        qtd, carimbada_ocorreu = self.aplicar_carimbada_civica(
+            qtd,
+            golpe_pesado=golpe_pesado,
+            dash_strike=dash_strike,
+        )
+        if carimbada_ocorreu:
+            self.evento_carimbada_civica = {
+                "dano": qtd,
+                "executado": (self.vida - qtd) <= 0,
+                "x": self.pos_x,
+                "y": self.pos_y,
+            }
+        else:
+            self.evento_carimbada_civica = None
+
         self.vida = max(0, self.vida - qtd)
         self.tempo_hit = 6
-        self.escala_x = 0.80  # Squash de impacto
-        self.escala_y = 1.25
+        self.escala_x = 1.30 if carimbada_ocorreu else 0.80  # Squash de impacto
+        self.escala_y = 0.72 if carimbada_ocorreu else 1.25
 
         kx, ky = knockback_vetor
         dist = math.hypot(kx, ky)
@@ -696,6 +745,8 @@ class Enemy:
 
         if self.vida <= 0:
             self.ativo = False
+
+        return carimbada_ocorreu
 
     def checar_colisao_jogador(self, player_rect: pygame.Rect) -> bool:
         """
@@ -796,11 +847,16 @@ class Enemy:
         sombra = _obter_sombra_inimigo(larg_sombra, 8)
         surface.blit(sombra, sombra.get_rect(center=(self.rect.centerx, self.rect.bottom)))
 
-        cor_contorno = self.obter_cor_contorno()
+        em_antecipacao_final = self.estado_ia.startswith("telegrafando") and 0 < self.timer_ia <= 6
+        cor_contorno = (255, 240, 120) if em_antecipacao_final else self.obter_cor_contorno()
+        offset_recuo_x = (-2 if self.olhando_direita else 2) if em_antecipacao_final else 0
         if self.sprite is not None:
             img_base = self.animador.obter_quadro_atual()
             sx = self.escala_x * fator_campeao * escala_warp
             sy = self.escala_y * fator_campeao * escala_warp
+            if em_antecipacao_final:
+                sx *= 1.12
+                sy *= 0.86
             tem_escala = abs(sx - 1.0) > 0.02 or abs(sy - 1.0) > 0.02
             if tem_escala:
                 nw = max(2, round(img_base.get_width() * sx))
@@ -810,13 +866,13 @@ class Enemy:
 
             if self.tempo_hit > 0:
                 img_tint = silhueta(img_base, (255, 255, 255))
-            elif self.estado_ia.startswith("telegrafando") and (self.timer_ia // 3) % 2 == 0:
-                img_tint = silhueta(img_base, (255, 50, 50))  # Flash vermelho de telegrafia
+            elif self.estado_ia.startswith("telegrafando") and not em_antecipacao_final and (self.timer_ia // 3) % 2 == 0:
+                img_tint = silhueta(img_base, (255, 50, 50))  # Flash vermelho de telegrafia inicial
             else:
                 img_tint = img_base
 
             img = _obter_escalado_inimigo(img_tint, nw, nh) if tem_escala else img_tint
-            destino = img.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 1))
+            destino = img.get_rect(midbottom=(self.rect.centerx + offset_recuo_x, self.rect.bottom + 1))
 
             # Borda / contorno semântico tático em cache para leitura instantânea no combate
             borda_base = silhueta(img_base, cor_contorno)
@@ -825,12 +881,23 @@ class Enemy:
                 surface.blit(borda_final, (destino.x + ox, destino.y + oy))
 
             surface.blit(img, destino)
+            if em_antecipacao_final:
+                olho_y = destino.top + max(4, round(destino.height * 0.28))
+                olho_cx = destino.centerx + (3 if self.olhando_direita else -3)
+                pygame.draw.rect(surface, (255, 250, 160), (olho_cx - 3, olho_y, 2, 2))
+                pygame.draw.rect(surface, (255, 250, 160), (olho_cx + 1, olho_y, 2, 2))
             topo = destino.top
         else:
             # Borda semântica ao redor do placeholder
-            pygame.draw.rect(surface, cor_contorno, self.rect.inflate(2, 2), 1)
+            rect_desenho = self.rect.move(offset_recuo_x, 0)
+            pygame.draw.rect(surface, cor_contorno, rect_desenho.inflate(2, 2), 1)
             self._desenhar_placeholder(surface)
-            topo = self.rect.top
+            if em_antecipacao_final:
+                olho_y = rect_desenho.top + max(4, round(rect_desenho.height * 0.28))
+                olho_cx = rect_desenho.centerx + (3 if self.olhando_direita else -3)
+                pygame.draw.rect(surface, (255, 250, 160), (olho_cx - 3, olho_y, 2, 2))
+                pygame.draw.rect(surface, (255, 250, 160), (olho_cx + 1, olho_y, 2, 2))
+            topo = rect_desenho.top
 
         # Barreira Dimensional ativa no Chefe
         if getattr(self, "escudo_boss_ativo", False):
@@ -882,8 +949,8 @@ class Enemy:
             raio_aura = 20 + (self._anim_timer % 6)
             pygame.draw.circle(surface, (150, 30, 200), self.rect.center, raio_aura, 1)
 
-        # Indicador de telegrafia em placeholder
-        if self.estado_ia.startswith("telegrafando") and self.sprite is None:
+        # Indicador de telegrafia em placeholder (fora dos últimos 6 frames de antecipação)
+        if self.estado_ia.startswith("telegrafando") and not em_antecipacao_final and self.sprite is None:
             pygame.draw.rect(surface, (255, 50, 50), self.rect, 2)
 
         # Alerta telegrafado de perigo / Perfect Dash window ('!')
