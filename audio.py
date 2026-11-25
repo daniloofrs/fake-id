@@ -286,22 +286,33 @@ class AudioManager:
     def __init__(self) -> None:
         self.disponivel = False
         self.sons: dict[str, pygame.mixer.Sound] = {}
+        self.ambiences: dict[str, pygame.mixer.Sound] = {}
         self.bgm_trilhas: dict[str, pygame.mixer.Sound] = {}
         self.canal_bgm: pygame.mixer.Channel | None = None
+        self.canal_ambience: pygame.mixer.Channel | None = None
         self.bgm_atual: str | None = None
+        self.ambience_atual: str | None = None
         self.volume_geral: float = 0.7  # Multiplicador Master padrão (70%)
         self.volume_bgm: float = 0.7    # Volume BGM nativo padrão (70%)
         self.volume_sfx: float = 0.7    # Volume SFX nativo padrão (70%)
         self.ducking_ativo: bool = False
         self.ducking_fator: float = 1.0
+        self.slowmo_duck_timer: float = 0.0
+        self._ultimo_idx: dict[str, int] = {}
 
         try:
             if not pygame.mixer.get_init():
                 pygame.mixer.init(frequency=SAMPLE_RATE, size=-16, channels=2, buffer=512)
+            if pygame.mixer.get_init() is None:
+                self.disponivel = False
+                return
             pygame.mixer.set_num_channels(8)
+            pygame.mixer.set_reserved(3)
             self.canal_bgm = pygame.mixer.Channel(0)
+            self.canal_ambience = pygame.mixer.Channel(2)
             self.disponivel = True
             self._gerar_sons()
+            self._gerar_ambience()
             self._gerar_bgm()
         except Exception:
             self.disponivel = False
@@ -311,8 +322,10 @@ class AudioManager:
         if not self.disponivel:
             return None
         init = pygame.mixer.get_init()
-        mixer_rate = init[0] if init else SAMPLE_RATE
-        channels = init[2] if init else 2
+        if init is None:
+            return None
+        mixer_rate = init[0]
+        channels = init[2]
         ratio = max(1, round(mixer_rate / SAMPLE_RATE))
 
         raw = array.array("h")
@@ -454,20 +467,24 @@ class AudioManager:
                 if idx == 1:
                     self.sons["golpe"] = som_g
 
-        # 2. Impacto ("thud" macio e acolchoado com ruído bem atenuado)
+        # 2. Impacto ("thud" macio e acolchoado com ruído bem atenuado — banco anti-fadiga ±5%)
         dur_impacto = 0.09
         n_impacto = int(SAMPLE_RATE * dur_impacto)
-        amostras_impacto = []
-        for i in range(n_impacto):
-            t = i / SAMPLE_RATE
-            prog = i / n_impacto
-            onda_grave = math.sin(2.0 * math.pi * 110.0 * (1.0 - prog * 0.6) * t)
-            ruido = (random.random() * 2.0 - 1.0) * 0.20
-            envelope = math.exp(-18.0 * prog)
-            amostras_impacto.append((onda_grave * 0.65 + ruido) * envelope * 0.70)
-        som = self._criar_som_buffer(amostras_impacto, volume=1.0)
-        if som:
-            self.sons["impacto"] = som
+        fatores_pitch = (0.95, 1.0, 1.05)
+        for idx, fator_p in enumerate(fatores_pitch):
+            amostras_impacto = []
+            for i in range(n_impacto):
+                t = i / SAMPLE_RATE
+                prog = i / n_impacto
+                onda_grave = math.sin(2.0 * math.pi * (110.0 * fator_p) * (1.0 - prog * 0.6) * t)
+                ruido = (random.random() * 2.0 - 1.0) * 0.20
+                envelope = math.exp(-18.0 * prog)
+                amostras_impacto.append((onda_grave * 0.65 + ruido) * envelope * 0.70)
+            som = self._criar_som_buffer(amostras_impacto, volume=1.0)
+            if som:
+                self.sons[f"impacto_{idx}"] = som
+                if idx == 1:
+                    self.sons["impacto"] = som
 
         # 3. Dano sofrido pelo jogador (pulso grave sutil e abafado 90Hz -> 45Hz)
         dur_dano = 0.14
@@ -558,20 +575,23 @@ class AudioManager:
         if som_conq:
             self.sons["conquista"] = som_conq
 
-        # 9. Dash / Esquiva Rápida (swoosh aerodinâmico rápido 340Hz -> 180Hz)
+        # 9. Dash / Esquiva Rápida (swoosh aerodinâmico rápido 340Hz -> 180Hz — banco anti-fadiga ±5%)
         dur_dash = 0.08
         n_dash = int(SAMPLE_RATE * dur_dash)
-        amostras_dash = []
-        for i in range(n_dash):
-            t = i / SAMPLE_RATE
-            prog = i / n_dash
-            freq = 340.0 - 160.0 * prog
-            onda = math.sin(2.0 * math.pi * freq * t) * 0.6 + (random.random() * 2.0 - 1.0) * 0.4
-            envelope = math.exp(-12.0 * prog)
-            amostras_dash.append(onda * envelope * 0.65)
-        som_dash = self._criar_som_buffer(amostras_dash, volume=1.0)
-        if som_dash:
-            self.sons["dash"] = som_dash
+        for idx, fator_p in enumerate(fatores_pitch):
+            amostras_dash = []
+            for i in range(n_dash):
+                t = i / SAMPLE_RATE
+                prog = i / n_dash
+                freq = (340.0 - 160.0 * prog) * fator_p
+                onda = math.sin(2.0 * math.pi * freq * t) * 0.6 + (random.random() * 2.0 - 1.0) * 0.4
+                envelope = math.exp(-12.0 * prog)
+                amostras_dash.append(onda * envelope * 0.65)
+            som_dash = self._criar_som_buffer(amostras_dash, volume=1.0)
+            if som_dash:
+                self.sons[f"dash_{idx}"] = som_dash
+                if idx == 1:
+                    self.sons["dash"] = som_dash
 
         # 10. Fenda Dimensional / Spawn (pulso suave e místico: 180Hz -> 320Hz com leve seno)
         dur_fenda = 0.11
@@ -688,21 +708,25 @@ class AudioManager:
         if s_col:
             self.sons["boss_colapso"] = s_col
 
-        # 17. Inimigo Derrotado (som simples, positivo e gratificante de sucesso 8-bit)
+        # 17. Inimigo Derrotado (som simples, positivo e gratificante de sucesso 8-bit — banco anti-fadiga ±5%)
         # Duas notas ascendentes rápidas e suaves: Lá4 (440.0Hz) -> Mi5 (659.25Hz)
-        amostras_derrota = []
         notas_derrota = [(440.0, 0.045), (659.25, 0.065)]
-        for f_nota, dur_n in notas_derrota:
-            n_samples = int(SAMPLE_RATE * dur_n)
-            for s in range(n_samples):
-                t_s = s / SAMPLE_RATE
-                p_s = s / n_samples
-                onda = math.sin(2.0 * math.pi * f_nota * t_s) * 0.82 + math.sin(4.0 * math.pi * f_nota * t_s) * 0.18
-                env = math.exp(-6.5 * p_s)
-                amostras_derrota.append(onda * env * 0.55)
-        s_derrota = self._criar_som_buffer(amostras_derrota, volume=1.0)
-        if s_derrota:
-            self.sons["inimigo_derrotado"] = s_derrota
+        for idx, fator_p in enumerate(fatores_pitch):
+            amostras_derrota = []
+            for f_nota, dur_n in notas_derrota:
+                f_ef = f_nota * fator_p
+                n_samples = int(SAMPLE_RATE * dur_n)
+                for s in range(n_samples):
+                    t_s = s / SAMPLE_RATE
+                    p_s = s / n_samples
+                    onda = math.sin(2.0 * math.pi * f_ef * t_s) * 0.82 + math.sin(4.0 * math.pi * f_ef * t_s) * 0.18
+                    env = math.exp(-6.5 * p_s)
+                    amostras_derrota.append(onda * env * 0.55)
+            s_derrota = self._criar_som_buffer(amostras_derrota, volume=1.0)
+            if s_derrota:
+                self.sons[f"inimigo_derrotado_{idx}"] = s_derrota
+                if idx == 1:
+                    self.sons["inimigo_derrotado"] = s_derrota
 
         # 18. Vozes Procedurais Retrô de Diálogos (Estilo Undertale / Animal Crossing)
         vozes_config = [
@@ -885,6 +909,205 @@ class AudioManager:
         if s_cm:
             self.sons["combo_milestone"] = s_cm
 
+        # 29. Passo (caminhada leve 8-bit — banco anti-fadiga ±5%)
+        dur_passo = 0.045
+        n_passo = int(SAMPLE_RATE * dur_passo)
+        for idx, fator_p in enumerate(fatores_pitch):
+            amostras_passo = []
+            for i in range(n_passo):
+                t = i / SAMPLE_RATE
+                p = i / n_passo
+                freq = (135.0 - 45.0 * p) * fator_p
+                onda = math.sin(2.0 * math.pi * freq * t) * 0.55
+                ruido = (random.random() * 2.0 - 1.0) * 0.25
+                env = math.exp(-20.0 * p)
+                amostras_passo.append((onda + ruido) * env * 0.40)
+            s_passo = self._criar_som_buffer(amostras_passo, volume=1.0)
+            if s_passo:
+                self.sons[f"passo_{idx}"] = s_passo
+                if idx == 1:
+                    self.sons["passo"] = s_passo
+
+        # 30. Camadas de material para Sound Layering por arma (tocar_impacto_arma)
+        # 30a. fake_id: estalo seco de papel/cartão plástico
+        dur_fid = 0.07
+        n_fid = int(SAMPLE_RATE * dur_fid)
+        amostras_fid = []
+        for i in range(n_fid):
+            t = i / SAMPLE_RATE
+            p = i / n_fid
+            snap = math.sin(2.0 * math.pi * (620.0 - 240.0 * p) * t) * 0.35
+            papel = (random.random() * 2.0 - 1.0) * (0.55 if p < 0.45 else 0.18)
+            env = math.exp(-16.0 * p)
+            amostras_fid.append((snap + papel) * env * 0.70)
+        s_fid = self._criar_som_buffer(amostras_fid, volume=1.0)
+        if s_fid:
+            self.sons["camada_arma_fake_id"] = s_fid
+
+        # 30b. faca: corte metálico agudo e veloz
+        dur_faca = 0.085
+        n_faca = int(SAMPLE_RATE * dur_faca)
+        amostras_faca = []
+        for i in range(n_faca):
+            t = i / SAMPLE_RATE
+            p = i / n_faca
+            freq_m = 1480.0 - 520.0 * p
+            metal = math.sin(2.0 * math.pi * freq_m * t) * 0.55 + math.sin(2.0 * math.pi * (freq_m * 1.5) * t) * 0.25
+            hiss = (random.random() * 2.0 - 1.0) * 0.22
+            env = math.exp(-18.0 * p)
+            amostras_faca.append((metal + hiss) * env * 0.72)
+        s_faca = self._criar_som_buffer(amostras_faca, volume=1.0)
+        if s_faca:
+            self.sons["camada_arma_faca"] = s_faca
+
+        # 30c. lamina (Lâmina do Caos): aço pesado + crepitar de fogo
+        dur_lam = 0.11
+        n_lam = int(SAMPLE_RATE * dur_lam)
+        amostras_lam = []
+        for i in range(n_lam):
+            t = i / SAMPLE_RATE
+            p = i / n_lam
+            aco = math.sin(2.0 * math.pi * (520.0 - 180.0 * p) * t) * 0.45 + math.sin(2.0 * math.pi * 1040.0 * t) * 0.20
+            fogo = (random.random() * 2.0 - 1.0) * (0.45 * (1.0 - p * 0.5))
+            env = math.exp(-11.0 * p)
+            amostras_lam.append((aco + fogo) * env * 0.78)
+        s_lam = self._criar_som_buffer(amostras_lam, volume=1.0)
+        if s_lam:
+            self.sons["camada_arma_lamina"] = s_lam
+
+        # 30d. picareta: ressonância cristalina de diamante + cascalho de rocha
+        dur_pic = 0.10
+        n_pic = int(SAMPLE_RATE * dur_pic)
+        amostras_pic = []
+        for i in range(n_pic):
+            t = i / SAMPLE_RATE
+            p = i / n_pic
+            cristal = math.sin(2.0 * math.pi * 1320.0 * t) * 0.45 + math.sin(2.0 * math.pi * 1980.0 * t) * 0.25
+            rocha = (random.random() * 2.0 - 1.0) * (0.38 if p < 0.35 else 0.10)
+            env = math.exp(-14.0 * p)
+            amostras_pic.append((cristal + rocha) * env * 0.75)
+        s_pic = self._criar_som_buffer(amostras_pic, volume=1.0)
+        if s_pic:
+            self.sons["camada_arma_picareta"] = s_pic
+
+        # 31. Kill Blow Horda (finalização impactante de onda/horda)
+        dur_kbh = 0.32
+        n_kbh = int(SAMPLE_RATE * dur_kbh)
+        amostras_kbh = []
+        for i in range(n_kbh):
+            t = i / SAMPLE_RATE
+            p = i / n_kbh
+            freq_sub = 160.0 * (1.0 - 0.70 * p)
+            sub = math.sin(2.0 * math.pi * freq_sub * t) * 0.65
+            brilho = math.sin(2.0 * math.pi * (440.0 + 220.0 * p) * t) * 0.30
+            ruido = (random.random() * 2.0 - 1.0) * (0.40 if p < 0.22 else 0.05)
+            env = math.exp(-6.0 * p)
+            amostras_kbh.append((sub + brilho + ruido) * env * 0.88)
+        s_kbh = self._criar_som_buffer(amostras_kbh, volume=1.0)
+        if s_kbh:
+            self.sons["kill_blow_horda"] = s_kbh
+
+        # 32. Kill Blow Dimensão (finalização épica de dimensão/chefe)
+        dur_kbd = 0.55
+        n_kbd = int(SAMPLE_RATE * dur_kbd)
+        amostras_kbd = []
+        for i in range(n_kbd):
+            t = i / SAMPLE_RATE
+            p = i / n_kbd
+            freq_sub = 130.0 * (1.0 - 0.72 * p)
+            sub = math.sin(2.0 * math.pi * freq_sub * t) * 0.60
+            acorde = (
+                math.sin(2.0 * math.pi * 261.63 * t) * 0.22
+                + math.sin(2.0 * math.pi * 392.00 * t) * 0.18
+                + math.sin(2.0 * math.pi * 523.25 * t) * 0.18
+            )
+            ruido = (random.random() * 2.0 - 1.0) * (0.45 if p < 0.25 else 0.06)
+            env = math.exp(-4.2 * p)
+            amostras_kbd.append((sub + acorde + ruido) * env * 0.90)
+        s_kbd = self._criar_som_buffer(amostras_kbd, volume=1.0)
+        if s_kbd:
+            self.sons["kill_blow_dimensao"] = s_kbd
+
+    def _gerar_ambience(self) -> None:
+        """Pré-sintetiza 5 loops ambientais espaciais de ~4.5s para reprodução contínua sem emendas."""
+        if not self.disponivel or pygame.mixer.get_init() is None:
+            return
+        dur = 4.5
+        n_total = int(SAMPLE_RATE * dur)
+        sin = math.sin
+        rand = random.random
+        two_pi = 2.0 * math.pi
+        fade_n = int(SAMPLE_RATE * 0.15)
+        inv_fade = 1.0 / max(1, fade_n)
+
+        def _aplicar_crossfade_loop(buf: list[float]) -> list[float]:
+            for j in range(fade_n):
+                f = j * inv_fade
+                buf[j] *= f
+                buf[-1 - j] *= f
+            return buf
+
+        # 1. amb_esporos_vento: vento suave + farfalhar orgânico de esporos
+        buf_esp = []
+        filtro = 0.0
+        for i in range(n_total):
+            t = i / SAMPLE_RATE
+            mod = 0.55 + 0.45 * sin(two_pi * 0.35 * t)
+            filtro = filtro * 0.92 + (rand() * 2.0 - 1.0) * 0.08
+            brisa = sin(two_pi * 92.0 * t) * 0.08 * mod
+            buf_esp.append((filtro * 1.8 * mod + brisa) * 0.35)
+        s_esp = self._criar_som_buffer(_aplicar_crossfade_loop(buf_esp), volume=1.0)
+        if s_esp:
+            self.ambiences["amb_esporos_vento"] = s_esp
+
+        # 2. amb_estatica_hum: zumbido elétrico de 60Hz + estática sutil de monitor
+        buf_est = []
+        for i in range(n_total):
+            t = i / SAMPLE_RATE
+            hum = sin(two_pi * 60.0 * t) * 0.25 + sin(two_pi * 120.0 * t) * 0.10
+            est = (rand() * 2.0 - 1.0) * (0.14 if (i % 1900 < 240) else 0.05)
+            buf_est.append((hum + est) * 0.35)
+        s_est = self._criar_som_buffer(_aplicar_crossfade_loop(buf_est), volume=1.0)
+        if s_est:
+            self.ambiences["amb_estatica_hum"] = s_est
+
+        # 3. amb_vento_veloz: rajada rápida de vento com modulação aerodinâmica
+        buf_vv = []
+        filtro_v = 0.0
+        for i in range(n_total):
+            t = i / SAMPLE_RATE
+            rajada = 0.5 + 0.5 * sin(two_pi * 0.85 * t)
+            filtro_v = filtro_v * 0.85 + (rand() * 2.0 - 1.0) * 0.15
+            assobio = sin(two_pi * (280.0 + 70.0 * sin(two_pi * 0.4 * t)) * t) * 0.07 * rajada
+            buf_vv.append((filtro_v * 1.4 * rajada + assobio) * 0.35)
+        s_vv = self._criar_som_buffer(_aplicar_crossfade_loop(buf_vv), volume=1.0)
+        if s_vv:
+            self.ambiences["amb_vento_veloz"] = s_vv
+
+        # 4. amb_chuva_tempestade: chuva contínua + trovão grave distante
+        buf_ch = []
+        filtro_c = 0.0
+        for i in range(n_total):
+            t = i / SAMPLE_RATE
+            filtro_c = filtro_c * 0.78 + (rand() * 2.0 - 1.0) * 0.22
+            trovao_env = max(0.0, sin(two_pi * 0.22 * t)) ** 4
+            trovao = sin(two_pi * 48.0 * t) * 0.32 * trovao_env
+            buf_ch.append((filtro_c * 0.95 + trovao) * 0.35)
+        s_ch = self._criar_som_buffer(_aplicar_crossfade_loop(buf_ch), volume=1.0)
+        if s_ch:
+            self.ambiences["amb_chuva_tempestade"] = s_ch
+
+        # 5. amb_dojo_energia: drone ressonante de energia chi/cósmica no dojo
+        buf_dj = []
+        for i in range(n_total):
+            t = i / SAMPLE_RATE
+            pulso = 0.75 + 0.25 * sin(two_pi * 0.5 * t)
+            drone = sin(two_pi * 110.0 * t) * 0.28 + sin(two_pi * 165.0 * t) * 0.14 + sin(two_pi * 220.0 * t) * 0.08
+            buf_dj.append(drone * pulso * 0.35)
+        s_dj = self._criar_som_buffer(_aplicar_crossfade_loop(buf_dj), volume=1.0)
+        if s_dj:
+            self.ambiences["amb_dojo_energia"] = s_dj
+
 
     def _sintetizar_trilha(self, chave: str) -> pygame.mixer.Sound | None:
         """Sintetiza uma trilha específica a partir do catálogo de partituras de ~28-30 segundos."""
@@ -916,7 +1139,7 @@ class AudioManager:
         Aplica o volume da trilha no canal BGM combinando ganho perceptual e ducking ativo.
         Garante preservação do ducking caso o usuário altere os sliders de volume durante falas.
         """
-        if not self.disponivel or not self.canal_bgm:
+        if not self.disponivel or not self.canal_bgm or pygame.mixer.get_init() is None:
             return
         try:
             ganho = (
@@ -925,6 +1148,20 @@ class AudioManager:
                 * self.ducking_fator
             )
             self.canal_bgm.set_volume(ganho)
+        except Exception:
+            pass
+
+    def _aplicar_volume_ambience(self) -> None:
+        """Aplica o volume de ambience no canal dedicado 2 usando o ganho de efeitos."""
+        if not self.disponivel or not self.canal_ambience or pygame.mixer.get_init() is None:
+            return
+        try:
+            ganho = (
+                self._ganho_perceptual(self.volume_sfx)
+                * self._ganho_perceptual(self.volume_geral)
+                * 0.45
+            )
+            self.canal_ambience.set_volume(ganho)
         except Exception:
             pass
 
@@ -937,15 +1174,28 @@ class AudioManager:
         self.ducking_fator = fator if ativo else 1.0
         self._aplicar_volume_bgm()
 
+    def atualizar(self, dt: float) -> None:
+        """Atualiza temporizadores transitórios de áudio (como ducking durante slow-mo)."""
+        if self.slowmo_duck_timer > 0.0:
+            self.slowmo_duck_timer = max(0.0, self.slowmo_duck_timer - max(0.0, float(dt)))
+            if self.slowmo_duck_timer <= 0.0:
+                self.duck_bgm(False)
+
     def tocar(self, nome: str, variacao: bool = True) -> None:
-        """Toca efeito sonoro com polifonia e variação sutil para evitar efeito metralhadora (skill audio-design)."""
-        if not self.disponivel:
+        """Toca efeito sonoro com polifonia e seleção anti-repetição (_ultimo_idx) para evitar fadiga."""
+        if not self.disponivel or pygame.mixer.get_init() is None:
             return
         chave_som = nome
         if variacao:
-            candidatos = [k for k in self.sons.keys() if k.startswith(f"{nome}_")]
-            if candidatos:
-                chave_som = random.choice(candidatos)
+            candidatos = sorted(k for k in self.sons.keys() if k.startswith(f"{nome}_"))
+            if len(candidatos) > 1:
+                ultimo = self._ultimo_idx.get(nome, -1)
+                opcoes = [i for i in range(len(candidatos)) if i != ultimo]
+                idx_escolhido = random.choice(opcoes)
+                self._ultimo_idx[nome] = idx_escolhido
+                chave_som = candidatos[idx_escolhido]
+            elif candidatos:
+                chave_som = candidatos[0]
 
         som = self.sons.get(chave_som) or self.sons.get(nome)
         if som:
@@ -957,6 +1207,89 @@ class AudioManager:
                 som.play()
             except Exception:
                 pass
+
+    def tocar_impacto_arma(self, arma: str = "fake_id") -> None:
+        """Sound layering: combina o impacto base com a camada de material específica da arma."""
+        if not self.disponivel or pygame.mixer.get_init() is None:
+            return
+        self.tocar("impacto", variacao=True)
+        chave_norm = (arma or "fake_id").lower().strip()
+        mapa_armas = {
+            "fake_id": "camada_arma_fake_id",
+            "carteira": "camada_arma_fake_id",
+            "punhos": "camada_arma_fake_id",
+            "faca": "camada_arma_faca",
+            "lamina": "camada_arma_lamina",
+            "lamina_caos": "camada_arma_lamina",
+            "picareta": "camada_arma_picareta",
+        }
+        camada = mapa_armas.get(chave_norm, "camada_arma_fake_id")
+        self.tocar(camada, variacao=True)
+
+    def tocar_kill_blow(self, tipo: str = "horda", slowmo_timer: float = 0.0) -> None:
+        """Toca SFX de finalização (horda/dimensão) e aplica duck_bgm transitório se houver slow-mo."""
+        if not self.disponivel or pygame.mixer.get_init() is None:
+            return
+        chave = "kill_blow_dimensao" if tipo == "dimensao" else "kill_blow_horda"
+        self.tocar(chave, variacao=False)
+        if slowmo_timer > 0.0:
+            self.duck_bgm(True, fator=0.45)
+            self.slowmo_duck_timer = float(slowmo_timer)
+
+    def tocar_ambience(self, fase: int | str) -> None:
+        """Toca o loop ambiental correspondente à fase no canal reservado 2 (canal_ambience)."""
+        if not self.disponivel or not self.canal_ambience or pygame.mixer.get_init() is None:
+            return
+
+        mapa_fases = {
+            1: "amb_esporos_vento",
+            2: "amb_vento_veloz",
+            3: "amb_estatica_hum",
+            4: "amb_estatica_hum",
+            5: "amb_vento_veloz",
+            6: "amb_dojo_energia",
+            7: "amb_chuva_tempestade",
+            8: "amb_estatica_hum",
+            9: "amb_esporos_vento",
+            10: "amb_chuva_tempestade",
+            11: "amb_dojo_energia",
+        }
+
+        chave_amb: str | None = None
+        if isinstance(fase, int):
+            chave_amb = mapa_fases.get(fase)
+        elif isinstance(fase, str):
+            f_limpo = fase.strip().lower()
+            if f_limpo in self.ambiences:
+                chave_amb = f_limpo
+            else:
+                digitos = "".join(c for c in f_limpo if c.isdigit())
+                if digitos:
+                    chave_amb = mapa_fases.get(int(digitos))
+
+        if not chave_amb or chave_amb not in self.ambiences:
+            return
+        if self.ambience_atual == chave_amb and self.canal_ambience.get_busy():
+            return
+
+        try:
+            som_amb = self.ambiences[chave_amb]
+            self.canal_ambience.stop()
+            som_amb.set_volume(1.0)
+            self.canal_ambience.play(som_amb, loops=-1)
+            self._aplicar_volume_ambience()
+            self.ambience_atual = chave_amb
+        except Exception:
+            pass
+
+    def parar_ambience(self) -> None:
+        """Interrompe o loop ambiental no canal dedicado 2."""
+        if self.disponivel and self.canal_ambience and pygame.mixer.get_init() is not None:
+            try:
+                self.canal_ambience.stop()
+            except Exception:
+                pass
+        self.ambience_atual = None
 
     def tocar_voz_dialogo(self, locutor: str) -> None:
         """Toca efeito sonoro procedural característico (estilo Undertale/Animal Crossing) por personagem."""
@@ -976,7 +1309,7 @@ class AudioManager:
 
     def tocar_bgm(self, nome: str, loop: bool = True) -> None:
         """Toca música de fundo temática no canal dedicado 0 em loop contínuo."""
-        if not self.disponivel or not self.canal_bgm:
+        if not self.disponivel or not self.canal_bgm or pygame.mixer.get_init() is None:
             return
         if self.bgm_atual == nome and self.canal_bgm.get_busy():
             return  # Já está tocando esta música
@@ -998,7 +1331,7 @@ class AudioManager:
 
     def parar_bgm(self) -> None:
         """Interrompe a reprodução da música de fundo."""
-        if self.disponivel and self.canal_bgm:
+        if self.disponivel and self.canal_bgm and pygame.mixer.get_init() is not None:
             try:
                 self.canal_bgm.stop()
             except Exception:
@@ -1007,7 +1340,7 @@ class AudioManager:
 
     def tocar_arquivo_som(self, caminho: str, loop: bool = False) -> None:
         """Toca um arquivo de áudio externo (ex: intro_ato_1.ogg) no canal de áudio."""
-        if not self.disponivel or not self.canal_bgm:
+        if not self.disponivel or not self.canal_bgm or pygame.mixer.get_init() is None:
             return
         try:
             self.canal_bgm.stop()
@@ -1023,6 +1356,7 @@ class AudioManager:
         """Define o volume geral (master) entre 0.0 e 1.0."""
         self.volume_geral = max(0.0, min(1.0, float(vol)))
         self._aplicar_volume_bgm()
+        self._aplicar_volume_ambience()
 
     def definir_volume_bgm(self, vol: float) -> None:
         self.volume_bgm = max(0.0, min(1.0, float(vol)))
@@ -1030,6 +1364,7 @@ class AudioManager:
 
     def definir_volume_sfx(self, vol: float) -> None:
         self.volume_sfx = max(0.0, min(1.0, float(vol)))
+        self._aplicar_volume_ambience()
 
     def obter_lista_trilhas(self) -> list[str]:
         """Retorna lista de nomes das trilhas de música disponíveis."""
