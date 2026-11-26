@@ -738,11 +738,6 @@ class UI:
         if 0 <= opcao_selecionada < len(opcoes):
             nome_sel, hab_sel = opcoes[opcao_selecionada]
             if hab_sel:
-                try:
-                    from efeitos import desenhar_halo_luz
-                    desenhar_halo_luz(surface, cx, cursor_y, 20, (140, 200, 255), alpha_max=22)
-                except Exception:
-                    pass
                 largura_sel = self.fonte_hud_bold.size(nome_sel)[0]
                 offset_marcador = largura_sel // 2 + 16
                 self._desenhar_marcador_hollow_knight(surface, cx - offset_marcador, cursor_y, direcao=-1, tick=tick)
