@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -5,6 +6,7 @@ from unittest.mock import patch
 
 from scripts.gerar_dublagens_voicestudio import (
     PERFIS_VOZ,
+    _requisitar_generate,
     coletar_falas,
     gerar_audio_voicestudio,
     main as cli_main,
@@ -121,6 +123,125 @@ class TestGeradorDublagens(unittest.TestCase):
             with open(destino, "rb") as f:
                 self.assertEqual(f.read(), conteudo_original)
             self.assertFalse(os.path.isfile(destino + ".tmp"))
+
+    def test_04_clonagem_ref_audio_multipart_e_omissao_instruct(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ref_path = os.path.join(tmp, "danilo.ogg")
+            with open(ref_path, "wb") as f:
+                f.write(b"OggS_REF_BYTES")
+
+            chamadas: list[tuple[bytes, str]] = []
+
+            class _RespFake:
+                headers = {"X-Audio-Id": "clone123"}
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *args):
+                    return False
+
+                def read(self):
+                    return b""
+
+            def _fake_urlopen(req, timeout=300):
+                chamadas.append((req.data, req.headers.get("Content-type", "")))
+                return _RespFake()
+
+            perfil_com_txt = {
+                **PERFIS_VOZ["Danilo"],
+                "ref_audio": ref_path,
+                "ref_text": "Fala galera, beleza?",
+            }
+            with patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+                aid1 = _requisitar_generate("Teste 1", perfil_com_txt)
+            self.assertEqual(aid1, "clone123")
+            body1, ctype1 = chamadas[0]
+            self.assertIn("multipart/form-data; boundary=", ctype1)
+            self.assertIn(b'name="ref_audio"; filename="danilo.ogg"', body1)
+            self.assertIn(b"OggS_REF_BYTES", body1)
+            self.assertIn(b'name="ref_text"', body1)
+            self.assertIn(b"Fala galera, beleza?", body1)
+            self.assertNotIn(b'name="instruct"', body1)
+
+            perfil_sem_txt = {
+                **PERFIS_VOZ["Gabriel"],
+                "ref_audio": ref_path,
+            }
+            with patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+                aid2 = _requisitar_generate("Teste 2", perfil_sem_txt)
+            self.assertEqual(aid2, "clone123")
+            body2, _ = chamadas[1]
+            self.assertIn(b'name="ref_audio"; filename="danilo.ogg"', body2)
+            self.assertNotIn(b'name="ref_text"', body2)
+            self.assertNotIn(b'name="instruct"', body2)
+
+    def test_05_filtro_personagem_e_ref_config_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ref_danilo = os.path.join(tmp, "danilo.ogg")
+            ref_joao = os.path.join(tmp, "joao.ogg")
+            txt_danilo = os.path.join(tmp, "danilo.txt")
+            for p in (ref_danilo, ref_joao):
+                with open(p, "wb") as f:
+                    f.write(b"OggS_AUDIO")
+            with open(txt_danilo, "w", encoding="utf-8") as f:
+                f.write("Fala galera!\n")
+
+            cfg_path = os.path.join(tmp, "refs.json")
+            with open(cfg_path, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "Danilo": {
+                            "ref_audio": ref_danilo,
+                            "ref_text_file": txt_danilo,
+                        },
+                        "João": {
+                            "ref_audio": ref_joao,
+                        },
+                    },
+                    f,
+                    ensure_ascii=False,
+                )
+
+            perfis_enviados: list[dict] = []
+
+            def _fake_req(texto, perfil, base_url="http://127.0.0.1:8000", idioma="pt"):
+                perfis_enviados.append(dict(perfil))
+                return "id123"
+
+            out_dir = os.path.join(tmp, "saida")
+            with patch(
+                "scripts.gerar_dublagens_voicestudio._requisitar_generate",
+                side_effect=_fake_req,
+            ), patch(
+                "scripts.gerar_dublagens_voicestudio._baixar_ogg",
+                return_value=b"OggS_OUT",
+            ):
+                rc = cli_main(
+                    [
+                        "--cena",
+                        "cena_final",
+                        "--idioma",
+                        "pt",
+                        "--ref-config",
+                        cfg_path,
+                        "--personagem",
+                        "Danilo",
+                        "--personagem",
+                        "Joao",
+                        "--saida",
+                        out_dir,
+                    ]
+                )
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(perfis_enviados), 5)
+            danilo_perfis = [p for p in perfis_enviados if p.get("ref_audio") == ref_danilo]
+            joao_perfis = [p for p in perfis_enviados if p.get("ref_audio") == ref_joao]
+            self.assertEqual(len(danilo_perfis), 3)
+            self.assertEqual(len(joao_perfis), 2)
+            self.assertEqual(danilo_perfis[0].get("ref_text"), "Fala galera!")
+            self.assertNotIn("ref_text", joao_perfis[0])
 
 
 if __name__ == "__main__":

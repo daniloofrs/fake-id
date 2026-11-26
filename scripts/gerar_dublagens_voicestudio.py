@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import mimetypes
 import os
 import sys
+import unicodedata
 import urllib.error
 import urllib.request
 import uuid
@@ -140,8 +142,34 @@ def coletar_falas(cena: str, idioma: str = "pt") -> list[dict]:
     return falas
 
 
-def _codificar_multipart(campos: dict[str, str]) -> tuple[bytes, str]:
-    """Codifica campos de formulário em multipart/form-data usando apenas stdlib."""
+def _normalizar_nome(nome: str) -> str:
+    """Normaliza nome de personagem removendo acentos e espaços extras."""
+    decomposed = unicodedata.normalize("NFKD", nome.strip().lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def carregar_ref_config(caminho: str) -> dict[str, dict]:
+    """Carrega JSON de referências vocais por locutor (indexado por nome normalizado)."""
+    with open(caminho, "r", encoding="utf-8") as f:
+        bruto = json.load(f)
+    resultado: dict[str, dict] = {}
+    for locutor, cfg in bruto.items():
+        if not isinstance(cfg, dict):
+            continue
+        item = dict(cfg)
+        ref_text_file = item.get("ref_text_file")
+        if ref_text_file and not str(item.get("ref_text") or "").strip():
+            with open(ref_text_file, "r", encoding="utf-8") as tf:
+                item["ref_text"] = tf.read().strip()
+        resultado[_normalizar_nome(locutor)] = item
+    return resultado
+
+
+def _codificar_multipart(
+    campos: dict[str, str],
+    arquivos: dict[str, tuple[str, bytes, str]] | None = None,
+) -> tuple[bytes, str]:
+    """Codifica campos de formulário e arquivos em multipart/form-data usando apenas stdlib."""
     boundary = f"----FakeIdVoiceStudio{uuid.uuid4().hex}"
     partes: list[bytes] = []
     for nome, valor in campos.items():
@@ -150,6 +178,18 @@ def _codificar_multipart(campos: dict[str, str]) -> tuple[bytes, str]:
             f'Content-Disposition: form-data; name="{nome}"\r\n\r\n'.encode("utf-8")
         )
         partes.append(f"{valor}\r\n".encode("utf-8"))
+    if arquivos:
+        for nome, (filename, conteudo, content_type) in arquivos.items():
+            partes.append(f"--{boundary}\r\n".encode("utf-8"))
+            partes.append(
+                (
+                    f'Content-Disposition: form-data; name="{nome}"; '
+                    f'filename="{filename}"\r\n'
+                    f"Content-Type: {content_type}\r\n\r\n"
+                ).encode("utf-8")
+            )
+            partes.append(conteudo)
+            partes.append(b"\r\n")
     partes.append(f"--{boundary}--\r\n".encode("utf-8"))
     return b"".join(partes), f"multipart/form-data; boundary={boundary}"
 
@@ -159,19 +199,33 @@ def _requisitar_generate(
     perfil: dict,
     base_url: str = "http://127.0.0.1:8000",
     idioma: str = "pt",
-    timeout: int = 180,
+    timeout: int = 300,
 ) -> str:
     """Envia POST /generate para o VoiceStudio e retorna o audio_id gerado."""
     campos = {
         "text": texto,
         "language": "en" if idioma == "en" else "pt",
-        "instruct": str(perfil["instruct"]),
         "speed": str(perfil.get("speed", 1.0)),
         "seed": str(perfil.get("seed", 42)),
         "effect_preset": str(perfil.get("effect_preset", "broadcast")),
         "stream": "false",
     }
-    body, content_type = _codificar_multipart(campos)
+    arquivos: dict[str, tuple[str, bytes, str]] | None = None
+    ref_audio = perfil.get("ref_audio")
+    if ref_audio:
+        if not os.path.isfile(ref_audio):
+            raise FileNotFoundError(f"Áudio de referência não encontrado: {ref_audio}")
+        with open(ref_audio, "rb") as rf:
+            dados_ref = rf.read()
+        mime = mimetypes.guess_type(ref_audio)[0] or "application/octet-stream"
+        arquivos = {"ref_audio": (os.path.basename(ref_audio), dados_ref, mime)}
+        ref_text = str(perfil.get("ref_text") or "").strip()
+        if ref_text:
+            campos["ref_text"] = ref_text
+    else:
+        campos["instruct"] = str(perfil["instruct"])
+
+    body, content_type = _codificar_multipart(campos, arquivos=arquivos)
     url = f"{base_url.rstrip('/')}/generate"
     req = urllib.request.Request(
         url,
@@ -281,6 +335,17 @@ def _construir_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Regenera arquivos .ogg mesmo que já existam no destino",
     )
+    parser.add_argument(
+        "--ref-config",
+        default=None,
+        help="Caminho para JSON com ref_audio/ref_text por personagem",
+    )
+    parser.add_argument(
+        "--personagem",
+        action="append",
+        default=None,
+        help="Filtra geração para um ou mais personagens (pode repetir a flag)",
+    )
     return parser
 
 
@@ -288,16 +353,30 @@ def main(argv: list[str] | None = None) -> int:
     parser = _construir_parser()
     args = parser.parse_args(argv)
     idiomas = ("pt", "en") if args.idioma == "ambos" else (args.idioma,)
+    refs_por_locutor = carregar_ref_config(args.ref_config) if args.ref_config else {}
+    filtro_personagens = (
+        {_normalizar_nome(p) for p in args.personagem} if args.personagem else None
+    )
 
     for lang in idiomas:
         falas = coletar_falas(args.cena, lang)
         for fala in falas:
             locutor = fala["locutor"]
-            perfil = PERFIS_VOZ.get(locutor, PERFIS_VOZ["Narrador"])
+            locutor_norm = _normalizar_nome(locutor)
+            if filtro_personagens is not None and locutor_norm not in filtro_personagens:
+                continue
+
+            perfil = dict(PERFIS_VOZ.get(locutor, PERFIS_VOZ["Narrador"]))
+            if locutor_norm in refs_por_locutor:
+                perfil.update(refs_por_locutor[locutor_norm])
             destino = os.path.join(args.saida, lang, fala["cena"], f"{fala['chave']}.ogg")
 
             if args.dry_run:
-                print(f"[DRY-RUN] {lang}/{fala['cena']}/{fala['chave']}.ogg ({locutor}): {fala['texto'][:60]}")
+                tag = " [CLONE]" if perfil.get("ref_audio") else ""
+                print(
+                    f"[DRY-RUN]{tag} {lang}/{fala['cena']}/{fala['chave']}.ogg "
+                    f"({locutor}): {fala['texto'][:60]}"
+                )
                 continue
 
             ja_existia = os.path.isfile(destino) and os.path.getsize(destino) > 0
