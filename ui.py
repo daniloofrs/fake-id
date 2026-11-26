@@ -352,7 +352,7 @@ class UI:
                 bg_ato = recursos.carregar_fundo_abertura(ato_idx)
                 if bg_ato is not None:
                     self.bgs_abertura[ato_idx] = bg_ato
-            self._retrato_dr_estranho_sr = carregar_sprite("assets/Personagens/Dr_Estranho_Final.png", altura=52, contorno=False)
+            self._retrato_dr_estranho_sr = carregar_sprite("assets/Personagens/Dr_Estranho_Final.png", altura=128, contorno=False)
             if self.retrato_mclovin is not None:
                 self._retrato_mclovin_32 = pygame.transform.scale(self.retrato_mclovin, (32, 32))
             if self.retrato_shadow_mclovin is not None:
@@ -5644,11 +5644,11 @@ class UI:
             surface.blit(self.bg_safe_room, (0, 0))
             if (tick // 18) % 2 == 0:
                 pygame.draw.circle(surface, (0, 235, 255), (222, 174), 2)
-            doc_x, doc_y = 290, 260
+            doc_x, doc_y = 280, 176
             if getattr(self, "_retrato_dr_estranho_sr", None) is not None:
                 sp_doc = self._retrato_dr_estranho_sr
-                pygame.draw.ellipse(surface, (8, 10, 16), (doc_x - 14, doc_y + 42, 28, 8))
-                surface.blit(sp_doc, (doc_x - sp_doc.get_width() // 2, doc_y - 6))
+                pygame.draw.ellipse(surface, (8, 10, 16), (doc_x - 22, doc_y + sp_doc.get_height() - 4, 44, 10))
+                surface.blit(sp_doc, (doc_x - sp_doc.get_width() // 2, doc_y))
             else:
                 pygame.draw.ellipse(surface, (0, 0, 0, 110), (doc_x - 12, doc_y + 36, 24, 7))
                 pygame.draw.polygon(surface, (180, 30, 30), [(doc_x - 10, doc_y + 10), (doc_x + 10, doc_y + 10), (doc_x + 12, doc_y + 36), (doc_x - 12, doc_y + 36)])
