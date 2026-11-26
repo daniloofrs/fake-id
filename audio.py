@@ -244,6 +244,24 @@ PARTITURAS_BGM: dict[str, tuple[str, list[tuple[float, float]]]] = {
         (164.81, 0.65), (207.65, 0.65), (246.94, 0.75), (329.63, 1.10),
         (246.94, 0.70), (207.65, 0.70), (164.81, 1.40), (0, 0.50),
     ]),
+
+    # Cena Final & Créditos: Tema nostálgico e triunfante de encerramento (~27.8s)
+    "cena_final": ("senoidal", [
+        (261.63, 0.40), (329.63, 0.40), (392.00, 0.45), (523.25, 0.75),
+        (493.88, 0.40), (440.00, 0.40), (392.00, 0.65), (329.63, 0.55),
+        (349.23, 0.40), (440.00, 0.40), (523.25, 0.50), (493.88, 0.45),
+        (392.00, 0.80), (0, 0.30),
+        (293.66, 0.40), (349.23, 0.40), (440.00, 0.45), (587.33, 0.75),
+        (523.25, 0.40), (493.88, 0.40), (440.00, 0.60), (392.00, 0.55),
+        (329.63, 0.40), (392.00, 0.40), (493.88, 0.50), (523.25, 0.85), (0, 0.30),
+        (220.00, 0.42), (261.63, 0.42), (329.63, 0.48), (440.00, 0.70),
+        (392.00, 0.42), (349.23, 0.42), (329.63, 0.65), (293.66, 0.55),
+        (261.63, 0.42), (293.66, 0.42), (329.63, 0.48), (392.00, 0.65),
+        (440.00, 0.48), (493.88, 0.50), (523.25, 0.90), (0, 0.35),
+        (349.23, 0.42), (440.00, 0.42), (523.25, 0.48), (659.25, 0.80),
+        (587.33, 0.45), (523.25, 0.45), (493.88, 0.55), (392.00, 0.70),
+        (329.63, 0.45), (392.00, 0.45), (523.25, 1.05), (0, 0.45),
+    ]),
 }
 
 
@@ -731,6 +749,7 @@ class AudioManager:
         # 18. Vozes Procedurais Retrô de Diálogos (Estilo Undertale / Animal Crossing)
         vozes_config = [
             ("voz_mclovin", 523.25, 0.045, "quadrada", 0.45),   # Agudo e animado
+            ("voz_shadow", 110.00, 0.060, "quadrada", 0.55),    # Grave detuned sombrio
             ("voz_estranho", 146.83, 0.065, "senoidal", 0.60),  # Grave e místico
             ("voz_danilo", 329.63, 0.045, "triangular", 0.50),  # Tech sintetizado
             ("voz_gabriel", 392.00, 0.045, "triangular", 0.50), # Tech brilhante
@@ -744,6 +763,8 @@ class AudioManager:
                 t_s = s / SAMPLE_RATE
                 p_s = s / n_s
                 onda = self._onda(t_onda, t_s, f_tom)
+                if nome_voz == "voz_shadow":
+                    onda = onda * 0.65 + self._onda("triangular", t_s, f_tom * 0.97) * 0.35
                 env = math.exp(-7.0 * p_s)
                 amostras_v.append(onda * env * vol_v)
             s_voz = self._criar_som_buffer(amostras_v, volume=1.0)
@@ -1294,9 +1315,11 @@ class AudioManager:
     def tocar_voz_dialogo(self, locutor: str) -> None:
         """Toca efeito sonoro procedural característico (estilo Undertale/Animal Crossing) por personagem."""
         loc = locutor.lower().strip()
-        if "mclovin" in loc or "fogell" in loc:
+        if "shadow" in loc:
+            self.tocar("voz_shadow")
+        elif "mclovin" in loc or "fogell" in loc:
             self.tocar("voz_mclovin")
-        elif "estranho" in loc or "strange" in loc or "doutor" in loc:
+        elif "estranho" in loc or "strange" in loc or "doutor" in loc or "doctor" in loc:
             self.tocar("voz_estranho")
         elif "danilo" in loc:
             self.tocar("voz_danilo")

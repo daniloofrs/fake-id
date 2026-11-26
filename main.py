@@ -39,7 +39,7 @@ from recursos import carregar_fundo, carregar_textura_obstaculo
 from audio import get_audio
 import efeitos
 from efeitos import GerenciadorEfeitos, ProjetilInimigo, CardFase, FendaDimensional
-from conquistas import GerenciadorConquistas
+from conquistas import GerenciadorConquistas, CATALOGO_CONQUISTAS
 import codice
 import save
 import rankings
@@ -521,108 +521,130 @@ EVENTOS_ARENA_DIMENSAO: dict[int, dict] = {
 FALAS_CENA_FINAL = [
     {
         "locutor": "Narrador",
-        "texto": "Com a queda de Shadow McLovin, as fraturas dimensionais finalmente começam a se fechar...",
+        "texto": "Com a queda de Shadow McLovin, o RG dourado do Havaí volta às mãos de Fogell e as fraturas dimensionais finalmente começam a se fechar...",
         "cor": (210, 215, 225),
+        "chave_texto": "cena_final_fala_00",
     },
     {
         "locutor": "McLovin",
-        "texto": "FINALMENTE! Eu sobrevivi! Cadê a conveniência da BR-230?! O pessoal da UNIESP tá me esperando pra festa em Intermares!",
+        "texto": "FINALMENTE! Eu sobrevivi! Meu Fake ID tá inteiro! Cadê a conveniência da BR-230?! O pessoal da UNIESP tá me esperando pra festa em Intermares!",
         "cor": (241, 196, 15),
+        "chave_texto": "cena_final_fala_01",
     },
     {
         "locutor": "Dr. Estranho",
-        "texto": "O portal cósmico está aberto, garoto. Atravesse e recupere sua vida normal.",
+        "texto": "O portal cósmico está estabilizado, garoto. Atravesse com seu documento e recupere sua vida normal.",
         "cor": (255, 110, 110),
+        "chave_texto": "cena_final_fala_02",
     },
     {
         "locutor": "Narrador",
         "texto": "Mas ao cruzar a fenda, McLovin não surge na festa... e sim numa sala cheia de computadores.",
         "cor": (210, 215, 225),
+        "chave_texto": "cena_final_fala_03",
     },
     {
         "locutor": "Gabriel",
         "texto": "CARAMBA! Olha só Danilo, João! O McLovin aguentou até o fim sem dar segmentation fault!",
         "cor": (100, 190, 255),
+        "chave_texto": "cena_final_fala_04",
     },
     {
         "locutor": "Danilo",
         "texto": "60 FPS cravados em 640x360! O motor em Python + Pygame CE rodou liso as 11 dimensões!",
         "cor": (255, 160, 80),
+        "chave_texto": "cena_final_fala_05",
     },
     {
         "locutor": "João",
-        "texto": "Parabéns McLovin! O Professor Ravel Vasconcelos vai ter que dar nota 10 com louvor nessa entrega de Sistemas Operacionais!",
+        "texto": "Parabéns, McLovin! O Professor Ravel Vasconcelos vai ter que dar nota 10 com louvor nessa entrega de Sistemas Operacionais!",
         "cor": (120, 230, 130),
+        "chave_texto": "cena_final_fala_06",
     },
     {
         "locutor": "McLovin",
-        "texto": "Espera um segundo... Quem diabos são vocês três?! Cadê minha casa?! Porque eu tive que passar por tudo isso?!",
+        "texto": "Espera um segundo... Quem diabos são vocês três?! Cadê minha casa?! Por que eu tive que passar por tudo isso?!",
         "cor": (241, 196, 15),
+        "chave_texto": "cena_final_fala_07",
     },
     {
         "locutor": "Danilo",
         "texto": "Nós somos os criadores do seu jogo! Danilo, Gabriel e João, da Ciência da Computação da UNIESP. Você está dentro de um software!",
         "cor": (255, 160, 80),
+        "chave_texto": "cena_final_fala_08",
     },
     {
         "locutor": "McLovin",
         "texto": "UM SOFTWARE?! Vocês tão me dizendo que eu atravessei 11 DIMENSÕES por causa de um trabalho de Sistemas Operacionais da UNIESP?!",
         "cor": (241, 196, 15),
+        "chave_texto": "cena_final_fala_09",
     },
     {
         "locutor": "Gabriel",
-        "texto": "Pelo menos você ganhou a Lâmina do Caos, a Picareta de Diamante e até um T-Rex de estimação! Eu queria ter essas armas...",
+        "texto": "Pelo menos você ganhou a Lâmina do Caos, a Picareta de Diamante e até quatro mascotes de estimação! Eu queria ter esse esquadrão...",
         "cor": (100, 190, 255),
+        "chave_texto": "cena_final_fala_10",
     },
     {
         "locutor": "McLovin",
-        "texto": "EU QUASE FUI EXPLODIDO POR UM CREEPER E FATIADO PELO JASON! Eu só tenho 17 anos! quer dizer... 25 anos!",
+        "texto": "EU QUASE FUI EXPLODIDO POR UM CREEPER E FATIADO PELO JASON! Eu só tenho 17 anos! Quer dizer... 25 anos!",
         "cor": (241, 196, 15),
+        "chave_texto": "cena_final_fala_11",
+        "emocao": "panico",
     },
     {
         "locutor": "Dr. Estranho",
         "texto": "Com licença... A pizza do Sanctum tá esfriando. Vou conjurar o portal definitivo antes que dê tela azul.",
         "cor": (255, 110, 110),
+        "chave_texto": "cena_final_fala_12",
     },
     {
         "locutor": "McLovin",
         "texto": "Espera aí... Antes de me mandarem de volta, me prometam uma coisa.",
         "cor": (241, 196, 15),
+        "chave_texto": "cena_final_fala_13",
     },
     {
         "locutor": "João",
-        "texto": "Qualquer coisa, Mc Lovin. Mais estamina? Mais velocidade? Mais uma ferramenta?",
+        "texto": "Qualquer coisa, McLovin. Mais estamina? Mais velocidade? Mais uma ferramenta?",
         "cor": (120, 230, 130),
+        "chave_texto": "cena_final_fala_14",
     },
     {
         "locutor": "McLovin",
         "texto": "Na próxima vez que me botarem num jogo... me deem uma arma de verdade.",
         "cor": (241, 196, 15),
+        "chave_texto": "cena_final_fala_15",
     },
     {
         "locutor": "Gabriel",
         "texto": "Mas cara, você tinha a Teia do Homem-Aranha, a Faca do Myers, Picareta e Lâmina de Fogo! Olha que irado!",
         "cor": (100, 190, 255),
+        "chave_texto": "cena_final_fala_16",
     },
     {
         "locutor": "McLovin",
         "texto": "Uma arma de fogo. Uma pistola de verdade. Qualquer coisa que atire balas de chumbo!",
         "cor": (255, 230, 90),
+        "chave_texto": "cena_final_fala_17",
     },
     {
         "locutor": "Danilo",
         "texto": "Anotado no backlog da sequência! Pode pular no portal, McLovin!",
         "cor": (255, 160, 80),
+        "chave_texto": "cena_final_fala_18",
     },
     {
         "locutor": "Gabriel",
         "texto": "Acho que ele não gostou muito do nosso jogo...",
         "cor": (100, 190, 255),
+        "chave_texto": "cena_final_fala_19",
     },
     {
         "locutor": "Narrador",
-        "texto": "O portal se fecha em definitivo. McLovin volta à conveniência da BR-230 rumo à festa em Intermares. Projeto da UNIESP concluído com 100% de sucesso!",
+        "texto": "O portal se fecha em definitivo. Com seu Fake ID em mãos, McLovin volta à conveniência da BR-230 rumo à festa em Intermares. Projeto UNIESP concluído com 100% de sucesso!",
         "cor": (100, 190, 255),
+        "chave_texto": "cena_final_fala_20",
     },
 ]
 
@@ -975,9 +997,12 @@ class Jogo:
         self.hazards: list[dict] = []
         self.cooldown_hazard_jogador: int = 0
 
-        # Cena Final
+        # Cena Final & Creditos
         self.indice_fala_final = 0
         self.typewriter_chars = 0
+        self.cena_final_transicao_timer: int = 0
+        self.creditos_pagina: int = 0
+        self._creditos_dados_campanha: dict | None = None
 
         # Sistema de Conquistas e Códice Multiversal
         self.conquistas: GerenciadorConquistas = GerenciadorConquistas()
@@ -1343,10 +1368,11 @@ class Jogo:
         self.audio.tocar("fenda")
         self.estado = ESTADO_TRANSICAO_PORTAL
 
-    def atualizar_status_save(self) -> None:
-        """Atualiza informações do save ao retornar ao menu principal."""
+    def atualizar_status_save(self, *, sincronizar_slot: bool = False) -> None:
+        """Atualiza informações do save ao retornar ao menu principal ou trocar/apagar slot."""
         self.dados_save = save.carregar_progresso()
         self.tem_save = self.dados_save is not None
+        em_menu = (getattr(self, "estado", None) == ESTADO_MENU)
         if self.dados_save:
             f_salva = int(self.dados_save.get("fase_atual", 1))
             cfg_s = self.dados_save.get("configuracoes", {})
@@ -1356,11 +1382,51 @@ class Jogo:
                 self.clima_dinamico = bool(cfg_s["clima_dinamico"])
                 if hasattr(self, "sistema_clima"):
                     self.sistema_clima.habilitado = self.clima_dinamico
-            self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, max(1, min(11, f_salva)))
             fc = self.dados_save.get("fases_concluidas", [])
-            if fc:
-                self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, min(11, max(fc) + 1))
-            self.conquistas.carregar_do_save(self.dados_save.get("conquistas", []))
+            if sincronizar_slot or em_menu:
+                self.fases_concluidas = {int(f) for f in fc if str(f).isdigit()}
+                self.maior_fase_desbloqueada = max(1, min(11, f_salva))
+                if self.fases_concluidas:
+                    self.maior_fase_desbloqueada = max(
+                        self.maior_fase_desbloqueada,
+                        min(11, max(self.fases_concluidas) + 1),
+                    )
+                self.conquistas.carregar_do_save(self.dados_save.get("conquistas", []))
+            else:
+                self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, max(1, min(11, f_salva)))
+                if fc:
+                    self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, min(11, max(fc) + 1))
+                conq_merged = set(self.dados_save.get("conquistas", [])) | set(self.conquistas.obter_desbloqueadas())
+                self.conquistas.carregar_do_save(sorted(conq_merged))
+        elif sincronizar_slot or em_menu:
+            self.fases_concluidas = set()
+            self.maior_fase_desbloqueada = 1
+            self.conquistas.carregar_do_save([])
+
+    def _obter_ranks_para_salvar(self) -> dict[str, dict]:
+        """Mescla os ranks já salvos no disco com os da run atual sem perder sessões anteriores."""
+        merged: dict[str, dict] = {}
+        fontes = []
+        if isinstance(getattr(self, "dados_save", None), dict):
+            fontes.append(self.dados_save.get("ranks", {}))
+        dados_disco = save.carregar_progresso()
+        if isinstance(dados_disco, dict):
+            fontes.append(dados_disco.get("ranks", {}))
+        for src in fontes:
+            if isinstance(src, dict):
+                for k, v in src.items():
+                    if str(k).isdigit() and isinstance(v, dict):
+                        chave = str(int(k))
+                        merged[chave] = dict(v)
+        run_ranks = getattr(self, "historico_ranks_run", None)
+        if isinstance(run_ranks, dict):
+            for k, v in run_ranks.items():
+                if str(k).isdigit() and isinstance(v, dict):
+                    chave = str(int(k))
+                    atual = merged.get(chave)
+                    if not isinstance(atual, dict) or int(v.get("pontos", 0)) >= int(atual.get("pontos", 0)):
+                        merged[chave] = dict(v)
+        return merged
 
     def iniciar_nova_campanha(self) -> None:
         """Reinicia a campanha com o prólogo de 4 Atos (Ato 1 em vídeo) seguido do Quarto de Fogell (Fase 0)."""
@@ -1972,14 +2038,16 @@ class Jogo:
             self.safe_room_salvo = True
             self.safe_room_msg = "* PROGRESSO REGISTRADO NA FITA DE TINTA! *"
             self.audio.tocar("som_vitoria")
-            save.salvar_progresso(
+            if save.salvar_progresso(
                 max(self.maior_fase_desbloqueada, 6),
                 self.fases_concluidas,
                 self.player,
                 self.obter_configuracoes(),
                 conquistas=self.conquistas.obter_desbloqueadas(),
-                ranks=self.historico_ranks_run,
-            )
+                ranks=self._obter_ranks_para_salvar(),
+            ):
+                self.tem_save = True
+                self.dados_save = save.carregar_progresso()
 
         elif self.safe_room_opcao == 2:
             # 3. Jukebox Multiversal
@@ -2537,6 +2605,107 @@ class Jogo:
             center=(LARGURA_LOGICA // 2, ALTURA_LOGICA - 8),
         )
 
+    def _obter_fala_cena_final(self, indice: int) -> dict:
+        """Retorna a fala da Cena Final traduzida para o idioma ativo preservando metadados."""
+        idx_seg = max(0, min(indice, len(FALAS_CENA_FINAL) - 1))
+        base = dict(FALAS_CENA_FINAL[idx_seg])
+        chave = base.get("chave_texto")
+        if chave:
+            lang = getattr(self, "idioma", None) or idiomas.obter_idioma_atual() or "pt"
+            mapa = idiomas.TEXTOS.get(lang, idiomas.TEXTOS["pt"])
+            trad = mapa.get(chave) or idiomas.TEXTOS["pt"].get(chave)
+            if trad:
+                base["texto"] = trad
+        return base
+
+    def _construir_dados_creditos(self, historico_extra: dict | None = None) -> dict:
+        """Consolida ranks da campanha, telemetria e conquistas para a tela de Créditos & Scorecard."""
+        ranks_merged: dict[int, dict] = {}
+        dados_save = getattr(self, "dados_save", None)
+        if isinstance(dados_save, dict):
+            ranks_save = dados_save.get("ranks", {}) or {}
+            if isinstance(ranks_save, dict):
+                for k, v in ranks_save.items():
+                    if str(k).isdigit() and isinstance(v, dict):
+                        ranks_merged[int(k)] = dict(v)
+        for src in (historico_extra, getattr(self, "historico_ranks_run", None)):
+            if isinstance(src, dict):
+                for k, v in src.items():
+                    if str(k).isdigit() and isinstance(v, dict):
+                        ranks_merged[int(k)] = dict(v)
+        rank_geral = rankings.calcular_rank_geral(ranks_merged) if ranks_merged else {}
+        conq_desbloq = self.conquistas.obter_desbloqueadas() if hasattr(self, "conquistas") else []
+        return {
+            "historico_fases": ranks_merged,
+            "rank_geral": rank_geral,
+            "telemetria": dict(getattr(self, "telemetria_campanha", {})),
+            "conquistas_qtd": len(conq_desbloq),
+            "conquistas_total": len(CATALOGO_CONQUISTAS),
+            "campanha_zerada": (11 in getattr(self, "fases_concluidas", set())),
+        }
+
+    def _entrar_cena_final(self) -> None:
+        """Inicia a Cena Final com áudio contínuo, resetando typewriter e transição entre atos."""
+        self.estado = ESTADO_CENA_FINAL
+        self.indice_fala_final = 0
+        self.typewriter_chars = 0
+        self.cena_final_transicao_timer = 0
+        self.audio.parar_ambience()
+        self.audio.tocar_bgm("cena_final", loop=True)
+        fala_ini = self._obter_fala_cena_final(0)
+        self.audio.tocar_voz_dialogo(fala_ini.get("locutor", "Narrador"))
+
+    def _ir_para_creditos(self, origem: str = "cena_final") -> None:
+        """Transiciona para ESTADO_CREDITOS preservando histórico consolidado da campanha."""
+        historico_snapshot = dict(getattr(self, "historico_ranks_run", {}))
+        self.atualizar_status_save()
+        self._creditos_dados_campanha = self._construir_dados_creditos(historico_snapshot)
+        self.creditos_pagina = 0
+        self.audio.parar_ambience()
+        self.audio.tocar_bgm("cena_final", loop=True)
+        self.estado = ESTADO_CREDITOS
+
+    def _avancar_fala_cena_final(self) -> None:
+        """Completa typewriter ativo ou avança para a próxima fala/ato da Cena Final."""
+        fala_atual = self._obter_fala_cena_final(self.indice_fala_final)
+        texto_fala = fala_atual.get("texto", "")
+        if 0 < self.typewriter_chars < len(texto_fala):
+            self.typewriter_chars = len(texto_fala)
+            return
+
+        self.indice_fala_final += 1
+        self.typewriter_chars = 0
+        if self.indice_fala_final < len(FALAS_CENA_FINAL):
+            fala_nova = self._obter_fala_cena_final(self.indice_fala_final)
+            self.audio.tocar_voz_dialogo(fala_nova.get("locutor", "Narrador"))
+            if self.indice_fala_final == 3:
+                self.cena_final_transicao_timer = 24
+                self.audio.tocar("fenda")
+            elif self.indice_fala_final == 4:
+                if self.conquistas.desbloquear("quero_arma_de_fogo") and (
+                    getattr(self, "tem_save", False) or save.existe_save()
+                ):
+                    if save.salvar_progresso(
+                        max(1, min(11, self.maior_fase_desbloqueada)),
+                        self.fases_concluidas,
+                        self.player,
+                        self.obter_configuracoes(),
+                        conquistas=self.conquistas.obter_desbloqueadas(),
+                    ):
+                        self.tem_save = True
+                        self.dados_save = save.carregar_progresso()
+            elif self.indice_fala_final == 19:
+                self.audio.tocar("fenda")
+            elif self.indice_fala_final == 20:
+                self.audio.tocar("som_vitoria")
+        else:
+            self._ir_para_creditos(origem="cena_final")
+
+    def _pular_cena_final(self) -> None:
+        """Pula diretamente da Cena Final para ESTADO_CREDITOS."""
+        self.audio.tocar("menu_selecionar")
+        self._ir_para_creditos(origem="cena_final")
+
     def _ativar_easter_egg_desenvolvedor(self) -> None:
         """
         Easter Egg Secreto do Desenvolvedor:
@@ -2546,7 +2715,6 @@ class Jogo:
         print("[EASTER EGG ATIVADO] Modo Desenvolvedor: Danilo acessou o Final do Multiverso!")
         try:
             self.audio.tocar("levelup")
-            self.audio.tocar_bgm("vitoria", loop=True)
         except Exception:
             pass
 
@@ -2573,23 +2741,23 @@ class Jogo:
         self.sincronizar_mascotes()
 
         self.configuracoes = self.obter_configuracoes()
-        save.salvar_configuracoes(self.configuracoes)
-        if self.tem_save:
-            save.salvar_progresso(
+        if getattr(self, "tem_save", False) or save.existe_save():
+            save.salvar_configuracoes(self.configuracoes)
+            if save.salvar_progresso(
                 self.maior_fase_desbloqueada,
                 self.fases_concluidas,
                 self.player,
                 self.configuracoes,
                 conquistas=self.conquistas.obter_desbloqueadas(),
-            )
+                ranks=self._obter_ranks_para_salvar(),
+            ):
+                self.tem_save = True
+                self.dados_save = save.carregar_progresso()
 
         # Transição instantânea para a Cena Final
         self.dialogo_fase_ativo = False
         self.timer_fala_fase = 0
-        self.indice_fala_final = 0
-        self.typewriter_chars = 0
-        self.tick_cena_final = 0
-        self.estado = ESTADO_CENA_FINAL
+        self._entrar_cena_final()
 
     def processar_eventos(self) -> None:
         for evento in pygame.event.get():
@@ -2663,18 +2831,12 @@ class Jogo:
                             if self.fase_atual < 11:
                                 self.iniciar_transicao_portal(self.fase_atual + 1)
                             else:
-                                self.estado = ESTADO_CENA_FINAL
-                                self.indice_fala_final = 0
-                                self.typewriter_chars = 0
-                                self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
+                                self._entrar_cena_final()
                         return
 
                     elif evento.key == pygame.K_F10:
                         self._notificar_apresentacao("TELEPORTE: CENA FINAL UNIESP", (255, 160, 80))
-                        self.estado = ESTADO_CENA_FINAL
-                        self.indice_fala_final = 0
-                        self.typewriter_chars = 0
-                        self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
+                        self._entrar_cena_final()
                         return
 
                     elif evento.key == pygame.K_m:
@@ -2716,13 +2878,13 @@ class Jogo:
                             self.audio.tocar("menu_navegar")
                         elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
                             save.definir_slot_ativo(self.slot_selecionado + 1)
-                            self.atualizar_status_save()
+                            self.atualizar_status_save(sincronizar_slot=True)
                             self.modal_slots_ativo = False
                             self.audio.tocar("som_vitoria")
                         elif evento.key in (pygame.K_DELETE, pygame.K_BACKSPACE):
                             save.apagar_save(slot=self.slot_selecionado + 1)
                             self.slots_resumo_cache = save.listar_resumo_slots()
-                            self.atualizar_status_save()
+                            self.atualizar_status_save(sincronizar_slot=True)
                             self.audio.tocar("impacto")
                         continue
                     if getattr(self, "modal_extras_ativo", False):
@@ -2737,11 +2899,14 @@ class Jogo:
                             self.extra_selecionado = (self.extra_selecionado + 1) % 4
                             self.audio.tocar("menu_navegar")
                         elif evento.key in (pygame.K_SPACE, pygame.K_RETURN):
-                            chave_ex = chaves_extras[self.extra_selecionado]
-                            self.extras_mclovin[chave_ex] = not self.extras_mclovin.get(chave_ex, False)
-                            self.configuracoes = self.obter_configuracoes()
-                            save.salvar_configuracoes(self.configuracoes)
-                            self.audio.tocar("bonus")
+                            if 11 in getattr(self, "fases_concluidas", set()):
+                                chave_ex = chaves_extras[self.extra_selecionado]
+                                self.extras_mclovin[chave_ex] = not self.extras_mclovin.get(chave_ex, False)
+                                self.configuracoes = self.obter_configuracoes()
+                                save.salvar_configuracoes(self.configuracoes)
+                                self.audio.tocar("bonus")
+                            else:
+                                self.audio.tocar("impacto")
                         continue
                     if evento.key in (pygame.K_TAB, pygame.K_F2):
                         self.abrir_modal_slots_save()
@@ -2788,8 +2953,7 @@ class Jogo:
                             self.config_opcao = 0
                             self.estado = ESTADO_CONFIGURACOES
                         elif self.menu_opcao == 7:
-                            self.audio.tocar_bgm("vitoria", loop=True)
-                            self.estado = ESTADO_CREDITOS
+                            self._ir_para_creditos(origem="menu")
                         elif self.menu_opcao == 8:
                             self.rodando = False
                     elif evento.key == pygame.K_ESCAPE:
@@ -3001,10 +3165,7 @@ class Jogo:
                         elif self.fase_atual < 11:
                             self.iniciar_transicao_portal(self.fase_atual + 1)
                         else:
-                            self.estado = ESTADO_CENA_FINAL
-                            self.indice_fala_final = 0
-                            self.typewriter_chars = 0
-                            self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
+                            self._entrar_cena_final()
                     elif evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
@@ -3052,34 +3213,16 @@ class Jogo:
                             self.audio.tocar("bonus")
 
                 elif self.estado == ESTADO_CENA_FINAL:
-                    if evento.key == pygame.K_SPACE:
-                        fala_atual = FALAS_CENA_FINAL[min(self.indice_fala_final, len(FALAS_CENA_FINAL) - 1)]
-                        texto_fala = fala_atual.get("texto", "")
-                        if 0 < self.typewriter_chars < len(texto_fala):
-                            self.typewriter_chars = len(texto_fala)
-                        else:
-                            self.indice_fala_final += 1
-                            self.typewriter_chars = 0
-                            if self.indice_fala_final < len(FALAS_CENA_FINAL):
-                                fala_nova = FALAS_CENA_FINAL[self.indice_fala_final]
-                                self.audio.tocar_voz_dialogo(fala_nova.get("locutor", "Narrador"))
-                            else:
-                                self.atualizar_status_save()
-                                self.audio.tocar_bgm("vitoria", loop=True)
-                                self.estado = ESTADO_CREDITOS
-                    elif evento.key == pygame.K_RETURN:
-                        self.indice_fala_final += 1
-                        self.typewriter_chars = 0
-                        if self.indice_fala_final < len(FALAS_CENA_FINAL):
-                            fala_nova = FALAS_CENA_FINAL[self.indice_fala_final]
-                            self.audio.tocar_voz_dialogo(fala_nova.get("locutor", "Narrador"))
-                        else:
-                            self.atualizar_status_save()
-                            self.audio.tocar_bgm("vitoria", loop=True)
-                            self.estado = ESTADO_CREDITOS
+                    if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        self._avancar_fala_cena_final()
+                    elif evento.key == pygame.K_ESCAPE:
+                        self._pular_cena_final()
 
                 elif self.estado == ESTADO_CREDITOS:
-                    if evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_ESCAPE):
+                    if evento.key in (pygame.K_TAB, pygame.K_LEFT, pygame.K_RIGHT, pygame.K_a, pygame.K_d):
+                        self.creditos_pagina = (getattr(self, "creditos_pagina", 0) + 1) % 2
+                        self.audio.tocar("menu_navegar")
+                    elif evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_ESCAPE):
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
@@ -3210,7 +3353,22 @@ class Jogo:
                     if self.estado == ESTADO_ABERTURA:
                         self.avancar_abertura_pre_menu()
                     elif self.estado == ESTADO_MENU:
-                        if self.menu_opcao == 0:
+                        if getattr(self, "modal_slots_ativo", False):
+                            save.definir_slot_ativo(self.slot_selecionado + 1)
+                            self.atualizar_status_save(sincronizar_slot=True)
+                            self.modal_slots_ativo = False
+                            self.audio.tocar("som_vitoria")
+                        elif getattr(self, "modal_extras_ativo", False):
+                            chaves_extras = ("cabecao", "turbo", "espelho", "honolulu")
+                            if 11 in getattr(self, "fases_concluidas", set()):
+                                chave_ex = chaves_extras[self.extra_selecionado]
+                                self.extras_mclovin[chave_ex] = not self.extras_mclovin.get(chave_ex, False)
+                                self.configuracoes = self.obter_configuracoes()
+                                save.salvar_configuracoes(self.configuracoes)
+                                self.audio.tocar("bonus")
+                            else:
+                                self.audio.tocar("impacto")
+                        elif self.menu_opcao == 0:
                             self.iniciar_nova_campanha()
                         elif self.menu_opcao == 1 and self.tem_save:
                             self.continuar_campanha()
@@ -3234,8 +3392,7 @@ class Jogo:
                             self.config_opcao = 0
                             self.estado = ESTADO_CONFIGURACOES
                         elif self.menu_opcao == 7:
-                            self.audio.tocar_bgm("vitoria", loop=True)
-                            self.estado = ESTADO_CREDITOS
+                            self._ir_para_creditos(origem="menu")
                         elif self.menu_opcao == 8:
                             self.rodando = False
                     elif self.estado == ESTADO_INTRO:
@@ -3312,29 +3469,13 @@ class Jogo:
                         elif self.fase_atual < 11:
                             self.iniciar_transicao_portal(self.fase_atual + 1)
                         else:
-                            self.estado = ESTADO_CENA_FINAL
-                            self.indice_fala_final = 0
-                            self.typewriter_chars = 0
-                            self.audio.tocar_voz_dialogo(FALAS_CENA_FINAL[0].get("locutor", "Narrador"))
+                            self._entrar_cena_final()
                     elif self.estado == ESTADO_SAFE_ROOM:
                         self._executar_acao_safe_room()
                     elif self.estado == ESTADO_GAMEOVER:
                         self.reiniciar_fase_apos_morte()
                     elif self.estado == ESTADO_CENA_FINAL:
-                        fala_atual = FALAS_CENA_FINAL[min(self.indice_fala_final, len(FALAS_CENA_FINAL) - 1)]
-                        texto_fala = fala_atual.get("texto", "")
-                        if 0 < self.typewriter_chars < len(texto_fala):
-                            self.typewriter_chars = len(texto_fala)
-                        else:
-                            self.indice_fala_final += 1
-                            self.typewriter_chars = 0
-                            if self.indice_fala_final < len(FALAS_CENA_FINAL):
-                                fala_nova = FALAS_CENA_FINAL[self.indice_fala_final]
-                                self.audio.tocar_voz_dialogo(fala_nova.get("locutor", "Narrador"))
-                            else:
-                                self.atualizar_status_save()
-                                self.audio.tocar_bgm("vitoria", loop=True)
-                                self.estado = ESTADO_CREDITOS
+                        self._avancar_fala_cena_final()
                     elif self.estado == ESTADO_CREDITOS:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
@@ -3344,7 +3485,16 @@ class Jogo:
 
                 # Botão Leste (1: B / Círculo) - Cancelar / Voltar / Teia
                 elif btn == 1:
-                    if self.estado in (ESTADO_SELECAO_FASES, ESTADO_CONFIGURACOES, ESTADO_CODICE, ESTADO_CONQUISTAS, ESTADO_SOUND_TEST, ESTADO_CREDITOS):
+                    if self.estado == ESTADO_MENU:
+                        if getattr(self, "modal_slots_ativo", False):
+                            self.modal_slots_ativo = False
+                            self.audio.tocar("menu_selecionar")
+                        elif getattr(self, "modal_extras_ativo", False):
+                            self.modal_extras_ativo = False
+                            self.audio.tocar("menu_selecionar")
+                    elif self.estado == ESTADO_CENA_FINAL:
+                        self._pular_cena_final()
+                    elif self.estado in (ESTADO_SELECAO_FASES, ESTADO_CONFIGURACOES, ESTADO_CODICE, ESTADO_CONQUISTAS, ESTADO_SOUND_TEST, ESTADO_CREDITOS):
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
@@ -3389,6 +3539,9 @@ class Jogo:
                         self.config_opcao = 0
                     elif self.estado == ESTADO_SOUND_TEST:
                         self.sound_test_aba = (self.sound_test_aba + 1) % 3
+                    elif self.estado == ESTADO_CREDITOS:
+                        self.creditos_pagina = (getattr(self, "creditos_pagina", 0) + 1) % 2
+                        self.audio.tocar("menu_navegar")
                     elif self.estado == ESTADO_HALL_DA_FAMA:
                         if btn == 4:
                             self.hall_fase_sel = 11 if self.hall_fase_sel <= 1 else self.hall_fase_sel - 1
@@ -3426,17 +3579,32 @@ class Jogo:
                 self._atualizar_dispositivo_por_evento_joy(evento)
                 hx, hy = evento.value
                 if self.estado == ESTADO_MENU:
-                    opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True, True, True]
-                    if hy == 1:
-                        for _ in range(9):
-                            self.menu_opcao = (self.menu_opcao - 1) % 9
-                            if opcoes_habilitadas[self.menu_opcao]:
-                                break
-                    elif hy == -1:
-                        for _ in range(9):
-                            self.menu_opcao = (self.menu_opcao + 1) % 9
-                            if opcoes_habilitadas[self.menu_opcao]:
-                                break
+                    if getattr(self, "modal_slots_ativo", False):
+                        if hx == -1:
+                            self.slot_selecionado = (self.slot_selecionado - 1) % 3
+                            self.audio.tocar("menu_navegar")
+                        elif hx == 1:
+                            self.slot_selecionado = (self.slot_selecionado + 1) % 3
+                            self.audio.tocar("menu_navegar")
+                    elif getattr(self, "modal_extras_ativo", False):
+                        if hy == 1:
+                            self.extra_selecionado = (self.extra_selecionado - 1) % 4
+                            self.audio.tocar("menu_navegar")
+                        elif hy == -1:
+                            self.extra_selecionado = (self.extra_selecionado + 1) % 4
+                            self.audio.tocar("menu_navegar")
+                    else:
+                        opcoes_habilitadas = [True, self.tem_save, self.tem_save, True, True, True, True, True, True]
+                        if hy == 1:
+                            for _ in range(9):
+                                self.menu_opcao = (self.menu_opcao - 1) % 9
+                                if opcoes_habilitadas[self.menu_opcao]:
+                                    break
+                        elif hy == -1:
+                            for _ in range(9):
+                                self.menu_opcao = (self.menu_opcao + 1) % 9
+                                if opcoes_habilitadas[self.menu_opcao]:
+                                    break
                 elif self.estado == ESTADO_SOUND_TEST:
                     total_itens_st = len(FAIXAS_SOUND_TEST) if self.sound_test_aba == 0 else (16 if self.sound_test_aba == 1 else 1)
                     if hy == 1 or (self.sound_test_aba == 1 and hx == -1):
@@ -3448,6 +3616,9 @@ class Jogo:
                         self.hall_fase_sel = 11 if self.hall_fase_sel <= 1 else self.hall_fase_sel - 1
                     elif hx == 1:
                         self.hall_fase_sel = 1 if self.hall_fase_sel >= 11 else self.hall_fase_sel + 1
+                elif self.estado == ESTADO_CREDITOS and hx in (-1, 1):
+                    self.creditos_pagina = (getattr(self, "creditos_pagina", 0) + 1) % 2
+                    self.audio.tocar("menu_navegar")
                 elif self.estado == ESTADO_CODICE:
                     total_itens_aba = len(codice.BESTIARIO if self.codice_aba == 0 else (codice.DIMENSOES if self.codice_aba == 1 else codice.ARSENAL_E_MASCOTES))
                     if hy == 1:
@@ -4325,16 +4496,16 @@ class Jogo:
             self.morte_chefe_iniciada = False
             self.chefe.ativo = False
             self.chefe.dissipado = True
-            self.inimigos_derrotados_fase = 1
+            self.inimigos_derrotados_fase = sum(1 for i in self.inimigos if not i.ativo)
             self._concluir_vitoria_fase11()
 
     def _concluir_vitoria_fase11(self) -> None:
         """Conclui a vitória na Fase 11, registra ranks/save e transiciona para a cena final."""
         self.efeitos.resetar_hitstop()
         self.fenda.iniciar()
+        self.audio.parar_ambience()
         self.audio.tocar_bgm("vitoria", loop=False)
         self.conquistas.desbloquear("mclovin_supremo")
-        self.conquistas.desbloquear("quero_arma_de_fogo")
         if self.dano_sofrido_fase_atual == 0:
             self.conquistas.desbloquear("esquiva_havaiana")
         ini_derrotados = sum(1 for i in self.inimigos if not i.ativo)
@@ -4354,14 +4525,16 @@ class Jogo:
         if self.fase_atual not in self.fases_concluidas:
             self.fases_concluidas.add(self.fase_atual)
             self.audio.tocar("fragmento")
-            save.salvar_progresso(
+            if save.salvar_progresso(
                 11,
                 self.fases_concluidas,
                 self.player,
                 self.obter_configuracoes(),
                 conquistas=self.conquistas.obter_desbloqueadas(),
-                ranks=self.historico_ranks_run,
-            )
+                ranks=self._obter_ranks_para_salvar(),
+            ):
+                self.tem_save = True
+                self.dados_save = save.carregar_progresso()
         else:
             save.registrar_rank_fase(11, self.dados_rank_atual)
 
@@ -4613,10 +4786,30 @@ class Jogo:
             return
 
         if self.estado == ESTADO_CENA_FINAL:
-            fala_atual = FALAS_CENA_FINAL[min(self.indice_fala_final, len(FALAS_CENA_FINAL) - 1)]
+            self.audio.atualizar(self.ultimo_dt)
+            if getattr(self, "cena_final_transicao_timer", 0) > 0:
+                self.cena_final_transicao_timer -= 1
+            fala_atual = self._obter_fala_cena_final(self.indice_fala_final)
             texto_fala = fala_atual.get("texto", "")
             if self.typewriter_chars < len(texto_fala):
+                antes = self.typewriter_chars
                 self.typewriter_chars += 2
+                if (antes // 6) < (self.typewriter_chars // 6) and self.typewriter_chars < len(texto_fala):
+                    self.audio.tocar_voz_dialogo(fala_atual.get("locutor", "Narrador"))
+            self.conquistas.atualizar()
+            if self.conquistas.som_pendente:
+                self.audio.tocar("conquista")
+                self.disparar_rumble(0.6, 0.8, 200)
+                self.conquistas.som_pendente = False
+            return
+
+        if self.estado == ESTADO_CREDITOS:
+            self.audio.atualizar(self.ultimo_dt)
+            self.conquistas.atualizar()
+            if self.conquistas.som_pendente:
+                self.audio.tocar("conquista")
+                self.disparar_rumble(0.6, 0.8, 200)
+                self.conquistas.som_pendente = False
             return
 
         if self.estado == ESTADO_DOJO:
@@ -5570,14 +5763,16 @@ class Jogo:
                         self.maior_fase_desbloqueada = max(self.maior_fase_desbloqueada, proxima_fase)
 
                     if self.fase_atual > 0:
-                        save.salvar_progresso(
+                        if save.salvar_progresso(
                             self.maior_fase_desbloqueada,
                             self.fases_concluidas,
                             self.player,
                             self.obter_configuracoes(),
                             conquistas=self.conquistas.obter_desbloqueadas(),
-                            ranks=self.historico_ranks_run,
-                        )
+                            ranks=self._obter_ranks_para_salvar(),
+                        ):
+                            self.tem_save = True
+                            self.dados_save = save.carregar_progresso()
 
                     self.vitoria_anim_timer = 65
                     self.vitoria_anim_pendente = True
@@ -6278,7 +6473,7 @@ class Jogo:
                     self.tela_virtual,
                     self.extras_mclovin,
                     selecionado=self.extra_selecionado,
-                    desbloqueado=True,
+                    desbloqueado=(11 in getattr(self, "fases_concluidas", set())),
                     tick=self.tick_contador,
                     idioma=self.idioma,
                 )
@@ -6429,7 +6624,7 @@ class Jogo:
             )
 
         elif self.estado == ESTADO_CENA_FINAL:
-            fala = FALAS_CENA_FINAL[min(self.indice_fala_final, len(FALAS_CENA_FINAL) - 1)]
+            fala = self._obter_fala_cena_final(self.indice_fala_final)
             self.ui.desenhar_cena_final(
                 self.tela_virtual,
                 fala,
@@ -6437,6 +6632,9 @@ class Jogo:
                 len(FALAS_CENA_FINAL),
                 self.tick_contador,
                 chars_visiveis=self.typewriter_chars,
+                mascotes=list(getattr(self.player, "mascotes", [])),
+                idioma=self.idioma,
+                transicao_ato_timer=getattr(self, "cena_final_transicao_timer", 0),
             )
 
         elif self.estado == ESTADO_SAFE_ROOM:
@@ -6509,7 +6707,13 @@ class Jogo:
             )
 
         elif self.estado == ESTADO_CREDITOS:
-            self.ui.desenhar_creditos(self.tela_virtual, tick=self.tick_contador)
+            self.ui.desenhar_creditos(
+                self.tela_virtual,
+                tick=self.tick_contador,
+                dados_campanha=getattr(self, "_creditos_dados_campanha", None),
+                idioma=self.idioma,
+                pagina=getattr(self, "creditos_pagina", 0),
+            )
 
         # Notificação Toast de Conquista flutuante retrô por cima de qualquer tela
         self.conquistas.desenhar_toast(self.tela_virtual, self.ui.fonte_hud, self.ui.fonte_hud_bold)

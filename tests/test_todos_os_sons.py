@@ -100,7 +100,7 @@ class TestTodosOsSons(unittest.TestCase):
                     self.fail(f"Falha ao executar tocar('{nome_sfx}'): {e}")
 
     def test_04_todas_as_13_trilhas_musicais_bgm(self):
-        """Valida que todas as 14 trilhas BGM de ~30s estão cadastradas e sintetizam perfeitamente."""
+        """Valida que todas as 15 trilhas BGM de ~30s estão cadastradas e sintetizam perfeitamente."""
         bgm_catalogo = [
             "menu",
             "fase_01",
@@ -115,10 +115,11 @@ class TestTodosOsSons(unittest.TestCase):
             "fase_10",
             "fase_11",
             "safe_room",
+            "cena_final",
             "vitoria",
         ]
-        self.assertEqual(len(bgm_catalogo), 14)
-        self.assertEqual(len(PARTITURAS_BGM), 14)
+        self.assertEqual(len(bgm_catalogo), 15)
+        self.assertEqual(len(PARTITURAS_BGM), 15)
 
         for nome_bgm in bgm_catalogo:
             with self.subTest(bgm=nome_bgm):
@@ -150,6 +151,7 @@ class TestTodosOsSons(unittest.TestCase):
         """Valida que todos os personagens e seus apelidos mapeiam para a voz correta."""
         casos_teste = [
             ("McLovin", "voz_mclovin"),
+            ("Shadow McLovin", "voz_shadow"),
             ("Fogell", "voz_mclovin"),
             ("Dr. Estranho", "voz_estranho"),
             ("Doutor Estranho", "voz_estranho"),
