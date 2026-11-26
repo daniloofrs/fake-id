@@ -140,6 +140,7 @@ class TestDublagensIntegracao(unittest.TestCase):
             with patch.object(ga, "obter_caminho_dublagem", return_value=caminho_wav):
                 ok1 = ga.tocar_dublagem("fala_valida", "McLovin", cena="cena_final", idioma="pt")
                 self.assertTrue(ok1)
+                self.assertLessEqual(ga.ducking_fator, 0.20)
                 self.assertIn(caminho_wav, ga._cache_dublagens)
                 self.assertIsNotNone(ga._cache_dublagens[caminho_wav])
                 self.assertEqual(ga.canal_voz.play.call_count, 1)
@@ -156,7 +157,7 @@ class TestDublagensIntegracao(unittest.TestCase):
         jogo.audio.canal_voz.get_busy.return_value = True
         jogo.audio._dublagem_duck_ativo = True
         jogo.audio.slowmo_duck_timer = 0.0
-        jogo.audio.duck_bgm(True, 0.55)
+        jogo.audio.duck_bgm(True, 0.16)
 
         for estado_alvo in (ESTADO_CENA_FINAL, ESTADO_SAFE_ROOM):
             jogo.estado = estado_alvo
@@ -166,6 +167,15 @@ class TestDublagensIntegracao(unittest.TestCase):
                 jogo.audio.ducking_ativo,
                 f"ducking_ativo deveria permanecer True em {estado_alvo} enquanto dublagem_ativa() for True",
             )
+            self.assertLessEqual(jogo.audio.ducking_fator, 0.20)
+
+        # Mesmo entre uma fala e outra (canal_voz ocioso), ESTADO_CENA_FINAL mantém BGM atenuada
+        jogo.audio.canal_voz.get_busy.return_value = False
+        jogo.estado = ESTADO_CENA_FINAL
+        for _ in range(3):
+            jogo.atualizar()
+        self.assertTrue(jogo.audio.ducking_ativo)
+        self.assertLessEqual(jogo.audio.ducking_fator, 0.20)
 
 
 if __name__ == "__main__":

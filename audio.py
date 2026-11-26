@@ -1196,9 +1196,11 @@ class AudioManager:
         if not self.disponivel or not self.canal_voz or pygame.mixer.get_init() is None:
             return
         try:
-            ganho = (
+            ganho = min(
+                1.0,
                 self._ganho_perceptual(self.volume_sfx)
                 * self._ganho_perceptual(self.volume_geral)
+                * 1.9,
             )
             self.canal_voz.set_volume(ganho)
         except Exception:
@@ -1430,7 +1432,7 @@ class AudioManager:
             self.canal_voz.play(som)
             self._aplicar_volume_voz()
             self._dublagem_duck_ativo = True
-            self.duck_bgm(True, 0.55)
+            self.duck_bgm(True, 0.16)
             return True
         except Exception:
             self._dublagem_duck_ativo = False

@@ -4739,17 +4739,31 @@ class Jogo:
             self.audio.atualizar(self.ultimo_dt)
 
         # Sidechain Ducking de áudio (skill audio-design):
-        # Atenua a BGM durante Codec, balão de fala, slowmo ou dublagem
+        # Atenua a BGM durante Codec, balão de fala, slowmo, dublagem ou Cena Final
+        em_cena_final = self.estado == ESTADO_CENA_FINAL
+        voz_dublagem = bool(
+            hasattr(self, "audio")
+            and hasattr(self.audio, "dublagem_ativa")
+            and self.audio.dublagem_ativa()
+        )
         precisa_duck = (
-            bool(getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo)
+            em_cena_final
+            or voz_dublagem
+            or bool(getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo)
             or bool(getattr(self, "balao_mclovin_timer", 0) > 0)
             or bool(getattr(self, "slowmo_timer", 0) > 0)
-            or bool(hasattr(self, "audio") and hasattr(self.audio, "dublagem_ativa") and self.audio.dublagem_ativa())
             or bool(hasattr(self, "audio") and getattr(self.audio, "slowmo_duck_timer", 0.0) > 0.0)
         )
         if hasattr(self, "audio") and hasattr(self.audio, "duck_bgm"):
-            if precisa_duck != getattr(self.audio, "ducking_ativo", False):
-                self.audio.duck_bgm(precisa_duck)
+            if precisa_duck:
+                fator_duck = 0.16 if (em_cena_final or voz_dublagem) else 0.60
+                if (
+                    not getattr(self.audio, "ducking_ativo", False)
+                    or abs(getattr(self.audio, "ducking_fator", 1.0) - fator_duck) > 1e-6
+                ):
+                    self.audio.duck_bgm(True, fator_duck)
+            elif getattr(self.audio, "ducking_ativo", False):
+                self.audio.duck_bgm(False)
 
         # Decaimento do toast do Modo Apresentação
         if getattr(self, "timer_toast_apresentacao", 0) > 0:
