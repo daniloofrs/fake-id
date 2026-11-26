@@ -1429,7 +1429,7 @@ class Jogo:
         return merged
 
     def iniciar_nova_campanha(self) -> None:
-        """Reinicia a campanha com o prólogo de 4 Atos (Ato 1 em vídeo) seguido do Quarto de Fogell (Fase 0)."""
+        """Reinicia a campanha pelo Prólogo/Tutorial (Fase 0) seguido dos 4 Atos em vídeo."""
         self.player = Player(70, 110)
         self.fase_atual = 0
         self.maior_fase_desbloqueada = 1
@@ -1437,7 +1437,7 @@ class Jogo:
         self.mascotes_ativos.clear()
         self.historico_ranks_run.clear()
         self._resetar_telemetria_campanha()
-        self.iniciar_video_intro()
+        self.iniciar_fase(0)
 
     def iniciar_fase(self, numero_fase: int) -> None:
         """Carrega e inicia a fase informada (1 a 11)."""
@@ -3073,7 +3073,7 @@ class Jogo:
                 elif self.estado == ESTADO_VIDEO_INTRO:
                     if evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_ESCAPE):
                         self.audio.parar_bgm()
-                        self.iniciar_fase(0)
+                        self.iniciar_transicao_portal(1)
 
                 elif self.estado == ESTADO_TRANSICAO_PORTAL:
                     if evento.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_ESCAPE):
@@ -3082,7 +3082,7 @@ class Jogo:
                 elif self.estado == ESTADO_FASE:
                     if self.fase_atual == 0 and evento.key == pygame.K_ESCAPE:
                         self.audio.tocar("menu_selecionar")
-                        self.iniciar_transicao_portal(1)
+                        self.iniciar_video_intro()
                     elif evento.key in (pygame.K_1, pygame.K_KP1, pygame.K_2, pygame.K_KP2):
                         if getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo and getattr(self.gerenciador_codec, "opcoes_ativas", None):
                             tecla_op = "1" if evento.key in (pygame.K_1, pygame.K_KP1) else "2"
@@ -3238,10 +3238,10 @@ class Jogo:
                             loc_intro = "Dr. Estranho" if self.intro_quadro in (1, 3) else "Narrador"
                             self.audio.tocar_voz_dialogo(loc_intro)
                         else:
-                            self.iniciar_fase(0)
+                            self.iniciar_transicao_portal(1)
                     elif evento.key == pygame.K_ESCAPE:
                         self.audio.parar_bgm()
-                        self.iniciar_fase(0)
+                        self.iniciar_transicao_portal(1)
 
                 elif self.estado == ESTADO_HALL_DA_FAMA:
                     if evento.key in (pygame.K_LEFT, pygame.K_a):
@@ -3405,7 +3405,7 @@ class Jogo:
                             loc_intro = "Dr. Estranho" if self.intro_quadro in (1, 3) else "Narrador"
                             self.audio.tocar_voz_dialogo(loc_intro)
                         else:
-                            self.iniciar_fase(0)
+                            self.iniciar_transicao_portal(1)
                     elif self.estado == ESTADO_HALL_DA_FAMA:
                         self.hall_fase_sel = 1 if self.hall_fase_sel >= 11 else self.hall_fase_sel + 1
                     elif self.estado == ESTADO_INICIAIS_ARCADE:
@@ -3504,7 +3504,7 @@ class Jogo:
                         self.encerrar_abertura_pre_menu()
                     elif self.estado == ESTADO_INTRO:
                         self.audio.parar_bgm()
-                        self.iniciar_fase(0)
+                        self.iniciar_transicao_portal(1)
                     elif self.estado == ESTADO_INICIAIS_ARCADE:
                         self.arcade_cursor_pos = max(0, self.arcade_cursor_pos - 1)
                     elif self.estado == ESTADO_PAUSA:
@@ -4563,7 +4563,7 @@ class Jogo:
         self.audio.tocar("som_vitoria")
         turbo_ativo = bool(getattr(self, "extras_mclovin", {}).get("turbo", False))
         if self.fase_atual == 0:
-            self.iniciar_transicao_portal(1)
+            self.iniciar_video_intro()
         elif self.speedrun_ativo and not turbo_ativo and save.eh_novo_recorde_arcade(self.fase_atual, pts_fase):
             self.arcade_iniciais = ["A", "A", "A"]
             self.arcade_cursor_pos = 0
@@ -4757,7 +4757,7 @@ class Jogo:
                     loc_intro = "Dr. Estranho" if self.intro_quadro in (1, 3) else "Narrador"
                     self.audio.tocar_voz_dialogo(loc_intro)
                 else:
-                    self.iniciar_fase(0)
+                    self.iniciar_transicao_portal(1)
             return
 
         if self.estado == ESTADO_VIDEO_INTRO:
@@ -4765,7 +4765,7 @@ class Jogo:
             self.video_intro_frame = int(self.video_intro_subframe) + 1
             if self.video_intro_frame > 144:
                 self.audio.parar_bgm()
-                self.iniciar_fase(0)
+                self.iniciar_transicao_portal(1)
             return
 
         if self.estado == ESTADO_TRANSICAO_PORTAL:

@@ -127,9 +127,14 @@ class TestPrologoEDetritos(unittest.TestCase):
         self.assertEqual(jogo.portal_transicao_timer, 109)
 
     def test_07_fluxo_4_atos_com_video_ato_1(self):
-        """Valida que iniciar_nova_campanha inicia no Ato 1 (com vídeo + legenda) e passa pelos Atos 2, 3, 4 até a Fase 0."""
+        """Valida que iniciar_nova_campanha inicia no Prólogo (Fase 0) e, ao concluir, passa pelos Atos 1..4 até o portal da Fase 1."""
         jogo = Jogo()
         jogo.iniciar_nova_campanha()
+        self.assertEqual(jogo.estado, ESTADO_FASE)
+        self.assertEqual(jogo.fase_atual, 0)
+
+        # Concluir o Prólogo inicia os 4 Atos em vídeo (Ato 1)
+        jogo._concluir_transicao_vitoria_fase()
         self.assertEqual(jogo.estado, main.ESTADO_INTRO)
         self.assertEqual(jogo.intro_quadro, 0)
         self.assertEqual(jogo.video_intro_frame, 1)
@@ -150,15 +155,15 @@ class TestPrologoEDetritos(unittest.TestCase):
         jogo.intro_quadro = 3
         jogo.desenhar()
 
-        # Simula tecla Espaço no Ato 4 -> deve iniciar a Fase 0 (Quarto de Fogell)
+        # Simula tecla Espaço no Ato 4 -> deve iniciar a transição de portal para a Fase 1
         ev = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
         pygame.event.post(ev)
         jogo.processar_eventos()
-        self.assertEqual(jogo.estado, ESTADO_FASE)
-        self.assertEqual(jogo.fase_atual, 0)
+        self.assertEqual(jogo.estado, ESTADO_TRANSICAO_PORTAL)
+        self.assertEqual(jogo.portal_transicao_fase_alvo, 1)
 
     def test_08_videos_atos_2_3_4_e_progressao_automatica(self):
-        """Valida o carregamento dos quadros de vídeo dos Atos 2, 3 e 4 e o avanço automático entre todos os atos."""
+        """Valida o carregamento dos quadros de vídeo dos Atos 2, 3 e 4 e o avanço automático até a Fase 1."""
         for ato in (2, 3, 4):
             f_ini = recursos.carregar_frame_video_intro(1, ato=ato)
             f_fim = recursos.carregar_frame_video_intro(192, ato=ato)
@@ -169,6 +174,7 @@ class TestPrologoEDetritos(unittest.TestCase):
 
         jogo = Jogo()
         jogo.iniciar_nova_campanha()
+        jogo._concluir_transicao_vitoria_fase()
         # Ato 1 -> Ato 2
         jogo.video_intro_subframe = 144.0
         jogo.atualizar()
@@ -187,11 +193,11 @@ class TestPrologoEDetritos(unittest.TestCase):
         self.assertEqual(jogo.intro_quadro, 3)
         self.assertEqual(jogo.video_intro_frame, 1)
 
-        # Ato 4 -> Fase 0 (após 192 frames)
+        # Ato 4 -> Transição Portal para Fase 1 (após 192 frames)
         jogo.video_intro_subframe = 192.0
         jogo.atualizar()
-        self.assertEqual(jogo.estado, ESTADO_FASE)
-        self.assertEqual(jogo.fase_atual, 0)
+        self.assertEqual(jogo.estado, ESTADO_TRANSICAO_PORTAL)
+        self.assertEqual(jogo.portal_transicao_fase_alvo, 1)
 
     def test_09_portal_prologo_fora_das_paredes_e_no_chao(self):
         """Garante que o portal (objetivo), spawn e caixa de treino na Fase 0 não colidem com paredes e ficam no chão."""
