@@ -9,6 +9,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+import wave
 from unittest.mock import MagicMock, patch
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent
@@ -35,10 +36,10 @@ class TestDublagensAudio(unittest.TestCase):
     def test_02_tocar_e_parar_dublagem_headless_e_ogg_corrompido(self):
         ga = AudioManager()
         with tempfile.TemporaryDirectory() as tmp:
-            caminho_ruin = os.path.join(tmp, "corrompido.ogg")
-            with open(caminho_ruin, "wb") as f:
+            caminho_ruim = os.path.join(tmp, "corrompido.ogg")
+            with open(caminho_ruim, "wb") as f:
                 f.write(b"not-an-ogg")
-            with patch.object(ga, "obter_caminho_dublagem", return_value=caminho_ruin), \
+            with patch.object(ga, "obter_caminho_dublagem", return_value=caminho_ruim), \
                  patch.object(ga, "tocar_voz_dialogo") as mock_bip:
                 ok = ga.tocar_dublagem("fala_00", "Narrador")
             self.assertFalse(ok)
@@ -116,6 +117,55 @@ class TestDublagensIntegracao(unittest.TestCase):
         with patch.object(jogo.audio, "tocar_dublagem", return_value=False) as mock_dub:
             jogo.gerenciador_codec.iniciar_conversa_dupla(1)
         mock_dub.assert_called_once_with("codec_f01_00", "DOUTOR ESTRANHO", cena="codec", idioma=jogo.idioma)
+
+    def test_07_happy_path_wav_cache_hit_e_ducking_em_atualizar(self):
+        from main import Jogo, ESTADO_CENA_FINAL, ESTADO_SAFE_ROOM
+
+        if pygame.mixer.get_init() is None:
+            pygame.mixer.init(frequency=22050, size=-16, channels=1)
+
+        ga = AudioManager()
+        ga.disponivel = True
+        ga.canal_voz = MagicMock()
+        ga.canal_voz.get_busy.return_value = True
+
+        with tempfile.TemporaryDirectory() as tmp:
+            caminho_wav = os.path.join(tmp, "fala_valida.wav")
+            with wave.open(caminho_wav, "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(22050)
+                wf.writeframes(b"\x00\x00" * 2205)
+
+            with patch.object(ga, "obter_caminho_dublagem", return_value=caminho_wav):
+                ok1 = ga.tocar_dublagem("fala_valida", "McLovin", cena="cena_final", idioma="pt")
+                self.assertTrue(ok1)
+                self.assertIn(caminho_wav, ga._cache_dublagens)
+                self.assertIsNotNone(ga._cache_dublagens[caminho_wav])
+                self.assertEqual(ga.canal_voz.play.call_count, 1)
+
+                with patch("builtins.open", wraps=open) as spy_open:
+                    ok2 = ga.tocar_dublagem("fala_valida", "McLovin", cena="cena_final", idioma="pt")
+                self.assertTrue(ok2)
+                spy_open.assert_not_called()
+                self.assertEqual(ga.canal_voz.play.call_count, 2)
+
+        jogo = Jogo()
+        jogo.audio.disponivel = True
+        jogo.audio.canal_voz = MagicMock()
+        jogo.audio.canal_voz.get_busy.return_value = True
+        jogo.audio._dublagem_duck_ativo = True
+        jogo.audio.slowmo_duck_timer = 0.0
+        jogo.audio.duck_bgm(True, 0.55)
+
+        for estado_alvo in (ESTADO_CENA_FINAL, ESTADO_SAFE_ROOM):
+            jogo.estado = estado_alvo
+            for _ in range(5):
+                jogo.atualizar()
+            self.assertTrue(
+                jogo.audio.ducking_ativo,
+                f"ducking_ativo deveria permanecer True em {estado_alvo} enquanto dublagem_ativa() for True",
+            )
 
 
 if __name__ == "__main__":

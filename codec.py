@@ -1038,6 +1038,8 @@ class GerenciadorCodec:
                 self.mensagem_atual.get("emissor", "Narrador")
             )
             self.audio.tocar_dublagem(chave_voz, nome_emissor, cena="codec", idioma=lang)
+        elif self.audio is not None and hasattr(self.audio, "parar_dublagem"):
+            self.audio.parar_dublagem()
 
     def escolher_opcao(self, indice_ou_tecla: int | str) -> bool:
         """Seleciona uma escolha rápida [1]/[2] ativa e dispara sua resposta cômica."""

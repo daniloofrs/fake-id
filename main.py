@@ -1691,6 +1691,8 @@ class Jogo:
 
     def reiniciar_fase_rapido(self, pular_codec: bool = True) -> None:
         """Reinício instantâneo (<0.25s) da fase atual, opcionalmente pulando CardFase e Codec inicial."""
+        if hasattr(self, "audio") and hasattr(self.audio, "parar_dublagem"):
+            self.audio.parar_dublagem()
         self.reiniciar_fase_apos_morte()
         if pular_codec:
             if getattr(self, "card_fase", None) is not None:
@@ -1812,6 +1814,8 @@ class Jogo:
         self.banner_horda_texto = "MARATONA ARCADE - ONDA 1 / 20"
         self.banner_horda_subtexto = "SOBREVIVA ÀS ONDAS MULTIVERSAIS!"
         self.banner_horda_timer = 120
+        if hasattr(self, "audio") and hasattr(self.audio, "parar_dublagem"):
+            self.audio.parar_dublagem()
         self.audio.tocar_bgm("fase_11", loop=True)
         self.estado = ESTADO_FASE
 
@@ -2009,6 +2013,8 @@ class Jogo:
             self.atualizar_status_save()
             self.fase_atual = self.maior_fase_desbloqueada
             self.fase_selecionada = self.maior_fase_desbloqueada
+            if hasattr(self, "audio") and hasattr(self.audio, "parar_dublagem"):
+                self.audio.parar_dublagem()
             self.audio.tocar_bgm("menu", loop=True)
             self.estado = ESTADO_MENU
 
@@ -3205,8 +3211,12 @@ class Jogo:
                         self.safe_room_msg = "* RG DO HAVAÍ: 'McLOVIN - NASC. 03/06/1981 - DOADOR DE ÓRGÃOS' *"
                         self.audio.tocar("bonus")
                     elif evento.key == pygame.K_d:
+                        if hasattr(self, "audio") and hasattr(self.audio, "parar_dublagem"):
+                            self.audio.parar_dublagem()
                         self.abrir_dojo(ESTADO_SAFE_ROOM)
                     elif evento.key == pygame.K_ESCAPE:
+                        if hasattr(self, "audio") and hasattr(self.audio, "parar_dublagem"):
+                            self.audio.parar_dublagem()
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
@@ -4523,6 +4533,8 @@ class Jogo:
         """Conclui a vitória na Fase 11, registra ranks/save e transiciona para a cena final."""
         self.efeitos.resetar_hitstop()
         self.fenda.iniciar()
+        if hasattr(self, "audio") and hasattr(self.audio, "parar_dublagem"):
+            self.audio.parar_dublagem()
         self.audio.parar_ambience()
         self.audio.tocar_bgm("vitoria", loop=False)
         self.conquistas.desbloquear("mclovin_supremo")
@@ -4723,12 +4735,17 @@ class Jogo:
     def atualizar(self) -> None:
         self.tick_contador += 1
 
+        if hasattr(self, "audio") and hasattr(self.audio, "atualizar"):
+            self.audio.atualizar(self.ultimo_dt)
+
         # Sidechain Ducking de áudio (skill audio-design):
-        # Atenua a BGM durante Codec, balão de fala ou slowmo
+        # Atenua a BGM durante Codec, balão de fala, slowmo ou dublagem
         precisa_duck = (
             bool(getattr(self, "gerenciador_codec", None) and self.gerenciador_codec.ativo)
             or bool(getattr(self, "balao_mclovin_timer", 0) > 0)
             or bool(getattr(self, "slowmo_timer", 0) > 0)
+            or bool(hasattr(self, "audio") and hasattr(self.audio, "dublagem_ativa") and self.audio.dublagem_ativa())
+            or bool(hasattr(self, "audio") and getattr(self.audio, "slowmo_duck_timer", 0.0) > 0.0)
         )
         if hasattr(self, "audio") and hasattr(self.audio, "duck_bgm"):
             if precisa_duck != getattr(self.audio, "ducking_ativo", False):
@@ -4806,7 +4823,6 @@ class Jogo:
             return
 
         if self.estado == ESTADO_CENA_FINAL:
-            self.audio.atualizar(self.ultimo_dt)
             if getattr(self, "cena_final_transicao_timer", 0) > 0:
                 self.cena_final_transicao_timer -= 1
             fala_atual = self._obter_fala_cena_final(self.indice_fala_final)
@@ -4825,7 +4841,6 @@ class Jogo:
             return
 
         if self.estado == ESTADO_CREDITOS:
-            self.audio.atualizar(self.ultimo_dt)
             self.conquistas.atualizar()
             if self.conquistas.som_pendente:
                 self.audio.tocar("conquista")
@@ -4839,8 +4854,6 @@ class Jogo:
 
         if self.estado != ESTADO_FASE:
             return
-
-        self.audio.atualizar(self.ultimo_dt)
 
         if getattr(self, "_carimbada_snack_cooldown", 0) > 0:
             self._carimbada_snack_cooldown -= 1
@@ -5736,6 +5749,8 @@ class Jogo:
                     self.efeitos.resetar_hitstop()
                     self.fenda.iniciar()
                     self.fragmento_coletado = True
+                    if hasattr(self, "audio") and hasattr(self.audio, "parar_dublagem"):
+                        self.audio.parar_dublagem()
                     self.audio.tocar("fragmento")
                     self.audio.tocar_bgm("vitoria", loop=False)
                     if self.fase_atual == 1:
@@ -5804,6 +5819,8 @@ class Jogo:
         # 8. Condição de derrota (Game Over)
         if self.player.vida <= 0:
             self.efeitos.resetar_hitstop()
+            if hasattr(self, "audio") and hasattr(self.audio, "parar_dublagem"):
+                self.audio.parar_dublagem()
             self.audio.parar_bgm()
             self.audio.parar_ambience()
             if self.modo_maratona:
