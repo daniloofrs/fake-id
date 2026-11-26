@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import array
 import math
+import os
 import random
 import struct
 import pygame
@@ -308,6 +309,7 @@ class AudioManager:
         self.bgm_trilhas: dict[str, pygame.mixer.Sound] = {}
         self.canal_bgm: pygame.mixer.Channel | None = None
         self.canal_ambience: pygame.mixer.Channel | None = None
+        self.canal_voz: pygame.mixer.Channel | None = None
         self.bgm_atual: str | None = None
         self.ambience_atual: str | None = None
         self.volume_geral: float = 0.7  # Multiplicador Master padrão (70%)
@@ -316,6 +318,8 @@ class AudioManager:
         self.ducking_ativo: bool = False
         self.ducking_fator: float = 1.0
         self.slowmo_duck_timer: float = 0.0
+        self._dublagem_duck_ativo: bool = False
+        self._cache_dublagens: dict[str, pygame.mixer.Sound | None] = {}
         self._ultimo_idx: dict[str, int] = {}
 
         try:
@@ -325,9 +329,10 @@ class AudioManager:
                 self.disponivel = False
                 return
             pygame.mixer.set_num_channels(8)
-            pygame.mixer.set_reserved(3)
+            pygame.mixer.set_reserved(4)
             self.canal_bgm = pygame.mixer.Channel(0)
             self.canal_ambience = pygame.mixer.Channel(2)
+            self.canal_voz = pygame.mixer.Channel(3)
             self.disponivel = True
             self._gerar_sons()
             self._gerar_ambience()
@@ -1186,6 +1191,19 @@ class AudioManager:
         except Exception:
             pass
 
+    def _aplicar_volume_voz(self) -> None:
+        """Aplica o volume de dublagem no canal dedicado 3 usando o ganho perceptual de SFX."""
+        if not self.disponivel or not self.canal_voz or pygame.mixer.get_init() is None:
+            return
+        try:
+            ganho = (
+                self._ganho_perceptual(self.volume_sfx)
+                * self._ganho_perceptual(self.volume_geral)
+            )
+            self.canal_voz.set_volume(ganho)
+        except Exception:
+            pass
+
     def duck_bgm(self, ativo: bool, fator: float = 0.60) -> None:
         """
         Sidechain Ducking de BGM (skill audio-design):
@@ -1196,9 +1214,14 @@ class AudioManager:
         self._aplicar_volume_bgm()
 
     def atualizar(self, dt: float) -> None:
-        """Atualiza temporizadores transitórios de áudio (como ducking durante slow-mo)."""
+        """Atualiza temporizadores transitórios de áudio (como ducking durante slow-mo e dublagem)."""
+        voz_ativa = self.dublagem_ativa()
         if self.slowmo_duck_timer > 0.0:
             self.slowmo_duck_timer = max(0.0, self.slowmo_duck_timer - max(0.0, float(dt)))
+            if self.slowmo_duck_timer <= 0.0 and not voz_ativa:
+                self.duck_bgm(False)
+        if self._dublagem_duck_ativo and not voz_ativa:
+            self._dublagem_duck_ativo = False
             if self.slowmo_duck_timer <= 0.0:
                 self.duck_bgm(False)
 
@@ -1330,6 +1353,90 @@ class AudioManager:
         else:
             self.tocar("voz_narrador")
 
+    def dublagem_ativa(self) -> bool:
+        """Retorna True se o canal dedicado de dublagem está reproduzindo uma fala."""
+        if not self.disponivel or not self.canal_voz or pygame.mixer.get_init() is None:
+            return False
+        try:
+            return bool(self.canal_voz.get_busy())
+        except Exception:
+            return False
+
+    def obter_caminho_dublagem(
+        self,
+        chave: str,
+        cena: str = "cena_final",
+        idioma: str | None = None,
+    ) -> str:
+        """Resolve o caminho absoluto do arquivo .ogg de dublagem para o idioma e cena informados."""
+        if idioma is None:
+            from idiomas import obter_idioma_atual
+            lang = obter_idioma_atual()
+        else:
+            lang = str(idioma).strip().lower()
+        if lang not in ("pt", "en"):
+            lang = "pt"
+        from recursos import caminho_absoluto
+        rel = os.path.join("assets", "sounds", "vozes", lang, cena, f"{chave}.ogg")
+        return caminho_absoluto(rel)
+
+    def parar_dublagem(self) -> None:
+        """Interrompe imediatamente qualquer dublagem ativa e restaura o ducking se não houver slow-mo."""
+        if self.disponivel and self.canal_voz and pygame.mixer.get_init() is not None:
+            try:
+                self.canal_voz.stop()
+            except Exception:
+                pass
+        if self._dublagem_duck_ativo:
+            self._dublagem_duck_ativo = False
+            if self.slowmo_duck_timer <= 0.0:
+                self.duck_bgm(False)
+
+    def tocar_dublagem(
+        self,
+        chave: str,
+        locutor: str = "Narrador",
+        cena: str = "cena_final",
+        idioma: str | None = None,
+    ) -> bool:
+        """
+        Reproduz dublagem .ogg em canal_voz dedicado com cache em memória e ducking de BGM.
+        Faz fallback silencioso para tocar_voz_dialogo(locutor) se o arquivo não existir,
+        estiver corrompido ou o mixer não estiver disponível.
+        """
+        self.parar_dublagem()
+        if not self.disponivel or not self.canal_voz or pygame.mixer.get_init() is None:
+            self.tocar_voz_dialogo(locutor)
+            return False
+
+        caminho = self.obter_caminho_dublagem(chave, cena=cena, idioma=idioma)
+        if caminho not in self._cache_dublagens:
+            som_carregado: pygame.mixer.Sound | None = None
+            if os.path.isfile(caminho):
+                try:
+                    with open(caminho, "rb") as arq:
+                        som_carregado = pygame.mixer.Sound(file=arq)
+                except Exception:
+                    som_carregado = None
+            self._cache_dublagens[caminho] = som_carregado
+
+        som = self._cache_dublagens.get(caminho)
+        if som is None:
+            self.tocar_voz_dialogo(locutor)
+            return False
+
+        try:
+            som.set_volume(1.0)
+            self.canal_voz.play(som)
+            self._aplicar_volume_voz()
+            self._dublagem_duck_ativo = True
+            self.duck_bgm(True, 0.55)
+            return True
+        except Exception:
+            self._dublagem_duck_ativo = False
+            self.tocar_voz_dialogo(locutor)
+            return False
+
     def tocar_bgm(self, nome: str, loop: bool = True) -> None:
         """Toca música de fundo temática no canal dedicado 0 em loop contínuo."""
         if not self.disponivel or not self.canal_bgm or pygame.mixer.get_init() is None:
@@ -1380,6 +1487,7 @@ class AudioManager:
         self.volume_geral = max(0.0, min(1.0, float(vol)))
         self._aplicar_volume_bgm()
         self._aplicar_volume_ambience()
+        self._aplicar_volume_voz()
 
     def definir_volume_bgm(self, vol: float) -> None:
         self.volume_bgm = max(0.0, min(1.0, float(vol)))
@@ -1388,6 +1496,7 @@ class AudioManager:
     def definir_volume_sfx(self, vol: float) -> None:
         self.volume_sfx = max(0.0, min(1.0, float(vol)))
         self._aplicar_volume_ambience()
+        self._aplicar_volume_voz()
 
     def obter_lista_trilhas(self) -> list[str]:
         """Retorna lista de nomes das trilhas de música disponíveis."""
