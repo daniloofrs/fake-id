@@ -26,7 +26,7 @@ PERFIS_VOZ: dict[str, dict] = {
         "instruct": "Young nerdy anxious male teenager voice, slightly nasal and energetic, fast expressive delivery",
         "speed": 1.06,
         "seed": 2002,
-        "effect_preset": "studio",
+        "effect_preset": "podcast",
     },
     "Dr. Estranho": {
         "instruct": "Composed authoritative male baritone voice, mystical calm tone, measured cadence",
@@ -38,19 +38,19 @@ PERFIS_VOZ: dict[str, dict] = {
         "instruct": "Young male college student voice, enthusiastic friendly tone, conversational pace",
         "speed": 1.02,
         "seed": 4004,
-        "effect_preset": "studio",
+        "effect_preset": "podcast",
     },
     "Danilo": {
         "instruct": "Young male developer voice, confident clear tone, natural steady pacing",
         "speed": 1.00,
         "seed": 5005,
-        "effect_preset": "studio",
+        "effect_preset": "podcast",
     },
     "João": {
         "instruct": "Young male friend voice, warm relaxed tone, clear and upbeat delivery",
         "speed": 1.00,
         "seed": 6006,
-        "effect_preset": "studio",
+        "effect_preset": "podcast",
     },
     "Shadow McLovin": {
         "instruct": "Dark menacing male villain voice, gravelly intense whisper-to-growl tone, slow ominous pacing",
