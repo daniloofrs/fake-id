@@ -64,5 +64,59 @@ class TestDublagensAudio(unittest.TestCase):
         self.assertTrue(ga.ducking_ativo)  # slowmo ainda ativo mantém duck
 
 
+class TestDublagensIntegracao(unittest.TestCase):
+    def test_04_cena_final_dispara_corta_e_suprime_bips_typewriter(self):
+        from main import Jogo
+
+        jogo = Jogo()
+        with patch.object(jogo.audio, "tocar_dublagem", return_value=True) as mock_dub, \
+             patch.object(jogo.audio, "parar_dublagem") as mock_stop, \
+             patch.object(jogo.audio, "dublagem_ativa", return_value=True), \
+             patch.object(jogo.audio, "tocar_voz_dialogo") as mock_bip:
+            jogo._entrar_cena_final()
+            mock_dub.assert_called_with("cena_final_fala_00", "Narrador", cena="cena_final", idioma=jogo.idioma)
+
+            # Typewriter não deve disparar bip se dublagem_ativa() == True
+            jogo.typewriter_chars = 0
+            for _ in range(10):
+                jogo.atualizar()
+            mock_bip.assert_not_called()
+
+            # Avançar para próxima fala deve cortar dublagem anterior e tocar a nova
+            jogo.typewriter_chars = 9999
+            jogo._avancar_fala_cena_final()
+            mock_stop.assert_called()
+            mock_dub.assert_called_with("cena_final_fala_01", "McLovin", cena="cena_final", idioma=jogo.idioma)
+
+            # Pular cena final deve cortar dublagem
+            jogo._pular_cena_final()
+            self.assertGreaterEqual(mock_stop.call_count, 2)
+
+    def test_05_safe_room_dispara_dublagem_estranho(self):
+        from main import Jogo, ESTADO_SAFE_ROOM
+
+        jogo = Jogo()
+        jogo.estado = ESTADO_SAFE_ROOM
+        jogo.safe_room_opcao = 3
+        with patch.object(jogo.audio, "tocar_dublagem", return_value=False) as mock_dub:
+            jogo._executar_acao_safe_room()
+        mock_dub.assert_called_once_with("safe_room_fala_00", "Dr. Estranho", cena="safe_room", idioma=jogo.idioma)
+
+    def test_06_safe_room_saida_corta_dublagem_e_codec_dispara(self):
+        from main import Jogo, ESTADO_SAFE_ROOM
+
+        jogo = Jogo()
+        jogo.estado = ESTADO_SAFE_ROOM
+        jogo.safe_room_opcao = 4
+        with patch.object(jogo.audio, "parar_dublagem") as mock_stop, \
+             patch.object(jogo, "iniciar_fase"):
+            jogo._executar_acao_safe_room()
+        mock_stop.assert_called_once()
+
+        with patch.object(jogo.audio, "tocar_dublagem", return_value=False) as mock_dub:
+            jogo.gerenciador_codec.iniciar_conversa_dupla(1)
+        mock_dub.assert_called_once_with("codec_f01_00", "DOUTOR ESTRANHO", cena="codec", idioma=jogo.idioma)
+
+
 if __name__ == "__main__":
     unittest.main()

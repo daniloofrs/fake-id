@@ -985,7 +985,7 @@ class Jogo:
         self.micro_zoom_timer: int = 0
         self.micro_zoom_fator: float = 1.0
         self.pontos_total_campanha: int = 0
-        self.gerenciador_codec: GerenciadorCodec = GerenciadorCodec()
+        self.gerenciador_codec: GerenciadorCodec = GerenciadorCodec(audio=self.audio)
         self.sistema_clima: SistemaClima = SistemaClima()
         self.clima_dinamico: bool = True
 
@@ -2065,12 +2065,19 @@ class Jogo:
                 "Dr. Estranho: 'Destrua caixotes e urnas pelo caminho. Você pode achar comida e recuperar vida.'",
                 "Dr. Estranho: 'O Shadow McLovin espera você na Dimensão 11. Esteja preparado para o pior.'",
             ]
-            self.safe_room_estranho_fala = falas[self._idx_fala_estranho % len(falas)]
+            idx_sr = self._idx_fala_estranho % len(falas)
+            self.safe_room_estranho_fala = falas[idx_sr]
             self._idx_fala_estranho += 1
-            self.audio.tocar_voz_dialogo("Dr. Estranho")
+            self.audio.tocar_dublagem(
+                f"safe_room_fala_{idx_sr:02d}",
+                "Dr. Estranho",
+                cena="safe_room",
+                idioma=getattr(self, "idioma", "pt"),
+            )
 
         elif self.safe_room_opcao == 4:
             # 5. Atravessar a Porta para a Fase 6 (Vingadores)
+            self.audio.parar_dublagem()
             self.safe_room_estranho_fala = ""
             self.safe_room_msg = ""
             self.iniciar_fase(6)
@@ -2653,7 +2660,12 @@ class Jogo:
         self.audio.parar_ambience()
         self.audio.tocar_bgm("cena_final", loop=True)
         fala_ini = self._obter_fala_cena_final(0)
-        self.audio.tocar_voz_dialogo(fala_ini.get("locutor", "Narrador"))
+        self.audio.tocar_dublagem(
+            fala_ini.get("chave_texto", "cena_final_fala_00"),
+            fala_ini.get("locutor", "Narrador"),
+            cena="cena_final",
+            idioma=getattr(self, "idioma", "pt"),
+        )
 
     def _ir_para_creditos(self, origem: str = "cena_final") -> None:
         """Transiciona para ESTADO_CREDITOS preservando histórico consolidado da campanha."""
@@ -2661,6 +2673,7 @@ class Jogo:
         self.atualizar_status_save()
         self._creditos_dados_campanha = self._construir_dados_creditos(historico_snapshot)
         self.creditos_pagina = 0
+        self.audio.parar_dublagem()
         self.audio.parar_ambience()
         self.audio.tocar_bgm("cena_final", loop=True)
         self.estado = ESTADO_CREDITOS
@@ -2673,11 +2686,17 @@ class Jogo:
             self.typewriter_chars = len(texto_fala)
             return
 
+        self.audio.parar_dublagem()
         self.indice_fala_final += 1
         self.typewriter_chars = 0
         if self.indice_fala_final < len(FALAS_CENA_FINAL):
             fala_nova = self._obter_fala_cena_final(self.indice_fala_final)
-            self.audio.tocar_voz_dialogo(fala_nova.get("locutor", "Narrador"))
+            self.audio.tocar_dublagem(
+                fala_nova.get("chave_texto", f"cena_final_fala_{self.indice_fala_final:02d}"),
+                fala_nova.get("locutor", "Narrador"),
+                cena="cena_final",
+                idioma=getattr(self, "idioma", "pt"),
+            )
             if self.indice_fala_final == 3:
                 self.cena_final_transicao_timer = 24
                 self.audio.tocar("fenda")
@@ -2703,6 +2722,7 @@ class Jogo:
 
     def _pular_cena_final(self) -> None:
         """Pula diretamente da Cena Final para ESTADO_CREDITOS."""
+        self.audio.parar_dublagem()
         self.audio.tocar("menu_selecionar")
         self._ir_para_creditos(origem="cena_final")
 
@@ -4795,7 +4815,8 @@ class Jogo:
                 antes = self.typewriter_chars
                 self.typewriter_chars += 2
                 if (antes // 6) < (self.typewriter_chars // 6) and self.typewriter_chars < len(texto_fala):
-                    self.audio.tocar_voz_dialogo(fala_atual.get("locutor", "Narrador"))
+                    if not self.audio.dublagem_ativa():
+                        self.audio.tocar_voz_dialogo(fala_atual.get("locutor", "Narrador"))
             self.conquistas.atualizar()
             if self.conquistas.som_pendente:
                 self.audio.tocar("conquista")

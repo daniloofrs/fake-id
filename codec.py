@@ -920,7 +920,8 @@ class GerenciadorCodec:
     e bipes de rádio chiptune, permitindo movimentação e combate desimpedidos.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, audio: object | None = None) -> None:
+        self.audio = audio
         self.fila_mensagens: list[dict] = []
         self.mensagem_atual: dict | None = None
         self.timer_fala: int = 0
@@ -945,7 +946,11 @@ class GerenciadorCodec:
         falas = CONVERSAS_DIMENSOES.get(fase_id, [])
         if not falas:
             return
-        self.fila_mensagens = [dict(f) for f in falas]
+        self.fila_mensagens = []
+        for idx, f in enumerate(falas):
+            item = dict(f)
+            item.setdefault("chave_voz", f"codec_f{fase_id:02d}_{idx:02d}")
+            self.fila_mensagens.append(item)
         self._tocar_proxima_mensagem()
 
     def iniciar_confronto_campeao(self, fase_id: int) -> None:
@@ -1004,6 +1009,8 @@ class GerenciadorCodec:
     def _tocar_proxima_mensagem(self) -> None:
         """Avança para a próxima mensagem da fila."""
         if not self.fila_mensagens:
+            if self.ativo and self.audio is not None and hasattr(self.audio, "parar_dublagem"):
+                self.audio.parar_dublagem()
             self.mensagem_atual = None
             self.ativo = False
             self.timer_fala = 0
@@ -1023,6 +1030,14 @@ class GerenciadorCodec:
         self.timer_fala = self.timer_max
         self.caracteres_revelados = 0.0
         self.ativo = True
+
+        chave_voz = self.mensagem_atual.get("chave_voz")
+        if chave_voz and self.audio is not None and hasattr(self.audio, "tocar_dublagem"):
+            lang = idiomas.obter_idioma_atual()
+            nome_emissor = _texto_loc(self.mensagem_atual, "nome", lang) or str(
+                self.mensagem_atual.get("emissor", "Narrador")
+            )
+            self.audio.tocar_dublagem(chave_voz, nome_emissor, cena="codec", idioma=lang)
 
     def escolher_opcao(self, indice_ou_tecla: int | str) -> bool:
         """Seleciona uma escolha rápida [1]/[2] ativa e dispara sua resposta cômica."""
