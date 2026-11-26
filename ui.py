@@ -352,7 +352,9 @@ class UI:
                 bg_ato = recursos.carregar_fundo_abertura(ato_idx)
                 if bg_ato is not None:
                     self.bgs_abertura[ato_idx] = bg_ato
-            self._retrato_dr_estranho_sr = carregar_sprite("assets/Personagens/Dr_Estranho_Final.png", altura=128, contorno=False)
+            self._retrato_dr_estranho_sr = carregar_sprite("assets/Personagens/Dr_Estranho_SafeRoom.png", altura=120, contorno=False)
+            if self._retrato_dr_estranho_sr is None:
+                self._retrato_dr_estranho_sr = carregar_sprite("assets/Personagens/Dr_Estranho_Final.png", altura=120, contorno=False)
             if self.retrato_mclovin is not None:
                 self._retrato_mclovin_32 = pygame.transform.scale(self.retrato_mclovin, (32, 32))
             if self.retrato_shadow_mclovin is not None:
