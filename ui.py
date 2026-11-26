@@ -5644,12 +5644,11 @@ class UI:
             surface.blit(self.bg_safe_room, (0, 0))
             if (tick // 18) % 2 == 0:
                 pygame.draw.circle(surface, (0, 235, 255), (222, 174), 2)
-            doc_x, doc_y = 282, 206
+            doc_x, doc_y = 290, 260
             if getattr(self, "_retrato_dr_estranho_sr", None) is not None:
-                bob = int(math.sin(tick * 0.08) * 1.5)
                 sp_doc = self._retrato_dr_estranho_sr
-                pygame.draw.ellipse(surface, (8, 10, 16), (doc_x - 14, doc_y + 39, 28, 8))
-                surface.blit(sp_doc, (doc_x - sp_doc.get_width() // 2, doc_y - 6 + bob))
+                pygame.draw.ellipse(surface, (8, 10, 16), (doc_x - 14, doc_y + 42, 28, 8))
+                surface.blit(sp_doc, (doc_x - sp_doc.get_width() // 2, doc_y - 6))
             else:
                 pygame.draw.ellipse(surface, (0, 0, 0, 110), (doc_x - 12, doc_y + 36, 24, 7))
                 pygame.draw.polygon(surface, (180, 30, 30), [(doc_x - 10, doc_y + 10), (doc_x + 10, doc_y + 10), (doc_x + 12, doc_y + 36), (doc_x - 12, doc_y + 36)])
