@@ -1,4 +1,4 @@
-# Fake ID — Manual Oficial do Jogador 🎮
+# Fake ID — Manual Oficial do Jogador 
 
 > *"Um documento de identidade falso... Onze realidades em colapso... Um único destino."*
 
@@ -6,7 +6,7 @@ Bem-vindo ao manual oficial de **Fake ID**, um jogo de ação e aventura top-dow
 
 ---
 
-## 1. A História 🌌
+## 1. A História 
 
 Tudo começou com uma simples tentativa de conseguir uma identidade falsa no Havaí. Mas uma fenda dimensional no continuum espaço-tempo transportou **Fogell (McLovin)** através de 11 dimensões caóticas da cultura pop e dos videogames. 
 
@@ -14,7 +14,7 @@ Para voltar para casa e salvar o multiverso, McLovin precisa atravessar cada dim
 
 ---
 
-## 2. Esquema de Controles 🕹️
+## 2. Esquema de Controles 
 
 O jogo oferece suporte completo para **Teclado** e **Gamepad Plug-and-Play** (Xbox, PlayStation ou Genérico).
 
@@ -41,7 +41,7 @@ O jogo oferece suporte completo para **Teclado** e **Gamepad Plug-and-Play** (Xb
 
 ---
 
-## 3. O Multiverso das 11 Dimensões 🗺️
+## 3. O Multiverso das 11 Dimensões 
 
 O jogo é uma jornada linear sem permadeath: o progresso é salvo automaticamente após cada vitória.
 
@@ -61,7 +61,7 @@ O jogo é uma jornada linear sem permadeath: o progresso é salvo automaticament
 
 ---
 
-## 4. Sistema de Mascotes 🐾
+## 4. Sistema de Mascotes 
 
 Mascotes desbloqueados orbitam McLovin e prestam auxílio automático em batalha (até 4 mascotes simultâneos):
 - **Mascote do Freddy:** Dispara micro-ondas sônicas contra os inimigos mais próximos.
@@ -71,7 +71,7 @@ Mascotes desbloqueados orbitam McLovin e prestam auxílio automático em batalha
 
 ---
 
-## 5. Speedrun & Ranks Multiversais ⏱️
+## 5. Speedrun & Ranks Multiversais 
 
 Para os jogadores competitivos, o jogo conta com um cronômetro milimétrico (`MM:SS.ms`) e cálculo de classificação ao final de cada fase:
 
@@ -88,7 +88,7 @@ Para os jogadores competitivos, o jogo conta com um cronômetro milimétrico (`M
 
 ---
 
-## 6. Recursos de Acessibilidade ♿
+## 6. Recursos de Acessibilidade 
 
 O menu de **Configurações** foi dividido em 3 abas para máximo conforto:
 
@@ -108,7 +108,7 @@ O menu de **Configurações** foi dividido em 3 abas para máximo conforto:
 
 ---
 
-## 7. Compilação & Execução Standalone 📦
+## 7. Compilação & Execução Standalone 
 
 ### Como rodar em desenvolvimento:
 ```bash

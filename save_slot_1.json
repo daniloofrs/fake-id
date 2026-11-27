@@ -1,0 +1,220 @@
+{
+  "versao": 1,
+  "fase_atual": 11,
+  "fases_concluidas": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "player": {
+    "vida_max": 150,
+    "resistencia": 0.4,
+    "ataque": 50,
+    "vel": 2.3,
+    "fragmentos": 10,
+    "itens": [
+      "Fake ID de Honolulu",
+      "Lâmina do Caos",
+      "Picareta de Diamante",
+      "Teia do Homem-Aranha",
+      "Faca do Michael Myers"
+    ],
+    "mascotes": [
+      "Mascote do Freddy",
+      "Mascote do Tails",
+      "Mascote do Woody",
+      "Mascote de Dinossauro"
+    ]
+  },
+  "configuracoes": {
+    "screenshake": true,
+    "tela_cheia": true,
+    "crt": "desligado",
+    "clima_dinamico": true,
+    "vibracao": true,
+    "speedrun": false,
+    "idioma": "pt",
+    "daltonismo": "padrao",
+    "assist": "desligado",
+    "volume_geral": 1.0,
+    "volume_bgm": 0.7,
+    "volume_sfx": 0.7,
+    "tema_menu": "hollow_knight",
+    "estilo_hud": "minimalista",
+    "notificacoes_combate": "cinematica",
+    "keybinds": {
+      "mover_cima": "w",
+      "mover_baixo": "s",
+      "mover_esquerda": "a",
+      "mover_direita": "d",
+      "atacar": "space",
+      "dash": "lshift",
+      "teia": "e",
+      "supremo": "q",
+      "pausar": "escape"
+    },
+    "extras_mclovin": {
+      "cabecao": false,
+      "turbo": false,
+      "espelho": false,
+      "honolulu": false
+    }
+  },
+  "conquistas": [
+    "arquiteto_destrutivo",
+    "autoridade_havaiana",
+    "esquiva_havaiana",
+    "identidade_aprovada",
+    "luz_no_escuro",
+    "mclovin_supremo",
+    "quero_arma_de_fogo",
+    "zoologico_multiversal"
+  ],
+  "ranks": {
+    "0": {
+      "id_fase": 0,
+      "rank": "S",
+      "pontos": 16799,
+      "tempo_segundos": 6.26,
+      "tempo_formatado": "00:06.26",
+      "dano_sofrido": 0,
+      "no_damage": true,
+      "abate_completo": true,
+      "par_time": 35.0
+    },
+    "1": {
+      "id_fase": 1,
+      "rank": "A",
+      "pontos": 10866,
+      "tempo_segundos": 22.3,
+      "tempo_formatado": "00:22.29",
+      "dano_sofrido": 70,
+      "no_damage": false,
+      "abate_completo": true,
+      "par_time": 30.0,
+      "desafio_estilo_cumprido": true
+    },
+    "2": {
+      "id_fase": 2,
+      "rank": "A",
+      "pontos": 11293,
+      "tempo_segundos": 25.09,
+      "tempo_formatado": "00:25.08",
+      "dano_sofrido": 62,
+      "no_damage": false,
+      "abate_completo": true,
+      "par_time": 35.0,
+      "desafio_estilo_cumprido": true
+    },
+    "3": {
+      "id_fase": 3,
+      "rank": "A",
+      "pontos": 10648,
+      "tempo_segundos": 18.14,
+      "tempo_formatado": "00:18.14",
+      "dano_sofrido": 88,
+      "no_damage": false,
+      "abate_completo": true,
+      "par_time": 35.0
+    },
+    "4": {
+      "id_fase": 4,
+      "rank": "A",
+      "pontos": 11736,
+      "tempo_segundos": 17.36,
+      "tempo_formatado": "00:17.35",
+      "dano_sofrido": 63,
+      "no_damage": false,
+      "abate_completo": true,
+      "par_time": 40.0
+    },
+    "5": {
+      "id_fase": 5,
+      "rank": "A",
+      "pontos": 11294,
+      "tempo_segundos": 16.64,
+      "tempo_formatado": "00:16.63",
+      "dano_sofrido": 61,
+      "no_damage": false,
+      "abate_completo": true,
+      "par_time": 25.0,
+      "desafio_estilo_cumprido": true
+    },
+    "6": {
+      "id_fase": 6,
+      "rank": "A",
+      "pontos": 12038,
+      "tempo_segundos": 18.9,
+      "tempo_formatado": "00:18.89",
+      "dano_sofrido": 46,
+      "no_damage": false,
+      "abate_completo": true,
+      "par_time": 40.0
+    },
+    "7": {
+      "id_fase": 7,
+      "rank": "A",
+      "pontos": 13616,
+      "tempo_segundos": 13.54,
+      "tempo_formatado": "00:13.54",
+      "dano_sofrido": 44,
+      "no_damage": false,
+      "abate_completo": true,
+      "par_time": 45.0,
+      "desafio_estilo_cumprido": true
+    },
+    "8": {
+      "id_fase": 8,
+      "rank": "S",
+      "pontos": 15655,
+      "tempo_segundos": 20.56,
+      "tempo_formatado": "00:20.55",
+      "dano_sofrido": 0,
+      "no_damage": true,
+      "abate_completo": true,
+      "par_time": 35.0
+    },
+    "9": {
+      "id_fase": 9,
+      "rank": "A",
+      "pontos": 11852,
+      "tempo_segundos": 28.09,
+      "tempo_formatado": "00:28.09",
+      "dano_sofrido": 8,
+      "no_damage": false,
+      "abate_completo": true,
+      "par_time": 35.0
+    },
+    "10": {
+      "id_fase": 10,
+      "rank": "S",
+      "pontos": 16520,
+      "tempo_segundos": 19.75,
+      "tempo_formatado": "00:19.74",
+      "dano_sofrido": 0,
+      "no_damage": true,
+      "abate_completo": true,
+      "par_time": 45.0
+    },
+    "11": {
+      "id_fase": 11,
+      "rank": "S",
+      "pontos": 14978,
+      "tempo_segundos": 5.89,
+      "tempo_formatado": "00:05.89",
+      "dano_sofrido": 18,
+      "no_damage": false,
+      "abate_completo": true,
+      "par_time": 55.0
+    }
+  },
+  "arcade": {}
+}
