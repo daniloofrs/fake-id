@@ -164,7 +164,7 @@
     }
 
     function loop(ts) {
-      if (activeScene !== 6 || reducedMotionQuery.matches) {
+      if (activeScene !== 7 || reducedMotionQuery.matches) {
         rafId = null;
         return;
       }
@@ -199,7 +199,7 @@
 
   function setActiveScene(idx) {
     activeScene = idx;
-    if (idx === 6) {
+    if (idx === 7) {
       if (scannerStart) scannerStart();
     } else if (scannerStop) {
       scannerStop();
