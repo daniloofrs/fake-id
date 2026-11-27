@@ -133,7 +133,7 @@
     }
 
     .logo-lockup {
-      height: 36px;
+      height: clamp(44px, 4.2vw, 56px);
       width: auto;
       display: block;
       image-rendering: pixelated;
@@ -2097,9 +2097,9 @@
         <div class="slide-copy">
           <h1 class="hero-h1">Fake ID<br /><span class="cyan">Uma identidade falsa. Várias dimensões.</span></h1>
           <div class="meta-strip hero-credits">
-            <span>Gabriel · João Marcelo · Danilo Marques</span>
+            <span>Danilo Fernandes · Gabriel Costa · João Carvalho</span>
             <span class="meta-sep" aria-hidden="true">/</span>
-            <span>UNIESP</span>
+            <span style="color: #c81e1e; font-weight: 700;">UNIESP</span>
           </div>
         </div>
         <div class="stage-slot" aria-hidden="true"></div>
@@ -2156,7 +2156,7 @@
     <!-- CENA 4: EVOLUÇÃO — 1ª VERSÃO FEIA VS HOJE (DANILO) -->
     <section class="slide is-next" data-tag="04 · Danilo · Antes vs Hoje" data-note="[DANILO · ~25s] Mostrar primeiro a '1ª Versão (af891f3)' bem feia (blocos cinzas, HUD simples, quadrado azul) e alternar para 'Hoje (Fase 01)' com sombras 2.5D, esporos, Codec e partículas. Clique nas abas ou espere alternar; [P] trava.">
       <div class="scene-head">
-        <h2 class="scene-title">Da 1ª versão até o jogo de atual.</h2>
+        <h2 class="scene-title">Da 1ª versão até o jogo atual.</h2>
         <div class="badge-row" id="evoTabs" aria-label="Comparação primeira versão e hoje"></div>
       </div>
 
@@ -2179,7 +2179,7 @@
     <!-- CENA 5: IAS USADAS NO ANTIGRAVITY (DANILO) -->
     <section class="slide is-next" data-tag="05 · Danilo · IAs no Antigravity" data-note="[DANILO · ~20s] Explicar que usamos exclusivamente o Antigravity, combinando Gemini 4 Carbon, Gemini 4 Argon, Gemini 4 Neon, Gemini 4 Hydrogen e Claude Opus 5.5 conforme a complexidade de cada tarefa, sempre sob regras fixas em AGENTS.md.">
       <div class="scene-head">
-        <h2 class="scene-title">Só Antigravity: os modelos que usamos.</h2>
+        <h2 class="scene-title">Antigravity. Nós usamos esses modelos:</h2>
         <div class="meta-strip">
           <span class="micro-badge micro-badge--gold">Fluxo Multi-Modelo</span>
           <span>Direção humana + testes reais</span>
@@ -2392,7 +2392,7 @@
 
       const JOURNEY_VIEW = { img: "img/cap_fase_11_boss.png", alt: "Chefe final Shadow McLovin na Dimensão 11" };
       const EVO_VIEWS = [
-        { label: "1ª Versão (feia)", img: "img/v1_proto.png", alt: "Primeira versão do Fake ID no commit af891f3: blocos cinzas e HUD simples" },
+        { label: "1ª Versão", img: "img/v1_proto.png", alt: "Primeira versão do Fake ID no commit af891f3: blocos cinzas e HUD simples" },
         { label: "Hoje (Fase 01)", img: "img/fase_01_ingame.png", alt: "Versão atual da Fase 01 com sombras 2.5D, esporos e Codec" }
       ];
       const CODE_VIEW = { img: "img/cap_codigo_level.png", alt: "Código real de levels/level_03.py com LEVEL_DATA" };
