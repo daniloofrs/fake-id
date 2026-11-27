@@ -3015,21 +3015,20 @@ class Jogo:
                                 self.audio.tocar_bgm(f"fase_{item_d.numero:02d}", loop=True)
 
                 elif self.estado == ESTADO_CONQUISTAS:
+                    from conquistas import CATALOGO_CONQUISTAS
+                    total_c = max(1, len(CATALOGO_CONQUISTAS))
                     if evento.key == pygame.K_ESCAPE:
                         self.atualizar_status_save()
                         self.audio.tocar_bgm("menu", loop=True)
                         self.estado = ESTADO_MENU
                     elif evento.key in (pygame.K_UP, pygame.K_w):
-                        total_c = max(1, len(conquistas.CATALOGO_CONQUISTAS))
                         self.conquista_selecionada = (self.conquista_selecionada - 2) % total_c
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
-                        total_c = max(1, len(conquistas.CATALOGO_CONQUISTAS))
                         self.conquista_selecionada = (self.conquista_selecionada + 2) % total_c
                     elif evento.key in (pygame.K_LEFT, pygame.K_a):
                         if self.conquista_selecionada % 2 == 1:
                             self.conquista_selecionada -= 1
                     elif evento.key in (pygame.K_RIGHT, pygame.K_d):
-                        total_c = max(1, len(conquistas.CATALOGO_CONQUISTAS))
                         if self.conquista_selecionada % 2 == 0 and self.conquista_selecionada < total_c - 1:
                             self.conquista_selecionada += 1
 
