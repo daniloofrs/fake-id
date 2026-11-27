@@ -288,27 +288,27 @@ class UI:
         self._cache_portal_estranho_rot: dict[int, pygame.Surface] = {}
         try:
             from recursos import _carregar_imagem, carregar_sprite
-            img_d = _carregar_imagem("assets/Personagens/Danilo_Final.png", alpha=True) or _carregar_imagem("assets/Personagens/Danilo.png", alpha=True)
-            self.sprite_danilo = pygame.transform.scale(img_d, (38, 50)) if img_d else None
+            img_d = _carregar_imagem("assets/Personagens/Danilo.png", alpha=True)
+            self.sprite_danilo = pygame.transform.scale_by(img_d, 2.0) if img_d else None
             self.retrato_danilo = _carregar_imagem("assets/Personagens/Danilo_Portrait.png", alpha=True)
             if self.retrato_danilo and self.retrato_danilo.get_size() not in ((30, 30), (64, 64)):
                 self.retrato_danilo = pygame.transform.smoothscale(self.retrato_danilo, (64, 64))
 
-            img_g = _carregar_imagem("assets/Personagens/Gabriel_Final.png", alpha=True) or _carregar_imagem("assets/Personagens/Gabriel.png", alpha=True)
-            self.sprite_gabriel = pygame.transform.scale(img_g, (38, 50)) if img_g else None
+            img_g = _carregar_imagem("assets/Personagens/Gabriel.png", alpha=True)
+            self.sprite_gabriel = pygame.transform.scale_by(img_g, 2.0) if img_g else None
             self.retrato_gabriel = _carregar_imagem("assets/Personagens/Gabriel_Portrait.png", alpha=True)
             if self.retrato_gabriel and self.retrato_gabriel.get_size() not in ((30, 30), (64, 64)):
                 self.retrato_gabriel = pygame.transform.smoothscale(self.retrato_gabriel, (64, 64))
 
-            img_j = _carregar_imagem("assets/Personagens/Joao_Final.png", alpha=True) or _carregar_imagem("assets/Personagens/Joao.png", alpha=True)
-            self.sprite_joao = pygame.transform.scale(img_j, (38, 50)) if img_j else None
+            img_j = _carregar_imagem("assets/Personagens/Joao.png", alpha=True)
+            self.sprite_joao = pygame.transform.scale_by(img_j, 2.0) if img_j else None
             self.retrato_joao = _carregar_imagem("assets/Personagens/Joao_Portrait.png", alpha=True)
             if self.retrato_joao and self.retrato_joao.get_size() not in ((30, 30), (64, 64)):
                 self.retrato_joao = pygame.transform.smoothscale(self.retrato_joao, (64, 64))
 
-            img_mc = _carregar_imagem("assets/Personagens/McLovin_Final_HD.png", alpha=True) or _carregar_imagem("assets/Personagens/McLovin_Final.png", alpha=True)
-            if img_mc:
-                self.sprite_mclovin_final = pygame.transform.scale(img_mc, (39, 52))
+            self.sprite_mclovin_final = _carregar_imagem("assets/Personagens/McLovin_Final.png", alpha=True)
+            if self.sprite_mclovin_final:
+                self.sprite_mclovin_final = pygame.transform.scale_by(self.sprite_mclovin_final, 1.5)
                 self._sprite_mclovin_final_portal = pygame.transform.scale_by(self.sprite_mclovin_final, 0.72)
             self.retrato_mclovin = _carregar_imagem("assets/Personagens/McLovin_Portrait.png", alpha=True)
             if self.retrato_mclovin and self.retrato_mclovin.get_size() != (30, 30):
@@ -328,9 +328,9 @@ class UI:
             if self.retrato_shadow_mclovin and self.retrato_shadow_mclovin.get_size() not in ((30, 30), (64, 64)):
                 self.retrato_shadow_mclovin = pygame.transform.smoothscale(self.retrato_shadow_mclovin, (64, 64))
 
-            img_dr = _carregar_imagem("assets/Personagens/Dr_Estranho_SafeRoom.png", alpha=True) or _carregar_imagem("assets/Personagens/Dr_Estranho_Final.png", alpha=True)
-            if img_dr:
-                self.sprite_dr_estranho_final = pygame.transform.scale(img_dr, (26, 52))
+            self.sprite_dr_estranho_final = _carregar_imagem("assets/Personagens/Dr_Estranho_Final.png", alpha=True)
+            if self.sprite_dr_estranho_final:
+                self.sprite_dr_estranho_final = pygame.transform.scale_by(self.sprite_dr_estranho_final, 1.5)
             self.retrato_dr_estranho = _carregar_imagem("assets/Personagens/Dr_Estranho_Portrait.png", alpha=True)
             if self.retrato_dr_estranho and self.retrato_dr_estranho.get_size() != (30, 30):
                 self.retrato_dr_estranho = pygame.transform.scale(self.retrato_dr_estranho, (30, 30))
