@@ -1,0 +1,3 @@
+Apresentando Fake ID: Multiverse Adventure — um jogo de ação top-down em pixel art 2D feito em Python + Pygame-CE, com 11 dimensões fixas, resolução lógica 640×360 pixel-perfect a 60 FPS e 361 testes automatizados.
+
+github.com/daniloofrs/Fake-id
