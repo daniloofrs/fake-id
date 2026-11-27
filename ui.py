@@ -289,19 +289,31 @@ class UI:
         try:
             from recursos import _carregar_imagem, carregar_sprite
             img_d = _carregar_imagem("assets/Personagens/Danilo.png", alpha=True)
-            self.sprite_danilo = pygame.transform.scale_by(img_d, 2.0) if img_d else None
+            self.sprite_danilo = (
+                pygame.transform.scale_by(img_d, 2.0)
+                if img_d and img_d.get_height() < 36
+                else img_d
+            )
             self.retrato_danilo = _carregar_imagem("assets/Personagens/Danilo_Portrait.png", alpha=True)
             if self.retrato_danilo and self.retrato_danilo.get_size() not in ((30, 30), (64, 64)):
                 self.retrato_danilo = pygame.transform.smoothscale(self.retrato_danilo, (64, 64))
 
             img_g = _carregar_imagem("assets/Personagens/Gabriel.png", alpha=True)
-            self.sprite_gabriel = pygame.transform.scale_by(img_g, 2.0) if img_g else None
+            self.sprite_gabriel = (
+                pygame.transform.scale_by(img_g, 2.0)
+                if img_g and img_g.get_height() < 36
+                else img_g
+            )
             self.retrato_gabriel = _carregar_imagem("assets/Personagens/Gabriel_Portrait.png", alpha=True)
             if self.retrato_gabriel and self.retrato_gabriel.get_size() not in ((30, 30), (64, 64)):
                 self.retrato_gabriel = pygame.transform.smoothscale(self.retrato_gabriel, (64, 64))
 
             img_j = _carregar_imagem("assets/Personagens/Joao.png", alpha=True)
-            self.sprite_joao = pygame.transform.scale_by(img_j, 2.0) if img_j else None
+            self.sprite_joao = (
+                pygame.transform.scale_by(img_j, 2.0)
+                if img_j and img_j.get_height() < 36
+                else img_j
+            )
             self.retrato_joao = _carregar_imagem("assets/Personagens/Joao_Portrait.png", alpha=True)
             if self.retrato_joao and self.retrato_joao.get_size() not in ((30, 30), (64, 64)):
                 self.retrato_joao = pygame.transform.smoothscale(self.retrato_joao, (64, 64))
